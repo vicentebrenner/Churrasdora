@@ -16,7 +16,7 @@ namespace Churrasdora.Business.Servicos
             };
 
             double redutorPetisco = config.Petiscos.Count > 3 ? 0.9 : 1.0;
-            
+
             double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco;
             resultado.TotalCarneKg = pesoTotalCarne;
 
@@ -28,15 +28,17 @@ namespace Churrasdora.Business.Servicos
 
             foreach (var petisco in config.Petiscos)
             {
+                string nome = petisco.ToString();
                 double qtdPetisco = convidados.CalcularTotalPessoas() * 0.15;
+
                 resultado.ListaDeCompras.Add(new ItemCompra
                 {
                     NomeEvento = nomeEvento,
-                    Nome = petisco.ToString(),
+                    Nome = nome,
                     Categoria = CategoriaItem.Petisco,
                     Quantidade = qtdPetisco,
                     UnidadeMedida = "kg",
-                    ValorAproximado = qtdPetisco * 20.0,
+                    ValorAproximado = qtdPetisco * ObterPrecoMedio(nome),
                     Comprado = false
                 });
             }
@@ -45,9 +47,9 @@ namespace Churrasdora.Business.Servicos
             {
                 double fatorCarvao = pesoTotalCarne >= 10.0 ? 1.2 : 1.0;
                 double totalCarvaoKg = pesoTotalCarne * fatorCarvao;
-                
+
                 resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / 5.0);
-                
+
                 resultado.ListaDeCompras.Add(new ItemCompra
                 {
                     NomeEvento = nomeEvento,
@@ -92,56 +94,56 @@ namespace Churrasdora.Business.Servicos
         }
 
         private double ObterPrecoMedio(string nomeItem)
-{
-    return nomeItem switch
-    {
-        // === CORTES BOVINOS ===
-        "Picanha" => 85.00,
-        "Costela" => 45.00,
-        "Fraldinha" => 55.00,
-        "Alcatra" => 58.00,
-        "ContraFile" => 52.00,
-        "Maminha" => 48.00,
-        "Vazio" => 62.00,
-        "Entrecot" => 65.00,
-        "Chuleta" => 42.00,
-        "Cupim" => 40.00,
-        "FileMignon" => 95.00,
-        "Matambre" => 38.00,
+        {
+            return nomeItem switch
+            {
+                // === CORTES BOVINOS ===
+                "Picanha" => 85.00,
+                "Costela" => 45.00,
+                "Fraldinha" => 55.00,
+                "Alcatra" => 58.00,
+                "ContraFile" => 52.00,
+                "Maminha" => 48.00,
+                "Vazio" => 62.00,
+                "Entrecot" => 65.00,
+                "Chuleta" => 42.00,
+                "Cupim" => 40.00,
+                "FileMignon" => 95.00,
+                "Matambre" => 38.00,
 
-        // === CORTES SUÍNOS ===
-        "Costelinha" => 32.00,
-        "Lombo" => 28.00,
-        "Pernil" => 22.00,
-        "Barriga" => 35.00,
-        "PicanhaSuina" => 38.00,
-        "CopaLombo" => 26.00,
-        "FileMignonSuino" => 34.00,
+                // === CORTES SUÍNOS ===
+                "Costelinha" => 32.00,
+                "Lombo" => 28.00,
+                "Pernil" => 22.00,
+                "Barriga" => 35.00,
+                "PicanhaSuina" => 38.00,
+                "CopaLombo" => 26.00,
+                "FileMignonSuino" => 34.00,
 
-        // === CORTES DE FRANGO ===
-        "Coxa" => 14.00,
-        "Sobrecoxa" => 16.00,
-        "Asa" => 18.00,
-        "Peito" => 22.00,
-        "Tulipa" => 24.00,
-        "CoxinhaDaAsa" => 19.00,
-        "FileDePeito" => 23.00,
+                // === CORTES DE FRANGO ===
+                "Coxa" => 14.00,
+                "Sobrecoxa" => 16.00,
+                "Asa" => 18.00,
+                "Peito" => 22.00,
+                "Tulipa" => 24.00,
+                "CoxinhaDaAsa" => 19.00,
+                "FileDePeito" => 23.00,
 
-        // === PETISCOS E OUTROS ===
-        "PaoDeAlho" => 15.00,
-        "Coracaozinho" => 42.00,
-        "Salsichao" => 22.00,
-        "Linguica" => 25.00,
-        "Farofa" => 10.00,
-        "Pao" => 8.00,
-        "QueijoCoalho" => 35.00,
-        "Maionese" => 15.00,
-        "Vinagrete" => 12.00,
-        "BatataAssada" => 10.00,
-        "AbacaxiAssado" => 10.00,
+                // === PETISCOS E OUTROS ===
+                "PaoDeAlho" => 15.00,
+                "Coracaozinho" => 42.00,
+                "Salsichao" => 22.00,
+                "Linguica" => 25.00,
+                "Farofa" => 10.00,
+                "Pao" => 8.00,
+                "QueijoCoalho" => 35.00,
+                "Maionese" => 15.00,
+                "Vinagrete" => 12.00,
+                "BatataAssada" => 10.00,
+                "AbacaxiAssado" => 10.00,
 
-        _ => 30.00 
-    };
-}
+                _ => 30.00
+            };
+        }
     }
 }

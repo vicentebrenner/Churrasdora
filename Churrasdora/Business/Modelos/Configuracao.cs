@@ -9,7 +9,7 @@ namespace Churrasdora.Business.Modelos
         public List<CorteBovino> CortesBovinos { get; set; } = new List<CorteBovino>();
         public List<CorteSuino> CortesSuinos { get; set; } = new List<CorteSuino>();
         public List<CorteFrango> CortesFrango { get; set; } = new List<CorteFrango>();
-        public List<Petisco> Petiscos { get; set; } = new List<Petisco>(); 
+        public List<Petisco> Petiscos { get; set; } = new List<Petisco>();
 
         public bool CalcularCarvao { get; set; } = true;
 

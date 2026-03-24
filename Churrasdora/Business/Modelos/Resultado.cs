@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Churrasdora.Dominio.Modelos
+namespace Churrasdora.Business.Modelos
 {
     public class Resultado : Base
     {

@@ -77,7 +77,7 @@ namespace Churrasdora.Business.Servicos
 
             foreach (var corte in cortes)
             {
-                string nome = corte.ToString() ?? "Item";
+                string nome = corte?.ToString() ?? "Item";
                 res.ListaDeCompras.Add(new ItemCompra
                 {
                     NomeEvento = res.NomeEvento,

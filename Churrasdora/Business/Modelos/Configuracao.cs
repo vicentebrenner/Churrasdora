@@ -1,28 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Churrasdora.Business.Enums;
 
-namespace Churrasdora.Dominio.Modelos
+namespace Churrasdora.Business.Modelos
 {
-    public enum CorteBovino
-    {
-        Picanha, Costela, Fraldinha, Alcatra, ContraFile, Maminha, Vazio, Entrecot, Chuleta, Cupim, FileMignon, Matambre
-    }
-
-    public enum CorteSuino
-    {
-        Costelinha, Lombo, Pernil, Barriga, PicanhaSuina, CopaLombo, FileMignonSuino
-    }
-
-    public enum CorteFrango
-    {
-        Coxa, Sobrecoxa, Asa, Peito, Tulipa, CoxinhaDaAsa, FileDePeito
-    }
-
-    public enum Petisco
-    {
-        PaoDeAlho, Coracaozinho, Salsichao, LinguicaToscana, LinguicaCampeira, LinguicaApimentada, Farofa, Pao, QueijoCoalho, QueijoProvolone, Maionese, Vinagrete, CebolaAssada, BatataAssada
-    }
-
     public class Configuracao : Base
     {
         public List<CorteBovino> CortesBovinos { get; set; } = new List<CorteBovino>();
@@ -34,7 +15,7 @@ namespace Churrasdora.Dominio.Modelos
 
         public int CalcularTotalDeCortesSelecionados()
         {
-            return CortesBovinos.Count + CortesSuinos.Count + CortesFrango.Count + CortesOvinos.Count;
+            return CortesBovinos.Count + CortesSuinos.Count + CortesFrango.Count;
         }
     }
 }

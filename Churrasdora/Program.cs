@@ -1,57 +1,32 @@
-﻿using Churrasdora.Business.Enums;
-using Churrasdora.Business.Modelos;
-using Churrasdora.Business.Servicos;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Globalization;
+var culturaBrasileira = new CultureInfo("pt-BR");
+Thread.CurrentThread.CurrentCulture = culturaBrasileira;
+Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
-Thread.CurrentThread.CurrentCulture = new CultureInfo("pt-BR");
+var builder = WebApplication.CreateBuilder(args);
 
-Console.WriteLine("CHURRASDORA TESTE\n");
-
-var convidados = new Convidados
+builder.Services.AddCors(options =>
 {
-    Homens = 5,
-    Mulheres = 3,
-    Idosos = 2,
-    Criancas = 2
-};
-
-var config = new Configuracao
-{
-    CalcularCarvao = true,
-    CortesBovinos = new List<CorteBovino> { CorteBovino.Picanha, CorteBovino.Vazio },
-    CortesFrango = new List<CorteFrango> { CorteFrango.CoxinhaDaAsa },
-    Petiscos = new List<Petisco> { Petisco.PaoDeAlho, Petisco.Linguica, Petisco.Coracaozinho }
-};
-
-var calculadora = new CalculadoraService();
-string meuEvento = "Churrasco dos Guri";
-Resultado resultadoFinal = calculadora.Calcular(config, convidados, meuEvento);
-
-Console.WriteLine($"Evento: {resultadoFinal.NomeEvento}");
-Console.WriteLine($"Data: {resultadoFinal.DataCriacao:dd/MM/yyyy HH:mm}");
-Console.WriteLine(new string('-', 40));
-
-Console.WriteLine($"Total de Carne: {resultadoFinal.TotalCarneKg:F2} kg");
-Console.WriteLine($"Sacos de Carvão (5kg): {resultadoFinal.SacosCarvao}");
-Console.WriteLine(new string('-', 40));
-
-Console.WriteLine("LISTA DE COMPRAS:");
-var itensAgrupados = resultadoFinal.ObterItensAgrupados();
-
-foreach (var grupo in itensAgrupados)
-{
-    Console.WriteLine($"\n[ {grupo.Key} ]");
-    foreach (var item in grupo)
+    options.AddDefaultPolicy(policy =>
     {
-        string status = item.Comprado ? "[X]" : "[ ]";
-        Console.WriteLine($"{status} {item.Nome}: {item.Quantidade:F2} {item.UnidadeMedida} - Est. {item.ValorAproximado:C2}");
-    }
-}
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
-Console.WriteLine("\n" + new string('-', 40));
-Console.WriteLine($"VALOR TOTAL ESTIMADO: {resultadoFinal.ValorTotal:C2}");
-Console.WriteLine($"VALOR POR PAGANTE ({convidados.CalcularTotalPagantes()} pessoas): {resultadoFinal.ValorPorPagante:C2}");
-Console.WriteLine(new string('-', 40));
+builder.Services.AddControllers();
 
-Console.WriteLine("\nTeste finalizado. Pressione qualquer tecla para sair...");
-Console.ReadKey();
+var app = builder.Build();
+
+app.UseCors();
+app.UseAuthorization();
+app.MapControllers();
+
+Console.WriteLine("--- CHURRASDORA API INICIADA ---");
+Console.WriteLine("Aguardando requisições da interface...");
+
+app.Run();

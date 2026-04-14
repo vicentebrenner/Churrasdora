@@ -1,4 +1,4 @@
-namespace Churrasdora.Business.Modelos
+namespace Churrasdora.Business.Models
 {
     public abstract class Base
     {

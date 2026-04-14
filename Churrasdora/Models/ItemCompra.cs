@@ -1,6 +1,6 @@
 using Churrasdora.Business.Enums;
 
-namespace Churrasdora.Business.Modelos
+namespace Churrasdora.Business.Models
 {
     public class ItemCompra : Base
     {

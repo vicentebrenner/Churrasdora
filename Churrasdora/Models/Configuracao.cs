@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Churrasdora.Business.Enums;
 
-namespace Churrasdora.Business.Modelos
+namespace Churrasdora.Business.Models
 {
     public class Configuracao : Base
     {

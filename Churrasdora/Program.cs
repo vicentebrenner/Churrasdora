@@ -2,6 +2,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
+using System.Threading;
+using System;
+using Churrasdora.Interfaces;
+using Churrasdora.Business.Services;
+
 var culturaBrasileira = new CultureInfo("pt-BR");
 Thread.CurrentThread.CurrentCulture = culturaBrasileira;
 Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
@@ -19,6 +24,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();
 

@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Churrasdora.Business.Enums;
-using Churrasdora.Business.Modelos;
+using Churrasdora.Business.Models;
+using Churrasdora.Interfaces;
 
-namespace Churrasdora.Business.Servicos
+namespace Churrasdora.Business.Services
 {
-    public class CalculadoraService
+    public class CalculadoraService : ICalculadoraService
     {
         public Resultado Calcular(Configuracao config, Convidados convidados, string nomeEvento)
         {

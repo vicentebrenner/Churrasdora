@@ -9,6 +9,67 @@ namespace Churrasdora.Business.Services
 {
     public class CalculadoraService : ICalculadoraService
     {
+        // Constantes para fatores de consumo por pessoa (em kg)
+        private const double ConsumoHomem = 0.5;
+        private const double ConsumoIdoso = 0.4;
+        private const double ConsumoMulher = 0.3;
+        private const double ConsumoCrianca = 0.2;
+        private const double ConsumoPetiscoPorPessoa = 0.15;
+        private const double ProporcaoFrangoSuino = 0.2;
+        private const double RedutorPetisco = 0.9;
+        private const double FatorCarvaoGrande = 1.2;
+        private const double PesoSacoCarvao = 5.0;
+        private const double PrecoSacoCarvao = 25.0;
+        private const double PrecoPadrao = 30.00;
+
+        // Dicionário de preços médios por kg
+        private static readonly Dictionary<string, double> PrecosMedios = new Dictionary<string, double>
+        {
+            // Cortes Bovinos
+            ["Picanha"] = 85.00,
+            ["Costela"] = 45.00,
+            ["Fraldinha"] = 55.00,
+            ["Alcatra"] = 58.00,
+            ["ContraFile"] = 52.00,
+            ["Maminha"] = 48.00,
+            ["Vazio"] = 62.00,
+            ["Entrecot"] = 65.00,
+            ["Chuleta"] = 42.00,
+            ["Cupim"] = 40.00,
+            ["FileMignon"] = 95.00,
+            ["Matambre"] = 38.00,
+
+            // Cortes Suínos
+            ["Costelinha"] = 32.00,
+            ["Lombo"] = 28.00,
+            ["Pernil"] = 22.00,
+            ["Barriga"] = 35.00,
+            ["PicanhaSuina"] = 38.00,
+            ["CopaLombo"] = 26.00,
+            ["FileMignonSuino"] = 34.00,
+
+            // Cortes de Frango
+            ["Coxa"] = 14.00,
+            ["Sobrecoxa"] = 16.00,
+            ["Asa"] = 18.00,
+            ["Peito"] = 22.00,
+            ["Tulipa"] = 24.00,
+            ["CoxinhaDaAsa"] = 19.00,
+            ["FileDePeito"] = 23.00,
+
+            // Petiscos e Outros
+            ["PaoDeAlho"] = 15.00,
+            ["Coracaozinho"] = 42.00,
+            ["Salsichao"] = 22.00,
+            ["Linguica"] = 25.00,
+            ["Farofa"] = 10.00,
+            ["Pao"] = 8.00,
+            ["QueijoCoalho"] = 35.00,
+            ["Maionese"] = 15.00,
+            ["Vinagrete"] = 12.00,
+            ["BatataAssada"] = 10.00,
+            ["AbacaxiAssado"] = 10.00,
+        };
         // Método principal do algoritmo: É aqui que todas as informações (Configurações e Convidados)
         // se juntam para calcular a quantidade e os itens necessários para o churrasco.
         public Resultado Calcular(Configuracao config, Convidados convidados, string nomeEvento)
@@ -22,7 +83,7 @@ namespace Churrasdora.Business.Services
             // Regra de negócio (redutor de carne): 
             // Se houverem muitos tipos diferentes de petiscos selecionados (mais de 3), as pessoas tendem a comer menos carne.
             // Por isso, aplica-se um redutor de 10% (multiplica por 0.9) na quantidade total de carne calculada.
-            double redutorPetisco = config.Petiscos.Count > 3 ? 0.9 : 1.0;
+            double redutorPetisco = config.Petiscos.Count > 3 ? RedutorPetisco : 1.0;
 
             // 1. Calcula o peso base de carne necessário, considerando o perfil de cada convidado
             // 2. Multiplica pelo redutor (caso tenham muitos petiscos listados acima)
@@ -35,32 +96,23 @@ namespace Churrasdora.Business.Services
 
             // Processa carnes de frango. Aqui assume-se que se a pessoa for ter frango no churrasco,
             // será na proporção de 20% adicionais (ou em cima do total) do peso calculado de carnes.
-            ProcessarCategoria(config.CortesFrango, CategoriaItem.CarneFrango, pesoTotalCarne * 0.2, config.CortesFrango.Count, resultado);
+            ProcessarCategoria(config.CortesFrango, CategoriaItem.CarneFrango, pesoTotalCarne * ProporcaoFrangoSuino, config.CortesFrango.Count, resultado);
 
             // Processa carnes suínas, que, de forma parecida ao frango,
             // entram num cálculo proporcional de 20% em comparação ao total de carne principal.
-            ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoTotalCarne * 0.2, config.CortesSuinos.Count, resultado);
+            ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoTotalCarne * ProporcaoFrangoSuino, config.CortesSuinos.Count, resultado);
 
             // Adiciona os petiscos (pão de alho, queijo coalho, coraçãozinho, etc.)
             foreach (var petisco in config.Petiscos)
             {
                 string nome = petisco.ToString();
-                
+
                 // Regra para petiscos: Cada pessoa vai comer, em média, 150 gramas (0.15 Kg) de petiscos.
                 // O método 'CalcularTotalPessoas()' soma homens, mulheres, idosos e crianças.
-                double qtdPetisco = convidados.CalcularTotalPessoas() * 0.15;
+                double qtdPetisco = convidados.CalcularTotalPessoas() * ConsumoPetiscoPorPessoa;
 
                 // Salva esse petisco na lista final de compras (carrinho) do Churrasco
-                resultado.ListaDeCompras.Add(new ItemCompra
-                {
-                    NomeEvento = nomeEvento,
-                    Nome = nome,
-                    Categoria = CategoriaItem.Petisco, // Define internamente que a categoria é Petisco
-                    Quantidade = qtdPetisco,
-                    UnidadeMedida = "kg",
-                    ValorAproximado = qtdPetisco * ObterPrecoMedio(nome), // Exemplo: 0.15 * R$15.00
-                    Comprado = false // Controle para a tela de compras (se o usuário já marcou com 'check' ou não)
-                });
+                AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtdPetisco, "kg", qtdPetisco * ObterPrecoMedio(nome));
             }
 
             // Se o usuário marcou na tela que quer calcular o Carvão...
@@ -68,30 +120,21 @@ namespace Churrasdora.Business.Services
             {
                 // Regra para o Carvão: 
                 // Se vai ter mais de 10Kg de carne, é um churrasco possivelmente longo, vai queimar mais carvão. Fator ganha 20%.
-                double fatorCarvao = pesoTotalCarne >= 10.0 ? 1.2 : 1.0;
+                double fatorCarvao = pesoTotalCarne >= 10.0 ? FatorCarvaoGrande : 1.0;
                 double totalCarvaoKg = pesoTotalCarne * fatorCarvao;
 
                 // Cada saco de carvão tem em média 5kg. Então divide-se o peso total do carvão necessário por 5.
                 // Math.Ceiling arredonda para cima, pois não se vende saco fragmentado no mercado (ex: precisa de 6kg = leva 2 sacos de 5kg).
-                resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / 5.0);
+                resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
 
                 // Adiciona o carvão na lista de itens que devem ser comprados.
-                resultado.ListaDeCompras.Add(new ItemCompra
-                {
-                    NomeEvento = nomeEvento,
-                    Nome = "Carvão",
-                    Categoria = CategoriaItem.Outros,
-                    Quantidade = resultado.SacosCarvao,
-                    UnidadeMedida = "Saco 5kg", // Unidade é saco em vez de quilos
-                    ValorAproximado = resultado.SacosCarvao * 25.0, // Preço fixo assumido de R$ 25 por saco
-                    Comprado = false
-                });
+                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, "Saco 5kg", resultado.SacosCarvao * PrecoSacoCarvao);
             }
 
             // Depois de calcular todos os valores em R$ da lista de compras, 
             // chama um método do próprio 'Resultado' que pega o Custo Total aproximado e divide APENAS pelas pessoas que bebem/pagam.
             resultado.CalcularDivisaoPorPagante(convidados);
-            
+
             // Retorna o resultado completo de volta pra quem chamou o Algoritmo (como um Controller).
             return resultado;
         }
@@ -100,10 +143,25 @@ namespace Churrasdora.Business.Services
         // Ele multiplica a quantidade de cada tipo de pessoa por um fator de consumo diferente.
         private double CalcularPesoTotal(Convidados c)
         {
-            return ((c.Homens * 0.5) +   // Homem come em média 500g (0.5kg)
-                    (c.Idosos * 0.4) +   // Idoso come em média 400g (0.4kg)
-                    (c.Mulheres * 0.3) + // Mulher come em média 300g (0.3kg)
-                    (c.Criancas * 0.2)); // Criança come em média 200g (0.2kg)
+            return ((c.Homens * ConsumoHomem) +   // Homem come em média 500g (0.5kg)
+                    (c.Idosos * ConsumoIdoso) +   // Idoso come em média 400g (0.4kg)
+                    (c.Mulheres * ConsumoMulher) + // Mulher come em média 300g (0.3kg)
+                    (c.Criancas * ConsumoCrianca)); // Criança come em média 200g (0.2kg)
+        }
+
+        // Método auxiliar para adicionar itens à lista de compras
+        private void AdicionarItemCompra(Resultado resultado, string nome, CategoriaItem categoria, double quantidade, string unidade, double valorAproximado)
+        {
+            resultado.ListaDeCompras.Add(new ItemCompra
+            {
+                NomeEvento = resultado.NomeEvento,
+                Nome = nome,
+                Categoria = categoria,
+                Quantidade = quantidade,
+                UnidadeMedida = unidade,
+                ValorAproximado = valorAproximado,
+                Comprado = false
+            });
         }
 
         // Método genérico que processa qualquer tipo de item (Bovino, Suíno, Frango) e joga na lista de compras.
@@ -127,18 +185,9 @@ namespace Churrasdora.Business.Services
             {
                 // Pega o nome descritivo (ex: 'Picanha') do Enumerador
                 string nome = corte?.ToString() ?? "Item";
-                
+
                 // Insere no carrinho de compras
-                res.ListaDeCompras.Add(new ItemCompra
-                {
-                    NomeEvento = res.NomeEvento,
-                    Nome = nome,
-                    Categoria = categoria,
-                    Quantidade = pesoPorItem,
-                    UnidadeMedida = "kg",
-                    ValorAproximado = pesoPorItem * ObterPrecoMedio(nome), // Busca o valor unitário na tabela de preços padrão
-                    Comprado = false
-                });
+                AdicionarItemCompra(res, nome, categoria, pesoPorItem, "kg", pesoPorItem * ObterPrecoMedio(nome));
             }
         }
 
@@ -146,57 +195,8 @@ namespace Churrasdora.Business.Services
         // Lê o nome da carne/item em string e retorna o preço por kg correspondente.
         private double ObterPrecoMedio(string nomeItem)
         {
-            // O 'switch' é como vários "IFs" baseados numa string: "Se for Picanha retorna 85, etc"
-            return nomeItem switch
-            {
-                // === CORTES BOVINOS ===
-                "Picanha" => 85.00,
-                "Costela" => 45.00,
-                "Fraldinha" => 55.00,
-                "Alcatra" => 58.00,
-                "ContraFile" => 52.00,
-                "Maminha" => 48.00,
-                "Vazio" => 62.00,
-                "Entrecot" => 65.00,
-                "Chuleta" => 42.00,
-                "Cupim" => 40.00,
-                "FileMignon" => 95.00,
-                "Matambre" => 38.00,
-
-                // === CORTES SUÍNOS ===
-                "Costelinha" => 32.00,
-                "Lombo" => 28.00,
-                "Pernil" => 22.00,
-                "Barriga" => 35.00,
-                "PicanhaSuina" => 38.00,
-                "CopaLombo" => 26.00,
-                "FileMignonSuino" => 34.00,
-
-                // === CORTES DE FRANGO ===
-                "Coxa" => 14.00,
-                "Sobrecoxa" => 16.00,
-                "Asa" => 18.00,
-                "Peito" => 22.00,
-                "Tulipa" => 24.00,
-                "CoxinhaDaAsa" => 19.00,
-                "FileDePeito" => 23.00,
-
-                // === PETISCOS E OUTROS ===
-                "PaoDeAlho" => 15.00,
-                "Coracaozinho" => 42.00,
-                "Salsichao" => 22.00,
-                "Linguica" => 25.00,
-                "Farofa" => 10.00,
-                "Pao" => 8.00,
-                "QueijoCoalho" => 35.00,
-                "Maionese" => 15.00,
-                "Vinagrete" => 12.00,
-                "BatataAssada" => 10.00,
-                "AbacaxiAssado" => 10.00,
-
-                // Default: Caso tentem buscar um preço para algo que não está mapeado no código, assume-se R$ 30 o kg.
-                _ => 30.00
-            };
+            // Retorna o preço do dicionário ou o preço padrão se não encontrado
+            return PrecosMedios.TryGetValue(nomeItem, out double preco) ? preco : PrecoPadrao;
         }
     }
 }

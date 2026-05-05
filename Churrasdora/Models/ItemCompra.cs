@@ -6,6 +6,9 @@ namespace Churrasdora.Business.Models
     {
         public string NomeEvento { get; set; } = string.Empty;
 
+        public Guid ResultadoId { get; set; }
+        public Resultado Resultado { get; set; }
+
         public string Nome { get; set; } = string.Empty;
 
         public CategoriaItem Categoria { get; set; }

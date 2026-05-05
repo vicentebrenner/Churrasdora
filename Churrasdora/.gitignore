@@ -1,0 +1,11 @@
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userprefs
+*.db
+*.db-shm
+*.db-wal
+.idea/
+.vs/
+.vscode/

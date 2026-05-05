@@ -11,8 +11,18 @@ namespace Churrasdora.Business.Models
         public double TotalPetiscosKg { get; set; } = 0.0;
         public int SacosCarvao { get; set; } = 0;
         public double GramasPorPessoa { get; set; } = 0.0;
-        public double ValorTotal => ListaDeCompras.Sum(item => item.ValorAproximado);
+        public double ValorTotal => ListaDeCompras?.Sum(item => item.ValorAproximado) ?? 0;
         public double ValorPorPagante { get; set; } = 0.0;
+
+        // Relacionamentos EF Core
+        public string UsuarioId { get; set; }
+        public Usuario Usuario { get; set; }
+
+        public Guid ConfiguracaoId { get; set; }
+        public Configuracao Configuracao { get; set; }
+
+        public Guid ConvidadosId { get; set; }
+        public Convidados Convidados { get; set; }
 
         public List<ItemCompra> ListaDeCompras { get; set; } = new List<ItemCompra>();
 

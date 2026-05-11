@@ -21,9 +21,9 @@ Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração do DbContext (PostgreSQL)
+// Configuração do DbContext (SQLite)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Configuração do Identity
 builder.Services.AddIdentity<Usuario, IdentityRole>()

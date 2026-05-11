@@ -44,19 +44,9 @@ namespace Churrasdora.Data
                 .HasForeignKey(i => i.ResultadoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // No PostgreSQL com EF Core 8+, coleções primitivas (como listas de Enums) são nativamente suportadas como Arrays.
-            builder.Entity<Configuracao>()
-                .Property(c => c.CortesBovinos)
-                .HasColumnType("integer[]");
-            builder.Entity<Configuracao>()
-                .Property(c => c.CortesSuinos)
-                .HasColumnType("integer[]");
-            builder.Entity<Configuracao>()
-                .Property(c => c.CortesFrango)
-                .HasColumnType("integer[]");
-            builder.Entity<Configuracao>()
-                .Property(c => c.Petiscos)
-                .HasColumnType("integer[]");
+            // No SQLite com EF Core 8+, coleções primitivas (como listas de Enums) são nativamente
+            // suportadas e mapeadas automaticamente para colunas JSON como texto.
+            // Portanto, não precisamos de configuração extra.
         }
     }
 }

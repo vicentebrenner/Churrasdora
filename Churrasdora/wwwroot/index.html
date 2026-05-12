@@ -1,53 +1,28 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Churrasdora</title>
-    
+
     <!-- Google Fonts: Roboto & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-    
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <div id="app" class="app-container">
-        
-        <!-- Tela de Autenticação -->
-        <div id="auth-view" class="view active">
-            <div class="auth-card material-card">
-                <div class="auth-header">
-                    <span class="material-symbols-outlined logo-icon">grill</span>
-                    <h1>Churrasdora</h1>
-                    <p>Planeje seu churrasco com precisão</p>
-                </div>
-                
-                <div class="auth-tabs">
-                    <button class="tab-btn active" onclick="switchAuthTab('login')">ENTRAR</button>
-                    <button class="tab-btn" onclick="switchAuthTab('register')">REGISTRAR</button>
-                </div>
-
-                <form id="auth-form" onsubmit="handleAuth(event)">
-                    <div class="input-field">
-                        <label for="email">E-mail</label>
-                        <input type="email" id="email" required placeholder="Digite seu e-mail">
-                    </div>
-                    <div class="input-field">
-                        <label for="password">Senha</label>
-                        <input type="password" id="password" required placeholder="Digite sua senha">
-                    </div>
-                    <p id="auth-error" class="error-msg"></p>
-                    <button type="submit" class="btn primary-btn btn-full" id="auth-submit-btn">Entrar</button>
-                </form>
-            </div>
-        </div>
 
         <!-- Tela Principal (Dashboard) -->
-        <div id="main-view" class="view">
-            
+        <div id="main-view" class="view active">
+
             <!-- App Bar (Topo) -->
             <header class="top-app-bar">
                 <button class="icon-btn" onclick="toggleDrawer()">
@@ -63,8 +38,8 @@
             <div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer()"></div>
             <nav class="navigation-drawer" id="nav-drawer">
                 <div class="drawer-header">
-                    <span class="material-symbols-outlined drawer-logo">account_circle</span>
-                    <div class="user-email" id="user-email-display">usuario@email.com</div>
+                    <span class="material-symbols-outlined drawer-logo">outdoor_grill</span>
+                    <div class="user-email">Churrasdora</div>
                 </div>
                 <div class="drawer-content">
                     <a href="#" class="drawer-item" onclick="navigate('calculator-section')">
@@ -73,18 +48,14 @@
                     </a>
                     <a href="#" class="drawer-item" onclick="navigate('history-section')">
                         <span class="material-symbols-outlined">history</span>
-                        Meu Histórico
+                        <span>Meu Histórico</span>
                     </a>
-                    <hr class="drawer-divider">
-                    <a href="#" class="drawer-item logout-item" onclick="logout()">
-                        <span class="material-symbols-outlined">logout</span>
-                        Sair
-                    </a>
+
                 </div>
             </nav>
 
             <main class="main-content">
-                
+
                 <!-- Secão da Calculadora -->
                 <section id="calculator-section" class="content-section active">
                     <div class="page-header">
@@ -93,7 +64,7 @@
                     </div>
 
                     <form id="churrasco-form" onsubmit="criarChurrasco(event)">
-                        
+
                         <!-- Card Nome do Evento -->
                         <div class="material-card section-card">
                             <div class="input-field">
@@ -170,7 +141,8 @@
                             <button type="submit" class="btn primary-btn btn-large shadow-2" id="btn-submit-churras">
                                 <span class="material-symbols-outlined">check_circle</span> Calcular & Salvar
                             </button>
-                            <button type="button" class="btn text-btn" id="btn-cancelar-edicao" style="display: none;" onclick="cancelarEdicao()">Cancelar Edição</button>
+                            <button type="button" class="btn text-btn" id="btn-cancelar-edicao" style="display: none;"
+                                onclick="cancelarEdicao()">Cancelar Edição</button>
                         </div>
                     </form>
                 </section>
@@ -209,4 +181,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>

@@ -75,89 +75,13 @@ function toggleDrawer() {
     overlay.classList.toggle('active');
 }
 
-// ---- AUTENTICAÇÃO ----
-let authMode = 'login'; // 'login' ou 'register'
-
-function switchAuthTab(mode) {
-    authMode = mode;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    event.target.classList.add('active');
-    document.getElementById('auth-submit-btn').innerText = mode === 'login' ? 'ENTRAR' : 'REGISTRAR';
-    document.getElementById('auth-error').innerText = '';
-}
-
-async function handleAuth(e) {
-    e.preventDefault();
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const errorEl = document.getElementById('auth-error');
-    
-    errorEl.innerText = 'Processando...';
-    errorEl.style.color = 'var(--md-sys-color-outline)';
-
-    const endpoint = authMode === 'login' ? '/auth/login' : '/auth/registrar';
-    
-    try {
-        const response = await fetch(`${API_URL}${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-            if (authMode === 'login') {
-                currentToken = data.token;
-                currentEmail = email;
-                localStorage.setItem('churras_token', currentToken);
-                localStorage.setItem('churras_email', currentEmail);
-                
-                document.getElementById('user-email-display').innerText = currentEmail;
-                showView('main-view');
-                carregarHistorico();
-            } else {
-                errorEl.style.color = '#1A73E8'; // Blue success
-                errorEl.innerText = 'Sucesso! Agora faça o login.';
-                switchAuthTab('login');
-                document.querySelector('.tab-btn[onclick="switchAuthTab(\'login\')"]').classList.add('active');
-                document.querySelector('.tab-btn[onclick="switchAuthTab(\'register\')"]').classList.remove('active');
-            }
-        } else {
-            errorEl.style.color = 'var(--md-sys-color-error)';
-            if (data.mensagem) errorEl.innerText = data.mensagem;
-            else if (Array.isArray(data)) errorEl.innerText = data[0].description;
-            else errorEl.innerText = 'Erro ao processar requisição.';
-        }
-    } catch (err) {
-        errorEl.style.color = 'var(--md-sys-color-error)';
-        errorEl.innerText = 'Erro de conexão com a API.';
-    }
-}
-
-function logout() {
-    currentToken = null;
-    currentEmail = null;
-    localStorage.removeItem('churras_token');
-    localStorage.removeItem('churras_email');
-    showView('auth-view');
-}
-
 // ---- CRUD CHURRASCO ----
-function getAuthHeaders() {
-    return {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${currentToken}`
-    };
-}
-
 async function carregarHistorico() {
     const listEl = document.getElementById('historico-list');
     listEl.innerHTML = '<div class="empty-state">Carregando histórico...</div>';
 
     try {
-        const res = await fetch(`${API_URL}/churrasco`, { headers: getAuthHeaders() });
-        if (res.status === 401) { logout(); return; }
+        const res = await fetch(`${API_URL}/churrasco`);
         
         const data = await res.json();
         churrascosCarregados = data;
@@ -229,7 +153,7 @@ async function criarChurrasco(e) {
     try {
         const res = await fetch(url, {
             method: method,
-            headers: getAuthHeaders(),
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
 
@@ -313,8 +237,7 @@ async function deletarChurrasco(id) {
 
     try {
         const res = await fetch(`${API_URL}/churrasco/${id}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
+            method: 'DELETE'
         });
 
         if (res.ok) {

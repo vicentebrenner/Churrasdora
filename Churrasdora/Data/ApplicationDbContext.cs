@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Data
 {
-    public class ApplicationDbContext : IdentityDbContext<Usuario>
+    public class ApplicationDbContext : DbContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
@@ -20,11 +20,6 @@ namespace Churrasdora.Data
             base.OnModelCreating(builder);
 
             // Mapeia Resultado
-            builder.Entity<Resultado>()
-                .HasOne(r => r.Usuario)
-                .WithMany(u => u.Resultados)
-                .HasForeignKey(r => r.UsuarioId)
-                .OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<Resultado>()
                 .HasOne(r => r.Configuracao)

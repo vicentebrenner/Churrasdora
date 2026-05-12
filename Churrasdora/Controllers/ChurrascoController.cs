@@ -1,8 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
-using System.IdentityModel.Tokens.Jwt;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
@@ -11,7 +8,6 @@ namespace Churrasdora.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize] // Exige que o usuário esteja logado
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
@@ -29,14 +25,10 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-                if (string.IsNullOrEmpty(userId)) return Unauthorized(new { mensagem = "Token inválido ou expirado." });
-
                 // 1. Calcula os dados do churrasco
                 var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // 2. Associa os dados extras para histórico
-                resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
 
@@ -56,14 +48,10 @@ namespace Churrasdora.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Resultado>>> ListarChurrascos()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
             var resultados = await _context.Resultados
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)
-                .Where(r => r.UsuarioId == userId)
                 .OrderByDescending(r => r.DataCriacao)
                 .ToListAsync();
 
@@ -74,14 +62,11 @@ namespace Churrasdora.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Resultado>> ObterChurrasco(Guid id)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
             var resultado = await _context.Resultados
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)
-                .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                .FirstOrDefaultAsync(r => r.Id == id);
 
             if (resultado == null)
             {
@@ -95,14 +80,11 @@ namespace Churrasdora.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
             var churrascoExistente = await _context.Resultados
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)
-                .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                .FirstOrDefaultAsync(r => r.Id == id);
 
             if (churrascoExistente == null)
             {
@@ -146,11 +128,8 @@ namespace Churrasdora.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
             var resultado = await _context.Resultados
-                .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                .FirstOrDefaultAsync(r => r.Id == id);
 
             if (resultado == null)
             {

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
@@ -26,28 +27,37 @@ namespace Churrasdora.Controllers
         [HttpPost]
         public async Task<ActionResult<Resultado>> CriarChurrasco([FromBody] RequisicaoChurrasco request)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+                if (string.IsNullOrEmpty(userId)) return Unauthorized(new { mensagem = "Token inválido ou expirado." });
 
-            // 1. Calcula os dados do churrasco
-            var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                // 1. Calcula os dados do churrasco
+                var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
-            // 2. Associa os dados extras para histórico
-            resultado.UsuarioId = userId;
-            resultado.Configuracao = request.Configuracao;
-            resultado.Convidados = request.Convidados;
+                // 2. Associa os dados extras para histórico
+                resultado.UsuarioId = userId;
+                resultado.Configuracao = request.Configuracao;
+                resultado.Convidados = request.Convidados;
 
-            // 3. Salva no banco de dados
-            _context.Resultados.Add(resultado);
-            await _context.SaveChangesAsync();
+                // 3. Salva no banco de dados
+                _context.Resultados.Add(resultado);
+                await _context.SaveChangesAsync();
 
-            return Ok(resultado);
+                return Ok(resultado);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+            }
         }
 
         // [GET] Listar todos os churrascos do usuário
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Resultado>>> ListarChurrascos()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var resultados = await _context.Resultados
                 .Include(r => r.Convidados)
@@ -64,7 +74,8 @@ namespace Churrasdora.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Resultado>> ObterChurrasco(Guid id)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var resultado = await _context.Resultados
                 .Include(r => r.Convidados)
@@ -84,7 +95,8 @@ namespace Churrasdora.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var churrascoExistente = await _context.Resultados
                 .Include(r => r.Convidados)
@@ -134,7 +146,8 @@ namespace Churrasdora.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var resultado = await _context.Resultados
                 .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);

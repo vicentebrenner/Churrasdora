@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using System.Threading;
 using System;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -65,7 +66,11 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    });
 
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
@@ -73,6 +78,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseCors();
 

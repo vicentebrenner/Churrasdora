@@ -1,0 +1,590 @@
+/* ==========================================================================
+   Material Design 3 Theme - Churrasdora
+   ========================================================================== */
+
+   :root {
+    /* Color Palette */
+    --md-sys-color-primary: #D84315; /* Laranja churrasco */
+    --md-sys-color-on-primary: #FFFFFF;
+    --md-sys-color-primary-container: #FFDBCF;
+    --md-sys-color-on-primary-container: #3B0900;
+    
+    --md-sys-color-surface: #FDFBFA;
+    --md-sys-color-on-surface: #1F1B1A;
+    --md-sys-color-surface-container: #F3EEEC;
+    
+    --md-sys-color-background: #FDFBFA;
+    --md-sys-color-on-background: #1F1B1A;
+    
+    --md-sys-color-outline: #85736E;
+    --md-sys-color-error: #BA1A1A;
+
+    /* Elevations (Shadows) */
+    --md-sys-elevation-1: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 1px 3px 1px rgba(0,0,0,0.15);
+    --md-sys-elevation-2: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 2px 6px 2px rgba(0,0,0,0.15);
+    --md-sys-elevation-3: 0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3);
+
+    /* Typography */
+    --md-sys-typescale-font: 'Roboto', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--md-sys-typescale-font);
+    background-color: var(--md-sys-color-background);
+    color: var(--md-sys-color-on-background);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   Views & Layout
+   ========================================================================== */
+.app-container {
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    position: relative;
+}
+
+.view {
+    display: none;
+    height: 100%;
+    width: 100%;
+}
+.view.active {
+    display: block;
+}
+
+.content-section {
+    display: none;
+    padding: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+    padding-bottom: 100px; /* Space for FAB/Actions */
+}
+.content-section.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Top App Bar
+   ========================================================================== */
+.top-app-bar {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    height: 64px;
+    box-shadow: var(--md-sys-elevation-1);
+    position: relative;
+    z-index: 10;
+}
+
+.app-title {
+    font-size: 22px;
+    font-weight: 500;
+    margin-left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--md-sys-color-primary);
+}
+
+.main-content {
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+    background-color: var(--md-sys-color-surface-container);
+}
+
+/* ==========================================================================
+   Navigation Drawer
+   ========================================================================== */
+.navigation-drawer {
+    position: fixed;
+    top: 0;
+    left: -300px;
+    width: 300px;
+    height: 100vh;
+    background-color: var(--md-sys-color-surface);
+    box-shadow: var(--md-sys-elevation-3);
+    z-index: 100;
+    transition: left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+}
+.navigation-drawer.open {
+    left: 0;
+}
+
+.drawer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 99;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.drawer-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.drawer-header {
+    padding: 24px 16px;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+.drawer-logo {
+    font-size: 48px;
+    margin-bottom: 8px;
+}
+.user-email {
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.drawer-content {
+    padding: 12px 0;
+    flex: 1;
+}
+
+.drawer-item {
+    display: flex;
+    align-items: center;
+    padding: 16px 24px;
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+    font-weight: 500;
+    gap: 16px;
+    border-radius: 0 24px 24px 0;
+    margin-right: 16px;
+    transition: background-color 0.2s ease;
+}
+.drawer-item:hover {
+    background-color: rgba(0,0,0,0.04);
+}
+.drawer-item.active {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.drawer-divider {
+    border: 0;
+    height: 1px;
+    background-color: rgba(0,0,0,0.12);
+    margin: 8px 0;
+}
+
+.logout-item {
+    color: var(--md-sys-color-error);
+}
+
+/* ==========================================================================
+   Material Cards & Surfaces
+   ========================================================================== */
+.material-card {
+    background-color: var(--md-sys-color-surface);
+    border-radius: 12px;
+    box-shadow: var(--md-sys-elevation-1);
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.section-card {
+    border: 1px solid rgba(0,0,0,0.05);
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--md-sys-color-primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.page-header {
+    margin: 16px 0 24px 0;
+}
+.page-header h2 {
+    font-size: 28px;
+    font-weight: 400;
+}
+.page-header .subtitle {
+    color: var(--md-sys-color-outline);
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 20px; /* Material Pill shape */
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: var(--md-sys-typescale-font);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.primary-btn {
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+.primary-btn:hover {
+    background-color: #BF360C;
+    box-shadow: var(--md-sys-elevation-2);
+}
+
+.secondary-btn {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.text-btn {
+    background-color: transparent;
+    color: var(--md-sys-color-primary);
+    padding: 10px 16px;
+}
+.text-btn:hover {
+    background-color: rgba(216, 67, 21, 0.08);
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.icon-btn:hover {
+    background-color: rgba(0,0,0,0.08);
+}
+.icon-btn.danger {
+    color: var(--md-sys-color-error);
+}
+
+.btn-full {
+    width: 100%;
+}
+
+.form-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* ==========================================================================
+   Inputs & Forms
+   ========================================================================== */
+.input-field {
+    position: relative;
+    margin-bottom: 16px;
+    width: 100%;
+}
+
+.input-field label {
+    display: block;
+    font-size: 12px;
+    color: var(--md-sys-color-outline);
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.input-field input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 4px;
+    font-size: 16px;
+    font-family: var(--md-sys-typescale-font);
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-field input:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.guests-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+/* ==========================================================================
+   Checkboxes
+   ========================================================================== */
+.checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+}
+
+.md-checkbox {
+    display: flex;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    font-size: 14px;
+    user-select: none;
+    color: var(--md-sys-color-on-surface);
+}
+
+.md-checkbox input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: relative;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--md-sys-color-outline);
+    border-radius: 2px;
+    margin-right: 8px;
+    transition: all 0.2s;
+}
+
+.md-checkbox input:checked ~ .checkmark {
+    background-color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+    left: 5px;
+    top: 1px;
+    width: 4px;
+    height: 9px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.md-checkbox input:checked ~ .checkmark:after {
+    display: block;
+}
+
+/* ==========================================================================
+   Auth View
+   ========================================================================== */
+#auth-view {
+    background-color: var(--md-sys-color-surface-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-card {
+    width: 90%;
+    max-width: 400px;
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+.auth-header .logo-icon {
+    font-size: 48px;
+    color: var(--md-sys-color-primary);
+}
+.auth-header h1 {
+    font-size: 24px;
+    margin-top: 8px;
+}
+.auth-header p {
+    color: var(--md-sys-color-outline);
+    font-size: 14px;
+}
+
+.auth-tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(0,0,0,0.12);
+    margin-bottom: 24px;
+}
+
+.auth-tabs .tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--md-sys-color-outline);
+    cursor: pointer;
+    position: relative;
+}
+
+.auth-tabs .tab-btn.active {
+    color: var(--md-sys-color-primary);
+}
+
+.auth-tabs .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--md-sys-color-primary);
+}
+
+.error-msg {
+    color: var(--md-sys-color-error);
+    font-size: 12px;
+    min-height: 18px;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+/* ==========================================================================
+   History List
+   ========================================================================== */
+.history-item {
+    background-color: var(--md-sys-color-surface);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--md-sys-elevation-1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.history-info h4 {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.history-info p {
+    font-size: 14px;
+    color: var(--md-sys-color-outline);
+}
+
+.history-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--md-sys-color-outline);
+    font-style: italic;
+}
+
+/* ==========================================================================
+   Modal Dialog
+   ========================================================================== */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+.modal.active {
+    display: flex;
+}
+
+.modal-surface {
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.modal-header {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+.modal-header h2 {
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.modal-body {
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.modal-footer {
+    padding: 8px 16px;
+    display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid rgba(0,0,0,0.08);
+}
+
+.item-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    font-size: 14px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px 0;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--md-sys-color-primary);
+    margin-top: 8px;
+}

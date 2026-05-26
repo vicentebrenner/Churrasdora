@@ -424,12 +424,21 @@ body {
     display: flex;
     flex-direction: row; /* Horizontal actions look cleaner than stacked on desktop */
     justify-content: flex-end;
+    align-items: center;
     gap: 16px;
     margin-top: 32px;
+}
+.form-actions .md-checkbox {
+    margin: 0;
 }
 @media (max-width: 600px) {
     .form-actions {
         flex-direction: column-reverse;
+        align-items: stretch;
+    }
+    .form-actions .md-checkbox {
+        justify-content: center;
+        width: 100%;
     }
 }
 

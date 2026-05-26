@@ -232,8 +232,8 @@ function editarChurrasco(id) {
     document.getElementById('qtdCriancas').value = churras.convidados.criancas;
     document.getElementById('qtdIdosos').value = churras.convidados.idosos;
 
-    // Reseta todos checkboxes
-    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    // Reseta todos checkboxes do formulario
+    document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);
 
     churras.configuracao.cortesBovinos.forEach(v => {
         const cb = document.querySelector(`input[name="chk_bovino"][value="${v}"]`);

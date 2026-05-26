@@ -430,6 +430,7 @@ body {
 }
 .form-actions .md-checkbox {
     margin: 0;
+    margin-right: auto;
 }
 @media (max-width: 600px) {
     .form-actions {
@@ -437,6 +438,7 @@ body {
         align-items: stretch;
     }
     .form-actions .md-checkbox {
+        margin-right: 0;
         justify-content: center;
         width: 100%;
     }

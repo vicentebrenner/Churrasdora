@@ -74,11 +74,14 @@ function navigate(sectionId) {
     // Mostrar a seção desejada
     document.getElementById(sectionId).classList.add('active');
     
-    // Atualizar aba ativa no menu lateral se houver um evento
-    if (event && event.currentTarget && event.currentTarget.classList.contains('drawer-item')) {
-        document.querySelectorAll('.drawer-item').forEach(i => i.classList.remove('active'));
-        event.currentTarget.classList.add('active');
-    }
+    // Atualizar aba ativa no menu lateral correspondente
+    document.querySelectorAll('.drawer-item').forEach(item => {
+        item.classList.remove('active');
+        const clickAttr = item.getAttribute('onclick');
+        if (clickAttr && clickAttr.includes(sectionId)) {
+            item.classList.add('active');
+        }
+    });
 
     // Fecha o menu lateral após o clique
     const drawer = document.getElementById('nav-drawer');

@@ -111,6 +111,18 @@ body {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     letter-spacing: -0.5px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+.app-title:hover {
+    transform: scale(1.02);
+    opacity: 0.9;
+}
+
+.app-title:active {
+    transform: scale(0.98);
 }
 
 .app-title .material-symbols-outlined {

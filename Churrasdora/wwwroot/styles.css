@@ -18,6 +18,7 @@
     --md-sys-color-on-background: #F5F0EE;
     
     --md-sys-color-outline: rgba(255, 255, 255, 0.08);
+    --md-sys-color-secondary-text: rgba(245, 240, 238, 0.6);
     --md-sys-color-error: #CF6679;
 
     /* Elevations (Shadows) - Smooth & Glowing */
@@ -322,7 +323,7 @@ body {
     -webkit-text-fill-color: transparent;
 }
 .page-header .subtitle {
-    color: rgba(245, 240, 238, 0.6);
+    color: var(--md-sys-color-secondary-text);
     font-size: 15px;
     margin-top: 6px;
 }
@@ -609,7 +610,7 @@ body {
     margin-top: 8px;
 }
 .auth-header p {
-    color: var(--md-sys-color-outline);
+    color: var(--md-sys-color-secondary-text);
     font-size: 14px;
 }
 
@@ -626,7 +627,7 @@ body {
     padding: 12px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--md-sys-color-outline);
+    color: var(--md-sys-color-secondary-text);
     cursor: pointer;
     position: relative;
 }
@@ -911,6 +912,7 @@ body.light-theme {
     --md-sys-color-on-background: #1F1B1A;
     
     --md-sys-color-outline: rgba(0, 0, 0, 0.08);
+    --md-sys-color-secondary-text: rgba(31, 27, 26, 0.6);
     --md-sys-color-error: #BA1A1A;
 
     /* Elevations (Shadows) - Soft Light mode shadows */
@@ -934,6 +936,17 @@ body.light-theme .top-app-bar .icon-btn:hover {
     background: rgba(216, 67, 21, 0.08);
     color: var(--md-sys-color-primary);
     border-color: rgba(216, 67, 21, 0.2);
+}
+
+body.light-theme .icon-btn {
+    color: rgba(31, 27, 26, 0.7);
+    background: rgba(0, 0, 0, 0.02);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+body.light-theme .icon-btn:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: var(--md-sys-color-primary);
+    border-color: rgba(0, 0, 0, 0.12);
 }
 
 body.light-theme .navigation-drawer {

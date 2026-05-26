@@ -314,7 +314,7 @@ function abrirDetalhes(churras) {
     document.getElementById('modal-title').innerText = churras.nomeEvento;
     
     let html = `
-        <div style="margin-bottom: 24px; color: var(--md-sys-color-outline); font-size: 14px;">
+        <div style="margin-bottom: 24px; color: var(--md-sys-color-secondary-text); font-size: 14px;">
             <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
             ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 
             ${churras.convidados.criancas} Crianças, ${churras.convidados.idosos} Idosos

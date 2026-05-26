@@ -1,6 +1,26 @@
 const API_URL = '/api';
-let currentToken = localStorage.getItem('churras_token');
-let currentEmail = localStorage.getItem('churras_email');
+
+// --- CONTROLE DE TEMA (DARK/LIGHT) ---
+function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-theme');
+    localStorage.setItem('churras_theme', isLight ? 'light' : 'dark');
+    atualizarCheckboxTema(isLight);
+}
+
+function atualizarCheckboxTema(isLight) {
+    const checkbox = document.getElementById('theme-checkbox');
+    if (checkbox) {
+        checkbox.checked = isLight;
+    }
+}
+
+// Inicialização imediata do tema para evitar oscilação de tela (flash)
+const savedTheme = localStorage.getItem('churras_theme') || 'dark';
+if (savedTheme === 'light') {
+    document.body.classList.add('light-theme');
+} else {
+    document.body.classList.remove('light-theme');
+}
 
 let churrascosCarregados = [];
 let churrascoEditandoId = null;
@@ -18,13 +38,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-frango', EnumFrango, 'frango');
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
 
-    if (currentToken) {
-        showView('main-view');
-        document.getElementById('user-email-display').innerText = currentEmail;
-        carregarHistorico();
-    } else {
-        showView('auth-view');
-    }
+    document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
+
+    // Sincroniza o alternador (chavezinha) com o tema carregado
+    atualizarCheckboxTema(savedTheme === 'light');
+
+    carregarHistorico();
 });
 
 function renderizarOpcoes(containerId, opcoesArray, prefixo) {
@@ -91,25 +110,43 @@ async function carregarHistorico() {
             return;
         }
 
-        listEl.innerHTML = data.map(churras => `
-            <div class="history-item">
-                <div class="history-info">
-                    <h4>${churras.nomeEvento}</h4>
-                    <p>${churras.totalCarneKg.toFixed(1)}kg de Carnes • R$ ${churras.valorTotal.toFixed(2)}</p>
+        listEl.innerHTML = data.map(churras => {
+            const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
+            return `
+                <div class="history-item">
+                    <div class="history-left">
+                        <div class="history-icon-badge">
+                            <span class="material-symbols-outlined">restaurant</span>
+                        </div>
+                        <div class="history-info">
+                            <h4>${churras.nomeEvento}</h4>
+                            <div class="history-meta">
+                                <span class="meta-item">
+                                    <span class="material-symbols-outlined">calendar_month</span> ${dataCriacao}
+                                </span>
+                                <span class="meta-item">
+                                    <span class="material-symbols-outlined">kebab_dining</span> ${churras.totalCarneKg.toFixed(1)}kg
+                                </span>
+                                <span class="meta-item cost">
+                                    <span class="material-symbols-outlined">payments</span> R$ ${churras.valorTotal.toFixed(2)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="history-actions">
+                        <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${JSON.stringify(churras)})' title="Ver Lista">
+                            <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                        <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
+                            <span class="material-symbols-outlined">edit</span>
+                        </button>
+                        <button type="button" class="icon-btn delete-btn danger" onclick="abrirConfirmacao('${churras.id}', '${churras.nomeEvento.replace(/'/g, "\\'")}')" title="Apagar">
+                            <span class="material-symbols-outlined">delete</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="history-actions">
-                    <button type="button" class="icon-btn" onclick='abrirDetalhes(${JSON.stringify(churras)})' title="Ver Lista">
-                        <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="icon-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
-                        <span class="material-symbols-outlined">edit</span>
-                    </button>
-                    <button type="button" class="icon-btn danger" onclick="deletarChurrasco('${churras.id}')" title="Apagar">
-                        <span class="material-symbols-outlined">delete</span>
-                    </button>
-                </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
 
     } catch (err) {
         listEl.innerHTML = '<div class="empty-state">Erro ao carregar histórico.</div>';
@@ -232,19 +269,43 @@ function cancelarEdicao() {
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
 }
 
-async function deletarChurrasco(id) {
-    if (!confirm('Tem certeza que deseja apagar permanentemente este churrasco?')) return;
+let churrascoParaDeletarId = null;
+
+function abrirConfirmacao(id, nomeEvento) {
+    churrascoParaDeletarId = id;
+    document.getElementById('confirm-event-name').innerText = nomeEvento;
+    document.getElementById('confirm-modal').classList.add('active');
+}
+
+function fecharConfirmacao() {
+    churrascoParaDeletarId = null;
+    document.getElementById('confirm-modal').classList.remove('active');
+}
+
+async function confirmarDeletar() {
+    if (!churrascoParaDeletarId) return;
+    
+    const btn = document.getElementById('btn-confirmar-excluir');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Excluindo...';
+    btn.disabled = true;
 
     try {
-        const res = await fetch(`${API_URL}/churrasco/${id}`, {
+        const res = await fetch(`${API_URL}/churrasco/${churrascoParaDeletarId}`, {
             method: 'DELETE'
         });
 
         if (res.ok) {
+            fecharConfirmacao();
             carregarHistorico();
+        } else {
+            alert('Erro ao apagar');
         }
     } catch (err) {
         alert('Erro ao apagar');
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
     }
 }
 

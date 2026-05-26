@@ -6,15 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Churrasdora</title>
 
-    <!-- Google Fonts: Roboto & Material Symbols -->
+    <!-- Google Fonts: Plus Jakarta Sans & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1.0.3">
 </head>
 
 <body>
@@ -25,13 +25,22 @@
 
             <!-- App Bar (Topo) -->
             <header class="top-app-bar">
-                <button class="icon-btn" onclick="toggleDrawer()">
-                    <span class="material-symbols-outlined">menu</span>
-                </button>
-                <div class="app-title">
-                    <span class="material-symbols-outlined">grill</span>
-                    Churrasdora
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="icon-btn" onclick="toggleDrawer()">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <div class="app-title" style="margin-left: 8px;">
+                        <span class="material-symbols-outlined">outdoor_grill</span>
+                        Churrasdora
+                    </div>
                 </div>
+                <label class="theme-switch" title="Alternar Tema">
+                    <input type="checkbox" id="theme-checkbox" onchange="toggleTheme()">
+                    <span class="slider">
+                        <span class="material-symbols-outlined icon-sun">light_mode</span>
+                        <span class="material-symbols-outlined icon-moon">dark_mode</span>
+                    </span>
+                </label>
             </header>
 
             <!-- Menu Lateral (Drawer) -->
@@ -179,7 +188,28 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <!-- Modal de Confirmação de Exclusão -->
+    <div id="confirm-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>Confirmar Exclusão</h2>
+                <button class="icon-btn" onclick="fecharConfirmacao()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 15px; line-height: 1.6; margin: 0;">
+                    Tem certeza de que deseja excluir permanentemente o evento <b id="confirm-event-name" style="color: var(--md-sys-color-primary);"></b>? Esta ação não poderá ser desfeita.
+                </p>
+            </div>
+            <div class="modal-footer" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharConfirmacao()">Cancelar</button>
+                <button class="btn primary-btn danger-btn" id="btn-confirmar-excluir" style="background: var(--md-sys-color-error); box-shadow: 0 4px 15px rgba(207, 102, 121, 0.3);">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=1.0.3"></script>
 </body>
 
 </html>

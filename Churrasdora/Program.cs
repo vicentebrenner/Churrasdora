@@ -13,6 +13,7 @@ using Churrasdora.Data;
 using Microsoft.Extensions.Configuration;
 
 var culturaBrasileira = new CultureInfo("pt-BR");
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 Thread.CurrentThread.CurrentCulture = culturaBrasileira;
 Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 

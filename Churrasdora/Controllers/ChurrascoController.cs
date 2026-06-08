@@ -93,40 +93,38 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                // Recalcula com as novas informações
-                var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
-
-                // Limpa a lista existente (o cascade delete cuidará da deleção no banco) e adiciona os novos itens
-                churrascoExistente.ListaDeCompras.Clear();
-                foreach (var item in novoResultado.ListaDeCompras)
-                {
-                    churrascoExistente.ListaDeCompras.Add(item);
-                }
-
-                // Atualiza os valores do resultado
-                churrascoExistente.NomeEvento = novoResultado.NomeEvento;
-                churrascoExistente.TotalCarneKg = novoResultado.TotalCarneKg;
-                churrascoExistente.TotalPetiscosKg = novoResultado.TotalPetiscosKg;
-                churrascoExistente.SacosCarvao = novoResultado.SacosCarvao;
-                churrascoExistente.GramasPorPessoa = novoResultado.GramasPorPessoa;
-                churrascoExistente.ValorPorPagante = novoResultado.ValorPorPagante;
-
-                // Atualiza a configuração
-                churrascoExistente.Configuracao.CortesBovinos = request.Configuracao.CortesBovinos;
-                churrascoExistente.Configuracao.CortesSuinos = request.Configuracao.CortesSuinos;
-                churrascoExistente.Configuracao.CortesFrango = request.Configuracao.CortesFrango;
-                churrascoExistente.Configuracao.Petiscos = request.Configuracao.Petiscos;
-                churrascoExistente.Configuracao.CalcularCarvao = request.Configuracao.CalcularCarvao;
-
-                // Atualiza os convidados
-                churrascoExistente.Convidados.Homens = request.Convidados.Homens;
-                churrascoExistente.Convidados.Mulheres = request.Convidados.Mulheres;
-                churrascoExistente.Convidados.Idosos = request.Convidados.Idosos;
-                churrascoExistente.Convidados.Criancas = request.Convidados.Criancas;
-
+                // Remove o registro existente e suas dependências (cascade delete) para evitar conflitos de relacionamento do EF Core
+                _context.Resultados.Remove(churrascoExistente);
                 await _context.SaveChangesAsync();
 
-                return Ok(churrascoExistente);
+                // Calcula o novo resultado com as informações atualizadas
+                var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+
+                // Associa os dados extras recebidos
+                novoResultado.Configuracao = request.Configuracao;
+                novoResultado.Convidados = request.Convidados;
+
+                // Garante que o mesmo ID seja preservado
+                novoResultado.Id = id;
+                novoResultado.ConfiguracaoId = Guid.NewGuid();
+                novoResultado.Configuracao.Id = novoResultado.ConfiguracaoId;
+                novoResultado.ConvidadosId = Guid.NewGuid();
+                novoResultado.Convidados.Id = novoResultado.ConvidadosId;
+
+                // Garante que todas as datas usem o formato UTC antes de enviar ao PostgreSQL
+                novoResultado.DataCriacao = DateTime.UtcNow;
+                novoResultado.Configuracao.DataCriacao = DateTime.UtcNow;
+                novoResultado.Convidados.DataCriacao = DateTime.UtcNow;
+                foreach (var item in novoResultado.ListaDeCompras)
+                {
+                    item.DataCriacao = DateTime.UtcNow;
+                }
+
+                // Adiciona o novo resultado recalculado
+                _context.Resultados.Add(novoResultado);
+                await _context.SaveChangesAsync();
+
+                return Ok(novoResultado);
             }
             catch (Exception ex)
             {

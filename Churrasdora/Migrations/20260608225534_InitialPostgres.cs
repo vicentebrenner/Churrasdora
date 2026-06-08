@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Churrasdora.Migrations
 {
     /// <inheritdoc />
-    public partial class RemoveLogin : Migration
+    public partial class InitialPostgres : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,13 +15,13 @@ namespace Churrasdora.Migrations
                 name: "Configuracoes",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CortesBovinos = table.Column<string>(type: "TEXT", nullable: false),
-                    CortesSuinos = table.Column<string>(type: "TEXT", nullable: false),
-                    CortesFrango = table.Column<string>(type: "TEXT", nullable: false),
-                    Petiscos = table.Column<string>(type: "TEXT", nullable: false),
-                    CalcularCarvao = table.Column<bool>(type: "INTEGER", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CortesBovinos = table.Column<int[]>(type: "integer[]", nullable: false),
+                    CortesSuinos = table.Column<int[]>(type: "integer[]", nullable: false),
+                    CortesFrango = table.Column<int[]>(type: "integer[]", nullable: false),
+                    Petiscos = table.Column<int[]>(type: "integer[]", nullable: false),
+                    CalcularCarvao = table.Column<bool>(type: "boolean", nullable: false),
+                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -32,12 +32,12 @@ namespace Churrasdora.Migrations
                 name: "Convidados",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Homens = table.Column<int>(type: "INTEGER", nullable: false),
-                    Mulheres = table.Column<int>(type: "INTEGER", nullable: false),
-                    Idosos = table.Column<int>(type: "INTEGER", nullable: false),
-                    Criancas = table.Column<int>(type: "INTEGER", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Homens = table.Column<int>(type: "integer", nullable: false),
+                    Mulheres = table.Column<int>(type: "integer", nullable: false),
+                    Idosos = table.Column<int>(type: "integer", nullable: false),
+                    Criancas = table.Column<int>(type: "integer", nullable: false),
+                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -48,16 +48,16 @@ namespace Churrasdora.Migrations
                 name: "Resultados",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    NomeEvento = table.Column<string>(type: "TEXT", nullable: false),
-                    TotalCarneKg = table.Column<double>(type: "REAL", nullable: false),
-                    TotalPetiscosKg = table.Column<double>(type: "REAL", nullable: false),
-                    SacosCarvao = table.Column<int>(type: "INTEGER", nullable: false),
-                    GramasPorPessoa = table.Column<double>(type: "REAL", nullable: false),
-                    ValorPorPagante = table.Column<double>(type: "REAL", nullable: false),
-                    ConfiguracaoId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ConvidadosId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    NomeEvento = table.Column<string>(type: "text", nullable: false),
+                    TotalCarneKg = table.Column<double>(type: "double precision", nullable: false),
+                    TotalPetiscosKg = table.Column<double>(type: "double precision", nullable: false),
+                    SacosCarvao = table.Column<int>(type: "integer", nullable: false),
+                    GramasPorPessoa = table.Column<double>(type: "double precision", nullable: false),
+                    ValorPorPagante = table.Column<double>(type: "double precision", nullable: false),
+                    ConfiguracaoId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ConvidadosId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -80,16 +80,16 @@ namespace Churrasdora.Migrations
                 name: "ItensCompra",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    NomeEvento = table.Column<string>(type: "TEXT", nullable: false),
-                    ResultadoId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Nome = table.Column<string>(type: "TEXT", nullable: false),
-                    Categoria = table.Column<int>(type: "INTEGER", nullable: false),
-                    Quantidade = table.Column<double>(type: "REAL", nullable: false),
-                    UnidadeMedida = table.Column<string>(type: "TEXT", nullable: false),
-                    ValorAproximado = table.Column<double>(type: "REAL", nullable: false),
-                    Comprado = table.Column<bool>(type: "INTEGER", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    NomeEvento = table.Column<string>(type: "text", nullable: false),
+                    ResultadoId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Nome = table.Column<string>(type: "text", nullable: false),
+                    Categoria = table.Column<int>(type: "integer", nullable: false),
+                    Quantidade = table.Column<double>(type: "double precision", nullable: false),
+                    UnidadeMedida = table.Column<string>(type: "text", nullable: false),
+                    ValorAproximado = table.Column<double>(type: "double precision", nullable: false),
+                    Comprado = table.Column<bool>(type: "boolean", nullable: false),
+                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {

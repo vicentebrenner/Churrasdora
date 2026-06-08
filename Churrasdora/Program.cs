@@ -18,9 +18,9 @@ Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração do DbContext (SQLite)
+// Configuração do DbContext (PostgreSQL)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
 builder.Services.AddCors(options =>
@@ -43,6 +43,13 @@ builder.Services.AddControllers()
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();
+
+// Executa as migrações automaticamente no banco de dados
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    db.Database.Migrate();
+}
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

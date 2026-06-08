@@ -80,66 +80,83 @@ namespace Churrasdora.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
-            var churrascoExistente = await _context.Resultados
-                .Include(r => r.Convidados)
-                .Include(r => r.Configuracao)
-                .Include(r => r.ListaDeCompras)
-                .FirstOrDefaultAsync(r => r.Id == id);
-
-            if (churrascoExistente == null)
+            try
             {
-                return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                var churrascoExistente = await _context.Resultados
+                    .Include(r => r.Convidados)
+                    .Include(r => r.Configuracao)
+                    .Include(r => r.ListaDeCompras)
+                    .FirstOrDefaultAsync(r => r.Id == id);
+
+                if (churrascoExistente == null)
+                {
+                    return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                }
+
+                // Recalcula com as novas informações
+                var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+
+                // Limpa a lista existente (o cascade delete cuidará da deleção no banco) e adiciona os novos itens
+                churrascoExistente.ListaDeCompras.Clear();
+                foreach (var item in novoResultado.ListaDeCompras)
+                {
+                    churrascoExistente.ListaDeCompras.Add(item);
+                }
+
+                // Atualiza os valores do resultado
+                churrascoExistente.NomeEvento = novoResultado.NomeEvento;
+                churrascoExistente.TotalCarneKg = novoResultado.TotalCarneKg;
+                churrascoExistente.TotalPetiscosKg = novoResultado.TotalPetiscosKg;
+                churrascoExistente.SacosCarvao = novoResultado.SacosCarvao;
+                churrascoExistente.GramasPorPessoa = novoResultado.GramasPorPessoa;
+                churrascoExistente.ValorPorPagante = novoResultado.ValorPorPagante;
+
+                // Atualiza a configuração
+                churrascoExistente.Configuracao.CortesBovinos = request.Configuracao.CortesBovinos;
+                churrascoExistente.Configuracao.CortesSuinos = request.Configuracao.CortesSuinos;
+                churrascoExistente.Configuracao.CortesFrango = request.Configuracao.CortesFrango;
+                churrascoExistente.Configuracao.Petiscos = request.Configuracao.Petiscos;
+                churrascoExistente.Configuracao.CalcularCarvao = request.Configuracao.CalcularCarvao;
+
+                // Atualiza os convidados
+                churrascoExistente.Convidados.Homens = request.Convidados.Homens;
+                churrascoExistente.Convidados.Mulheres = request.Convidados.Mulheres;
+                churrascoExistente.Convidados.Idosos = request.Convidados.Idosos;
+                churrascoExistente.Convidados.Criancas = request.Convidados.Criancas;
+
+                await _context.SaveChangesAsync();
+
+                return Ok(churrascoExistente);
             }
-
-            // Recalcula com as novas informações
-            var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
-
-            // Apagamos as listas antigas para inserir as novas
-            _context.ItensCompra.RemoveRange(churrascoExistente.ListaDeCompras);
-
-            // Atualiza os valores do resultado
-            churrascoExistente.NomeEvento = novoResultado.NomeEvento;
-            churrascoExistente.TotalCarneKg = novoResultado.TotalCarneKg;
-            churrascoExistente.TotalPetiscosKg = novoResultado.TotalPetiscosKg;
-            churrascoExistente.SacosCarvao = novoResultado.SacosCarvao;
-            churrascoExistente.GramasPorPessoa = novoResultado.GramasPorPessoa;
-            churrascoExistente.ValorPorPagante = novoResultado.ValorPorPagante;
-            churrascoExistente.ListaDeCompras = novoResultado.ListaDeCompras;
-
-            // Atualiza a configuração
-            churrascoExistente.Configuracao.CortesBovinos = request.Configuracao.CortesBovinos;
-            churrascoExistente.Configuracao.CortesSuinos = request.Configuracao.CortesSuinos;
-            churrascoExistente.Configuracao.CortesFrango = request.Configuracao.CortesFrango;
-            churrascoExistente.Configuracao.Petiscos = request.Configuracao.Petiscos;
-            churrascoExistente.Configuracao.CalcularCarvao = request.Configuracao.CalcularCarvao;
-
-            // Atualiza os convidados
-            churrascoExistente.Convidados.Homens = request.Convidados.Homens;
-            churrascoExistente.Convidados.Mulheres = request.Convidados.Mulheres;
-            churrascoExistente.Convidados.Idosos = request.Convidados.Idosos;
-            churrascoExistente.Convidados.Criancas = request.Convidados.Criancas;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(churrascoExistente);
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+            }
         }
 
         // [DELETE] Deletar churrasco
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {
-            var resultado = await _context.Resultados
-                .FirstOrDefaultAsync(r => r.Id == id);
-
-            if (resultado == null)
+            try
             {
-                return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                var resultado = await _context.Resultados
+                    .FirstOrDefaultAsync(r => r.Id == id);
+
+                if (resultado == null)
+                {
+                    return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                }
+
+                _context.Resultados.Remove(resultado);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { mensagem = "Churrasco deletado com sucesso" });
             }
-
-            _context.Resultados.Remove(resultado);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { mensagem = "Churrasco deletado com sucesso" });
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+            }
         }
     }
 

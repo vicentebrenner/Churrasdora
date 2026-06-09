@@ -155,13 +155,38 @@ namespace Churrasdora.Business.Services
             resultado.ListaDeCompras.Add(new ItemCompra
             {
                 NomeEvento = resultado.NomeEvento,
-                Nome = nome,
+                Nome = ObterNomeExibicao(nome),
                 Categoria = categoria,
                 Quantidade = quantidade,
                 UnidadeMedida = unidade,
                 ValorAproximado = valorAproximado,
                 Comprado = false
             });
+        }
+
+        // Traduz o nome do Enum para uma exibição amigável com espaços e acentuação
+        private string ObterNomeExibicao(string nomeEnum)
+        {
+            return nomeEnum switch
+            {
+                "ContraFile" => "Contra Filé",
+                "FileMignon" => "Filé Mignon",
+                "PicanhaSuina" => "Picanha Suína",
+                "CopaLombo" => "Copa Lombo",
+                "FileMignonSuino" => "Filé Mignon Suíno",
+                "Sobrecoxa" => "Sobre Coxa",
+                "CoxinhaDaAsa" => "Coxinha da Asa",
+                "FileDePeito" => "Filé de Peito",
+                "PaoDeAlho" => "Pão de Alho",
+                "Coracaozinho" => "Coraçãozinho",
+                "Salsichao" => "Salsichão",
+                "Linguica" => "Linguiça",
+                "Pao" => "Pão",
+                "QueijoCoalho" => "Queijo Coalho",
+                "BatataAssada" => "Batata Assada",
+                "AbacaxiAssado" => "Abacaxi Assado",
+                _ => nomeEnum
+            };
         }
 
         // Método genérico que processa qualquer tipo de item (Bovino, Suíno, Frango) e joga na lista de compras.

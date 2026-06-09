@@ -26,10 +26,10 @@ let churrascosCarregados = [];
 let churrascoEditandoId = null;
 
 // --- DICIONÁRIOS DE ENUMS ---
-const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra File", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "File Mignon", "Matambre"];
-const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suina", "Copa Lombo", "File Mignon Suino"];
-const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha Da Asa", "File De Peito"];
-const EnumPetisco = ["Pao De Alho", "Coracaozinho", "Salsichao", "Linguica", "Farofa", "Pao", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado"];
+const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre"];
+const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno"];
+const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito"];
+const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado"];
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', () => {

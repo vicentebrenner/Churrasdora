@@ -103,16 +103,61 @@ namespace Churrasdora.Business.Services
             ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoTotalCarne * ProporcaoFrangoSuino, config.CortesSuinos.Count, resultado);
 
             // Adiciona os petiscos (pão de alho, queijo coalho, coraçãozinho, etc.)
+            int totalPessoas = convidados.CalcularTotalPessoas();
             foreach (var petisco in config.Petiscos)
             {
                 string nome = petisco.ToString();
+                double precoMedio = ObterPrecoMedio(nome);
 
-                // Regra para petiscos: Cada pessoa vai comer, em média, 150 gramas (0.15 Kg) de petiscos.
-                // O método 'CalcularTotalPessoas()' soma homens, mulheres, idosos e crianças.
-                double qtdPetisco = convidados.CalcularTotalPessoas() * ConsumoPetiscoPorPessoa;
-
-                // Salva esse petisco na lista final de compras (carrinho) do Churrasco
-                AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtdPetisco, "kg", qtdPetisco * ObterPrecoMedio(nome));
+                if (nome == "Pao")
+                {
+                    // Pão: 3 unidades por pessoa
+                    double qtd = totalPessoas * 3;
+                    double valor = qtd * (precoMedio / 20.0); // Assume R$ 8.00/kg = ~R$ 0.40 por unidade
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
+                }
+                else if (nome == "AbacaxiAssado")
+                {
+                    // Abacaxi: 1 unidade serve 10 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double valor = qtd * precoMedio; // R$ 10.00 por unidade
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
+                }
+                else if (nome == "PaoDeAlho")
+                {
+                    // Pão de alho: 1 pacote serve 4 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 4.0);
+                    double valor = qtd * precoMedio; // R$ 15.00 por pacote
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                }
+                else if (nome == "QueijoCoalho")
+                {
+                    // Queijo Coalho: 1 pacote serve 4 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 4.0);
+                    double valor = qtd * precoMedio; // R$ 35.00 por pacote
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                }
+                else if (nome == "Maionese")
+                {
+                    // Maionese: 1 pote (500g) serve 10 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double valor = qtd * precoMedio; // R$ 15.00 por pote
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "potes", valor);
+                }
+                else if (nome == "Farofa")
+                {
+                    // Farofa: 1 pacote (500g) serve 15 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 15.0);
+                    double valor = qtd * precoMedio; // R$ 10.00 por pacote
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                }
+                else
+                {
+                    // Outros petiscos por peso (Coraçãozinho, Salsichão, Linguiça, Vinagrete, Batata)
+                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
+                }
             }
 
             // Se o usuário marcou na tela que quer calcular o Carvão...

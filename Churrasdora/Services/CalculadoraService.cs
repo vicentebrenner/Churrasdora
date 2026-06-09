@@ -113,7 +113,7 @@ namespace Churrasdora.Business.Services
                 {
                     // Pão: 3 unidades por pessoa
                     double qtd = totalPessoas * 3;
-                    double valor = qtd * (precoMedio / 20.0); // Assume R$ 8.00/kg = ~R$ 0.40 por unidade
+                    double valor = qtd * 1.00; // Cada pão custa R$ 1,00
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
                 }
                 else if (nome == "AbacaxiAssado")

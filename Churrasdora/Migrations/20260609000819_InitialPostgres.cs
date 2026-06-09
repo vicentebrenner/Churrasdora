@@ -21,7 +21,7 @@ namespace Churrasdora.Migrations
                     CortesFrango = table.Column<int[]>(type: "integer[]", nullable: false),
                     Petiscos = table.Column<int[]>(type: "integer[]", nullable: false),
                     CalcularCarvao = table.Column<bool>(type: "boolean", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    DataCriacao = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -37,7 +37,7 @@ namespace Churrasdora.Migrations
                     Mulheres = table.Column<int>(type: "integer", nullable: false),
                     Idosos = table.Column<int>(type: "integer", nullable: false),
                     Criancas = table.Column<int>(type: "integer", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    DataCriacao = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,7 +57,7 @@ namespace Churrasdora.Migrations
                     ValorPorPagante = table.Column<double>(type: "double precision", nullable: false),
                     ConfiguracaoId = table.Column<Guid>(type: "uuid", nullable: false),
                     ConvidadosId = table.Column<Guid>(type: "uuid", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    DataCriacao = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -89,7 +89,7 @@ namespace Churrasdora.Migrations
                     UnidadeMedida = table.Column<string>(type: "text", nullable: false),
                     ValorAproximado = table.Column<double>(type: "double precision", nullable: false),
                     Comprado = table.Column<bool>(type: "boolean", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    DataCriacao = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {

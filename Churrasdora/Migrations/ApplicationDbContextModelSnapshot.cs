@@ -44,7 +44,7 @@ namespace Churrasdora.Migrations
                         .HasColumnType("integer[]");
 
                     b.Property<DateTime>("DataCriacao")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.PrimitiveCollection<int[]>("Petiscos")
                         .IsRequired()
@@ -65,7 +65,7 @@ namespace Churrasdora.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("DataCriacao")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Homens")
                         .HasColumnType("integer");
@@ -94,7 +94,7 @@ namespace Churrasdora.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<DateTime>("DataCriacao")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -137,7 +137,7 @@ namespace Churrasdora.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("DataCriacao")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<double>("GramasPorPessoa")
                         .HasColumnType("double precision");

@@ -1,5 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
+using System;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
@@ -8,6 +14,7 @@ namespace Churrasdora.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize] // Exige que o usuário esteja logado
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
@@ -25,10 +32,13 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
                 // 1. Calcula os dados do churrasco
                 var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // 2. Associa os dados extras para histórico
+                resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
 
@@ -48,32 +58,51 @@ namespace Churrasdora.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Resultado>>> ListarChurrascos()
         {
-            var resultados = await _context.Resultados
-                .Include(r => r.Convidados)
-                .Include(r => r.Configuracao)
-                .Include(r => r.ListaDeCompras)
-                .OrderByDescending(r => r.DataCriacao)
-                .ToListAsync();
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            return Ok(resultados);
+                var resultados = await _context.Resultados
+                    .Include(r => r.Convidados)
+                    .Include(r => r.Configuracao)
+                    .Include(r => r.ListaDeCompras)
+                    .Where(r => r.UsuarioId == userId)
+                    .OrderByDescending(r => r.DataCriacao)
+                    .ToListAsync();
+
+                return Ok(resultados);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao carregar histórico: " + ex.Message });
+            }
         }
 
         // [GET] Obter churrasco específico
         [HttpGet("{id}")]
         public async Task<ActionResult<Resultado>> ObterChurrasco(Guid id)
         {
-            var resultado = await _context.Resultados
-                .Include(r => r.Convidados)
-                .Include(r => r.Configuracao)
-                .Include(r => r.ListaDeCompras)
-                .FirstOrDefaultAsync(r => r.Id == id);
-
-            if (resultado == null)
+            try
             {
-                return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
-            }
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            return Ok(resultado);
+                var resultado = await _context.Resultados
+                    .Include(r => r.Convidados)
+                    .Include(r => r.Configuracao)
+                    .Include(r => r.ListaDeCompras)
+                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+
+                if (resultado == null)
+                {
+                    return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                }
+
+                return Ok(resultado);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao buscar churrasco: " + ex.Message });
+            }
         }
 
         // [PUT] Atualizar churrasco (ex: alterou convidados)
@@ -82,11 +111,13 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
                 var churrascoExistente = await _context.Resultados
                     .Include(r => r.Convidados)
                     .Include(r => r.Configuracao)
                     .Include(r => r.ListaDeCompras)
-                    .FirstOrDefaultAsync(r => r.Id == id);
+                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
 
                 if (churrascoExistente == null)
                 {
@@ -101,6 +132,7 @@ namespace Churrasdora.Controllers
                 var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // Associa os dados extras recebidos
+                novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
                 novoResultado.Convidados = request.Convidados;
 
@@ -138,8 +170,10 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
                 var resultado = await _context.Resultados
-                    .FirstOrDefaultAsync(r => r.Id == id);
+                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
 
                 if (resultado == null)
                 {

@@ -25,6 +25,11 @@ if (savedTheme === 'light') {
 let churrascosCarregados = [];
 let churrascoEditandoId = null;
 
+// --- ESTADO DE AUTENTICAÇÃO ---
+let currentToken = localStorage.getItem('churras_token') || null;
+let currentEmail = localStorage.getItem('churras_email') || null;
+let currentAuthMode = 'login';
+
 // --- DICIONÁRIOS DE ENUMS ---
 const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre"];
 const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno"];
@@ -43,7 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sincroniza o alternador (chavezinha) com o tema carregado
     atualizarCheckboxTema(savedTheme === 'light');
 
-    carregarHistorico();
+    // Inicializa a verificação de autenticação
+    checkAuth();
 });
 
 function renderizarOpcoes(containerId, opcoesArray, prefixo) {
@@ -103,7 +109,16 @@ async function carregarHistorico() {
     listEl.innerHTML = '<div class="empty-state">Carregando histórico...</div>';
 
     try {
-        const res = await fetch(`${API_URL}/churrasco`);
+        const res = await fetch(`${API_URL}/churrasco`, {
+            headers: {
+                'Authorization': `Bearer ${currentToken}`
+            }
+        });
+
+        if (res.status === 401) {
+            logout();
+            return;
+        }
         
         const data = await res.json();
         churrascosCarregados = data;
@@ -193,9 +208,17 @@ async function criarChurrasco(e) {
     try {
         const res = await fetch(url, {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${currentToken}`
+            },
             body: JSON.stringify(payload)
         });
+
+        if (res.status === 401) {
+            logout();
+            return;
+        }
 
         if (res.ok) {
             const churras = await res.json();
@@ -295,8 +318,16 @@ async function confirmarDeletar() {
 
     try {
         const res = await fetch(`${API_URL}/churrasco/${churrascoParaDeletarId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${currentToken}`
+            }
         });
+
+        if (res.status === 401) {
+            logout();
+            return;
+        }
 
         if (res.ok) {
             fecharConfirmacao();
@@ -347,4 +378,126 @@ function abrirDetalhes(churras) {
 
 function closeModal() {
     document.getElementById('details-modal').classList.remove('active');
+}
+
+// --- FUNÇÕES DE AUTENTICAÇÃO ---
+function checkAuth() {
+    currentToken = localStorage.getItem('churras_token');
+    currentEmail = localStorage.getItem('churras_email');
+
+    if (!currentToken) {
+        showView('auth-view');
+    } else {
+        showView('main-view');
+        const drawerUserEmail = document.getElementById('drawer-user-email');
+        if (drawerUserEmail && currentEmail) {
+            drawerUserEmail.textContent = currentEmail;
+        }
+        carregarHistorico();
+    }
+}
+
+function switchAuthTab(mode) {
+    currentAuthMode = mode;
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const errorMsg = document.getElementById('auth-error-msg');
+    
+    errorMsg.textContent = '';
+    
+    if (mode === 'login') {
+        tabLogin.classList.add('active');
+        tabRegister.classList.remove('active');
+        confirmPasswordContainer.style.display = 'none';
+        document.getElementById('auth-confirm-password').required = false;
+        submitBtn.textContent = 'Entrar';
+    } else {
+        tabLogin.classList.remove('active');
+        tabRegister.classList.add('active');
+        confirmPasswordContainer.style.display = 'block';
+        document.getElementById('auth-confirm-password').required = true;
+        submitBtn.textContent = 'Registrar';
+    }
+}
+
+async function handleAuthSubmit(event) {
+    event.preventDefault();
+    const email = document.getElementById('auth-email').value;
+    const password = document.getElementById('auth-password').value;
+    const errorMsg = document.getElementById('auth-error-msg');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    
+    errorMsg.textContent = '';
+    
+    if (currentAuthMode === 'register') {
+        const confirmPassword = document.getElementById('auth-confirm-password').value;
+        if (password !== confirmPassword) {
+            errorMsg.textContent = 'As senhas não coincidem.';
+            return;
+        }
+    }
+    
+    const originalText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = currentAuthMode === 'login' ? 'Entrando...' : 'Registrando...';
+    
+    const endpoint = currentAuthMode === 'login' ? `${API_URL}/auth/login` : `${API_URL}/auth/registrar`;
+    
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+        });
+        
+        if (res.ok) {
+            const data = await res.json();
+            if (currentAuthMode === 'login') {
+                localStorage.setItem('churras_token', data.token);
+                localStorage.setItem('churras_email', email);
+                document.getElementById('auth-form').reset();
+                checkAuth();
+            } else {
+                alert('Registro realizado com sucesso! Faça login com a conta criada.');
+                switchAuthTab('login');
+                document.getElementById('auth-password').value = '';
+                document.getElementById('auth-confirm-password').value = '';
+            }
+        } else {
+            const errorData = await res.json().catch(() => null);
+            if (Array.isArray(errorData)) {
+                errorMsg.textContent = errorData.map(err => err.description).join(' ');
+            } else {
+                errorMsg.textContent = errorData?.mensagem || errorData?.message || 'Erro ao realizar a operação. Verifique seus dados.';
+            }
+        }
+    } catch (err) {
+        console.error(err);
+        errorMsg.textContent = 'Erro de conexão com o servidor.';
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    }
+}
+
+function logout() {
+    localStorage.removeItem('churras_token');
+    localStorage.removeItem('churras_email');
+    
+    churrascosCarregados = [];
+    churrascoEditandoId = null;
+    
+    document.getElementById('auth-form').reset();
+    document.getElementById('churrasco-form').reset();
+    
+    const drawer = document.getElementById('nav-drawer');
+    if (drawer.classList.contains('open')) {
+        toggleDrawer();
+    }
+    
+    checkAuth();
 }

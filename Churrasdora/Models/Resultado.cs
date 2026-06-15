@@ -15,6 +15,9 @@ namespace Churrasdora.Business.Models
         public double ValorPorPagante { get; set; } = 0.0;
 
         // Relacionamentos EF Core
+        public string? UsuarioId { get; set; }
+        public Usuario? Usuario { get; set; }
+
         public Guid ConfiguracaoId { get; set; }
         public Configuracao Configuracao { get; set; }
 

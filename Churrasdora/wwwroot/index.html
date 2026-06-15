@@ -22,6 +22,41 @@
 <body>
     <div id="app" class="app-container">
 
+        <!-- Tela de Autenticação (Login/Registro) -->
+        <div id="auth-view" class="view">
+            <div class="auth-card material-card">
+                <div class="auth-header">
+                    <span class="material-symbols-outlined logo-icon">outdoor_grill</span>
+                    <h1>Churrasdora</h1>
+                    <p>Planeje seu churrasco com precisão</p>
+                </div>
+                
+                <div class="auth-tabs">
+                    <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Entrar</button>
+                    <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Registrar</button>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                    <div class="input-field">
+                        <label for="auth-email">E-mail</label>
+                        <input type="email" id="auth-email" required placeholder="seu@email.com">
+                    </div>
+                    <div class="input-field">
+                        <label for="auth-password">Senha</label>
+                        <input type="password" id="auth-password" required placeholder="Sua senha">
+                    </div>
+                    <div id="auth-confirm-password-container" class="input-field" style="display: none;">
+                        <label for="auth-confirm-password">Confirmar Senha</label>
+                        <input type="password" id="auth-confirm-password" placeholder="Confirme sua senha">
+                    </div>
+                    <div id="auth-error-msg" class="error-msg"></div>
+                    <button type="submit" class="btn primary-btn btn-full" id="auth-submit-btn">
+                        Entrar
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <!-- Tela Principal (Dashboard) -->
         <div id="main-view" class="view active">
 
@@ -50,7 +85,7 @@
             <nav class="navigation-drawer" id="nav-drawer">
                 <div class="drawer-header">
                     <span class="material-symbols-outlined drawer-logo">outdoor_grill</span>
-                    <div class="user-email">Churrasdora</div>
+                    <div class="user-email" id="drawer-user-email">Churrasdora</div>
                 </div>
                 <div class="drawer-content">
                     <a href="#" class="drawer-item" onclick="navigate('calculator-section')">
@@ -61,7 +96,11 @@
                         <span class="material-symbols-outlined">history</span>
                         <span>Meu Histórico</span>
                     </a>
-
+                    <hr class="drawer-divider">
+                    <a href="#" class="drawer-item logout-item" onclick="logout()">
+                        <span class="material-symbols-outlined">logout</span>
+                        <span>Sair</span>
+                    </a>
                 </div>
             </nav>
 

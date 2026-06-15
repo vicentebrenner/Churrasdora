@@ -70,15 +70,26 @@ function obterSelecionados(prefixo) {
 
 // ---- NAVEGAÇÃO E VIEWS ----
 function showView(viewId) {
+    const target = document.getElementById(viewId);
+    if (!target) return;
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById(viewId).classList.add('active');
+    target.classList.add('active');
 }
 
 function navigate(sectionId) {
+    const target = document.getElementById(sectionId);
+    if (!target) {
+        // Se a seção home-section não existir (cache antigo), direciona para a calculadora
+        if (sectionId === 'home-section') {
+            navigate('calculator-section');
+        }
+        return;
+    }
+    
     // Esconder todas as seções
     document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
     // Mostrar a seção desejada
-    document.getElementById(sectionId).classList.add('active');
+    target.classList.add('active');
     
     // Atualizar aba ativa no menu lateral correspondente
     document.querySelectorAll('.drawer-item').forEach(item => {
@@ -91,7 +102,7 @@ function navigate(sectionId) {
 
     // Fecha o menu lateral após o clique
     const drawer = document.getElementById('nav-drawer');
-    if (drawer.classList.contains('open')) {
+    if (drawer && drawer.classList.contains('open')) {
         toggleDrawer();
     }
 }

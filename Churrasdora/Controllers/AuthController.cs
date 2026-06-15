@@ -48,7 +48,7 @@ namespace Churrasdora.Controllers
                 if (user != null)
                 {
                     var token = GerarJwt(user);
-                    return Ok(new { token });
+                    return Ok(new { token, nome = user.Nome });
                 }
             }
 
@@ -65,6 +65,7 @@ namespace Churrasdora.Controllers
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email!),
+                new Claim("nome", user.Nome),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 

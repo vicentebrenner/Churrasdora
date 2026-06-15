@@ -70,7 +70,7 @@
                     <button class="icon-btn" onclick="toggleDrawer()">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
-                    <div class="app-title" style="margin-left: 8px;" onclick="navigate('calculator-section')">
+                    <div class="app-title" style="margin-left: 8px;" onclick="navigate('home-section')">
                         <span class="material-symbols-outlined">outdoor_grill</span>
                         Churrasdora
                     </div>
@@ -92,6 +92,10 @@
                     <div class="user-email" id="drawer-user-email">Churrasdora</div>
                 </div>
                 <div class="drawer-content">
+                    <a href="#" class="drawer-item" onclick="navigate('home-section')">
+                        <span class="material-symbols-outlined">home</span>
+                        Início
+                    </a>
                     <a href="#" class="drawer-item" onclick="navigate('calculator-section')">
                         <span class="material-symbols-outlined">calculate</span>
                         Calculadora
@@ -110,8 +114,30 @@
 
             <main class="main-content">
 
+                <!-- Seção Inicial (Home) -->
+                <section id="home-section" class="content-section active">
+                    <div class="page-header">
+                        <h2 id="home-greeting">Bem-vindo!</h2>
+                        <p class="subtitle">O que você gostaria de fazer hoje?</p>
+                    </div>
+
+                    <div class="home-menu-grid">
+                        <div class="material-card home-card" onclick="navigate('calculator-section')">
+                            <span class="material-symbols-outlined home-card-icon">add_circle</span>
+                            <h3>Criar Novo Churrasco</h3>
+                            <p>Calcule carnes, acompanhamentos e carvão para seus convidados.</p>
+                        </div>
+
+                        <div class="material-card home-card" onclick="navigate('history-section')">
+                            <span class="material-symbols-outlined home-card-icon">history</span>
+                            <h3>Ver Histórico</h3>
+                            <p>Acesse e gerencie seus churrascos planejados anteriormente.</p>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Secão da Calculadora -->
-                <section id="calculator-section" class="content-section active">
+                <section id="calculator-section" class="content-section">
                     <div class="page-header">
                         <h2>Novo Churras</h2>
                         <p class="subtitle">Preencha os dados para planejar o evento.</p>

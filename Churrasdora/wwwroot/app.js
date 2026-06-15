@@ -384,6 +384,7 @@ function closeModal() {
 function checkAuth() {
     currentToken = localStorage.getItem('churras_token');
     currentEmail = localStorage.getItem('churras_email');
+    const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
     if (!currentToken) {
         showView('auth-view');
@@ -393,6 +394,11 @@ function checkAuth() {
         if (drawerUserEmail && currentEmail) {
             drawerUserEmail.textContent = currentEmail;
         }
+        const greetingEl = document.getElementById('home-greeting');
+        if (greetingEl) {
+            greetingEl.textContent = `Bem-vindo, ${currentName}!`;
+        }
+        navigate('home-section');
         carregarHistorico();
     }
 }
@@ -467,6 +473,7 @@ async function handleAuthSubmit(event) {
             if (currentAuthMode === 'login') {
                 localStorage.setItem('churras_token', data.token);
                 localStorage.setItem('churras_email', email);
+                localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
                 document.getElementById('auth-form').reset();
                 checkAuth();
             } else {
@@ -495,6 +502,7 @@ async function handleAuthSubmit(event) {
 function logout() {
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
+    localStorage.removeItem('churras_name');
     
     churrascosCarregados = [];
     churrascoEditandoId = null;

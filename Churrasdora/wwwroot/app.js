@@ -70,17 +70,24 @@ function obterSelecionados(prefixo) {
 
 // ---- NAVEGAÇÃO E VIEWS ----
 function showView(viewId) {
+    console.log(`[showView] showing view: ${viewId}`);
     const target = document.getElementById(viewId);
-    if (!target) return;
+    if (!target) {
+        console.error(`[showView] view element not found: ${viewId}`);
+        return;
+    }
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     target.classList.add('active');
 }
 
 function navigate(sectionId) {
+    console.log(`[navigate] navigating to section: ${sectionId}`);
     const target = document.getElementById(sectionId);
     if (!target) {
+        console.warn(`[navigate] section element not found: ${sectionId}`);
         // Se a seção home-section não existir (cache antigo), direciona para a calculadora
         if (sectionId === 'home-section') {
+            console.log(`[navigate] home-section not found, falling back to calculator-section`);
             navigate('calculator-section');
         }
         return;
@@ -396,6 +403,7 @@ function checkAuth() {
     currentToken = localStorage.getItem('churras_token');
     currentEmail = localStorage.getItem('churras_email');
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
+    console.log(`[checkAuth] token exists: ${!!currentToken}, email: ${currentEmail}, name: ${currentName}`);
 
     if (!currentToken) {
         showView('auth-view');

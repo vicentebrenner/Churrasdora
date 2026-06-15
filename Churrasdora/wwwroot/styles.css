@@ -604,9 +604,11 @@ body {
    ========================================================================== */
 #auth-view {
     background-color: var(--md-sys-color-surface-container);
-    display: flex;
     align-items: center;
     justify-content: center;
+}
+#auth-view.active {
+    display: flex;
 }
 
 .auth-card {

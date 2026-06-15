@@ -5,6 +5,8 @@ namespace Churrasdora.Business.Models
 {
     public class Usuario : IdentityUser
     {
+        public string Nome { get; set; } = string.Empty;
+
         // Um usuário pode ter vários resultados de churrascos no seu histórico
         public List<Resultado> Resultados { get; set; } = new List<Resultado>();
     }

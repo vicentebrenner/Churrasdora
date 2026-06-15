@@ -26,7 +26,7 @@ namespace Churrasdora.Controllers
         [HttpPost("registrar")]
         public async Task<IActionResult> Registrar([FromBody] RegistroModel model)
         {
-            var user = new Usuario { UserName = model.Email, Email = model.Email };
+            var user = new Usuario { UserName = model.Email, Email = model.Email, Nome = model.Nome };
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (result.Succeeded)
@@ -81,6 +81,7 @@ namespace Churrasdora.Controllers
 
     public class RegistroModel
     {
+        public string Nome { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
     }

@@ -401,6 +401,7 @@ function switchAuthTab(mode) {
     currentAuthMode = mode;
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
+    const nameContainer = document.getElementById('auth-name-container');
     const confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
     const submitBtn = document.getElementById('auth-submit-btn');
     const errorMsg = document.getElementById('auth-error-msg');
@@ -410,12 +411,16 @@ function switchAuthTab(mode) {
     if (mode === 'login') {
         tabLogin.classList.add('active');
         tabRegister.classList.remove('active');
+        nameContainer.style.display = 'none';
+        document.getElementById('auth-name').required = false;
         confirmPasswordContainer.style.display = 'none';
         document.getElementById('auth-confirm-password').required = false;
         submitBtn.textContent = 'Entrar';
     } else {
         tabLogin.classList.remove('active');
         tabRegister.classList.add('active');
+        nameContainer.style.display = 'block';
+        document.getElementById('auth-name').required = true;
         confirmPasswordContainer.style.display = 'block';
         document.getElementById('auth-confirm-password').required = true;
         submitBtn.textContent = 'Registrar';
@@ -431,7 +436,9 @@ async function handleAuthSubmit(event) {
     
     errorMsg.textContent = '';
     
+    let nome = '';
     if (currentAuthMode === 'register') {
+        nome = document.getElementById('auth-name').value;
         const confirmPassword = document.getElementById('auth-confirm-password').value;
         if (password !== confirmPassword) {
             errorMsg.textContent = 'As senhas não coincidem.';
@@ -444,6 +451,7 @@ async function handleAuthSubmit(event) {
     submitBtn.textContent = currentAuthMode === 'login' ? 'Entrando...' : 'Registrando...';
     
     const endpoint = currentAuthMode === 'login' ? `${API_URL}/auth/login` : `${API_URL}/auth/registrar`;
+    const payload = currentAuthMode === 'login' ? { email, password } : { nome, email, password };
     
     try {
         const res = await fetch(endpoint, {
@@ -451,7 +459,7 @@ async function handleAuthSubmit(event) {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ email, password })
+            body: JSON.stringify(payload)
         });
         
         if (res.ok) {

@@ -1,6 +1,18 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:9.0-bookworm-slim AS build
+FROM ubuntu:24.04 AS build
 WORKDIR /src
+
+# Install dependencies
+RUN apt-get update && apt-get install -y wget libicu-dev && rm -rf /var/lib/apt/lists/*
+
+# Install .NET SDK 9.0 using dotnet-install.sh
+RUN wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh && \
+    chmod +x dotnet-install.sh && \
+    ./dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet
+
+# Add dotnet to PATH
+ENV PATH="/usr/share/dotnet:${PATH}"
+ENV DOTNET_ROOT="/usr/share/dotnet"
 
 # Copy csproj and restore dependencies
 COPY ["Churrasdora.csproj", "./"]
@@ -11,12 +23,24 @@ COPY . .
 RUN dotnet publish "Churrasdora.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:9.0-bookworm-slim AS final
+FROM ubuntu:24.04 AS final
 WORKDIR /app
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y wget libicu-dev && rm -rf /var/lib/apt/lists/*
+
+# Install ASP.NET Core Runtime 9.0 using dotnet-install.sh
+RUN wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh && \
+    chmod +x dotnet-install.sh && \
+    ./dotnet-install.sh --channel 9.0 --runtime aspnetcore --install-dir /usr/share/dotnet
+
+# Add dotnet to PATH
+ENV PATH="/usr/share/dotnet:${PATH}"
+ENV DOTNET_ROOT="/usr/share/dotnet"
+
 COPY --from=build /app/publish .
 
 # Render exposes and listens on port 10000 by default, or detects EXPOSE.
-# Let's set the ASP.NET Core URL to port 8080 which is default for .NET 9 containers.
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 

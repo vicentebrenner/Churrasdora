@@ -1524,3 +1524,92 @@ body.light-theme .slider::before {
     color: var(--md-sys-color-primary);
     background-color: rgba(0, 0, 0, 0.05);
 }
+
+/* ==========================================================================
+   Toast Notifications
+   ========================================================================== */
+.toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: none;
+}
+
+@media (max-width: 600px) {
+    .toast-container {
+        top: auto;
+        bottom: 24px;
+        left: 24px;
+        right: 24px;
+    }
+}
+
+.toast {
+    pointer-events: auto;
+    min-width: 280px;
+    max-width: 380px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: rgba(22, 18, 17, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--md-sys-color-outline);
+    box-shadow: var(--md-sys-elevation-3);
+    color: var(--md-sys-color-on-surface);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transform: translateY(-20px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.toast.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.toast-icon {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.toast-message {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* Toast Success Styles */
+.toast.success {
+    border-color: rgba(76, 175, 80, 0.3);
+    background: rgba(22, 18, 17, 0.9);
+}
+.toast.success .toast-icon {
+    color: #81C784;
+}
+
+/* Toast Error Styles */
+.toast.error {
+    border-color: rgba(207, 102, 121, 0.3);
+    background: rgba(22, 18, 17, 0.9);
+}
+.toast.error .toast-icon {
+    color: var(--md-sys-color-error);
+}
+
+/* Light theme overrides for toast */
+.light-theme .toast {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+.light-theme .toast.success {
+    border-color: rgba(76, 175, 80, 0.2);
+}
+.light-theme .toast.error {
+    border-color: rgba(207, 102, 121, 0.2);
+}

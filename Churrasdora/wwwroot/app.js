@@ -486,23 +486,29 @@ async function handleAuthSubmit(event) {
                     toggleIcon.textContent = 'visibility';
                 }
                 
+                showToast('Login realizado com sucesso! Bem-vindo.', 'success');
                 checkAuth();
             } else {
-                alert('Registro realizado com sucesso! Faça login com a conta criada.');
+                showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
                 document.getElementById('auth-password').value = '';
             }
         } else {
             const errorData = await res.json().catch(() => null);
+            let errMsg = 'Erro ao realizar a operação. Verifique seus dados.';
             if (Array.isArray(errorData)) {
-                errorMsg.textContent = errorData.map(err => err.description).join(' ');
-            } else {
-                errorMsg.textContent = errorData?.mensagem || errorData?.message || 'Erro ao realizar a operação. Verifique seus dados.';
+                errMsg = errorData.map(err => err.description).join(' ');
+            } else if (errorData?.mensagem || errorData?.message) {
+                errMsg = errorData.mensagem || errorData.message;
             }
+            errorMsg.textContent = errMsg;
+            showToast(errMsg, 'error');
         }
     } catch (err) {
         console.error(err);
-        errorMsg.textContent = 'Erro de conexão com o servidor.';
+        const errMsg = 'Erro de conexão com o servidor.';
+        errorMsg.textContent = errMsg;
+        showToast(errMsg, 'error');
     } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
@@ -525,6 +531,7 @@ function logout() {
         toggleDrawer();
     }
     
+    showToast('Sessão encerrada com sucesso.', 'success');
     checkAuth();
 }
 
@@ -541,4 +548,35 @@ function togglePasswordVisibility() {
             toggleIcon.textContent = 'visibility';
         }
     }
+}
+
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    
+    const icon = type === 'success' ? 'check_circle' : 'error';
+    
+    toast.innerHTML = `
+        <span class="material-symbols-outlined toast-icon">${icon}</span>
+        <div class="toast-message">${message}</div>
+    `;
+
+    container.appendChild(toast);
+
+    // Force reflow
+    toast.offsetHeight;
+
+    // Show toast
+    toast.classList.add('show');
+
+    // Auto remove after 4 seconds
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.addEventListener('transitionend', () => {
+            toast.remove();
+        });
+    }, 4000);
 }

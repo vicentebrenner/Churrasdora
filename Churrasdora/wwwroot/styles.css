@@ -1483,3 +1483,44 @@ body.light-theme .slider::before {
     color: var(--md-sys-color-secondary-text);
     line-height: 1.5;
 }
+
+/* Password Visibility Toggle */
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    padding-right: 48px;
+}
+
+.password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: rgba(245, 240, 238, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 50%;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.password-toggle-btn:hover {
+    color: var(--md-sys-color-primary);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.light-theme .password-toggle-btn {
+    color: rgba(22, 18, 17, 0.4);
+}
+
+.light-theme .password-toggle-btn:hover {
+    color: var(--md-sys-color-primary);
+    background-color: rgba(0, 0, 0, 0.05);
+}

@@ -408,27 +408,32 @@ function switchAuthTab(mode) {
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
     const nameContainer = document.getElementById('auth-name-container');
-    const confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
     const submitBtn = document.getElementById('auth-submit-btn');
     const errorMsg = document.getElementById('auth-error-msg');
     
     errorMsg.textContent = '';
+    
+    // Reset password visibility
+    const passwordInput = document.getElementById('auth-password');
+    if (passwordInput) {
+        passwordInput.type = 'password';
+    }
+    const toggleIcon = document.getElementById('password-toggle-icon');
+    if (toggleIcon) {
+        toggleIcon.textContent = 'visibility';
+    }
     
     if (mode === 'login') {
         tabLogin.classList.add('active');
         tabRegister.classList.remove('active');
         nameContainer.style.display = 'none';
         document.getElementById('auth-name').required = false;
-        confirmPasswordContainer.style.display = 'none';
-        document.getElementById('auth-confirm-password').required = false;
         submitBtn.textContent = 'Entrar';
     } else {
         tabLogin.classList.remove('active');
         tabRegister.classList.add('active');
         nameContainer.style.display = 'block';
         document.getElementById('auth-name').required = true;
-        confirmPasswordContainer.style.display = 'block';
-        document.getElementById('auth-confirm-password').required = true;
         submitBtn.textContent = 'Registrar';
     }
 }
@@ -445,11 +450,6 @@ async function handleAuthSubmit(event) {
     let nome = '';
     if (currentAuthMode === 'register') {
         nome = document.getElementById('auth-name').value;
-        const confirmPassword = document.getElementById('auth-confirm-password').value;
-        if (password !== confirmPassword) {
-            errorMsg.textContent = 'As senhas não coincidem.';
-            return;
-        }
     }
     
     const originalText = submitBtn.textContent;
@@ -475,12 +475,22 @@ async function handleAuthSubmit(event) {
                 localStorage.setItem('churras_email', email);
                 localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
                 document.getElementById('auth-form').reset();
+                
+                // Reset password input type and icon
+                const passwordInput = document.getElementById('auth-password');
+                if (passwordInput) {
+                    passwordInput.type = 'password';
+                }
+                const toggleIcon = document.getElementById('password-toggle-icon');
+                if (toggleIcon) {
+                    toggleIcon.textContent = 'visibility';
+                }
+                
                 checkAuth();
             } else {
                 alert('Registro realizado com sucesso! Faça login com a conta criada.');
                 switchAuthTab('login');
                 document.getElementById('auth-password').value = '';
-                document.getElementById('auth-confirm-password').value = '';
             }
         } else {
             const errorData = await res.json().catch(() => null);
@@ -516,4 +526,19 @@ function logout() {
     }
     
     checkAuth();
+}
+
+function togglePasswordVisibility() {
+    const passwordInput = document.getElementById('auth-password');
+    const toggleIcon = document.getElementById('password-toggle-icon');
+    
+    if (passwordInput && toggleIcon) {
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.textContent = 'visibility_off';
+        } else {
+            passwordInput.type = 'password';
+            toggleIcon.textContent = 'visibility';
+        }
+    }
 }

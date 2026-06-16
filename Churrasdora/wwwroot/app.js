@@ -141,6 +141,8 @@ async function carregarHistorico() {
         const data = await res.json();
         churrascosCarregados = data;
         
+        atualizarDashboardHome(data);
+        
         if (data.length === 0) {
             listEl.innerHTML = '<div class="empty-state">Nenhum evento encontrado.<br>Crie sua primeira lista no menu!</div>';
             return;
@@ -186,7 +188,62 @@ async function carregarHistorico() {
 
     } catch (err) {
         listEl.innerHTML = '<div class="empty-state">Erro ao carregar histórico.</div>';
+        atualizarDashboardHome([]);
     }
+}
+
+function atualizarDashboardHome(data) {
+    // 1. Atualizar métricas
+    const totalChurras = data.length;
+    const totalCost = data.reduce((acc, c) => acc + (c.valorTotal || 0), 0);
+    const totalMeat = data.reduce((acc, c) => acc + (c.totalCarneKg || 0), 0);
+
+    const totalChurrasEl = document.getElementById('stat-total-churras');
+    const totalCostEl = document.getElementById('stat-total-cost');
+    const totalMeatEl = document.getElementById('stat-total-meat');
+
+    if (totalChurrasEl) totalChurrasEl.textContent = totalChurras;
+    if (totalCostEl) totalCostEl.textContent = `R$ ${totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    if (totalMeatEl) totalMeatEl.textContent = `${totalMeat.toFixed(1).replace('.', ',')} kg`;
+
+    // 2. Renderizar atividade recente (máximo 2 itens)
+    const recentListEl = document.getElementById('home-recent-list');
+    if (!recentListEl) return;
+
+    if (data.length === 0) {
+        recentListEl.innerHTML = `
+            <div class="recent-empty-state">
+                <span class="material-symbols-outlined">restaurant_menu</span>
+                <p>Nenhum evento recente. Crie um novo churrasco para ver sua atividade aqui!</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Ordena por data decrescente (o mais recente primeiro)
+    const sortedData = [...data].sort((a, b) => new Date(b.dataCriacao) - new Date(a.dataCriacao));
+    const recentItems = sortedData.slice(0, 2);
+
+    recentListEl.innerHTML = recentItems.map(churras => {
+        const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
+        return `
+            <div class="recent-activity-item" onclick='abrirDetalhes(${JSON.stringify(churras)})'>
+                <div class="activity-left">
+                    <div class="activity-icon-indicator">
+                        <span class="material-symbols-outlined">celebration</span>
+                    </div>
+                    <div class="activity-details">
+                        <h4>${churras.nomeEvento}</h4>
+                        <span>${dataCriacao}</span>
+                    </div>
+                </div>
+                <div class="activity-right">
+                    <span class="activity-cost">R$ ${churras.valorTotal.toFixed(2)}</span>
+                    <span class="material-symbols-outlined chevron">chevron_right</span>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 async function criarChurrasco(e) {

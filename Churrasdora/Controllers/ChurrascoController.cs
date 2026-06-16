@@ -41,6 +41,7 @@ namespace Churrasdora.Controllers
                 resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
+                resultado.LocalEvento = request.LocalEvento;
                 resultado.DataEvento = request.DataEvento;
                 resultado.IsNoite = request.IsNoite;
 
@@ -137,6 +138,7 @@ namespace Churrasdora.Controllers
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
                 novoResultado.Convidados = request.Convidados;
+                novoResultado.LocalEvento = request.LocalEvento;
                 novoResultado.DataEvento = request.DataEvento;
                 novoResultado.IsNoite = request.IsNoite;
 
@@ -199,6 +201,7 @@ namespace Churrasdora.Controllers
     public class RequisicaoChurrasco
     {
         public string NomeEvento { get; set; } = "Churrasco";
+        public string? LocalEvento { get; set; }
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public Convidados Convidados { get; set; } = new();

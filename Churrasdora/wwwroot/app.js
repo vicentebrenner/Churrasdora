@@ -272,6 +272,7 @@ async function criarChurrasco(e) {
     const payload = {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
+        localEvento: document.getElementById('localEvento').value || null,
         isNoite: isNoiteSelecionado,
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
@@ -350,6 +351,7 @@ function editarChurrasco(id) {
 
     churrascoEditandoId = churras.id;
     document.getElementById('nomeEvento').value = churras.nomeEvento;
+    document.getElementById('localEvento').value = churras.localEvento || '';
     const dataEl = document.getElementById('dataEvento');
     if (churras.dataEvento) {
         dataEl.type = 'date';
@@ -485,6 +487,11 @@ function abrirDetalhes(churras) {
                 ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
                 -  ${churras.isNoite ? 'Noite' : 'Meio dia'}
             </div>
+            ${churras.localEvento ? `
+            <div style="margin-bottom: 8px;">
+                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
+                ${churras.localEvento}
+            </div>` : ''}
             <div>
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
                 ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 

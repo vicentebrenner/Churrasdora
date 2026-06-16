@@ -148,6 +148,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("IsNoite")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LocalEvento")
+                        .HasColumnType("text");
+
                     b.Property<string>("NomeEvento")
                         .IsRequired()
                         .HasColumnType("text");

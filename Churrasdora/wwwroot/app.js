@@ -483,7 +483,7 @@ function abrirDetalhes(churras) {
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">event</span> 
                 ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
-                • ${churras.isNoite ? 'Noite' : 'Meio dia'}
+                -  ${churras.isNoite ? 'Noite' : 'Meio dia'}
             </div>
             <div>
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 

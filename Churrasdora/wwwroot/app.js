@@ -330,10 +330,10 @@ function editarChurrasco(id) {
 
     churrascoEditandoId = churras.id;
     document.getElementById('nomeEvento').value = churras.nomeEvento;
-    document.getElementById('qtdHomens').value = churras.convidados.homens;
-    document.getElementById('qtdMulheres').value = churras.convidados.mulheres;
-    document.getElementById('qtdCriancas').value = churras.convidados.criancas;
-    document.getElementById('qtdIdosos').value = churras.convidados.idosos;
+    document.getElementById('qtdHomens').value = churras.convidados.homens || '';
+    document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
+    document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
+    document.getElementById('qtdIdosos').value = churras.convidados.idosos || '';
 
     // Reseta todos checkboxes do formulario
     document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);

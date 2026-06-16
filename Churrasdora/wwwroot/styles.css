@@ -2174,36 +2174,36 @@ body.light-theme .recent-empty-state {
 }
 
 .child-toggle-btn {
-    background: none;
-    border: 1px solid var(--md-sys-color-outline);
+    background: rgba(255, 78, 0, 0.05); /* subtle tint */
+    border: 2px solid var(--md-sys-color-outline);
     border-radius: 50%;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: rgba(245, 240, 238, 0.4);
+    color: rgba(245, 240, 238, 0.6);
     transition: all 0.25s ease;
-    padding: 0;
     position: relative;
 }
 
 .child-toggle-btn span {
-    font-size: 16px;
+    font-size: 20px; /* larger icon */
 }
 
 .child-toggle-btn:hover {
     color: var(--md-sys-color-primary);
     border-color: var(--md-sys-color-primary);
-    background-color: rgba(255, 78, 0, 0.08);
+    background-color: rgba(255, 78, 0, 0.15);
+    box-shadow: 0 0 8px rgba(255, 78, 0, 0.3);
 }
 
 .child-toggle-btn.active {
     color: #FFFFFF;
     background-color: var(--md-sys-color-primary);
     border-color: var(--md-sys-color-primary);
-    box-shadow: 0 2px 8px rgba(255, 78, 0, 0.3);
+    box-shadow: 0 2px 12px rgba(255, 78, 0, 0.4);
 }
 
 /* Tooltip Custom styling on Hover */

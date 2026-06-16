@@ -24,6 +24,8 @@ if (savedTheme === 'light') {
 
 let churrascosCarregados = [];
 let churrascoEditandoId = null;
+let churrascoExibindoModal = null;
+let incluirCriancasDivisao = false;
 
 // --- ESTADO DE AUTENTICAÇÃO ---
 let currentToken = localStorage.getItem('churras_token') || null;
@@ -420,6 +422,9 @@ async function confirmarDeletar() {
 
 // ---- MODAL DETALHES ----
 function abrirDetalhes(churras) {
+    churrascoExibindoModal = churras;
+    incluirCriancasDivisao = false;
+    
     document.getElementById('modal-title').innerText = churras.nomeEvento;
     
     let html = `
@@ -445,10 +450,56 @@ function abrirDetalhes(churras) {
             <span>Total Estimado</span>
             <span>R$ ${churras.valorTotal.toFixed(2)}</span>
         </div>
+        <div class="per-person-row">
+            <div class="per-person-left">
+                <span>Total por Pessoa</span>
+                <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
+                    <span class="material-symbols-outlined">child_care</span>
+                </button>
+            </div>
+            <span id="modal-per-person-value">R$ 0,00</span>
+        </div>
     `;
 
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('details-modal').classList.add('active');
+    
+    atualizarValorDivisaoPessoa();
+}
+
+function toggleChildrenInSplit() {
+    incluirCriancasDivisao = !incluirCriancasDivisao;
+    const btn = document.getElementById('child-split-toggle');
+    if (btn) {
+        if (incluirCriancasDivisao) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    }
+    atualizarValorDivisaoPessoa();
+}
+
+function atualizarValorDivisaoPessoa() {
+    if (!churrascoExibindoModal) return;
+    const c = churrascoExibindoModal;
+    
+    const homens = c.convidados.homens || 0;
+    const mulheres = c.convidados.mulheres || 0;
+    const idosos = c.convidados.idosos || 0;
+    const criancas = c.convidados.criancas || 0;
+    
+    const pagantes = (homens + mulheres + idosos) + (incluirCriancasDivisao ? criancas : 0);
+    
+    const valueEl = document.getElementById('modal-per-person-value');
+    if (valueEl) {
+        if (pagantes > 0) {
+            const valorPorPessoa = c.valorTotal / pagantes;
+            valueEl.innerText = `R$ ${valorPorPessoa.toFixed(2)}`;
+        } else {
+            valueEl.innerText = `R$ 0,00`;
+        }
+    }
 }
 
 function closeModal() {

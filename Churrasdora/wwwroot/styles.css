@@ -2151,3 +2151,106 @@ body.light-theme .recent-empty-state {
 .light-theme .toast.error {
     border-color: rgba(207, 102, 121, 0.2);
 }
+
+/* ==========================================================================
+   Details Modal Division by Person
+   ========================================================================== */
+.per-person-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0 8px 0;
+    margin-top: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--md-sys-color-secondary-text);
+    border-top: 1px dashed var(--md-sys-color-outline);
+}
+
+.per-person-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.child-toggle-btn {
+    background: none;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: rgba(245, 240, 238, 0.4);
+    transition: all 0.25s ease;
+    padding: 0;
+    position: relative;
+}
+
+.child-toggle-btn span {
+    font-size: 16px;
+}
+
+.child-toggle-btn:hover {
+    color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+    background-color: rgba(255, 78, 0, 0.08);
+}
+
+.child-toggle-btn.active {
+    color: #FFFFFF;
+    background-color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 2px 8px rgba(255, 78, 0, 0.3);
+}
+
+/* Tooltip Custom styling on Hover */
+.child-toggle-btn[data-tooltip]::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    z-index: 1001;
+}
+
+.child-toggle-btn[data-tooltip]:hover::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Light Theme overrides for modal division */
+.light-theme .per-person-row {
+    color: var(--md-sys-color-secondary-text);
+}
+.light-theme .child-toggle-btn {
+    color: rgba(31, 27, 26, 0.4);
+}
+.light-theme .child-toggle-btn:hover {
+    color: var(--md-sys-color-primary);
+    background-color: rgba(216, 67, 21, 0.08);
+    border-color: var(--md-sys-color-primary);
+}
+.light-theme .child-toggle-btn.active {
+    color: #FFFFFF;
+    background-color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+}
+
+
+
+
+

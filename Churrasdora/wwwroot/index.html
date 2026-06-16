@@ -229,7 +229,7 @@
                             <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
                                 <div class="input-field" style="flex: 1; min-width: 150px; margin-bottom: 0;">
                                     <label for="dataEvento">Data do Evento</label>
-                                    <input type="date" id="dataEvento">
+                                    <input type="text" id="dataEvento" placeholder="DD/MM/AAAA" onfocus="(this.type='date')" onblur="if(!this.value) this.type='text'">
                                 </div>
                                 <div style="margin-bottom: 4px;">
                                     <button type="button" class="child-toggle-btn" id="turno-toggle" onclick="toggleTurno()" data-tooltip="Alternar Meio-dia/Noite" style="width: auto; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
@@ -412,7 +412,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.1"></script>
+    <script src="app.js?v=1.1.2"></script>
 </body>
 
 </html>

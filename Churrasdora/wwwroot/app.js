@@ -350,7 +350,14 @@ function editarChurrasco(id) {
 
     churrascoEditandoId = churras.id;
     document.getElementById('nomeEvento').value = churras.nomeEvento;
-    document.getElementById('dataEvento').value = churras.dataEvento || '';
+    const dataEl = document.getElementById('dataEvento');
+    if (churras.dataEvento) {
+        dataEl.type = 'date';
+        dataEl.value = churras.dataEvento;
+    } else {
+        dataEl.type = 'text';
+        dataEl.value = '';
+    }
     
     isNoiteSelecionado = churras.isNoite || false;
     const turnoBtn = document.getElementById('turno-toggle');
@@ -410,6 +417,7 @@ function cancelarEdicao() {
         document.getElementById('turno-text').textContent = 'Meio dia';
     }
     document.getElementById('churrasco-form').reset();
+    document.getElementById('dataEvento').type = 'text';
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';

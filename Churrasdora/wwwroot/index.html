@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Churrasdora</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🔥</text></svg>">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🔥</text></svg>">
 
     <!-- Google Fonts: Plus Jakarta Sans & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +31,7 @@
                     <h1>Churrasdora</h1>
                     <p>Planeje seu churrasco com precisão</p>
                 </div>
-                
+
                 <div class="auth-tabs">
                     <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Entrar</button>
                     <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Registrar</button>
@@ -121,7 +122,8 @@
                     <div class="home-hero-banner">
                         <div class="hero-content">
                             <h2 id="home-greeting">Bem-vindo!</h2>
-                            <p class="hero-subtitle">Planeje e gerencie seus churrascos com o máximo de precisão e estilo.</p>
+                            <p class="hero-subtitle">Planeje e gerencie seus churrascos com o máximo de precisão e
+                                estilo.</p>
                         </div>
                     </div>
 
@@ -217,11 +219,24 @@
 
                     <form id="churrasco-form" onsubmit="criarChurrasco(event)">
 
-                        <!-- Card Nome do Evento -->
+                        <!-- Card Nome do Evento e Data -->
                         <div class="material-card section-card">
-                            <div class="input-field">
+                            <div class="input-field" style="margin-bottom: 16px;">
                                 <label for="nomeEvento">Nome do Evento</label>
                                 <input type="text" id="nomeEvento" required placeholder="Ex: Churrasco de Domingo">
+                            </div>
+                            
+                            <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
+                                <div class="input-field" style="flex: 1; min-width: 150px; margin-bottom: 0;">
+                                    <label for="dataEvento">Data do Evento</label>
+                                    <input type="date" id="dataEvento">
+                                </div>
+                                <div style="margin-bottom: 4px;">
+                                    <button type="button" class="child-toggle-btn" id="turno-toggle" onclick="toggleTurno()" data-tooltip="Alternar Meio-dia/Noite" style="width: auto; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
+                                        <span class="material-symbols-outlined" id="turno-icon">light_mode</span>
+                                        <span id="turno-text" style="font-size: 14px; font-weight: 500;">Meio dia</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 

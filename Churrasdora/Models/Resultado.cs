@@ -7,6 +7,8 @@ namespace Churrasdora.Business.Models
     public class Resultado : Base
     {
         public string NomeEvento { get; set; } = string.Empty;
+        public string? DataEvento { get; set; }
+        public bool IsNoite { get; set; } = false;
         public double TotalCarneKg { get; set; } = 0.0;
         public double TotalPetiscosKg { get; set; } = 0.0;
         public int SacosCarvao { get; set; } = 0;

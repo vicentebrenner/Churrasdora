@@ -139,8 +139,14 @@ namespace Churrasdora.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<string>("DataEvento")
+                        .HasColumnType("text");
+
                     b.Property<double>("GramasPorPessoa")
                         .HasColumnType("double precision");
+
+                    b.Property<bool>("IsNoite")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("NomeEvento")
                         .IsRequired()

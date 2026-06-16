@@ -41,6 +41,8 @@ namespace Churrasdora.Controllers
                 resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
+                resultado.DataEvento = request.DataEvento;
+                resultado.IsNoite = request.IsNoite;
 
                 // 3. Salva no banco de dados
                 _context.Resultados.Add(resultado);
@@ -135,6 +137,8 @@ namespace Churrasdora.Controllers
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
                 novoResultado.Convidados = request.Convidados;
+                novoResultado.DataEvento = request.DataEvento;
+                novoResultado.IsNoite = request.IsNoite;
 
                 // Garante que o mesmo ID seja preservado
                 novoResultado.Id = id;
@@ -195,6 +199,8 @@ namespace Churrasdora.Controllers
     public class RequisicaoChurrasco
     {
         public string NomeEvento { get; set; } = "Churrasco";
+        public string? DataEvento { get; set; }
+        public bool IsNoite { get; set; } = false;
         public Convidados Convidados { get; set; } = new();
         public Configuracao Configuracao { get; set; } = new();
     }

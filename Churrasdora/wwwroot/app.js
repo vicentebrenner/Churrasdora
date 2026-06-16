@@ -26,6 +26,24 @@ let churrascosCarregados = [];
 let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let incluirCriancasDivisao = false;
+let isNoiteSelecionado = false;
+
+function toggleTurno() {
+    isNoiteSelecionado = !isNoiteSelecionado;
+    const btn = document.getElementById('turno-toggle');
+    const icon = document.getElementById('turno-icon');
+    const text = document.getElementById('turno-text');
+    
+    if (isNoiteSelecionado) {
+        btn.classList.add('active');
+        icon.textContent = 'dark_mode';
+        text.textContent = 'Noite';
+    } else {
+        btn.classList.remove('active');
+        icon.textContent = 'light_mode';
+        text.textContent = 'Meio dia';
+    }
+}
 
 // --- ESTADO DE AUTENTICAÇÃO ---
 let currentToken = localStorage.getItem('churras_token') || null;
@@ -253,6 +271,8 @@ async function criarChurrasco(e) {
     
     const payload = {
         nomeEvento: document.getElementById('nomeEvento').value,
+        dataEvento: document.getElementById('dataEvento').value || null,
+        isNoite: isNoiteSelecionado,
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
@@ -330,6 +350,22 @@ function editarChurrasco(id) {
 
     churrascoEditandoId = churras.id;
     document.getElementById('nomeEvento').value = churras.nomeEvento;
+    document.getElementById('dataEvento').value = churras.dataEvento || '';
+    
+    isNoiteSelecionado = churras.isNoite || false;
+    const turnoBtn = document.getElementById('turno-toggle');
+    const turnoIcon = document.getElementById('turno-icon');
+    const turnoText = document.getElementById('turno-text');
+    if (isNoiteSelecionado) {
+        turnoBtn.classList.add('active');
+        turnoIcon.textContent = 'dark_mode';
+        turnoText.textContent = 'Noite';
+    } else {
+        turnoBtn.classList.remove('active');
+        turnoIcon.textContent = 'light_mode';
+        turnoText.textContent = 'Meio dia';
+    }
+
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
     document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
@@ -366,6 +402,13 @@ function editarChurrasco(id) {
 
 function cancelarEdicao() {
     churrascoEditandoId = null;
+    isNoiteSelecionado = false;
+    const turnoBtn = document.getElementById('turno-toggle');
+    if(turnoBtn) {
+        turnoBtn.classList.remove('active');
+        document.getElementById('turno-icon').textContent = 'light_mode';
+        document.getElementById('turno-text').textContent = 'Meio dia';
+    }
     document.getElementById('churrasco-form').reset();
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
@@ -429,9 +472,16 @@ function abrirDetalhes(churras) {
     
     let html = `
         <div style="margin-bottom: 24px; color: var(--md-sys-color-secondary-text); font-size: 14px;">
-            <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
-            ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 
-            ${churras.convidados.criancas} Crianças, ${churras.convidados.idosos} Idosos
+            <div style="margin-bottom: 8px;">
+                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">event</span> 
+                ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
+                • ${churras.isNoite ? 'Noite' : 'Meio dia'}
+            </div>
+            <div>
+                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
+                ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 
+                ${churras.convidados.criancas} Crianças, ${churras.convidados.idosos} Idosos
+            </div>
         </div>
         <h3 style="margin-bottom: 16px;">Lista de Compras</h3>
     `;

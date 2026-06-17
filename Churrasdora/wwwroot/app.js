@@ -815,7 +815,7 @@ function abrirExportacaoWhatsApp() {
     texto += `📍 Local: ${local}\n\n`;
     texto += `👥 Pessoas: ${convidados.join(', ')}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
-    texto += `💰 Total estimado: R$ ${c.valorTotal.toFixed(2).replace('.',',')}\n`;
+    texto += `💰 Total estimado total: R$ ${c.valorTotal.toFixed(2).replace('.',',')}\n`;
     texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPessoaAdultos.toFixed(2).replace('.',',')}\n`;
     
     if (c.convidados.criancas > 0) {

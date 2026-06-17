@@ -487,11 +487,10 @@ function abrirDetalhes(churras) {
                 ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
                 -  ${churras.isNoite ? 'Noite' : 'Meio dia'}
             </div>
-            ${churras.localEvento ? `
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
-                ${churras.localEvento}
-            </div>` : ''}
+                ${churras.localEvento ? churras.localEvento : 'não definido'}
+            </div>
             <div>
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
                 ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 
@@ -787,7 +786,7 @@ function abrirExportacaoWhatsApp() {
     }
     
     const horario = c.isNoite ? '19h (noite)' : '12h (meio-dia)';
-    const local = c.localEvento || 'a definir';
+    const local = c.localEvento || 'não definido';
     
     const convidados = [];
     if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);

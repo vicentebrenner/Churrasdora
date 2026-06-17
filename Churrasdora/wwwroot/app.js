@@ -846,3 +846,10 @@ function copiarExportacao() {
         showToast('Erro ao copiar o texto.', 'error');
     });
 }
+
+function compartilharWhatsAppDireto() {
+    const textEl = document.getElementById('export-textarea');
+    if (!textEl || !textEl.value) return;
+    const textEncoded = encodeURIComponent(textEl.value);
+    window.open(`https://api.whatsapp.com/send?text=${textEncoded}`, '_blank');
+}

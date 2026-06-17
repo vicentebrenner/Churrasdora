@@ -388,8 +388,34 @@
                 </button>
             </div>
             <div id="modal-body" class="modal-body"></div>
-            <div class="modal-footer">
+            <div class="modal-footer" style="justify-content: space-between;">
+                <button class="btn secondary-btn" onclick="abrirExportacaoWhatsApp()">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">share</span> Exportar
+                </button>
                 <button class="btn text-btn" onclick="closeModal()">FECHAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Exportar WhatsApp -->
+    <div id="export-modal" class="modal">
+        <div class="modal-surface material-card" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Exportar Evento</h2>
+                <button class="icon-btn" onclick="fecharExportacao()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 14px; margin-bottom: 12px; color: var(--md-sys-color-secondary-text);">
+                    Copie o texto abaixo para enviar aos seus convidados:
+                </p>
+                <textarea id="export-textarea" rows="16" style="width: 100%; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 13px; background: rgba(0,0,0,0.2); color: var(--md-sys-color-on-surface); border: 1px solid var(--md-sys-color-outline); resize: vertical; margin-bottom: 8px; outline: none;"></textarea>
+            </div>
+            <div class="modal-footer" style="justify-content: flex-end;">
+                <button class="btn primary-btn" id="btn-copiar-exportacao" onclick="copiarExportacao()">
+                    <span class="material-symbols-outlined">content_copy</span> Copiar
+                </button>
             </div>
         </div>
     </div>
@@ -420,7 +446,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.3"></script>
+    <script src="app.js?v=1.1.4"></script>
 </body>
 
 </html>

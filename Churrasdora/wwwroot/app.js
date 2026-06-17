@@ -772,3 +772,78 @@ function showToast(message, type = 'success') {
         });
     }, 4000);
 }
+
+// --- EXPORTAR WHATSAPP ---
+function abrirExportacaoWhatsApp() {
+    if (!churrascoExibindoModal) return;
+    const c = churrascoExibindoModal;
+    
+    const diasSemana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    let dataStr = 'a definir';
+    if (c.dataEvento) {
+        // Correção de timezone para evitar erro no dia
+        const d = new Date(c.dataEvento + 'T12:00:00');
+        dataStr = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;
+    }
+    
+    const horario = c.isNoite ? '19h (noite)' : '12h (meio-dia)';
+    const local = c.localEvento || 'a definir';
+    
+    const convidados = [];
+    if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);
+    if (c.convidados.mulheres > 0) convidados.push(`${c.convidados.mulheres} Mulheres`);
+    if (c.convidados.criancas > 0) convidados.push(`${c.convidados.criancas} Crianças`);
+    if (c.convidados.idosos > 0) convidados.push(`${c.convidados.idosos} Idosos`);
+    
+    let itensStr = '';
+    c.listaDeCompras.forEach(item => {
+        let uni = item.unidadeMedida;
+        if (uni === 'Pacotes') uni = 'pacotes';
+        if (uni === 'Sacos') uni = 'sacos 5kg'; // Ajuste visual conforme exemplo
+        if (uni === 'Saco') uni = 'saco 5kg';
+        itensStr += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
+    });
+    
+    const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.idosos || 0);
+    const totalComCriancas = totalAdultos + (c.convidados.criancas || 0);
+    
+    let valorPessoaAdultos = 0;
+    if (totalAdultos > 0) valorPessoaAdultos = c.valorTotal / totalAdultos;
+    
+    let texto = `🔥 ${c.nomeEvento} 🔥\n\n`;
+    texto += `📅 Data: ${dataStr}\n`;
+    texto += `⏰ Horário: ${horario}\n`;
+    texto += `📍 Local: ${local}\n\n`;
+    texto += `👥 Pessoas: ${convidados.join(', ')}\n\n`;
+    texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
+    texto += `💰 Total estimado: R$ ${c.valorTotal.toFixed(2).replace('.',',')}\n`;
+    texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPessoaAdultos.toFixed(2).replace('.',',')}\n`;
+    
+    if (c.convidados.criancas > 0) {
+        let valorPessoaTodos = c.valorTotal / totalComCriancas;
+        texto += `se incluir Crianças:\n`;
+        texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${valorPessoaTodos.toFixed(2).replace('.',',')}\n`;
+    }
+
+    document.getElementById('export-textarea').value = texto;
+    document.getElementById('export-modal').classList.add('active');
+}
+
+function fecharExportacao() {
+    document.getElementById('export-modal').classList.remove('active');
+    const btn = document.getElementById('btn-copiar-exportacao');
+    if (btn) btn.innerHTML = '<span class="material-symbols-outlined">content_copy</span> Copiar';
+}
+
+function copiarExportacao() {
+    const textEl = document.getElementById('export-textarea');
+    textEl.select();
+    textEl.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(textEl.value).then(() => {
+        const btn = document.getElementById('btn-copiar-exportacao');
+        if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check</span> Copiado!';
+        showToast('Texto copiado para a área de transferência!', 'success');
+    }).catch(err => {
+        showToast('Erro ao copiar o texto.', 'error');
+    });
+}

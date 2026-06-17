@@ -489,7 +489,7 @@ function abrirDetalhes(churras) {
             </div>
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
-                ${churras.localEvento ? churras.localEvento : 'não definido'}
+                ${churras.localEvento ? churras.localEvento : 'Não Definido'}
             </div>
             <div>
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
@@ -786,7 +786,7 @@ function abrirExportacaoWhatsApp() {
     }
     
     const horario = c.isNoite ? '19h (noite)' : '12h (meio-dia)';
-    const local = c.localEvento || 'não definido';
+    const local = c.localEvento || 'Não Definido';
     
     const convidados = [];
     if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);

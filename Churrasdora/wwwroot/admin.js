@@ -1,6 +1,6 @@
 // admin.js - Lógica do Super Painel Administrativo
 
-const API_BASE_URL = 'http://localhost:5221/api';
+const API_BASE_URL = '/api';
 
 // Verifica segurança ao carregar
 document.addEventListener('DOMContentLoaded', () => {

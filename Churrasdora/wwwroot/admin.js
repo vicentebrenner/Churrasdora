@@ -96,6 +96,7 @@ function setupNavigation() {
             text: 'Deseja realmente encerrar a sessão de Super Admin?',
             icon: 'question',
             showCancelButton: true,
+            cancelButtonText: 'Cancelar',
             confirmButtonColor: '#ff5252',
             cancelButtonColor: '#1e1e1e',
             confirmButtonText: 'Sim, sair'
@@ -191,6 +192,7 @@ async function excluirUsuario(id, nome) {
         html: `Deseja realmente excluir o usuário <b>${nome}</b>?<br><br><span style="color:#ff5252">ATENÇÃO: Todos os churrascos pertencentes a este usuário também serão apagados permanentemente!</span>`,
         icon: 'warning',
         showCancelButton: true,
+        cancelButtonText: 'Cancelar',
         confirmButtonColor: '#ff5252',
         cancelButtonColor: '#1e1e1e',
         confirmButtonText: 'Sim, excluir tudo'
@@ -272,6 +274,7 @@ async function excluirChurrasco(id, nome) {
         text: `Tem certeza que deseja excluir o evento "${nome}"?`,
         icon: 'warning',
         showCancelButton: true,
+        cancelButtonText: 'Cancelar',
         confirmButtonColor: '#ff5252',
         cancelButtonColor: '#1e1e1e',
         confirmButtonText: 'Sim, excluir'

@@ -97,21 +97,24 @@ body {
 .logout-btn {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 12px;
     width: 100%;
     padding: 12px;
-    background: transparent;
-    border: 1px solid var(--admin-border);
-    color: var(--admin-text-primary);
+    background-color: rgba(255, 82, 82, 0.05);
+    border: 1px solid rgba(255, 82, 82, 0.2);
+    color: var(--admin-danger);
     border-radius: 8px;
     cursor: pointer;
     font-size: 14px;
+    font-weight: 500;
     transition: all 0.2s ease;
 }
 
 .logout-btn:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: var(--admin-text-secondary);
+    background-color: rgba(255, 82, 82, 0.15);
+    border-color: rgba(255, 82, 82, 0.4);
+    box-shadow: 0 4px 12px rgba(255, 82, 82, 0.1);
 }
 
 /* Main Content */
@@ -552,4 +555,42 @@ select.admin-input option {
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* SweetAlert2 Theme Overrides */
+div:where(.swal2-container) div:where(.swal2-popup) {
+    background-color: var(--admin-surface);
+    color: var(--admin-text-primary);
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+}
+
+div:where(.swal2-container) h2:where(.swal2-title) {
+    color: var(--admin-text-primary);
+    font-size: 24px;
+}
+
+div:where(.swal2-container) div:where(.swal2-html-container) {
+    color: var(--admin-text-secondary);
+    font-size: 15px;
+}
+
+div:where(.swal2-container) button:where(.swal2-styled).swal2-confirm {
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 10px 24px;
+}
+
+div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel {
+    background-color: transparent !important;
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text-primary) !important;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 10px 24px;
+}
+
+div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
 }

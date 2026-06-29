@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Painel Administrativo - Churrasdora</title>
+    
+    <!-- Fonte -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icones Material -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    
+    <!-- SweetAlert2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="styles.css"> <!-- Para variáveis -->
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+    <!-- Topbar Mobile -->
+    <div class="topbar-mobile">
+        <div style="font-weight: 600; font-size: 18px;">Churrasdora Admin</div>
+        <button class="menu-toggle" id="btnMenuMobile" aria-label="Abrir Menu">
+            <span class="material-symbols-outlined">menu</span>
+        </button>
+    </div>
+
+    <!-- Sidebar -->
+    <nav class="admin-sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+            <h2>Super Admin</h2>
+        </div>
+        
+        <div class="sidebar-nav">
+            <a class="nav-item active" data-target="dashboard">
+                <span class="material-symbols-outlined">dashboard</span>
+                Dashboard
+            </a>
+            <a class="nav-item" data-target="usuarios">
+                <span class="material-symbols-outlined">group</span>
+                Usuários
+            </a>
+            <a class="nav-item" data-target="churrascos">
+                <span class="material-symbols-outlined">grill</span>
+                Churrascos globais
+            </a>
+        </div>
+        
+        <div class="sidebar-footer">
+            <button class="logout-btn" id="btnSair">
+                <span class="material-symbols-outlined">logout</span>
+                Sair do painel
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+        
+        <!-- Dashboard Section -->
+        <section id="sec-dashboard" class="admin-section active">
+            <div class="section-header">
+                <h1>Visão Geral</h1>
+                <p>Métricas gerais do sistema Churrasdora.</p>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="metric-card">
+                    <div class="metric-icon users">
+                        <span class="material-symbols-outlined">group</span>
+                    </div>
+                    <div class="metric-info">
+                        <h3>Total de Usuários</h3>
+                        <p class="value" id="dashTotalUsuarios">0</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-icon bbqs">
+                        <span class="material-symbols-outlined">local_dining</span>
+                    </div>
+                    <div class="metric-info">
+                        <h3>Total de Churrascos</h3>
+                        <p class="value" id="dashTotalChurrascos">0</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-icon future">
+                        <span class="material-symbols-outlined">event</span>
+                    </div>
+                    <div class="metric-info">
+                        <h3>Churrascos Futuros</h3>
+                        <p class="value" id="dashFuturos">0</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-icon past">
+                        <span class="material-symbols-outlined">history</span>
+                    </div>
+                    <div class="metric-info">
+                        <h3>Churrascos Realizados</h3>
+                        <p class="value" id="dashPassados">0</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Users Section -->
+        <section id="sec-usuarios" class="admin-section">
+            <div class="section-header">
+                <h1>Gerenciamento de Usuários</h1>
+                <p>Visualize e gerencie todas as contas do sistema.</p>
+            </div>
+            
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>Senha (Original)</th>
+                            <th>Cadastro</th>
+                            <th>Qtd Churrascos</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaUsuarios">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Churrascos Section -->
+        <section id="sec-churrascos" class="admin-section">
+            <div class="section-header">
+                <h1>Churrascos Globais</h1>
+                <p>Visualize todos os eventos criados pelos usuários.</p>
+            </div>
+            
+            <div class="filters-bar">
+                <select class="admin-input filter-input" id="filtroUsuario">
+                    <option value="">Todos os usuários</option>
+                    <!-- Preenchido via JS -->
+                </select>
+                <select class="admin-input filter-input" id="filtroStatus">
+                    <option value="">Todos os status</option>
+                    <option value="futuro">Futuros</option>
+                    <option value="passado">Realizados</option>
+                </select>
+            </div>
+            
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Evento</th>
+                            <th>Dono (Usuário)</th>
+                            <th>Data</th>
+                            <th>Total Kg</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaChurrascos">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+    </main>
+
+    <!-- Modal Editar Usuário -->
+    <div class="admin-modal-overlay" id="modalEditarUsuario">
+        <div class="admin-modal">
+            <div class="modal-header">
+                <h3>Editar Usuário</h3>
+                <button class="close-modal" data-modal="modalEditarUsuario">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label>Nome</label>
+                    <input type="text" id="editUserNome" class="admin-input">
+                </div>
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="editUserEmail" class="admin-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal" data-modal="modalEditarUsuario">Cancelar</button>
+                <button class="btn btn-primary" id="btnSalvarUsuario">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Alterar Senha -->
+    <div class="admin-modal-overlay" id="modalAlterarSenha">
+        <div class="admin-modal">
+            <div class="modal-header">
+                <h3>Alterar Senha</h3>
+                <button class="close-modal" data-modal="modalAlterarSenha">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="senhaUserId">
+                <div class="form-group">
+                    <label>Nova Senha</label>
+                    <input type="text" id="novaSenhaInput" class="admin-input" placeholder="Digite a nova senha">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary close-modal" data-modal="modalAlterarSenha">Cancelar</button>
+                <button class="btn btn-primary" id="btnSalvarSenha">Alterar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SweetAlert2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
+    <script src="admin.js?v=1.0.0"></script>
+</body>
+</html>

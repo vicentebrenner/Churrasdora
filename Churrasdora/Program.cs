@@ -61,7 +61,8 @@ builder.Services.AddAuthentication(options =>
         ValidIssuer = builder.Configuration["Jwt:Issuer"],
         ValidateAudience = true,
         ValidAudience = builder.Configuration["Jwt:Audience"],
-        ValidateLifetime = true
+        ValidateLifetime = true,
+        RoleClaimType = System.Security.Claims.ClaimTypes.Role
     };
 });
 

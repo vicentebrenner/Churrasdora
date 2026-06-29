@@ -681,6 +681,16 @@ async function handleAuthSubmit(event) {
                 localStorage.setItem('churras_token', data.token);
                 localStorage.setItem('churras_email', email);
                 localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
+                
+                // Redireciona se for Super Admin
+                if (data.isSuperAdmin) {
+                    localStorage.setItem('isSuperAdmin', 'true');
+                    window.location.href = 'admin.html';
+                    return;
+                } else {
+                    localStorage.removeItem('isSuperAdmin');
+                }
+                
                 document.getElementById('auth-form').reset();
                 
                 // Reset password input type and icon

@@ -16,6 +16,10 @@ namespace Churrasdora.Controllers
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
 
+        // Credenciais fixas do Super Admin
+        private const string SuperAdminEmail = "REMOVIDO";
+        private const string SuperAdminPassword = "REMOVIDO";
+
         public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration)
         {
             _userManager = userManager;
@@ -26,7 +30,13 @@ namespace Churrasdora.Controllers
         [HttpPost("registrar")]
         public async Task<IActionResult> Registrar([FromBody] RegistroModel model)
         {
-            var user = new Usuario { UserName = model.Email, Email = model.Email, Nome = model.Nome };
+            var user = new Usuario
+            {
+                UserName = model.Email,
+                Email = model.Email,
+                Nome = model.Nome,
+                SenhaOriginal = model.Password
+            };
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (result.Succeeded)
@@ -40,6 +50,13 @@ namespace Churrasdora.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
+            // Verificação do Super Admin (credenciais fixas, sem consulta ao banco)
+            if (model.Email == SuperAdminEmail && model.Password == SuperAdminPassword)
+            {
+                var tokenAdmin = GerarJwtSuperAdmin();
+                return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
+            }
+
             var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, false);
 
             if (result.Succeeded)
@@ -74,6 +91,31 @@ namespace Churrasdora.Controllers
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
                 expires: DateTime.UtcNow.AddHours(2),
+                signingCredentials: credentials);
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private string GerarJwtSuperAdmin()
+        {
+            var jwtKey = _configuration["Jwt:Key"];
+            var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey!));
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var claims = new[]
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, "superadmin"),
+                new Claim(JwtRegisteredClaimNames.Email, SuperAdminEmail),
+                new Claim("nome", "Super Admin"),
+                new Claim(ClaimTypes.Role, "SuperAdmin"),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            };
+
+            var token = new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"],
+                audience: _configuration["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(8),
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);

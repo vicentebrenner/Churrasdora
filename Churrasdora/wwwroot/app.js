@@ -118,6 +118,16 @@ function navigate(sectionId) {
     // Mostrar a seção desejada
     target.classList.add('active');
     
+    // Resetar o scroll do main-content para o topo
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.scrollTop = 0;
+        // Fallback para mobile/Safari e transições de layout
+        setTimeout(() => {
+            mainContent.scrollTop = 0;
+        }, 50);
+    }
+    
     // Atualizar aba ativa no menu lateral correspondente
     document.querySelectorAll('.drawer-item').forEach(item => {
         item.classList.remove('active');
@@ -406,7 +416,13 @@ function editarChurrasco(id) {
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';
     document.getElementById('btn-cancelar-edicao').style.display = 'inline-flex';
     
-    document.querySelector('.main-content').scrollTop = 0;
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.scrollTop = 0;
+        setTimeout(() => {
+            mainContent.scrollTop = 0;
+        }, 50);
+    }
 }
 
 function cancelarEdicao() {

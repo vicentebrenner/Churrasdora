@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Segurança
 function verificarAcesso() {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('churras_token');
     const isSuperAdmin = localStorage.getItem('isSuperAdmin');
 
     if (!token || isSuperAdmin !== 'true') {
@@ -25,7 +25,7 @@ function verificarAcesso() {
 
 // Utilitário de fetch com token
 async function fetchAdmin(endpoint, options = {}) {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('churras_token');
     
     if (!options.headers) {
         options.headers = {};
@@ -101,8 +101,9 @@ function setupNavigation() {
             confirmButtonText: 'Sim, sair'
         }).then((result) => {
             if (result.isConfirmed) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('nome');
+                localStorage.removeItem('churras_token');
+                localStorage.removeItem('churras_email');
+                localStorage.removeItem('churras_name');
                 localStorage.removeItem('isSuperAdmin');
                 window.location.href = 'index.html';
             }

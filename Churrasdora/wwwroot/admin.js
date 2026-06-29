@@ -139,7 +139,8 @@ async function carregarUsuarios() {
             // Preenche tabela
             const tr = document.createElement('tr');
             
-            const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
+            // Como o IdentityUser padrão não armazena a data de criação, mostramos N/D
+            const dataCriacaoStr = 'N/D';
             const senhaVisivel = u.senhaOriginal || 'N/D (Hash antigo)';
             const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
 

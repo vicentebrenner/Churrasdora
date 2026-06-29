@@ -466,6 +466,11 @@ body {
     border-color: var(--admin-accent);
 }
 
+select.admin-input option {
+    background-color: var(--admin-surface);
+    color: var(--admin-text-primary);
+}
+
 .modal-footer {
     padding: 16px 24px;
     border-top: 1px solid var(--admin-border);

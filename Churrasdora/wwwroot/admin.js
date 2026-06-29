@@ -121,6 +121,11 @@ async function carregarDashboard() {
         document.getElementById('dashTotalChurrascos').innerText = data.totalChurrascos;
         document.getElementById('dashFuturos').innerText = data.churrascosFuturos;
         document.getElementById('dashPassados').innerText = data.churrascosPassados;
+        
+        // Novas métricas
+        document.getElementById('dashCarne').innerText = `${data.totalCarneKg || 0} kg`;
+        document.getElementById('dashPessoas').innerText = data.totalPessoas || 0;
+        document.getElementById('dashValor').innerText = `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`;
     } catch (error) {
         Swal.fire('Erro', 'Não foi possível carregar as métricas do dashboard', 'error');
     }
@@ -140,8 +145,7 @@ async function carregarUsuarios() {
             // Preenche tabela
             const tr = document.createElement('tr');
             
-            // Como o IdentityUser padrão não armazena a data de criação, mostramos N/D
-            const dataCriacaoStr = 'N/D';
+            // Removemos a coluna de data de criação
             const senhaVisivel = u.senhaOriginal || 'N/D (Hash antigo)';
             const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
 
@@ -156,7 +160,6 @@ async function carregarUsuarios() {
                     </div>
                 </td>
                 <td style="font-family: monospace;">${senhaVisivel}</td>
-                <td>${dataCriacaoStr}</td>
                 <td><span class="badge primary">${u.totalChurrascos} eventos</span></td>
                 <td>
                     <div class="action-buttons">
@@ -235,7 +238,7 @@ function renderizarChurrascos(churrascos) {
     churrascos.forEach(c => {
         const tr = document.createElement('tr');
         
-        const dataEv = c.dataEvento ? new Date(c.dataEvento).toLocaleDateString('pt-BR') : 'N/D';
+        const dataEv = c.dataEvento ? new Date(c.dataEvento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
         const hoje = new Date().toISOString().split('T')[0];
         const isPassado = c.dataEvento && c.dataEvento < hoje;
         const statusBadge = isPassado 

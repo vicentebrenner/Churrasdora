@@ -29,20 +29,29 @@ namespace Churrasdora.Controllers
             try
             {
                 var totalUsuarios = await _context.Users.CountAsync();
-                var totalChurrascos = await _context.Resultados.CountAsync();
+                var churrascos = await _context.Resultados.Include(r => r.Convidados).Include(r => r.ListaDeCompras).ToListAsync();
+                
+                var totalChurrascos = churrascos.Count;
 
                 var hoje = DateTime.UtcNow.ToString("yyyy-MM-dd");
-                var churrascosFuturos = await _context.Resultados
+                var churrascosFuturos = churrascos
                     .Where(r => r.DataEvento != null && string.Compare(r.DataEvento, hoje) >= 0)
-                    .CountAsync();
+                    .Count();
                 var churrascosPassados = totalChurrascos - churrascosFuturos;
+
+                var totalCarneKg = churrascos.Sum(r => r.TotalCarneKg);
+                var totalPessoas = churrascos.Sum(r => r.Convidados != null ? (r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas + r.Convidados.Idosos) : 0);
+                var valorTotalEstimado = churrascos.Sum(r => r.ListaDeCompras != null ? r.ListaDeCompras.Sum(c => c.ValorAproximado) : 0);
 
                 return Ok(new
                 {
                     totalUsuarios,
                     totalChurrascos,
                     churrascosFuturos,
-                    churrascosPassados
+                    churrascosPassados,
+                    totalCarneKg = Math.Round(totalCarneKg, 1),
+                    totalPessoas,
+                    valorTotalEstimado
                 });
             }
             catch (Exception ex)

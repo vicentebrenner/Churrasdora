@@ -25,7 +25,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Configuração do DbContext (PostgreSQL)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+});
 
 // Configuração do Identity
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>

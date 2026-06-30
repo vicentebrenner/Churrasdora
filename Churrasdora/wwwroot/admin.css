@@ -369,6 +369,11 @@ body {
     color: var(--admin-danger);
 }
 
+.btn-icon.info:hover {
+    background-color: rgba(77, 208, 225, 0.1);
+    color: #4dd0e1;
+}
+
 .btn-icon .material-symbols-outlined {
     font-size: 18px;
 }

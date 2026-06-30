@@ -262,7 +262,7 @@ function renderizarChurrascos(churrascos) {
             <td>${c.totalCarneKg.toFixed(1).replace('.', ',')} kg</td>
             <td>
                 <div class="action-buttons">
-                    <button class="btn-icon" style="color: #4dd0e1;" title="Ver Detalhes" onclick="visualizarChurrasco('${c.id}')">
+                    <button class="btn-icon info" title="Ver Detalhes" onclick="visualizarChurrasco('${c.id}')">
                         <span class="material-symbols-outlined">visibility</span>
                     </button>
                     <button class="btn-icon danger" title="Excluir Churrasco" onclick="excluirChurrasco('${c.id}', '${c.nomeEvento}')">

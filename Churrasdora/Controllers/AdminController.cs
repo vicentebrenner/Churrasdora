@@ -72,7 +72,6 @@ namespace Churrasdora.Controllers
                         id = u.Id,
                         nome = ((Usuario)u).Nome,
                         email = u.Email,
-                        senhaOriginal = ((Usuario)u).SenhaOriginal,
                         dataCriacao = u.SecurityStamp, // Fallback - Identity não tem DataCriacao nativo
                         totalChurrascos = _context.Resultados.Count(r => r.UsuarioId == u.Id)
                     })

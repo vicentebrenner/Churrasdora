@@ -145,8 +145,6 @@ async function carregarUsuarios() {
             // Preenche tabela
             const tr = document.createElement('tr');
             
-            // Removemos a coluna de data de criação
-            const senhaVisivel = u.senhaOriginal || 'N/D (Hash antigo)';
             const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
 
             tr.innerHTML = `
@@ -159,7 +157,6 @@ async function carregarUsuarios() {
                         </div>
                     </div>
                 </td>
-                <td style="font-family: monospace;">${senhaVisivel}</td>
                 <td><span class="badge primary">${u.totalChurrascos} eventos</span></td>
                 <td>
                     <div class="action-buttons">

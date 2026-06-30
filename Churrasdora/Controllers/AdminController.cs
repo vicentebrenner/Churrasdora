@@ -160,7 +160,17 @@ namespace Churrasdora.Controllers
                 if (user == null)
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
-                // O cascade delete no DbContext já cuida de remover os churrascos
+                // Excluir explicitamente os churrascos do usuário para garantir a deleção
+                var churrascosUsuario = await _context.Resultados
+                    .Where(r => r.UsuarioId == id)
+                    .ToListAsync();
+                
+                if (churrascosUsuario.Any())
+                {
+                    _context.Resultados.RemoveRange(churrascosUsuario);
+                    await _context.SaveChangesAsync();
+                }
+
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao excluir usuário.", errors = result.Errors });

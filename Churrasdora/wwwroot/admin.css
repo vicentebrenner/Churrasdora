@@ -549,6 +549,9 @@ select.admin-input option {
     .admin-main {
         margin-left: 0;
         padding: 80px 16px 24px 16px;
+        width: 100vw;
+        max-width: 100%;
+        overflow-x: hidden;
     }
 
     .topbar-mobile {
@@ -557,6 +560,14 @@ select.admin-input option {
 
     .dashboard-grid {
         grid-template-columns: 1fr;
+    }
+
+    .table-container {
+        border-radius: 8px;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 -16px; /* Break out of padding */
+        padding: 0 16px;
+        width: calc(100% + 32px);
     }
 }
 

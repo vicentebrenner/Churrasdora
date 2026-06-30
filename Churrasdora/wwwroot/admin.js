@@ -262,6 +262,9 @@ function renderizarChurrascos(churrascos) {
             <td>${c.totalCarneKg.toFixed(1).replace('.', ',')} kg</td>
             <td>
                 <div class="action-buttons">
+                    <button class="btn-icon" style="color: #4dd0e1;" title="Ver Detalhes" onclick="visualizarChurrasco('${c.id}')">
+                        <span class="material-symbols-outlined">visibility</span>
+                    </button>
                     <button class="btn-icon danger" title="Excluir Churrasco" onclick="excluirChurrasco('${c.id}', '${c.nomeEvento}')">
                         <span class="material-symbols-outlined">delete</span>
                     </button>
@@ -294,6 +297,54 @@ async function excluirChurrasco(id, nome) {
                 Swal.fire('Erro', error.message, 'error');
             }
         }
+    });
+}
+
+function visualizarChurrasco(id) {
+    const c = todosChurrascos.find(x => x.id === id);
+    if (!c) return;
+
+    const diasSemana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    let dataFormatada = 'N/D';
+    if (c.dataEvento) {
+        const d = new Date(c.dataEvento + 'T12:00:00');
+        dataFormatada = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;
+    }
+    const horario = c.isNoite ? '19h (noite)' : '12h (tarde)';
+
+    let cardapio = '';
+    if (c.listaDeCompras && c.listaDeCompras.length > 0) {
+        c.listaDeCompras.forEach(item => {
+            const val = item.valorAproximado > 0 ? ` : R$ ${item.valorAproximado.toFixed(2).replace('.', ',')}` : '';
+            const un = item.unidadeMedida ? ` ${item.unidadeMedida}` : '';
+            cardapio += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.', ',')}${un})${val}\n`;
+        });
+    } else {
+        cardapio = 'Nenhum item registrado.\n';
+    }
+
+    const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.idosos;
+    const valorPorPessoa = totalAdultos > 0 ? (c.valorTotal / totalAdultos).toFixed(2).replace('.', ',') : '0,00';
+    const valorComCriancas = c.totalPessoas > 0 ? (c.valorTotal / c.totalPessoas).toFixed(2).replace('.', ',') : '0,00';
+
+    const texto = `🔥 ${c.nomeEvento} 🔥\n
+📅 Data: ${dataFormatada}
+⏰ Horário: ${horario}
+📍 Local: ${c.localEvento || 'Não definido'}\n
+👥 Pessoas: ${c.convidados.homens} Homens, ${c.convidados.mulheres} Mulheres, ${c.convidados.criancas} Crianças\n
+🍖 CARDÁPIO:
+${cardapio}
+💰 Total estimado total: R$ ${(c.valorTotal || 0).toFixed(2).replace('.', ',')}
+🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPorPessoa}
+se incluir Crianças:
+🧾 Valor estimado por pessoa (${c.totalPessoas} no total): R$ ${valorComCriancas}`;
+
+    Swal.fire({
+        title: 'Detalhes do Churrasco',
+        html: `<pre style="text-align:left; font-family:inherit; white-space: pre-wrap; font-size:14px; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 8px; color: var(--admin-text-primary); margin:0;">${texto}</pre>`,
+        width: '600px',
+        confirmButtonColor: 'var(--admin-accent)',
+        confirmButtonText: 'Fechar'
     });
 }
 

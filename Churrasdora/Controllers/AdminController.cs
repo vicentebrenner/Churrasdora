@@ -205,7 +205,14 @@ namespace Churrasdora.Controllers
                         },
                         usuarioNome = r.Usuario != null ? r.Usuario.Nome : "Desconhecido",
                         usuarioEmail = r.Usuario != null ? r.Usuario.Email : "N/D",
-                        usuarioId = r.UsuarioId
+                        usuarioId = r.UsuarioId,
+                        listaDeCompras = r.ListaDeCompras.Select(i => new
+                        {
+                            nome = i.Nome,
+                            quantidade = i.Quantidade,
+                            unidadeMedida = i.UnidadeMedida,
+                            valorAproximado = i.ValorAproximado
+                        }).ToList()
                     })
                     .ToListAsync();
 

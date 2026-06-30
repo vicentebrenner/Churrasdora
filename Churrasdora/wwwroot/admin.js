@@ -151,7 +151,7 @@ async function carregarUsuarios() {
             const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
 
             tr.innerHTML = `
-                <td>
+                <td data-label="Usuário">
                     <div class="user-cell">
                         <div class="user-avatar">${initial}</div>
                         <div class="user-details">
@@ -160,9 +160,9 @@ async function carregarUsuarios() {
                         </div>
                     </div>
                 </td>
-                <td>${dataCriacaoStr}</td>
-                <td><span class="badge primary">${u.totalChurrascos} eventos</span></td>
-                <td>
+                <td data-label="Cadastro">${dataCriacaoStr}</td>
+                <td data-label="Qtd Churrascos"><span class="badge primary">${u.totalChurrascos} eventos</span></td>
+                <td data-label="Ações">
                     <div class="action-buttons">
                         <button class="btn-icon" title="Editar" onclick="abrirModalEditarUsuario('${u.id}', '${u.nome}', '${u.email}')">
                             <span class="material-symbols-outlined">edit</span>
@@ -247,20 +247,20 @@ function renderizarChurrascos(churrascos) {
             : '<span class="badge" style="background:#81c784;color:#fff">Futuro</span>';
 
         tr.innerHTML = `
-            <td>
+            <td data-label="Evento">
                 <div style="font-weight: 500;">${c.nomeEvento}</div>
                 <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.localEvento || 'Local não definido'}</div>
             </td>
-            <td>
+            <td data-label="Dono (Usuário)">
                 <div style="font-weight: 500;">${c.usuarioNome}</div>
                 <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.usuarioEmail}</div>
             </td>
-            <td>
+            <td data-label="Data">
                 <div>${dataEv}</div>
                 <div style="margin-top: 4px;">${statusBadge}</div>
             </td>
-            <td>${c.totalCarneKg.toFixed(1).replace('.', ',')} kg</td>
-            <td>
+            <td data-label="Total Kg">${c.totalCarneKg.toFixed(1).replace('.', ',')} kg</td>
+            <td data-label="Ações">
                 <div class="action-buttons">
                     <button class="btn-icon info" title="Ver Detalhes" onclick="visualizarChurrasco('${c.id}')">
                         <span class="material-symbols-outlined">visibility</span>

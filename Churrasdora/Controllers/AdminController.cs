@@ -72,7 +72,7 @@ namespace Churrasdora.Controllers
                         id = u.Id,
                         nome = ((Usuario)u).Nome,
                         email = u.Email,
-                        dataCriacao = u.SecurityStamp, // Fallback - Identity não tem DataCriacao nativo
+                        dataCriacao = ((Usuario)u).DataCriacao,
                         totalChurrascos = _context.Resultados.Count(r => r.UsuarioId == u.Id)
                     })
                     .OrderBy(u => u.nome)

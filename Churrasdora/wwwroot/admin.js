@@ -146,6 +146,9 @@ async function carregarUsuarios() {
             const tr = document.createElement('tr');
             
             const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
+            
+            // Formatamos a data de criação
+            const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
 
             tr.innerHTML = `
                 <td>
@@ -157,6 +160,7 @@ async function carregarUsuarios() {
                         </div>
                     </div>
                 </td>
+                <td>${dataCriacaoStr}</td>
                 <td><span class="badge primary">${u.totalChurrascos} eventos</span></td>
                 <td>
                     <div class="action-buttons">

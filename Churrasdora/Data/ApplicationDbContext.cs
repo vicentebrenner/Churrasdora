@@ -15,6 +15,9 @@ namespace Churrasdora.Data
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
 
+        /// <summary>Tabela de preços dinâmicos atualizados pelo ScraperSupermercadoService.</summary>
+        public DbSet<PrecoProduto> PrecosProdutos { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

@@ -35,7 +35,7 @@ namespace Churrasdora.Controllers
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 // 1. Calcula os dados do churrasco
-                var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // 2. Associa os dados extras para histórico
                 resultado.UsuarioId = userId;
@@ -132,7 +132,7 @@ namespace Churrasdora.Controllers
                 await _context.SaveChangesAsync();
 
                 // Calcula o novo resultado com as informações atualizadas
-                var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // Associa os dados extras recebidos
                 novoResultado.UsuarioId = userId;

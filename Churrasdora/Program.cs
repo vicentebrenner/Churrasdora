@@ -11,9 +11,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Churrasdora.Interfaces;
+using Churrasdora.Interfaces.Repositorio;
 using Churrasdora.Business.Services;
+using Churrasdora.Business.Repositorio;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
+using Churrasdora.Services;
 using Microsoft.Extensions.Configuration;
 
 var culturaBrasileira = new CultureInfo("pt-BR");
@@ -89,6 +92,17 @@ builder.Services.AddControllers()
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
+// Repositório de preços dinâmicos (Scoped — usa DbContext)
+builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
+
+// Scraper de supermercado (Scoped — usa repositório e HttpClient)
+builder.Services.AddHttpClient<ScraperSupermercadoService>();
+builder.Services.AddScoped<ScraperSupermercadoService>();
+
+// Worker de atualização diária de preços (Singleton — BackgroundService)
+builder.Services.AddHostedService<AtualizadorPrecosWorker>();
+
+// Calculadora de churrasco (Scoped — usa repositório de preços)
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();

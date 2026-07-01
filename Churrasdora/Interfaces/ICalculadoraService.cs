@@ -1,9 +1,10 @@
+using System.Threading.Tasks;
 using Churrasdora.Business.Models;
 
 namespace Churrasdora.Interfaces
 {
     public interface ICalculadoraService
     {
-        Resultado Calcular(Configuracao config, Convidados convidados, string nomeEvento);
+        Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento);
     }
 }

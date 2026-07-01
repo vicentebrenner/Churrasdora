@@ -673,3 +673,190 @@ div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel {
 div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
     background-color: rgba(255, 255, 255, 0.05) !important;
 }
+
+/* =============================================
+   MONITOR DO SISTEMA
+   ============================================= */
+
+.monitor-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 8px;
+}
+
+.monitor-card {
+    background-color: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.monitor-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+    background: var(--admin-border);
+    transition: background 0.3s ease;
+}
+
+.monitor-card.status-ok::before   { background: linear-gradient(90deg, #4caf50, #81c784); }
+.monitor-card.status-aviso::before { background: linear-gradient(90deg, #ff9800, #ffb74d); }
+.monitor-card.status-erro::before  { background: linear-gradient(90deg, #f44336, #e57373); }
+.monitor-card.status-pendente::before { background: linear-gradient(90deg, #9e9e9e, #bdbdbd); }
+
+.monitor-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.monitor-card-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.monitor-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.05);
+    transition: background 0.3s ease, color 0.3s ease;
+    flex-shrink: 0;
+}
+
+.monitor-icon.status-ok    { background: rgba(76, 175, 80, 0.15); color: #81c784; }
+.monitor-icon.status-aviso  { background: rgba(255, 152, 0, 0.15);  color: #ffb74d; }
+.monitor-icon.status-erro   { background: rgba(244, 67, 54, 0.15);  color: #e57373; }
+.monitor-icon.status-pendente { background: rgba(158,158,158,0.15); color: #bdbdbd; }
+
+.monitor-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.monitor-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.07);
+    color: var(--admin-text-secondary);
+    transition: all 0.3s ease;
+}
+
+.monitor-badge.status-ok    { background: rgba(76,175,80,0.15);  color: #81c784; }
+.monitor-badge.status-aviso  { background: rgba(255,152,0,0.15);  color: #ffb74d; }
+.monitor-badge.status-erro   { background: rgba(244,67,54,0.15);  color: #e57373; }
+.monitor-badge.status-pendente { background: rgba(158,158,158,0.12); color: #bdbdbd; }
+
+.monitor-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.monitor-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 14px;
+}
+
+.monitor-kv:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.monitor-kv span {
+    color: var(--admin-text-secondary);
+    flex-shrink: 0;
+}
+
+.monitor-kv strong {
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+/* Alert info block */
+.monitor-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    background: rgba(33, 150, 243, 0.08);
+    border: 1px solid rgba(33, 150, 243, 0.2);
+    border-radius: 12px;
+    margin-top: 20px;
+    color: #64b5f6;
+}
+
+.monitor-alert .material-symbols-outlined {
+    font-size: 24px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.monitor-alert strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+
+.monitor-alert p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--admin-text-secondary);
+    line-height: 1.5;
+}
+
+/* Badge de categoria na tabela de preços */
+.cat-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cat-badge.bovino  { background: rgba(244,67,54,0.15);  color: #ef9a9a; }
+.cat-badge.suino   { background: rgba(255,152,0,0.15);  color: #ffcc80; }
+.cat-badge.frango  { background: rgba(255,235,59,0.15); color: #fff176; }
+.cat-badge.petisco { background: rgba(33,150,243,0.15); color: #90caf9; }
+.cat-badge.outros  { background: rgba(158,158,158,0.15); color: #e0e0e0; }
+
+/* Animação de spin no botão refresh */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.spinning {
+    animation: spin 0.8s linear infinite;
+}
+
+/* Responsive: monitor */
+@media (max-width: 768px) {
+    .monitor-status-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
 {
@@ -15,11 +16,17 @@ namespace Churrasdora.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<Usuario> _userManager;
+        private readonly IPrecoProdutoRepository _precoProdutoRepository;
+        private static readonly DateTime _startTime = DateTime.UtcNow;
 
-        public AdminController(ApplicationDbContext context, UserManager<Usuario> userManager)
+        public AdminController(
+            ApplicationDbContext context,
+            UserManager<Usuario> userManager,
+            IPrecoProdutoRepository precoProdutoRepository)
         {
             _context = context;
             _userManager = userManager;
+            _precoProdutoRepository = precoProdutoRepository;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -252,6 +259,106 @@ namespace Churrasdora.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { mensagem = "Erro ao excluir churrasco: " + ex.Message });
+            }
+        }
+
+        // [GET] Status completo do sistema para o painel de monitoramento
+        [HttpGet("monitor")]
+        public async Task<IActionResult> GetMonitor()
+        {
+            try
+            {
+                // --- Saúde do Banco de Dados ---
+                bool bancoOk = false;
+                string bancoMensagem = "Erro desconhecido";
+                try
+                {
+                    bancoOk = await _context.Database.CanConnectAsync();
+                    bancoMensagem = bancoOk ? "Conexão ativa" : "Sem conexão";
+                }
+                catch (Exception ex)
+                {
+                    bancoMensagem = ex.Message;
+                }
+
+                // --- Status do Scraper de Preços ---
+                var todosOsPrecos = (await _precoProdutoRepository.ObterTodos()).ToList();
+                var totalPrecos = todosOsPrecos.Count;
+                DateTime? ultimaAtualizacao = totalPrecos > 0
+                    ? todosOsPrecos.Max(p => p.DataAtualizacao)
+                    : null;
+
+                // Calcula há quanto tempo foi o último scraping
+                string statusScraper;
+                string scraperDescricao;
+                if (ultimaAtualizacao == null)
+                {
+                    statusScraper = "pendente";
+                    scraperDescricao = "Nenhum preço salvo ainda. O scraper rodará automaticamente em breve.";
+                }
+                else
+                {
+                    var horasDesdeUltimo = (DateTime.UtcNow - ultimaAtualizacao.Value).TotalHours;
+                    if (horasDesdeUltimo < 25)
+                    {
+                        statusScraper = "ok";
+                        scraperDescricao = $"Preços atualizados há {(int)horasDesdeUltimo}h {(int)((horasDesdeUltimo % 1) * 60)}min";
+                    }
+                    else if (horasDesdeUltimo < 49)
+                    {
+                        statusScraper = "aviso";
+                        scraperDescricao = $"Preços com mais de 24h. Última atualização há {(int)horasDesdeUltimo}h.";
+                    }
+                    else
+                    {
+                        statusScraper = "erro";
+                        scraperDescricao = $"Scraper não rodou há {(int)horasDesdeUltimo}h! Verifique os logs.";
+                    }
+                }
+
+                // Próxima execução às 03:00 UTC
+                var agora = DateTime.UtcNow;
+                var proximaExecucao = agora.Date.AddHours(3);
+                if (agora >= proximaExecucao) proximaExecucao = proximaExecucao.AddDays(1);
+
+                // --- Uptime da API ---
+                var uptime = DateTime.UtcNow - _startTime;
+                string uptimeFormatado = uptime.TotalDays >= 1
+                    ? $"{(int)uptime.TotalDays}d {uptime.Hours}h {uptime.Minutes}min"
+                    : $"{uptime.Hours}h {uptime.Minutes}min {uptime.Seconds}s";
+
+                // --- Dados do Ambiente ---
+                var ambiente = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
+                var versaoDotnet = Environment.Version.ToString();
+
+                // --- Lista completa de preços para exibir na tabela ---
+                var listaPrecos = todosOsPrecos.Select(p => new
+                {
+                    nomeProduto = p.NomeProduto,
+                    categoria = p.Categoria,
+                    valorPorKg = p.ValorPorKg,
+                    dataAtualizacao = p.DataAtualizacao
+                }).ToList();
+
+                return Ok(new
+                {
+                    // Saúde geral
+                    api = new { status = "ok", uptime = uptimeFormatado, iniciadaEm = _startTime, ambiente, versaoDotnet },
+                    banco = new { status = bancoOk ? "ok" : "erro", mensagem = bancoMensagem },
+                    scraper = new
+                    {
+                        status = statusScraper,
+                        descricao = scraperDescricao,
+                        totalProdutos = totalPrecos,
+                        ultimaAtualizacao,
+                        proximaExecucaoAgendada = proximaExecucao
+                    },
+                    precos = listaPrecos
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao carregar monitor: " + ex.Message });
             }
         }
     }

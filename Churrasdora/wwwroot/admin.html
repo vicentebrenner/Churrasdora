@@ -48,6 +48,10 @@
                 <span class="material-symbols-outlined">outdoor_grill</span>
                 Churrascos globais
             </a>
+            <a class="nav-item" data-target="monitor">
+                <span class="material-symbols-outlined">monitor_heart</span>
+                Monitor do sistema
+            </a>
         </div>
         
         <div class="sidebar-footer">
@@ -199,6 +203,113 @@
                         <!-- Preenchido via JS -->
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <!-- Monitor Section -->
+        <section id="sec-monitor" class="admin-section">
+            <div class="section-header">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h1>Monitor do Sistema</h1>
+                        <p>Saúde da API, banco de dados e scraper de preços em tempo real.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btnRefreshMonitor" style="display:flex; align-items:center; gap:8px; padding:10px 20px;">
+                        <span class="material-symbols-outlined" style="font-size:18px;">refresh</span>
+                        Atualizar
+                    </button>
+                </div>
+                <p id="monitorUltimaAtualizacao" style="margin-top:8px; font-size:13px; color: var(--admin-text-secondary);">Carregando...</p>
+            </div>
+
+            <!-- Status Cards -->
+            <div class="monitor-status-grid">
+
+                <!-- Card: API -->
+                <div class="monitor-card" id="cardApi">
+                    <div class="monitor-card-header">
+                        <div class="monitor-icon" id="iconApi">
+                            <span class="material-symbols-outlined">cloud</span>
+                        </div>
+                        <div>
+                            <div class="monitor-card-title">API</div>
+                            <div class="monitor-badge" id="badgeApi">...</div>
+                        </div>
+                    </div>
+                    <div class="monitor-card-body">
+                        <div class="monitor-kv"><span>Uptime</span><strong id="monUptime">--</strong></div>
+                        <div class="monitor-kv"><span>Iniciada em</span><strong id="monIniciadaEm">--</strong></div>
+                        <div class="monitor-kv"><span>Ambiente</span><strong id="monAmbiente">--</strong></div>
+                        <div class="monitor-kv"><span>.NET</span><strong id="monDotnet">--</strong></div>
+                    </div>
+                </div>
+
+                <!-- Card: Banco de Dados -->
+                <div class="monitor-card" id="cardBanco">
+                    <div class="monitor-card-header">
+                        <div class="monitor-icon" id="iconBanco">
+                            <span class="material-symbols-outlined">database</span>
+                        </div>
+                        <div>
+                            <div class="monitor-card-title">Banco de Dados</div>
+                            <div class="monitor-badge" id="badgeBanco">...</div>
+                        </div>
+                    </div>
+                    <div class="monitor-card-body">
+                        <div class="monitor-kv"><span>PostgreSQL</span><strong id="monBancoMensagem">--</strong></div>
+                    </div>
+                </div>
+
+                <!-- Card: Scraper -->
+                <div class="monitor-card" id="cardScraper">
+                    <div class="monitor-card-header">
+                        <div class="monitor-icon" id="iconScraper">
+                            <span class="material-symbols-outlined">travel_explore</span>
+                        </div>
+                        <div>
+                            <div class="monitor-card-title">Scraper de Preços</div>
+                            <div class="monitor-badge" id="badgeScraper">...</div>
+                        </div>
+                    </div>
+                    <div class="monitor-card-body">
+                        <div class="monitor-kv"><span>Status</span><strong id="monScraperDesc">--</strong></div>
+                        <div class="monitor-kv"><span>Preços no banco</span><strong id="monTotalPrecos">--</strong></div>
+                        <div class="monitor-kv"><span>Última atualização</span><strong id="monUltimaColeta">--</strong></div>
+                        <div class="monitor-kv"><span>Próxima execução</span><strong id="monProximaExecucao">--</strong></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tabela de Preços Atuais -->
+            <div class="section-header" style="margin-top:32px; margin-bottom:16px;">
+                <h2 style="font-size:20px; margin:0;">Preços Atuais no Banco</h2>
+                <p style="margin:4px 0 0; font-size:14px; color:var(--admin-text-secondary);">Valores coletados pelo scraper. Usados na calculadora em substituição aos valores fixos.</p>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table" id="tabelaPrecos">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Categoria</th>
+                            <th>Valor / kg</th>
+                            <th>Atualizado em</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaPrecos">
+                        <tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando preços...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Aviso de banco vazio -->
+            <div id="alertaScraperVazio" class="monitor-alert" style="display:none;">
+                <span class="material-symbols-outlined">info</span>
+                <div>
+                    <strong>Banco de preços vazio</strong>
+                    <p>O scraper ainda não rodou desde o deploy. A calculadora está usando os preços de fallback (valores fixos). Aguarde até 03:00 UTC ou faça um redeploy para acionar a primeira coleta.</p>
+                </div>
             </div>
         </section>
         

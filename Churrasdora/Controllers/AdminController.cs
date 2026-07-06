@@ -361,6 +361,52 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro ao carregar monitor: " + ex.Message });
             }
         }
+
+        // [POST] Forçar atualização de preços (manual pelo painel)
+        [HttpPost("scraper/forcar")]
+        public IActionResult ForcarScraping([FromServices] IServiceScopeFactory scopeFactory)
+        {
+            try
+            {
+                // Roda o scraper em background criando um novo scope para evitar ObjectDisposedException
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var scope = scopeFactory.CreateScope();
+                        var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
+                        await scraper.ExecutarScraping();
+                    }
+                    catch { /* ignorar no fire and forget */ }
+                });
+                return Ok(new { mensagem = "Scraping iniciado em background. Acompanhe pelo status do monitor." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao iniciar scraping: " + ex.Message });
+            }
+        }
+
+        // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
+        [AllowAnonymous]
+        [HttpGet("/api/cron/scrape")]
+        public IActionResult CronScrape([FromServices] IServiceScopeFactory scopeFactory, [FromQuery] string key)
+        {
+            var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY") ?? "churrasdora-cron-secret";
+            if (key != expectedKey) return Unauthorized(new { mensagem = "Chave inválida." });
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scope = scopeFactory.CreateScope();
+                    var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
+                    await scraper.ExecutarScraping();
+                }
+                catch { /* ignorar no fire and forget */ }
+            });
+            return Ok(new { mensagem = "Scraping iniciado em background pelo cron." });
+        }
     }
 
     // DTOs para o Admin

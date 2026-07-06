@@ -462,12 +462,44 @@ function setupMonitor() {
         btnRefresh.addEventListener('click', () => carregarMonitor());
     }
 
+    const btnForcarScraper = document.getElementById('btnForcarScraper');
+    if (btnForcarScraper) {
+        btnForcarScraper.addEventListener('click', forcarScrapingAgora);
+    }
+
     // Carrega o monitor automaticamente quando o usuário clica na aba
     document.querySelectorAll('.nav-item').forEach(item => {
         if (item.getAttribute('data-target') === 'monitor') {
             item.addEventListener('click', () => carregarMonitor());
         }
     });
+}
+
+async function forcarScrapingAgora() {
+    const btn = document.getElementById('btnForcarScraper');
+    const oldText = btn.innerHTML;
+    try {
+        btn.innerHTML = '<span class="material-symbols-outlined spinning" style="font-size: 18px;">sync</span>Iniciando...';
+        btn.disabled = true;
+
+        const data = await fetchAdmin('/scraper/forcar', { method: 'POST' });
+        
+        Swal.fire({
+            title: 'Scraping Iniciado',
+            text: data.mensagem,
+            icon: 'info',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+        
+        // Atualiza a tela após 3 segundos para ver se o status mudou para pendente/rodando
+        setTimeout(() => carregarMonitor(), 3000);
+
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
 }
 
 async function carregarMonitor() {

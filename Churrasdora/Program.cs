@@ -95,9 +95,8 @@ builder.Services.AddHttpContextAccessor();
 // Repositório de preços dinâmicos (Scoped — usa DbContext)
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 
-// Scraper de supermercado (Scoped — usa repositório e HttpClient)
+// Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
-builder.Services.AddScoped<ScraperSupermercadoService>();
 
 // Worker de atualização diária de preços (Singleton — BackgroundService)
 builder.Services.AddHostedService<AtualizadorPrecosWorker>();

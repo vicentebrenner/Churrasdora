@@ -482,7 +482,7 @@ async function forcarScrapingAgora() {
         btn.innerHTML = '<span class="material-symbols-outlined spinning" style="font-size: 18px;">sync</span>Iniciando...';
         btn.disabled = true;
 
-        const data = await fetchAdmin('/scraper/forcar', { method: 'POST' });
+        const data = await fetchAdmin('/scraper/forcar', { method: 'POST', body: '{}' });
         
         Swal.fire({
             title: 'Scraping Iniciado',

@@ -17,16 +17,22 @@ namespace Churrasdora.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<Usuario> _userManager;
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
+        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ILogger<AdminController> _logger;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
             ApplicationDbContext context,
             UserManager<Usuario> userManager,
-            IPrecoProdutoRepository precoProdutoRepository)
+            IPrecoProdutoRepository precoProdutoRepository,
+            IServiceScopeFactory scopeFactory,
+            ILogger<AdminController> logger)
         {
             _context = context;
             _userManager = userManager;
             _precoProdutoRepository = precoProdutoRepository;
+            _scopeFactory = scopeFactory;
+            _logger = logger;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -364,20 +370,23 @@ namespace Churrasdora.Controllers
 
         // [POST] Forçar atualização de preços (manual pelo painel)
         [HttpPost("scraper/forcar")]
-        public IActionResult ForcarScraping([FromServices] IServiceScopeFactory scopeFactory)
+        public IActionResult ForcarScraping()
         {
             try
             {
-                // Roda o scraper em background criando um novo scope para evitar ObjectDisposedException
                 _ = Task.Run(async () =>
                 {
                     try
                     {
-                        using var scope = scopeFactory.CreateScope();
+                        using var scope = _scopeFactory.CreateScope();
                         var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
                         await scraper.ExecutarScraping();
+                        _logger.LogInformation("[Admin] Scraping manual concluído com sucesso.");
                     }
-                    catch { /* ignorar no fire and forget */ }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[Admin] Erro no scraping manual.");
+                    }
                 });
                 return Ok(new { mensagem = "Scraping iniciado em background. Acompanhe pelo status do monitor." });
             }
@@ -390,7 +399,7 @@ namespace Churrasdora.Controllers
         // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
         [AllowAnonymous]
         [HttpGet("/api/cron/scrape")]
-        public IActionResult CronScrape([FromServices] IServiceScopeFactory scopeFactory, [FromQuery] string key)
+        public IActionResult CronScrape([FromQuery] string key)
         {
             var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY") ?? "churrasdora-cron-secret";
             if (key != expectedKey) return Unauthorized(new { mensagem = "Chave inválida." });
@@ -399,11 +408,15 @@ namespace Churrasdora.Controllers
             {
                 try
                 {
-                    using var scope = scopeFactory.CreateScope();
+                    using var scope = _scopeFactory.CreateScope();
                     var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
                     await scraper.ExecutarScraping();
+                    _logger.LogInformation("[Cron] Scraping via cron concluído com sucesso.");
                 }
-                catch { /* ignorar no fire and forget */ }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "[Cron] Erro no scraping via cron.");
+                }
             });
             return Ok(new { mensagem = "Scraping iniciado em background pelo cron." });
         }

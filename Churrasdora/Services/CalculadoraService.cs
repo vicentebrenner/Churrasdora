@@ -35,7 +35,7 @@ namespace Churrasdora.Business.Services
         {
             // Cortes Bovinos
             ["Picanha"]     = 85.00,
-            ["Costela"]     = 45.00,
+            ["Costela"]     = 35.00,
             ["Fraldinha"]   = 55.00,
             ["Alcatra"]     = 58.00,
             ["ContraFile"]  = 52.00,
@@ -77,6 +77,7 @@ namespace Churrasdora.Business.Services
             ["Vinagrete"]    = 12.00,
             ["BatataAssada"] = 10.00,
             ["AbacaxiAssado"] = 10.00,
+            ["SalGrosso"]    = 5.00,
         };
 
         // Cache em memória dos preços do banco para a requisição atual.
@@ -171,6 +172,13 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalPessoas / 15.0);
                     double valor = qtd * precoMedio; // R$ 10.00 por pacote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                }
+                else if (nome == "SalGrosso")
+                {
+                    // Sal Grosso: 1kg serve 10 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double valor = qtd * precoMedio; // R$ 5.00 por kg
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
                 else
                 {
@@ -283,6 +291,7 @@ namespace Churrasdora.Business.Services
                 "QueijoCoalho"  => "Queijo Coalho",
                 "BatataAssada"  => "Batata Assada",
                 "AbacaxiAssado" => "Abacaxi Assado",
+                "SalGrosso"     => "Sal Grosso",
                 _               => nomeEnum
             };
         }

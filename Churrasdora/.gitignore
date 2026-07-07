@@ -9,3 +9,8 @@
 .idea/
 .vs/
 .vscode/
+
+# Arquivos de configuração local com credenciais (NUNCA commitar)
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json

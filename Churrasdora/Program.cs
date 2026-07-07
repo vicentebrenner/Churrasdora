@@ -58,7 +58,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.RequireHttpsMetadata = false;
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -92,8 +92,9 @@ builder.Services.AddControllers()
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
-// Repositório de preços dinâmicos (Scoped — usa DbContext)
+// Repositórios
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
+builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 
 // Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();

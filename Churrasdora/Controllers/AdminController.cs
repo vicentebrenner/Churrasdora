@@ -14,22 +14,22 @@ namespace Churrasdora.Controllers
     [Authorize(Roles = "SuperAdmin")]
     public class AdminController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
         private readonly UserManager<Usuario> _userManager;
+        private readonly IResultadoRepository _resultadoRepository;
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
-            ApplicationDbContext context,
             UserManager<Usuario> userManager,
+            IResultadoRepository resultadoRepository,
             IPrecoProdutoRepository precoProdutoRepository,
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger)
         {
-            _context = context;
             _userManager = userManager;
+            _resultadoRepository = resultadoRepository;
             _precoProdutoRepository = precoProdutoRepository;
             _scopeFactory = scopeFactory;
             _logger = logger;
@@ -41,8 +41,8 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var totalUsuarios = await _context.Users.CountAsync();
-                var churrascos = await _context.Resultados.Include(r => r.Convidados).Include(r => r.ListaDeCompras).ToListAsync();
+                var totalUsuarios = await _userManager.Users.CountAsync();
+                var churrascos = (await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync()).ToList();
                 
                 var totalChurrascos = churrascos.Count;
 
@@ -79,17 +79,20 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var usuarios = await _context.Users
-                    .Select(u => new
+                var usuariosEntities = await _userManager.Users.ToListAsync();
+                
+                var usuarios = new List<object>();
+                foreach (var u in usuariosEntities.OrderBy(x => x.Nome))
+                {
+                    usuarios.Add(new
                     {
                         id = u.Id,
-                        nome = ((Usuario)u).Nome,
+                        nome = u.Nome,
                         email = u.Email,
-                        dataCriacao = ((Usuario)u).DataCriacao,
-                        totalChurrascos = _context.Resultados.Count(r => r.UsuarioId == u.Id)
-                    })
-                    .OrderBy(u => u.nome)
-                    .ToListAsync();
+                        dataCriacao = u.DataCriacao,
+                        totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(u.Id)
+                    });
+                }
 
                 return Ok(usuarios);
             }
@@ -117,10 +120,6 @@ namespace Churrasdora.Controllers
                 var addResult = await _userManager.AddPasswordAsync(user, model.NovaSenha);
                 if (!addResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
-
-                // Atualiza a senha original em texto puro
-                user.SenhaOriginal = model.NovaSenha;
-                await _userManager.UpdateAsync(user);
 
                 return Ok(new { mensagem = "Senha alterada com sucesso." });
             }
@@ -174,15 +173,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
                 // Excluir explicitamente os churrascos do usuário para garantir a deleção
-                var churrascosUsuario = await _context.Resultados
-                    .Where(r => r.UsuarioId == id)
-                    .ToListAsync();
-                
-                if (churrascosUsuario.Any())
-                {
-                    _context.Resultados.RemoveRange(churrascosUsuario);
-                    await _context.SaveChangesAsync();
-                }
+                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
 
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
@@ -202,12 +193,9 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var churrascos = await _context.Resultados
-                    .Include(r => r.Convidados)
-                    .Include(r => r.Configuracao)
-                    .Include(r => r.ListaDeCompras)
-                    .Include(r => r.Usuario)
-                    .OrderByDescending(r => r.DataCriacao)
+                var resultados = await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync();
+                
+                var churrascos = resultados
                     .Select(r => new
                     {
                         id = r.Id,
@@ -237,7 +225,7 @@ namespace Churrasdora.Controllers
                             valorAproximado = i.ValorAproximado
                         }).ToList()
                     })
-                    .ToListAsync();
+                    .ToList();
 
                 return Ok(churrascos);
             }
@@ -253,12 +241,11 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var resultado = await _context.Resultados.FirstOrDefaultAsync(r => r.Id == id);
+                var resultado = await _resultadoRepository.ObterResultadoPorIdAsync(id);
                 if (resultado == null)
                     return NotFound(new { mensagem = "Churrasco não encontrado." });
 
-                _context.Resultados.Remove(resultado);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.RemoverResultadoAsync(resultado);
 
                 return Ok(new { mensagem = "Churrasco excluído com sucesso." });
             }
@@ -279,7 +266,7 @@ namespace Churrasdora.Controllers
                 string bancoMensagem = "Erro desconhecido";
                 try
                 {
-                    bancoOk = await _context.Database.CanConnectAsync();
+                    bancoOk = await _resultadoRepository.CheckDatabaseConnectionAsync();
                     bancoMensagem = bancoOk ? "Conexão ativa" : "Sem conexão";
                 }
                 catch (Exception ex)
@@ -401,7 +388,12 @@ namespace Churrasdora.Controllers
         [HttpGet("/api/cron/scrape")]
         public IActionResult CronScrape([FromQuery] string key)
         {
-            var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY") ?? "churrasdora-cron-secret";
+            var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY");
+            if (string.IsNullOrEmpty(expectedKey))
+            {
+                _logger.LogError("[Cron] CRON_SECRET_KEY não está configurada. Acesso negado.");
+                return StatusCode(503, new { mensagem = "Serviço não configurado." });
+            }
             if (key != expectedKey) return Unauthorized(new { mensagem = "Chave inválida." });
 
             _ = Task.Run(async () =>

@@ -7,11 +7,18 @@ namespace Churrasdora.Interfaces.Repositorio
 {
     public interface IResultadoRepository
     {
-        Task AdicionarResultado(Resultado resultado);
-        Task<Resultado> ObterResultado(Guid id);
-        Task<IEnumerable<Resultado>> ObterTodosOsResultados();
-        Task AtualizarResultado(Resultado resultado);
-        Task DeletarResultado(Guid id);
-        Task<Resultado> ObterResultadoPorEvento(string nomeEvento);
+        Task AdicionarResultadoAsync(Resultado resultado);
+        Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId);
+        Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
+        Task RemoverResultadoAsync(Resultado resultado);
+        
+        // Métodos do Admin
+        Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync();
+        Task<int> ContarChurrascosPorUsuarioIdAsync(string userId);
+        Task RemoverResultadosPorUsuarioIdAsync(string userId);
+        Task<Resultado?> ObterResultadoPorIdAsync(Guid id); // Sem filtro de usuário
+        
+        // Monitoramento
+        Task<bool> CheckDatabaseConnectionAsync();
     }
 }

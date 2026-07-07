@@ -26,6 +26,26 @@ Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 16)
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'Jwt:Key' (ou Jwt__Key) não foi configurada ou é muito curta. Configure-a no painel do Render.");
+}
+
+var superAdminEmail = builder.Configuration["SuperAdmin:Email"];
+if (string.IsNullOrWhiteSpace(superAdminEmail))
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Email' (ou SuperAdmin__Email) não foi configurada. Configure-a no painel do Render.");
+}
+
+var superAdminPassword = builder.Configuration["SuperAdmin:Password"];
+if (string.IsNullOrWhiteSpace(superAdminPassword))
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Password' (ou SuperAdmin__Password) não foi configurada. Configure-a no painel do Render.");
+}
+// -------------------------------------------------------
+
 // Configuração do DbContext (PostgreSQL)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {

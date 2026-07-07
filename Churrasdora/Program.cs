@@ -68,7 +68,6 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     .AddDefaultTokenProviders();
 
 // Configuração do JWT
-var jwtKey = builder.Configuration["Jwt:Key"];
 var key = Encoding.ASCII.GetBytes(jwtKey!);
 
 builder.Services.AddAuthentication(options =>

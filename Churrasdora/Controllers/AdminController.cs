@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
 using Churrasdora.Interfaces.Repositorio;
@@ -394,7 +396,12 @@ namespace Churrasdora.Controllers
                 _logger.LogError("[Cron] CRON_SECRET_KEY não está configurada. Acesso negado.");
                 return StatusCode(503, new { mensagem = "Serviço não configurado." });
             }
-            if (key != expectedKey) return Unauthorized(new { mensagem = "Chave inválida." });
+
+            // Comparação em tempo constante para evitar ataque de timing contra a chave do cron
+            var keyBytes = Encoding.UTF8.GetBytes(key ?? string.Empty);
+            var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
+            var chaveValida = keyBytes.Length == expectedBytes.Length && CryptographicOperations.FixedTimeEquals(keyBytes, expectedBytes);
+            if (!chaveValida) return Unauthorized(new { mensagem = "Chave inválida." });
 
             _ = Task.Run(async () =>
             {

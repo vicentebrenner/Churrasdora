@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
 
@@ -51,14 +52,16 @@ namespace Churrasdora.Controllers
 
             if (!string.IsNullOrEmpty(superAdminEmail)
                 && !string.IsNullOrEmpty(superAdminPassword)
-                && model.Email == superAdminEmail
-                && model.Password == superAdminPassword)
+                && ComparacaoSegura(model.Email, superAdminEmail)
+                && ComparacaoSegura(model.Password, superAdminPassword))
             {
                 var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail);
                 return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
             }
 
-            var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, false);
+            // lockoutOnFailure: true bloqueia a conta temporariamente após várias tentativas erradas,
+            // impedindo ataques de força bruta/credential stuffing contra o login.
+            var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, true);
 
             if (result.Succeeded)
             {
@@ -71,6 +74,16 @@ namespace Churrasdora.Controllers
             }
 
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
+        }
+
+        // Comparação em tempo constante: evita ataques de timing contra as credenciais do Super Admin
+        // (uma comparação "==" normal pode revelar, pelo tempo de resposta, quantos caracteres iniciais acertaram).
+        private static bool ComparacaoSegura(string a, string b)
+        {
+            var bytesA = Encoding.UTF8.GetBytes(a);
+            var bytesB = Encoding.UTF8.GetBytes(b);
+            if (bytesA.Length != bytesB.Length) return false;
+            return CryptographicOperations.FixedTimeEquals(bytesA, bytesB);
         }
 
         private string GerarJwt(Usuario user)

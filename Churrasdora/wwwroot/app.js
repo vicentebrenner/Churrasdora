@@ -1,5 +1,28 @@
 const API_URL = '/api';
 
+// --- SANITIZAÇÃO CONTRA XSS ---
+// Escapa texto de usuário (ex: nomeEvento, localEvento) antes de inserir via innerHTML.
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Escapa texto de usuário para uso dentro de onclick="fn('...')" (atributo com aspas
+// duplas contendo um literal JS entre aspas simples). Precisa escapar o literal JS
+// primeiro (aspa simples/barra invertida) e só depois o atributo HTML (aspa dupla).
+function escapeAttr(str) {
+    return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
 // --- CONTROLE DE TEMA (DARK/LIGHT) ---
 function toggleTheme() {
     const isLight = document.body.classList.toggle('light-theme');
@@ -187,7 +210,7 @@ async function carregarHistorico() {
                             <span class="material-symbols-outlined">restaurant</span>
                         </div>
                         <div class="history-info">
-                            <h4>${churras.nomeEvento}</h4>
+                            <h4>${escapeHtml(churras.nomeEvento)}</h4>
                             <div class="history-meta">
                                 <span class="meta-item">
                                     <span class="material-symbols-outlined">calendar_month</span> ${dataCriacao}
@@ -202,13 +225,13 @@ async function carregarHistorico() {
                         </div>
                     </div>
                     <div class="history-actions">
-                        <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${JSON.stringify(churras)})' title="Ver Lista">
+                        <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
                             <span class="material-symbols-outlined">visibility</span>
                         </button>
                         <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
                             <span class="material-symbols-outlined">edit</span>
                         </button>
-                        <button type="button" class="icon-btn delete-btn danger" onclick="abrirConfirmacao('${churras.id}', '${churras.nomeEvento.replace(/'/g, "\\'")}')" title="Apagar">
+                        <button type="button" class="icon-btn delete-btn danger" onclick="abrirConfirmacao('${churras.id}', '${escapeAttr(churras.nomeEvento)}')" title="Apagar">
                             <span class="material-symbols-outlined">delete</span>
                         </button>
                     </div>
@@ -257,13 +280,13 @@ function atualizarDashboardHome(data) {
     recentListEl.innerHTML = recentItems.map(churras => {
         const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
         return `
-            <div class="recent-activity-item" onclick='abrirDetalhes(${JSON.stringify(churras)})'>
+            <div class="recent-activity-item" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})'>
                 <div class="activity-left">
                     <div class="activity-icon-indicator">
                         <span class="material-symbols-outlined">celebration</span>
                     </div>
                     <div class="activity-details">
-                        <h4>${churras.nomeEvento}</h4>
+                        <h4>${escapeHtml(churras.nomeEvento)}</h4>
                         <span>${dataCriacao}</span>
                     </div>
                 </div>
@@ -505,7 +528,7 @@ function abrirDetalhes(churras) {
             </div>
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
-                ${churras.localEvento ? churras.localEvento : 'Não Definido'}
+                ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Não Definido'}
             </div>
             <div>
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 

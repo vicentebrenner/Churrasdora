@@ -20,11 +20,13 @@ namespace Churrasdora.Controllers
     {
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
+        private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
+            _logger = logger;
         }
 
         // [POST] Criar novo churrasco
@@ -71,7 +73,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao carregar histórico: " + ex.Message });
+                _logger.LogError(ex, "Erro ao carregar histórico do usuário");
+                return StatusCode(500, new { mensagem = "Erro ao carregar histórico." });
             }
         }
 
@@ -94,7 +97,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao buscar churrasco: " + ex.Message });
+                _logger.LogError(ex, "Erro ao buscar churrasco {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao buscar churrasco." });
             }
         }
 

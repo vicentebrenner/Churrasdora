@@ -2,6 +2,28 @@
 
 const API_BASE_URL = '/api';
 
+// --- SANITIZAÇÃO CONTRA XSS ---
+// Escapa texto de usuário (ex: nome, email, nomeEvento) antes de inserir via innerHTML.
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Escapa texto de usuário para uso dentro de onclick="fn('...')" (atributo com aspas
+// duplas contendo um literal JS entre aspas simples).
+function escapeAttr(str) {
+    return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
 // Verifica segurança ao carregar
 document.addEventListener('DOMContentLoaded', () => {
     verificarAcesso();
@@ -156,8 +178,8 @@ async function carregarUsuarios() {
                     <div class="user-cell">
                         <div class="user-avatar">${initial}</div>
                         <div class="user-details">
-                            <span class="user-name">${u.nome}</span>
-                            <span class="user-email">${u.email}</span>
+                            <span class="user-name">${escapeHtml(u.nome)}</span>
+                            <span class="user-email">${escapeHtml(u.email)}</span>
                         </div>
                     </div>
                 </td>
@@ -165,13 +187,13 @@ async function carregarUsuarios() {
                 <td data-label="Qtd Churrascos"><span class="badge primary">${u.totalChurrascos} eventos</span></td>
                 <td data-label="Ações">
                     <div class="action-buttons">
-                        <button class="btn-icon" title="Editar" onclick="abrirModalEditarUsuario('${u.id}', '${u.nome}', '${u.email}')">
+                        <button class="btn-icon" title="Editar" onclick="abrirModalEditarUsuario('${u.id}', '${escapeAttr(u.nome)}', '${escapeAttr(u.email)}')">
                             <span class="material-symbols-outlined">edit</span>
                         </button>
                         <button class="btn-icon" title="Alterar Senha" onclick="abrirModalSenha('${u.id}')">
                             <span class="material-symbols-outlined">key</span>
                         </button>
-                        <button class="btn-icon danger" title="Excluir Usuário" onclick="excluirUsuario('${u.id}', '${u.nome}')">
+                        <button class="btn-icon danger" title="Excluir Usuário" onclick="excluirUsuario('${u.id}', '${escapeAttr(u.nome)}')">
                             <span class="material-symbols-outlined">delete</span>
                         </button>
                     </div>
@@ -194,7 +216,7 @@ async function carregarUsuarios() {
 async function excluirUsuario(id, nome) {
     Swal.fire({
         title: 'Tem certeza?',
-        html: `Deseja realmente excluir o usuário <b>${nome}</b>?<br><br><span style="color:#ff5252">ATENÇÃO: Todos os churrascos pertencentes a este usuário também serão apagados permanentemente!</span>`,
+        html: `Deseja realmente excluir o usuário <b>${escapeHtml(nome)}</b>?<br><br><span style="color:#ff5252">ATENÇÃO: Todos os churrascos pertencentes a este usuário também serão apagados permanentemente!</span>`,
         icon: 'warning',
         showCancelButton: true,
         cancelButtonText: 'Cancelar',
@@ -249,12 +271,12 @@ function renderizarChurrascos(churrascos) {
 
         tr.innerHTML = `
             <td data-label="Evento">
-                <div style="font-weight: 500;">${c.nomeEvento}</div>
-                <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.localEvento || 'Local não definido'}</div>
+                <div style="font-weight: 500;">${escapeHtml(c.nomeEvento)}</div>
+                <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.localEvento ? escapeHtml(c.localEvento) : 'Local não definido'}</div>
             </td>
             <td data-label="Dono (Usuário)">
-                <div style="font-weight: 500;">${c.usuarioNome}</div>
-                <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.usuarioEmail}</div>
+                <div style="font-weight: 500;">${escapeHtml(c.usuarioNome)}</div>
+                <div style="font-size: 12px; color: var(--admin-text-secondary);">${escapeHtml(c.usuarioEmail)}</div>
             </td>
             <td data-label="Data">
                 <div>${dataEv}</div>
@@ -266,7 +288,7 @@ function renderizarChurrascos(churrascos) {
                     <button class="btn-icon info" title="Ver Detalhes" onclick="visualizarChurrasco('${c.id}')">
                         <span class="material-symbols-outlined">visibility</span>
                     </button>
-                    <button class="btn-icon danger" title="Excluir Churrasco" onclick="excluirChurrasco('${c.id}', '${c.nomeEvento}')">
+                    <button class="btn-icon danger" title="Excluir Churrasco" onclick="excluirChurrasco('${c.id}', '${escapeAttr(c.nomeEvento)}')">
                         <span class="material-symbols-outlined">delete</span>
                     </button>
                 </div>
@@ -328,10 +350,10 @@ function visualizarChurrasco(id) {
     const valorPorPessoa = totalAdultos > 0 ? (c.valorTotal / totalAdultos).toFixed(2).replace('.', ',') : '0,00';
     const valorComCriancas = c.totalPessoas > 0 ? (c.valorTotal / c.totalPessoas).toFixed(2).replace('.', ',') : '0,00';
 
-    const texto = `🔥 ${c.nomeEvento} 🔥\n
+    const texto = `🔥 ${escapeHtml(c.nomeEvento)} 🔥\n
 📅 Data: ${dataFormatada}
 ⏰ Horário: ${horario}
-📍 Local: ${c.localEvento || 'Não definido'}\n
+📍 Local: ${c.localEvento ? escapeHtml(c.localEvento) : 'Não definido'}\n
 👥 Pessoas: ${c.convidados.homens} Homens, ${c.convidados.mulheres} Mulheres, ${c.convidados.criancas} Crianças\n
 🍖 CARDÁPIO:
 ${cardapio}

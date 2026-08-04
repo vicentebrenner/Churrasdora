@@ -28,9 +28,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
 var jwtKey = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 16)
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 {
-    throw new InvalidOperationException("ERRO FATAL: A variável 'Jwt:Key' (ou Jwt__Key) não foi configurada ou é muito curta. Configure-a no painel do Render.");
+    // HMAC-SHA256 exige uma chave de pelo menos 256 bits (32 caracteres ASCII) para ter a força de segurança nominal do algoritmo.
+    throw new InvalidOperationException("ERRO FATAL: A variável 'Jwt:Key' (ou Jwt__Key) não foi configurada ou é muito curta (mínimo 32 caracteres). Configure-a no painel do Render.");
 }
 
 var superAdminEmail = builder.Configuration["SuperAdmin:Email"];
@@ -57,11 +58,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
 {
     options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 5;
+    options.Password.RequiredLength = 8;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
     options.Password.RequiredUniqueChars = 0;
+
+    // Impede duas contas com o mesmo e-mail e ativa o bloqueio por tentativas de login inválidas
+    options.User.RequireUniqueEmail = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
     .AddErrorDescriber<IdentityMensagensPortugues>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -92,11 +98,16 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+// Origens confiáveis: o próprio site (chamadas same-origin da web e do app mobile, que carrega
+// essa mesma URL via Capacitor) e, opcionalmente, outras origens definidas em "Cors:AllowedOrigins".
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "https://churrasdora-cigf.onrender.com")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });

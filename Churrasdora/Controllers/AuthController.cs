@@ -16,10 +16,6 @@ namespace Churrasdora.Controllers
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
 
-        // Credenciais fixas do Super Admin
-        private const string SuperAdminEmail = "REMOVIDO";
-        private const string SuperAdminPassword = "REMOVIDO";
-
         public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration)
         {
             _userManager = userManager;
@@ -34,8 +30,7 @@ namespace Churrasdora.Controllers
             {
                 UserName = model.Email,
                 Email = model.Email,
-                Nome = model.Nome,
-                SenhaOriginal = model.Password
+                Nome = model.Nome
             };
             var result = await _userManager.CreateAsync(user, model.Password);
 
@@ -50,10 +45,16 @@ namespace Churrasdora.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
-            // Verificação do Super Admin (credenciais fixas, sem consulta ao banco)
-            if (model.Email == SuperAdminEmail && model.Password == SuperAdminPassword)
+            // Verificação do Super Admin (credenciais lidas de variáveis de ambiente / configuração)
+            var superAdminEmail = _configuration["SuperAdmin:Email"];
+            var superAdminPassword = _configuration["SuperAdmin:Password"];
+
+            if (!string.IsNullOrEmpty(superAdminEmail)
+                && !string.IsNullOrEmpty(superAdminPassword)
+                && model.Email == superAdminEmail
+                && model.Password == superAdminPassword)
             {
-                var tokenAdmin = GerarJwtSuperAdmin();
+                var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail);
                 return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
             }
 
@@ -96,7 +97,7 @@ namespace Churrasdora.Controllers
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private string GerarJwtSuperAdmin()
+        private string GerarJwtSuperAdmin(string email)
         {
             var jwtKey = _configuration["Jwt:Key"];
             var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey!));
@@ -105,7 +106,7 @@ namespace Churrasdora.Controllers
             var claims = new[]
             {
                 new Claim(JwtRegisteredClaimNames.Sub, "superadmin"),
-                new Claim(JwtRegisteredClaimNames.Email, SuperAdminEmail),
+                new Claim(JwtRegisteredClaimNames.Email, email),
                 new Claim("nome", "Super Admin"),
                 new Claim(ClaimTypes.Role, "SuperAdmin"),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())

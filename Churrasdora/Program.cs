@@ -11,9 +11,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Churrasdora.Interfaces;
+using Churrasdora.Interfaces.Repositorio;
 using Churrasdora.Business.Services;
+using Churrasdora.Business.Repositorio;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
+using Churrasdora.Services;
 using Microsoft.Extensions.Configuration;
 
 var culturaBrasileira = new CultureInfo("pt-BR");
@@ -22,6 +25,26 @@ Thread.CurrentThread.CurrentCulture = culturaBrasileira;
 Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 16)
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'Jwt:Key' (ou Jwt__Key) não foi configurada ou é muito curta. Configure-a no painel do Render.");
+}
+
+var superAdminEmail = builder.Configuration["SuperAdmin:Email"];
+if (string.IsNullOrWhiteSpace(superAdminEmail))
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Email' (ou SuperAdmin__Email) não foi configurada. Configure-a no painel do Render.");
+}
+
+var superAdminPassword = builder.Configuration["SuperAdmin:Password"];
+if (string.IsNullOrWhiteSpace(superAdminPassword))
+{
+    throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Password' (ou SuperAdmin__Password) não foi configurada. Configure-a no painel do Render.");
+}
+// -------------------------------------------------------
 
 // Configuração do DbContext (PostgreSQL)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -34,17 +57,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
 {
     options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
+    options.Password.RequiredLength = 5;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
     options.Password.RequiredUniqueChars = 0;
 })
+    .AddErrorDescriber<IdentityMensagensPortugues>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
 // Configuração do JWT
-var jwtKey = builder.Configuration["Jwt:Key"];
 var key = Encoding.ASCII.GetBytes(jwtKey!);
 
 builder.Services.AddAuthentication(options =>
@@ -54,7 +77,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.RequireHttpsMetadata = false;
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -88,6 +111,17 @@ builder.Services.AddControllers()
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
+// Repositórios
+builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
+builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
+
+// Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
+builder.Services.AddHttpClient<ScraperSupermercadoService>();
+
+// Worker de atualização diária de preços (Singleton — BackgroundService)
+builder.Services.AddHostedService<AtualizadorPrecosWorker>();
+
+// Calculadora de churrasco (Scoped — usa repositório de preços)
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();

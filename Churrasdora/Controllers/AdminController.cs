@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
 {
@@ -13,13 +14,25 @@ namespace Churrasdora.Controllers
     [Authorize(Roles = "SuperAdmin")]
     public class AdminController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
         private readonly UserManager<Usuario> _userManager;
+        private readonly IResultadoRepository _resultadoRepository;
+        private readonly IPrecoProdutoRepository _precoProdutoRepository;
+        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ILogger<AdminController> _logger;
+        private static readonly DateTime _startTime = DateTime.UtcNow;
 
-        public AdminController(ApplicationDbContext context, UserManager<Usuario> userManager)
+        public AdminController(
+            UserManager<Usuario> userManager,
+            IResultadoRepository resultadoRepository,
+            IPrecoProdutoRepository precoProdutoRepository,
+            IServiceScopeFactory scopeFactory,
+            ILogger<AdminController> logger)
         {
-            _context = context;
             _userManager = userManager;
+            _resultadoRepository = resultadoRepository;
+            _precoProdutoRepository = precoProdutoRepository;
+            _scopeFactory = scopeFactory;
+            _logger = logger;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -28,8 +41,8 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var totalUsuarios = await _context.Users.CountAsync();
-                var churrascos = await _context.Resultados.Include(r => r.Convidados).Include(r => r.ListaDeCompras).ToListAsync();
+                var totalUsuarios = await _userManager.Users.CountAsync();
+                var churrascos = (await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync()).ToList();
                 
                 var totalChurrascos = churrascos.Count;
 
@@ -66,17 +79,20 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var usuarios = await _context.Users
-                    .Select(u => new
+                var usuariosEntities = await _userManager.Users.ToListAsync();
+                
+                var usuarios = new List<object>();
+                foreach (var u in usuariosEntities.OrderBy(x => x.Nome))
+                {
+                    usuarios.Add(new
                     {
                         id = u.Id,
-                        nome = ((Usuario)u).Nome,
+                        nome = u.Nome,
                         email = u.Email,
-                        dataCriacao = ((Usuario)u).DataCriacao,
-                        totalChurrascos = _context.Resultados.Count(r => r.UsuarioId == u.Id)
-                    })
-                    .OrderBy(u => u.nome)
-                    .ToListAsync();
+                        dataCriacao = u.DataCriacao,
+                        totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(u.Id)
+                    });
+                }
 
                 return Ok(usuarios);
             }
@@ -104,10 +120,6 @@ namespace Churrasdora.Controllers
                 var addResult = await _userManager.AddPasswordAsync(user, model.NovaSenha);
                 if (!addResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
-
-                // Atualiza a senha original em texto puro
-                user.SenhaOriginal = model.NovaSenha;
-                await _userManager.UpdateAsync(user);
 
                 return Ok(new { mensagem = "Senha alterada com sucesso." });
             }
@@ -161,15 +173,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
                 // Excluir explicitamente os churrascos do usuário para garantir a deleção
-                var churrascosUsuario = await _context.Resultados
-                    .Where(r => r.UsuarioId == id)
-                    .ToListAsync();
-                
-                if (churrascosUsuario.Any())
-                {
-                    _context.Resultados.RemoveRange(churrascosUsuario);
-                    await _context.SaveChangesAsync();
-                }
+                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
 
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
@@ -189,12 +193,9 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var churrascos = await _context.Resultados
-                    .Include(r => r.Convidados)
-                    .Include(r => r.Configuracao)
-                    .Include(r => r.ListaDeCompras)
-                    .Include(r => r.Usuario)
-                    .OrderByDescending(r => r.DataCriacao)
+                var resultados = await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync();
+                
+                var churrascos = resultados
                     .Select(r => new
                     {
                         id = r.Id,
@@ -224,7 +225,7 @@ namespace Churrasdora.Controllers
                             valorAproximado = i.ValorAproximado
                         }).ToList()
                     })
-                    .ToListAsync();
+                    .ToList();
 
                 return Ok(churrascos);
             }
@@ -240,12 +241,11 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var resultado = await _context.Resultados.FirstOrDefaultAsync(r => r.Id == id);
+                var resultado = await _resultadoRepository.ObterResultadoPorIdAsync(id);
                 if (resultado == null)
                     return NotFound(new { mensagem = "Churrasco não encontrado." });
 
-                _context.Resultados.Remove(resultado);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.RemoverResultadoAsync(resultado);
 
                 return Ok(new { mensagem = "Churrasco excluído com sucesso." });
             }
@@ -253,6 +253,164 @@ namespace Churrasdora.Controllers
             {
                 return StatusCode(500, new { mensagem = "Erro ao excluir churrasco: " + ex.Message });
             }
+        }
+
+        // [GET] Status completo do sistema para o painel de monitoramento
+        [HttpGet("monitor")]
+        public async Task<IActionResult> GetMonitor()
+        {
+            try
+            {
+                // --- Saúde do Banco de Dados ---
+                bool bancoOk = false;
+                string bancoMensagem = "Erro desconhecido";
+                try
+                {
+                    bancoOk = await _resultadoRepository.CheckDatabaseConnectionAsync();
+                    bancoMensagem = bancoOk ? "Conexão ativa" : "Sem conexão";
+                }
+                catch (Exception ex)
+                {
+                    bancoMensagem = ex.Message;
+                }
+
+                // --- Status do Scraper de Preços ---
+                var todosOsPrecos = (await _precoProdutoRepository.ObterTodos()).ToList();
+                var totalPrecos = todosOsPrecos.Count;
+                DateTime? ultimaAtualizacao = totalPrecos > 0
+                    ? todosOsPrecos.Max(p => p.DataAtualizacao)
+                    : null;
+
+                // Calcula há quanto tempo foi o último scraping
+                string statusScraper;
+                string scraperDescricao;
+                if (ultimaAtualizacao == null)
+                {
+                    statusScraper = "pendente";
+                    scraperDescricao = "Nenhum preço salvo ainda. O scraper rodará automaticamente em breve.";
+                }
+                else
+                {
+                    var horasDesdeUltimo = (DateTime.UtcNow - ultimaAtualizacao.Value).TotalHours;
+                    if (horasDesdeUltimo < 25)
+                    {
+                        statusScraper = "ok";
+                        scraperDescricao = $"Preços atualizados há {(int)horasDesdeUltimo}h {(int)((horasDesdeUltimo % 1) * 60)}min";
+                    }
+                    else if (horasDesdeUltimo < 49)
+                    {
+                        statusScraper = "aviso";
+                        scraperDescricao = $"Preços com mais de 24h. Última atualização há {(int)horasDesdeUltimo}h.";
+                    }
+                    else
+                    {
+                        statusScraper = "erro";
+                        scraperDescricao = $"Scraper não rodou há {(int)horasDesdeUltimo}h! Verifique os logs.";
+                    }
+                }
+
+                // Próxima execução às 03:00 UTC
+                var agora = DateTime.UtcNow;
+                var proximaExecucao = agora.Date.AddHours(3);
+                if (agora >= proximaExecucao) proximaExecucao = proximaExecucao.AddDays(1);
+
+                // --- Uptime da API ---
+                var uptime = DateTime.UtcNow - _startTime;
+                string uptimeFormatado = uptime.TotalDays >= 1
+                    ? $"{(int)uptime.TotalDays}d {uptime.Hours}h {uptime.Minutes}min"
+                    : $"{uptime.Hours}h {uptime.Minutes}min {uptime.Seconds}s";
+
+                // --- Dados do Ambiente ---
+                var ambiente = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
+                var versaoDotnet = Environment.Version.ToString();
+
+                // --- Lista completa de preços para exibir na tabela ---
+                var listaPrecos = todosOsPrecos.Select(p => new
+                {
+                    nomeProduto = p.NomeProduto,
+                    categoria = p.Categoria,
+                    valorPorKg = p.ValorPorKg,
+                    dataAtualizacao = p.DataAtualizacao
+                }).ToList();
+
+                return Ok(new
+                {
+                    // Saúde geral
+                    api = new { status = "ok", uptime = uptimeFormatado, iniciadaEm = _startTime, ambiente, versaoDotnet },
+                    banco = new { status = bancoOk ? "ok" : "erro", mensagem = bancoMensagem },
+                    scraper = new
+                    {
+                        status = statusScraper,
+                        descricao = scraperDescricao,
+                        totalProdutos = totalPrecos,
+                        ultimaAtualizacao,
+                        proximaExecucaoAgendada = proximaExecucao
+                    },
+                    precos = listaPrecos
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao carregar monitor: " + ex.Message });
+            }
+        }
+
+        // [POST] Forçar atualização de preços (manual pelo painel)
+        [HttpPost("scraper/forcar")]
+        public IActionResult ForcarScraping()
+        {
+            try
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
+                        await scraper.ExecutarScraping();
+                        _logger.LogInformation("[Admin] Scraping manual concluído com sucesso.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[Admin] Erro no scraping manual.");
+                    }
+                });
+                return Ok(new { mensagem = "Scraping iniciado em background. Acompanhe pelo status do monitor." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao iniciar scraping: " + ex.Message });
+            }
+        }
+
+        // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
+        [AllowAnonymous]
+        [HttpGet("/api/cron/scrape")]
+        public IActionResult CronScrape([FromQuery] string key)
+        {
+            var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY");
+            if (string.IsNullOrEmpty(expectedKey))
+            {
+                _logger.LogError("[Cron] CRON_SECRET_KEY não está configurada. Acesso negado.");
+                return StatusCode(503, new { mensagem = "Serviço não configurado." });
+            }
+            if (key != expectedKey) return Unauthorized(new { mensagem = "Chave inválida." });
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    var scraper = scope.ServiceProvider.GetRequiredService<Churrasdora.Business.Services.ScraperSupermercadoService>();
+                    await scraper.ExecutarScraping();
+                    _logger.LogInformation("[Cron] Scraping via cron concluído com sucesso.");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "[Cron] Erro no scraping via cron.");
+                }
+            });
+            return Ok(new { mensagem = "Scraping iniciado em background pelo cron." });
         }
     }
 

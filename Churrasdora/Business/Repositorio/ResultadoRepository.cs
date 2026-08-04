@@ -2,55 +2,91 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces.Repositorio;
+using Churrasdora.Data;
 
 namespace Churrasdora.Business.Repositorio
 {
     public class ResultadoRepository : IResultadoRepository
     {
-        private readonly List<Resultado> _resultados = new List<Resultado>();
+        private readonly ApplicationDbContext _context;
 
-        public async Task AdicionarResultado(Resultado resultado)
+        public ResultadoRepository(ApplicationDbContext context)
         {
-            _resultados.Add(resultado);
-            await Task.CompletedTask;
+            _context = context;
         }
 
-        public async Task<Resultado> ObterResultado(Guid id)
+        public async Task AdicionarResultadoAsync(Resultado resultado)
         {
-            return await Task.FromResult(_resultados.FirstOrDefault(r => r.Id == id));
+            _context.Resultados.Add(resultado);
+            await _context.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<Resultado>> ObterTodosOsResultados()
+        public async Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId)
         {
-            return await Task.FromResult(_resultados.AsEnumerable());
+            return await _context.Resultados
+                .Include(r => r.Convidados)
+                .Include(r => r.Configuracao)
+                .Include(r => r.ListaDeCompras)
+                .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
         }
 
-        public async Task AtualizarResultado(Resultado resultado)
+        public async Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId)
         {
-            var existente = await ObterResultado(resultado.Id);
-            if (existente != null)
+            return await _context.Resultados
+                .Include(r => r.Convidados)
+                .Include(r => r.Configuracao)
+                .Include(r => r.ListaDeCompras)
+                .Where(r => r.UsuarioId == userId)
+                .OrderByDescending(r => r.DataCriacao)
+                .ToListAsync();
+        }
+
+        public async Task RemoverResultadoAsync(Resultado resultado)
+        {
+            _context.Resultados.Remove(resultado);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync()
+        {
+            return await _context.Resultados
+                .Include(r => r.Convidados)
+                .Include(r => r.Configuracao)
+                .Include(r => r.ListaDeCompras)
+                .Include(r => r.Usuario)
+                .OrderByDescending(r => r.DataCriacao)
+                .ToListAsync();
+        }
+
+        public async Task<int> ContarChurrascosPorUsuarioIdAsync(string userId)
+        {
+            return await _context.Resultados.CountAsync(r => r.UsuarioId == userId);
+        }
+
+        public async Task RemoverResultadosPorUsuarioIdAsync(string userId)
+        {
+            var resultados = await _context.Resultados
+                .Where(r => r.UsuarioId == userId)
+                .ToListAsync();
+                
+            if (resultados.Any())
             {
-                _resultados.Remove(existente);
-                _resultados.Add(resultado);
+                _context.Resultados.RemoveRange(resultados);
+                await _context.SaveChangesAsync();
             }
-            await Task.CompletedTask;
         }
 
-        public async Task DeletarResultado(Guid id)
+        public async Task<Resultado?> ObterResultadoPorIdAsync(Guid id)
         {
-            var resultado = await ObterResultado(id);
-            if (resultado != null)
-            {
-                _resultados.Remove(resultado);
-            }
-            await Task.CompletedTask;
+            return await _context.Resultados.FirstOrDefaultAsync(r => r.Id == id);
         }
 
-        public async Task<Resultado> ObterResultadoPorEvento(string nomeEvento)
+        public async Task<bool> CheckDatabaseConnectionAsync()
         {
-            return await Task.FromResult(_resultados.FirstOrDefault(r => r.NomeEvento == nomeEvento));
+            return await _context.Database.CanConnectAsync();
         }
     }
 }

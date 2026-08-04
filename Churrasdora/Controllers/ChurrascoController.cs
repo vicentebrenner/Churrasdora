@@ -9,6 +9,7 @@ using System;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
 {
@@ -18,12 +19,12 @@ namespace Churrasdora.Controllers
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
-        private readonly ApplicationDbContext _context;
+        private readonly IResultadoRepository _resultadoRepository;
 
-        public ChurrascoController(ICalculadoraService calculadora, ApplicationDbContext context)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository)
         {
             _calculadora = calculadora;
-            _context = context;
+            _resultadoRepository = resultadoRepository;
         }
 
         // [POST] Criar novo churrasco
@@ -35,7 +36,7 @@ namespace Churrasdora.Controllers
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 // 1. Calcula os dados do churrasco
-                var resultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // 2. Associa os dados extras para histórico
                 resultado.UsuarioId = userId;
@@ -46,14 +47,13 @@ namespace Churrasdora.Controllers
                 resultado.IsNoite = request.IsNoite;
 
                 // 3. Salva no banco de dados
-                _context.Resultados.Add(resultado);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.AdicionarResultadoAsync(resultado);
 
                 return Ok(resultado);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
 
@@ -65,13 +65,7 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                var resultados = await _context.Resultados
-                    .Include(r => r.Convidados)
-                    .Include(r => r.Configuracao)
-                    .Include(r => r.ListaDeCompras)
-                    .Where(r => r.UsuarioId == userId)
-                    .OrderByDescending(r => r.DataCriacao)
-                    .ToListAsync();
+                var resultados = await _resultadoRepository.ObterResultadosPorUsuarioIdAsync(userId);
 
                 return Ok(resultados);
             }
@@ -89,11 +83,7 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                var resultado = await _context.Resultados
-                    .Include(r => r.Convidados)
-                    .Include(r => r.Configuracao)
-                    .Include(r => r.ListaDeCompras)
-                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                var resultado = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
 
                 if (resultado == null)
                 {
@@ -116,11 +106,7 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                var churrascoExistente = await _context.Resultados
-                    .Include(r => r.Convidados)
-                    .Include(r => r.Configuracao)
-                    .Include(r => r.ListaDeCompras)
-                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                var churrascoExistente = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
 
                 if (churrascoExistente == null)
                 {
@@ -128,11 +114,10 @@ namespace Churrasdora.Controllers
                 }
 
                 // Remove o registro existente e suas dependências (cascade delete) para evitar conflitos de relacionamento do EF Core
-                _context.Resultados.Remove(churrascoExistente);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
                 // Calcula o novo resultado com as informações atualizadas
-                var novoResultado = _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 // Associa os dados extras recebidos
                 novoResultado.UsuarioId = userId;
@@ -159,14 +144,13 @@ namespace Churrasdora.Controllers
                 }
 
                 // Adiciona o novo resultado recalculado
-                _context.Resultados.Add(novoResultado);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
 
                 return Ok(novoResultado);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
 
@@ -178,22 +162,20 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                var resultado = await _context.Resultados
-                    .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+                var resultado = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
 
                 if (resultado == null)
                 {
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                _context.Resultados.Remove(resultado);
-                await _context.SaveChangesAsync();
+                await _resultadoRepository.RemoverResultadoAsync(resultado);
 
                 return Ok(new { mensagem = "Churrasco deletado com sucesso" });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro interno no servidor: " + ex.Message, stack = ex.StackTrace, inner = ex.InnerException?.Message });
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
     }

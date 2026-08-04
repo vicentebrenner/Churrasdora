@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
+using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Business.Services
 {
@@ -22,58 +24,78 @@ namespace Churrasdora.Business.Services
         private const double PrecoSacoCarvao = 25.0;
         private const double PrecoPadrao = 30.00;
 
-        // Dicionário de preços médios por kg
-        private static readonly Dictionary<string, double> PrecosMedios = new Dictionary<string, double>
+        private readonly IPrecoProdutoRepository _precoProdutoRepository;
+
+        /// <summary>
+        /// Dicionário de fallback com preços médios por kg.
+        /// Usado apenas quando a tabela PrecoProdutos estiver vazia
+        /// (ex: primeira execução antes do scraper rodar).
+        /// </summary>
+        private static readonly Dictionary<string, double> PrecosMediosFallback = new Dictionary<string, double>
         {
             // Cortes Bovinos
-            ["Picanha"] = 85.00,
-            ["Costela"] = 45.00,
-            ["Fraldinha"] = 55.00,
-            ["Alcatra"] = 58.00,
-            ["ContraFile"] = 52.00,
-            ["Maminha"] = 48.00,
-            ["Vazio"] = 62.00,
-            ["Entrecot"] = 65.00,
-            ["Chuleta"] = 42.00,
-            ["Cupim"] = 40.00,
-            ["FileMignon"] = 95.00,
-            ["Matambre"] = 38.00,
+            ["Picanha"]     = 85.00,
+            ["Costela"]     = 35.00,
+            ["Fraldinha"]   = 55.00,
+            ["Alcatra"]     = 58.00,
+            ["ContraFile"]  = 52.00,
+            ["Maminha"]     = 48.00,
+            ["Vazio"]       = 62.00,
+            ["Entrecot"]    = 65.00,
+            ["Chuleta"]     = 42.00,
+            ["Cupim"]       = 40.00,
+            ["FileMignon"]  = 95.00,
+            ["Matambre"]    = 38.00,
 
             // Cortes Suínos
-            ["Costelinha"] = 32.00,
-            ["Lombo"] = 28.00,
-            ["Pernil"] = 22.00,
-            ["Barriga"] = 35.00,
-            ["PicanhaSuina"] = 38.00,
-            ["CopaLombo"] = 26.00,
+            ["Costelinha"]      = 32.00,
+            ["Lombo"]           = 28.00,
+            ["Pernil"]          = 22.00,
+            ["Barriga"]         = 35.00,
+            ["PicanhaSuina"]    = 38.00,
+            ["CopaLombo"]       = 26.00,
             ["FileMignonSuino"] = 34.00,
 
             // Cortes de Frango
-            ["Coxa"] = 14.00,
-            ["Sobrecoxa"] = 16.00,
-            ["Asa"] = 18.00,
-            ["Peito"] = 22.00,
-            ["Tulipa"] = 24.00,
+            ["Coxa"]        = 14.00,
+            ["Sobrecoxa"]   = 16.00,
+            ["Asa"]         = 18.00,
+            ["Peito"]       = 22.00,
+            ["Tulipa"]      = 24.00,
             ["CoxinhaDaAsa"] = 19.00,
             ["FileDePeito"] = 23.00,
 
             // Petiscos e Outros
-            ["PaoDeAlho"] = 15.00,
+            ["PaoDeAlho"]    = 15.00,
             ["Coracaozinho"] = 42.00,
-            ["Salsichao"] = 22.00,
-            ["Linguica"] = 25.00,
-            ["Farofa"] = 10.00,
-            ["Pao"] = 8.00,
+            ["Salsichao"]    = 22.00,
+            ["Linguica"]     = 25.00,
+            ["Farofa"]       = 10.00,
+            ["Pao"]          = 8.00,
             ["QueijoCoalho"] = 35.00,
-            ["Maionese"] = 15.00,
-            ["Vinagrete"] = 12.00,
+            ["Maionese"]     = 15.00,
+            ["Vinagrete"]    = 12.00,
             ["BatataAssada"] = 10.00,
             ["AbacaxiAssado"] = 10.00,
+            ["SalGrosso"]    = 5.00,
         };
+
+        // Cache em memória dos preços do banco para a requisição atual.
+        // Carregado uma vez por instância (Scoped), evitando múltiplas queries ao banco.
+        private Dictionary<string, double>? _precosCache;
+
+        public CalculadoraService(IPrecoProdutoRepository precoProdutoRepository)
+        {
+            _precoProdutoRepository = precoProdutoRepository;
+        }
+
         // Método principal do algoritmo: É aqui que todas as informações (Configurações e Convidados)
         // se juntam para calcular a quantidade e os itens necessários para o churrasco.
-        public Resultado Calcular(Configuracao config, Convidados convidados, string nomeEvento)
+        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento)
         {
+            // Carrega os preços do banco de dados (ou fallback) uma única vez antes dos cálculos
+            await CarregarPrecosAsync();
+
             // Cria um novo objeto que vai armazenar todo o resultado da conta (listas e valores).
             var resultado = new Resultado
             {
@@ -151,6 +173,13 @@ namespace Churrasdora.Business.Services
                     double valor = qtd * precoMedio; // R$ 10.00 por pacote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
                 }
+                else if (nome == "SalGrosso")
+                {
+                    // Sal Grosso: 1kg serve 10 pessoas
+                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double valor = qtd * precoMedio; // R$ 5.00 por kg
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
+                }
                 else
                 {
                     // Outros petiscos por peso (Coraçãozinho, Salsichão, Linguiça, Vinagrete, Batata)
@@ -184,12 +213,44 @@ namespace Churrasdora.Business.Services
             return resultado;
         }
 
+        /// <summary>
+        /// Carrega os preços do banco de dados para o cache em memória desta instância.
+        /// Se o banco estiver vazio, usa o dicionário de fallback com preços hardcoded.
+        /// </summary>
+        private async Task CarregarPrecosAsync()
+        {
+            if (_precosCache != null) return; // Já carregado para esta requisição
+
+            try
+            {
+                var precosNoBanco = (await _precoProdutoRepository.ObterTodos()).ToList();
+
+                if (precosNoBanco.Count > 0)
+                {
+                    // Banco tem dados: usa preços reais do scraping
+                    _precosCache = precosNoBanco.ToDictionary(
+                        p => p.NomeProduto,
+                        p => (double)p.ValorPorKg);
+                }
+                else
+                {
+                    // Banco vazio (primeira execução ou scraper ainda não rodou): usa fallback
+                    _precosCache = new Dictionary<string, double>(PrecosMediosFallback);
+                }
+            }
+            catch
+            {
+                // Em caso de falha na consulta ao banco, usa fallback para não quebrar a calculadora
+                _precosCache = new Dictionary<string, double>(PrecosMediosFallback);
+            }
+        }
+
         // Método auxiliar para calcular quantos Quilos de carne a festa inteira irá consumir.
         // Ele multiplica a quantidade de cada tipo de pessoa por um fator de consumo diferente.
         private double CalcularPesoTotal(Convidados c)
         {
-            return ((c.Homens * ConsumoHomem) +   // Homem come em média 500g (0.5kg)
-                    (c.Idosos * ConsumoIdoso) +   // Idoso come em média 400g (0.4kg)
+            return ((c.Homens * ConsumoHomem) +    // Homem come em média 500g (0.5kg)
+                    (c.Idosos * ConsumoIdoso) +    // Idoso come em média 400g (0.4kg)
                     (c.Mulheres * ConsumoMulher) + // Mulher come em média 300g (0.3kg)
                     (c.Criancas * ConsumoCrianca)); // Criança come em média 200g (0.2kg)
         }
@@ -214,23 +275,24 @@ namespace Churrasdora.Business.Services
         {
             return nomeEnum switch
             {
-                "ContraFile" => "Contra Filé",
-                "FileMignon" => "Filé Mignon",
-                "PicanhaSuina" => "Picanha Suína",
-                "CopaLombo" => "Copa Lombo",
+                "ContraFile"    => "Contra Filé",
+                "FileMignon"    => "Filé Mignon",
+                "PicanhaSuina"  => "Picanha Suína",
+                "CopaLombo"     => "Copa Lombo",
                 "FileMignonSuino" => "Filé Mignon Suíno",
-                "Sobrecoxa" => "Sobre Coxa",
-                "CoxinhaDaAsa" => "Coxinha da Asa",
-                "FileDePeito" => "Filé de Peito",
-                "PaoDeAlho" => "Pão de Alho",
-                "Coracaozinho" => "Coraçãozinho",
-                "Salsichao" => "Salsichão",
-                "Linguica" => "Linguiça",
-                "Pao" => "Pão",
-                "QueijoCoalho" => "Queijo Coalho",
-                "BatataAssada" => "Batata Assada",
+                "Sobrecoxa"     => "Sobre Coxa",
+                "CoxinhaDaAsa"  => "Coxinha da Asa",
+                "FileDePeito"   => "Filé de Peito",
+                "PaoDeAlho"     => "Pão de Alho",
+                "Coracaozinho"  => "Coraçãozinho",
+                "Salsichao"     => "Salsichão",
+                "Linguica"      => "Linguiça",
+                "Pao"           => "Pão",
+                "QueijoCoalho"  => "Queijo Coalho",
+                "BatataAssada"  => "Batata Assada",
                 "AbacaxiAssado" => "Abacaxi Assado",
-                _ => nomeEnum
+                "SalGrosso"     => "Sal Grosso",
+                _               => nomeEnum
             };
         }
 
@@ -261,12 +323,20 @@ namespace Churrasdora.Business.Services
             }
         }
 
-        // Método que funciona como um "banco de dados" fake/simples de preços do mercadinho.
-        // Lê o nome da carne/item em string e retorna o preço por kg correspondente.
+        /// <summary>
+        /// Retorna o preço por kg de um item.
+        /// Prioridade: (1) Cache carregado do banco (preços do scraper) → (2) Fallback hardcoded.
+        /// </summary>
         private double ObterPrecoMedio(string nomeItem)
         {
-            // Retorna o preço do dicionário ou o preço padrão se não encontrado
-            return PrecosMedios.TryGetValue(nomeItem, out double preco) ? preco : PrecoPadrao;
+            // Tenta o cache (já carregado do banco ou fallback)
+            if (_precosCache != null && _precosCache.TryGetValue(nomeItem, out double precoCache))
+                return precoCache;
+
+            // Última linha de defesa: fallback direto
+            return PrecosMediosFallback.TryGetValue(nomeItem, out double precoFallback)
+                ? precoFallback
+                : PrecoPadrao;
         }
     }
 }

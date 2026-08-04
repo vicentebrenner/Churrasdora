@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarChurrascos();
     setupFilters();
     setupModals();
+    setupMonitor();
 });
 
 // Segurança
@@ -449,4 +450,187 @@ function abrirModalSenha(id) {
     document.getElementById('senhaUserId').value = id;
     document.getElementById('novaSenhaInput').value = '';
     document.getElementById('modalAlterarSenha').classList.add('active');
+}
+
+// =============================================
+// MONITOR DO SISTEMA
+// =============================================
+
+function setupMonitor() {
+    const btnRefresh = document.getElementById('btnRefreshMonitor');
+    if (btnRefresh) {
+        btnRefresh.addEventListener('click', () => carregarMonitor());
+    }
+
+    const btnForcarScraper = document.getElementById('btnForcarScraper');
+    if (btnForcarScraper) {
+        btnForcarScraper.addEventListener('click', forcarScrapingAgora);
+    }
+
+    // Carrega o monitor automaticamente quando o usuário clica na aba
+    document.querySelectorAll('.nav-item').forEach(item => {
+        if (item.getAttribute('data-target') === 'monitor') {
+            item.addEventListener('click', () => carregarMonitor());
+        }
+    });
+}
+
+async function forcarScrapingAgora() {
+    const btn = document.getElementById('btnForcarScraper');
+    const oldText = btn.innerHTML;
+    try {
+        btn.innerHTML = '<span class="material-symbols-outlined spinning" style="font-size: 18px;">sync</span>Iniciando...';
+        btn.disabled = true;
+
+        const data = await fetchAdmin('/scraper/forcar', { method: 'POST', body: '{}' });
+        
+        Swal.fire({
+            title: 'Scraping Iniciado',
+            text: data.mensagem,
+            icon: 'info',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+        
+        // Atualiza a tela após 3 segundos para ver se o status mudou para pendente/rodando
+        setTimeout(() => carregarMonitor(), 3000);
+
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
+}
+
+async function carregarMonitor() {
+    const btnRefresh = document.getElementById('btnRefreshMonitor');
+    const iconRefresh = btnRefresh?.querySelector('.material-symbols-outlined');
+
+    // Animação de spin no ícone de refresh
+    if (iconRefresh) iconRefresh.classList.add('spinning');
+    if (btnRefresh) btnRefresh.disabled = true;
+
+    try {
+        const data = await fetchAdmin('/monitor');
+
+        // --- Card: API ---
+        aplicarStatusCard('Api', data.api.status, 'Online');
+        document.getElementById('monUptime').textContent    = data.api.uptime;
+        document.getElementById('monIniciadaEm').textContent = formatarDataHora(data.api.iniciadaEm);
+        document.getElementById('monAmbiente').textContent  = data.api.ambiente;
+        document.getElementById('monDotnet').textContent    = data.api.versaoDotnet;
+
+        // --- Card: Banco ---
+        aplicarStatusCard('Banco', data.banco.status, data.banco.status === 'ok' ? 'Conectado' : 'Erro');
+        document.getElementById('monBancoMensagem').textContent = data.banco.mensagem;
+
+        // --- Card: Scraper ---
+        const statusLabel = {
+            ok:       'Atualizado',
+            aviso:    'Desatualizado',
+            erro:     'Falha',
+            pendente: 'Aguardando'
+        }[data.scraper.status] || data.scraper.status;
+
+        aplicarStatusCard('Scraper', data.scraper.status, statusLabel);
+        document.getElementById('monScraperDesc').textContent     = data.scraper.descricao;
+        document.getElementById('monTotalPrecos').textContent     = `${data.scraper.totalProdutos} produtos`;
+        document.getElementById('monUltimaColeta').textContent    = data.scraper.ultimaAtualizacao
+            ? formatarDataHora(data.scraper.ultimaAtualizacao)
+            : 'Nunca (aguardando)';
+        document.getElementById('monProximaExecucao').textContent = formatarDataHora(data.scraper.proximaExecucaoAgendada) + ' UTC';
+
+        // --- Tabela de preços ---
+        renderizarTabelaPrecos(data.precos);
+
+        // --- Alerta de banco vazio ---
+        const alerta = document.getElementById('alertaScraperVazio');
+        if (alerta) {
+            alerta.style.display = data.precos.length === 0 ? 'flex' : 'none';
+        }
+
+        // Timestamp da última atualização do monitor
+        const ts = document.getElementById('monitorUltimaAtualizacao');
+        if (ts) ts.textContent = `Última atualização do monitor: ${new Date().toLocaleTimeString('pt-BR')}`;
+
+    } catch (error) {
+        console.error('[Monitor] Erro:', error);
+        const ts = document.getElementById('monitorUltimaAtualizacao');
+        if (ts) ts.textContent = `⚠️ Erro ao carregar dados: ${error.message}`;
+    } finally {
+        if (iconRefresh) iconRefresh.classList.remove('spinning');
+        if (btnRefresh) btnRefresh.disabled = false;
+    }
+}
+
+/**
+ * Aplica classes de status (ok/aviso/erro/pendente) nos elementos de um card de monitor.
+ * @param {string} nomeCard  - Sufixo dos IDs: 'Api', 'Banco', 'Scraper'
+ * @param {string} status    - 'ok' | 'aviso' | 'erro' | 'pendente'
+ * @param {string} labelBadge - Texto exibido no badge
+ */
+function aplicarStatusCard(nomeCard, status, labelBadge) {
+    const card  = document.getElementById(`card${nomeCard}`);
+    const icon  = document.getElementById(`icon${nomeCard}`);
+    const badge = document.getElementById(`badge${nomeCard}`);
+
+    const todosStatus = ['status-ok', 'status-aviso', 'status-erro', 'status-pendente'];
+
+    if (card)  { todosStatus.forEach(s => card.classList.remove(s));  card.classList.add(`status-${status}`);  }
+    if (icon)  { todosStatus.forEach(s => icon.classList.remove(s));  icon.classList.add(`status-${status}`);  }
+    if (badge) {
+        todosStatus.forEach(s => badge.classList.remove(s));
+        badge.classList.add(`status-${status}`);
+        badge.textContent = labelBadge;
+    }
+}
+
+/**
+ * Preenche a tabela de preços com os dados retornados pelo /monitor.
+ * @param {Array} precos
+ */
+function renderizarTabelaPrecos(precos) {
+    const tbody = document.getElementById('listaPrecos');
+    if (!tbody) return;
+
+    if (!precos || precos.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align:center; padding:40px; color:var(--admin-text-secondary);">
+                    <span class="material-symbols-outlined" style="font-size:40px; display:block; margin-bottom:8px; opacity:0.4;">price_change</span>
+                    Nenhum preço no banco ainda. O scraper ainda não rodou.
+                </td>
+            </tr>`;
+        return;
+    }
+
+    // Mapa de classe CSS para categoria
+    const catClasse = {
+        'Bovino':  'bovino',
+        'Suino':   'suino',
+        'Frango':  'frango',
+        'Petisco': 'petisco',
+    };
+
+    tbody.innerHTML = precos.map(p => {
+        const classe = catClasse[p.categoria] || 'outros';
+        const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
+        const data   = formatarDataHora(p.dataAtualizacao);
+        return `
+            <tr>
+                <td data-label="Produto"><strong>${p.nomeProduto}</strong></td>
+                <td data-label="Categoria"><span class="cat-badge ${classe}">${p.categoria}</span></td>
+                <td data-label="Valor / kg" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
+                <td data-label="Atualizado em" style="color:var(--admin-text-secondary); font-size:13px;">${data}</td>
+            </tr>`;
+    }).join('');
+}
+
+/** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */
+function formatarDataHora(isoStr) {
+    if (!isoStr) return '--';
+    try {
+        const d = new Date(isoStr);
+        return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch { return isoStr; }
 }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#2A1710"/>
+      <stop offset="55%" stop-color="#161211"/>
+      <stop offset="100%" stop-color="#0A0808"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg-glow)"/>
+</svg>

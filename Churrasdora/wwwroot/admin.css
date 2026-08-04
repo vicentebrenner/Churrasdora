@@ -23,6 +23,12 @@ body {
     display: flex;
     min-height: 100vh;
     overflow-x: hidden;
+    overscroll-behavior: none;
+}
+
+button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 /* Sidebar */
@@ -41,7 +47,7 @@ body {
 }
 
 .sidebar-header {
-    padding: 24px;
+    padding: calc(24px + env(safe-area-inset-top)) 24px 24px 24px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -90,7 +96,7 @@ body {
 }
 
 .sidebar-footer {
-    padding: 16px;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom)) 16px;
     border-top: 1px solid var(--admin-border);
 }
 
@@ -132,7 +138,7 @@ body {
     display: none;
     align-items: center;
     justify-content: space-between;
-    padding: 16px;
+    padding: calc(16px + env(safe-area-inset-top)) 16px 16px 16px;
     background-color: var(--admin-surface);
     border-bottom: 1px solid var(--admin-border);
     position: fixed;
@@ -147,7 +153,8 @@ body {
     border: none;
     color: var(--admin-text-primary);
     cursor: pointer;
-    padding: 8px;
+    padding: 10px; /* tap target ~44x44px */
+    border-radius: 8px;
     display: flex;
 }
 
@@ -346,8 +353,8 @@ body {
 }
 
 .btn-icon {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border-radius: 8px;
     border: none;
     background: transparent;
@@ -435,7 +442,9 @@ body {
     color: var(--admin-text-secondary);
     cursor: pointer;
     display: flex;
-    padding: 4px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px; /* tap target ~44x44px */
     border-radius: 50%;
     transition: background 0.2s;
 }
@@ -467,7 +476,7 @@ body {
     border: 1px solid var(--admin-border);
     border-radius: 8px;
     color: var(--admin-text-primary);
-    font-size: 15px;
+    font-size: 16px; /* evita zoom automático ao focar em inputs no iOS (mínimo 16px) */
     box-sizing: border-box;
     transition: border-color 0.2s;
 }
@@ -553,7 +562,7 @@ select.admin-input option {
 
     .admin-main {
         margin-left: 0;
-        padding: 80px 16px 24px 16px;
+        padding: calc(80px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)) 16px;
         width: 100vw;
         max-width: 100%;
         overflow-x: hidden;

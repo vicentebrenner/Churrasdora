@@ -1,0 +1,21 @@
+{
+  "appId": "com.churrasdora.app",
+  "appName": "Churrasdora",
+  "webDir": "www",
+  "server": {
+    "url": "https://churrasdora-cigf.onrender.com",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#0A0808",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#161211"
+    }
+  }
+}

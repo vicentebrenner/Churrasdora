@@ -36,12 +36,25 @@
     padding: 0;
 }
 
+html, body {
+    /* Evita rolagem horizontal escondida e o "elastic bounce" que denuncia
+       WebView em apps nativos (sensação de app "premium"). */
+    overflow-x: hidden;
+    overscroll-behavior: none;
+}
+
 body {
     font-family: var(--md-sys-typescale-font);
     background-color: var(--md-sys-color-background);
     color: var(--md-sys-color-on-background);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+}
+
+button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
+    /* Remove o flash cinza/azul de toque do WebView Android e o delay de 300ms. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 /* ==========================================================================
@@ -54,6 +67,7 @@ body {
     overflow: hidden;
     position: relative;
     background-color: var(--md-sys-color-background);
+    padding-bottom: env(safe-area-inset-bottom);
 }
 
 .view {
@@ -89,12 +103,13 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between; /* Pushes toggle button to the right */
-    padding: 0 24px;
+    /* padding-top respeita a status bar/notch quando roda dentro do app nativo (Capacitor) */
+    padding: env(safe-area-inset-top) 24px 0 24px;
     background: rgba(22, 18, 17, 0.8);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     color: var(--md-sys-color-on-surface);
-    height: 72px;
+    height: calc(72px + env(safe-area-inset-top));
     border-bottom: 1px solid var(--md-sys-color-outline);
     box-shadow: var(--md-sys-elevation-1);
     position: relative;
@@ -135,9 +150,12 @@ body {
 }
 
 .main-content {
-    height: calc(100vh - 72px);
-    height: calc(100dvh - 72px);
+    height: calc(100vh - 72px - env(safe-area-inset-top));
+    height: calc(100dvh - 72px - env(safe-area-inset-top));
     overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain; /* impede que o scroll "vaze" para o pull-to-refresh do app nativo */
+    -webkit-overflow-scrolling: touch;
     background-color: var(--md-sys-color-surface-container);
     /* Custom Scrollbar */
     scrollbar-width: thin;
@@ -200,7 +218,7 @@ body {
 }
 
 .drawer-header {
-    padding: 32px 24px;
+    padding: calc(32px + env(safe-area-inset-top)) 24px 32px 24px;
     border-bottom: 1px solid var(--md-sys-color-outline);
     background: linear-gradient(135deg, rgba(255, 78, 0, 0.15) 0%, rgba(255, 138, 0, 0.03) 100%);
     color: var(--md-sys-color-on-surface);
@@ -221,7 +239,7 @@ body {
 }
 
 .drawer-content {
-    padding: 16px 0;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom)) 0;
     flex: 1;
 }
 
@@ -418,8 +436,8 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 44px; /* tap target mínimo recomendado (44x44px) */
+    height: 44px;
     border-radius: 12px; /* Rounded square is very modern */
     border: 1px solid rgba(255, 255, 255, 0.06);
     background: rgba(255, 255, 255, 0.02);
@@ -1272,13 +1290,13 @@ body.light-theme .slider::before {
 
     /* Top App Bar Sizing & Padding */
     .top-app-bar {
-        height: 64px;
-        padding: 0 12px;
+        height: calc(64px + env(safe-area-inset-top));
+        padding: env(safe-area-inset-top) 12px 0 12px;
     }
 
     .main-content {
-        height: calc(100vh - 64px);
-        height: calc(100dvh - 64px);
+        height: calc(100vh - 64px - env(safe-area-inset-top));
+        height: calc(100dvh - 64px - env(safe-area-inset-top));
     }
 
     .app-title {
@@ -1371,8 +1389,8 @@ body.light-theme .slider::before {
     }
 
     .history-actions .icon-btn {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
         border-radius: 10px;
     }
 
@@ -1531,7 +1549,7 @@ body.light-theme .slider::before {
 /* Extra small screen optimizations */
 @media (max-width: 400px) {
     .top-app-bar {
-        padding: 0 8px;
+        padding: env(safe-area-inset-top) 8px 0 8px;
     }
 
     .app-title {
@@ -2050,7 +2068,7 @@ body.light-theme .recent-empty-state {
 }
 
 .password-input-wrapper input {
-    padding-right: 48px;
+    padding-right: 52px;
 }
 
 .password-toggle-btn {
@@ -2065,7 +2083,7 @@ body.light-theme .recent-empty-state {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 6px;
+    padding: 10px; /* tap target ~44x44px */
     border-radius: 50%;
     transition: color 0.2s, background-color 0.2s;
 }
@@ -2101,7 +2119,7 @@ body.light-theme .recent-empty-state {
 @media (max-width: 600px) {
     .toast-container {
         top: auto;
-        bottom: 24px;
+        bottom: calc(24px + env(safe-area-inset-bottom));
         left: 24px;
         right: 24px;
     }
@@ -2198,8 +2216,8 @@ body.light-theme .recent-empty-state {
     background: rgba(255, 78, 0, 0.05); /* subtle tint */
     border: 2px solid var(--md-sys-color-outline);
     border-radius: 50%;
-    width: 34px;
-    height: 34px;
+    width: 44px; /* tap target mínimo recomendado (44x44px) */
+    height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -326,7 +326,11 @@ async function criarChurrasco(e) {
 
     const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.idosos;
     if (totalPessoas === 0) {
-        alert("Por favor, informe a quantidade de convidados.");
+        showToast("Por favor, informe a quantidade de convidados.", "error");
+        return;
+    }
+    if (totalPessoas > 1000) {
+        showToast("A quantidade máxima permitida é de 1.000 convidados.", "error");
         return;
     }
 
@@ -357,13 +361,23 @@ async function criarChurrasco(e) {
             carregarHistorico();
             abrirDetalhes(churras);
         } else {
-            const erroApi = await res.json();
+            const erroApi = await res.json().catch(() => null);
             console.error(erroApi);
-            alert("Erro retornado pela API. Verifique o console.");
+            let mensagem = "Erro ao processar o churrasco. Verifique sua conexão ou tente novamente mais tarde.";
+            if (erroApi) {
+                if (erroApi.mensagem || erroApi.message) {
+                    mensagem = erroApi.mensagem || erroApi.message;
+                } else if (Array.isArray(erroApi) && erroApi.length > 0 && erroApi[0].description) {
+                    mensagem = erroApi[0].description;
+                } else if (typeof erroApi === 'string') {
+                    mensagem = erroApi;
+                }
+            }
+            showToast(mensagem, 'error');
         }
     } catch (err) {
         console.error(err);
-        alert("Erro de conexão ao salvar/atualizar churrasco.");
+        showToast("Erro de conexão ao salvar/atualizar churrasco.", "error");
     } finally {
         const icon = churrascoEditandoId ? 'update' : 'check_circle';
         const text = churrascoEditandoId ? 'Atualizar Evento' : 'Calcular & Salvar';
@@ -502,10 +516,10 @@ async function confirmarDeletar() {
             fecharConfirmacao();
             carregarHistorico();
         } else {
-            alert('Erro ao apagar');
+            showToast('Erro ao apagar', 'error');
         }
     } catch (err) {
-        alert('Erro ao apagar');
+        showToast('Erro ao apagar', 'error');
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;

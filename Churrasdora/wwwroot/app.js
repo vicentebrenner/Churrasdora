@@ -549,18 +549,20 @@ function abrirDetalhes(churras) {
     });
 
     html += `
-        <div class="total-row">
-            <span>Total Estimado</span>
-            <span>R$ ${churras.valorTotal.toFixed(2)}</span>
-        </div>
-        <div class="per-person-row">
-            <div class="per-person-left">
-                <span>Total por Pessoa</span>
-                <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
-                    <span class="material-symbols-outlined">child_care</span>
-                </button>
+        <div class="modal-totais-fixos">
+            <div class="total-row">
+                <span>Total Estimado</span>
+                <span>R$ ${churras.valorTotal.toFixed(2)}</span>
             </div>
-            <span id="modal-per-person-value">R$ 0,00</span>
+            <div class="per-person-row">
+                <div class="per-person-left">
+                    <span>Total por Pessoa</span>
+                    <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
+                        <span class="material-symbols-outlined">child_care</span>
+                    </button>
+                </div>
+                <span id="modal-per-person-value">R$ 0,00</span>
+            </div>
         </div>
     `;
 

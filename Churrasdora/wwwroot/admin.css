@@ -130,7 +130,10 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     padding: 32px;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     box-sizing: border-box;
 }
 

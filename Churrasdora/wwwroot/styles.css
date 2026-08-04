@@ -57,6 +57,17 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     touch-action: manipulation;
 }
 
+/* Fallback de segurança: se a fonte remota do Google (Material Symbols) demorar ou
+   falhar em uma rede mobile, evita que o nome literal do ícone (ex: "child_care")
+   estoure containers de tamanho fixo (botões circulares, badges, etc.). */
+.material-symbols-outlined {
+    font-family: 'Material Symbols Outlined', sans-serif;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
 /* ==========================================================================
    Views & Layout
    ========================================================================== */
@@ -236,6 +247,9 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     font-size: 18px;
     color: var(--md-sys-color-on-surface);
     letter-spacing: -0.3px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .drawer-content {
@@ -638,6 +652,10 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     background-color: var(--md-sys-color-surface-container);
     align-items: center;
     justify-content: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 24px 0;
+    box-sizing: border-box;
 }
 #auth-view.active {
     display: flex;
@@ -899,8 +917,24 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
 .modal-body {
     padding: 24px;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     color: var(--md-sys-color-on-surface);
+}
+
+/* Mantém o total/total-por-pessoa sempre visível, grudado no rodapé do modal,
+   mesmo com uma lista de compras longa demais para caber sem rolar. */
+.modal-totais-fixos {
+    position: sticky;
+    bottom: -24px;
+    margin: 0 -24px -24px -24px;
+    padding: 0 24px 24px 24px;
+    background: #161211;
+    z-index: 2;
+}
+
+body.light-theme .modal-totais-fixos {
+    background: #FFFFFF;
 }
 
 .modal-footer {
@@ -1319,7 +1353,7 @@ body.light-theme .slider::before {
     }
 
     .md-checkbox {
-        padding: 10px 12px;
+        padding: 12px 12px; /* tap target mínimo recomendado (44x44px) */
         font-size: 13px;
         border-radius: 10px;
     }
@@ -1411,6 +1445,12 @@ body.light-theme .slider::before {
 
     .modal-body {
         padding: 16px;
+    }
+
+    .modal-totais-fixos {
+        bottom: -16px;
+        margin: 0 -16px -16px -16px;
+        padding: 0 16px 16px 16px;
     }
 
     .modal-footer {
@@ -2229,6 +2269,14 @@ body.light-theme .recent-empty-state {
 
 .child-toggle-btn span {
     font-size: 20px; /* larger icon */
+    /* Contém qualquer fallback de texto do ícone (ex: "child_care") caso a fonte
+       remota do Google falhe/demore — sem isso, o texto estouraria o círculo de 44px.
+       Aplicado no span (não no botão) para não cortar o tooltip, que fica fora da caixa. */
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    text-align: center;
 }
 
 .child-toggle-btn:hover {
@@ -2258,7 +2306,11 @@ body.light-theme .recent-empty-state {
     border-radius: 6px;
     font-size: 11px;
     font-weight: 600;
-    white-space: nowrap;
+    max-width: 160px;
+    width: max-content;
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: center;
     opacity: 0;
     pointer-events: none;
     transition: all 0.2s ease;
@@ -2266,7 +2318,9 @@ body.light-theme .recent-empty-state {
     z-index: 1001;
 }
 
-.child-toggle-btn[data-tooltip]:hover::before {
+/* :active cobre o toque em telas touch, já que :hover não é confiável nelas */
+.child-toggle-btn[data-tooltip]:hover::before,
+.child-toggle-btn[data-tooltip]:active::before {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }

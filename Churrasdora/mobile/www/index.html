@@ -1,1 +1,158 @@
-<!DOCTYPE html><html><head><meta charset='utf-8'><title>Churrasdora</title></head><body>Carregando...</body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Churrasdora</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: #0A0808;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #F5F0EE;
+            padding: 24px;
+            padding-top: calc(24px + env(safe-area-inset-top));
+            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        }
+
+        .tela {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            text-align: center;
+            max-width: 320px;
+        }
+
+        .logo {
+            font-size: 56px;
+            line-height: 1;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FF4E00 0%, #FFA000 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .spinner {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #FF4E00;
+            animation: girar 0.8s linear infinite;
+        }
+
+        @keyframes girar {
+            to { transform: rotate(360deg); }
+        }
+
+        #status {
+            font-size: 14px;
+            color: rgba(245, 240, 238, 0.65);
+            min-height: 40px;
+        }
+
+        #btn-retry {
+            display: none;
+            background: linear-gradient(135deg, #FF4E00 0%, #FFA000 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="tela">
+        <div class="logo">🔥</div>
+        <h1>Churrasdora</h1>
+        <div class="spinner" id="spinner"></div>
+        <div id="status">Carregando...</div>
+        <button id="btn-retry" onclick="location.reload()">Tentar novamente</button>
+    </div>
+
+    <script>
+        // Esconde a splash nativa assim que essa tela local (instantânea) assume o controle.
+        if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+            var sp = Capacitor.Plugins && Capacitor.Plugins.SplashScreen;
+            if (sp) sp.hide();
+        }
+
+        var URL_PRODUCAO = 'https://churrasdora-cigf.onrender.com';
+        var statusEl = document.getElementById('status');
+        var spinnerEl = document.getElementById('spinner');
+        var btnRetry = document.getElementById('btn-retry');
+
+        var inicio = Date.now();
+        var TIMEOUT_TOTAL_MS = 90000; // desiste de tentar sozinho após 90s
+        var TIMEOUT_TENTATIVA_MS = 8000; // cada tentativa individual espera no máx 8s
+        var parou = false;
+
+        function atualizarMensagem() {
+            var passados = Date.now() - inicio;
+            if (passados < 6000) {
+                statusEl.textContent = 'Carregando...';
+            } else if (passados < 20000) {
+                statusEl.textContent = 'Conectando ao servidor...';
+            } else {
+                statusEl.textContent = 'O servidor estava "dormindo" e está iniciando. Isso pode levar até 1 minuto na primeira vez.';
+            }
+        }
+
+        function pararTentativas(mensagemFinal) {
+            parou = true;
+            spinnerEl.style.display = 'none';
+            statusEl.textContent = mensagemFinal;
+            btnRetry.style.display = 'inline-block';
+        }
+
+        function tentarConectar() {
+            if (parou) return;
+
+            if (Date.now() - inicio > TIMEOUT_TOTAL_MS) {
+                pararTentativas('Não foi possível conectar. Verifique sua internet e tente novamente.');
+                return;
+            }
+
+            atualizarMensagem();
+
+            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timeoutId = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_TENTATIVA_MS) : null;
+
+            // mode: 'no-cors' porque só precisamos saber se o servidor respondeu (acordou),
+            // não precisamos ler o conteúdo da resposta aqui.
+            fetch(URL_PRODUCAO, { mode: 'no-cors', cache: 'no-store', signal: controller ? controller.signal : undefined })
+                .then(function () {
+                    if (timeoutId) clearTimeout(timeoutId);
+                    if (parou) return;
+                    statusEl.textContent = 'Conectado! Carregando o app...';
+                    window.location.href = URL_PRODUCAO;
+                })
+                .catch(function () {
+                    if (timeoutId) clearTimeout(timeoutId);
+                    if (parou) return;
+                    setTimeout(tentarConectar, 1500);
+                });
+        }
+
+        tentarConectar();
+    </script>
+</body>
+</html>

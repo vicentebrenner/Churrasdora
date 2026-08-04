@@ -3,9 +3,9 @@
   "appName": "Churrasdora",
   "webDir": "www",
   "server": {
-    "url": "https://churrasdora-cigf.onrender.com",
     "androidScheme": "https",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": ["churrasdora-cigf.onrender.com"]
   },
   "plugins": {
     "SplashScreen": {

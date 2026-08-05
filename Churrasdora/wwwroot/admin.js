@@ -732,6 +732,12 @@ function renderizarTabelaPrecos(precos) {
         'Petisco': 'petisco',
     };
 
+    // Itens cujo preço não é "por kg" (a maioria é) ganham um sufixo no nome
+    // deixando clara a referência usada no cálculo (ex: "Carvão (5kg)").
+    const sufixoUnidade = {
+        'Carvão': ' (5kg)',
+    };
+
     // Guarda os preços atuais para reaproveitar (categoria/valor) ao abrir o editor
     precosAtuais = precos;
 
@@ -739,12 +745,13 @@ function renderizarTabelaPrecos(precos) {
         const classe = catClasse[p.categoria] || 'outros';
         const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
         const data   = formatarDataHora(p.dataAtualizacao);
+        const nomeExibido = escapeHtml(p.nomeProduto) + escapeHtml(sufixoUnidade[p.nomeProduto] || '');
         const manualBadge = p.ajustadoManualmente
             ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço definido manualmente — o scraper não sobrescreve">Manual</span>`
             : '';
         return `
             <tr>
-                <td data-label="Produto"><strong>${escapeHtml(p.nomeProduto)}</strong>${manualBadge}</td>
+                <td data-label="Produto"><strong>${nomeExibido}</strong>${manualBadge}</td>
                 <td data-label="Categoria"><span class="cat-badge ${classe}">${escapeHtml(p.categoria)}</span></td>
                 <td data-label="Valor / kg" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
                 <td data-label="Atualizado em" style="color:var(--admin-text-secondary); font-size:13px;">${data}</td>

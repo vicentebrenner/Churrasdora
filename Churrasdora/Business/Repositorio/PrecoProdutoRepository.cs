@@ -62,13 +62,26 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
+        // Ordem fixa das categorias na tabela (em vez de alfabética), para "Outros" (ex: Carvão)
+        // sempre aparecer por último, já que não é um corte de carne por kg como os demais.
+        private static readonly Dictionary<string, int> OrdemCategoria = new()
+        {
+            ["Bovino"] = 0,
+            ["Suino"] = 1,
+            ["Frango"] = 2,
+            ["Petisco"] = 3,
+            ["Outros"] = 4
+        };
+
         /// <inheritdoc/>
         public async Task<IEnumerable<PrecoProduto>> ObterTodos()
         {
-            return await _context.PrecosProdutos
-                .OrderBy(p => p.Categoria)
+            var todos = await _context.PrecosProdutos.ToListAsync();
+
+            return todos
+                .OrderBy(p => OrdemCategoria.TryGetValue(p.Categoria, out var ordem) ? ordem : 99)
                 .ThenBy(p => p.NomeProduto)
-                .ToListAsync();
+                .ToList();
         }
 
         /// <inheritdoc/>

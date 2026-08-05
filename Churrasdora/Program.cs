@@ -144,23 +144,24 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.Migrate();
 
-    // Popula a tabela de preços com os valores de fallback na primeira execução (ou enquanto o
-    // scraper não conseguir coletar nada), para o Super Admin poder ver e editar esses valores
-    // manualmente pelo painel em vez de ficar com a tabela vazia.
-    if (!db.PrecosProdutos.Any())
+    // Garante que todo item de PrecosFallback exista na tabela de preços (sem nunca sobrescrever
+    // o que já existe — nem valores do scraper, nem ajustes manuais do Super Admin). Roda em todo
+    // start; só insere o que ainda não existe. Assim, itens novos adicionados aqui no código (como
+    // o Carvão) aparecem automaticamente no painel, mesmo que o banco já tenha sido semeado antes.
+    var nomesExistentes = db.PrecosProdutos.Select(p => p.NomeProduto).ToHashSet();
+    foreach (var item in PrecosFallback.Itens)
     {
-        foreach (var item in PrecosFallback.Itens)
+        if (nomesExistentes.Contains(item.Nome)) continue;
+
+        db.PrecosProdutos.Add(new PrecoProduto
         {
-            db.PrecosProdutos.Add(new PrecoProduto
-            {
-                NomeProduto = item.Nome,
-                Categoria = item.Categoria,
-                ValorPorKg = item.Valor,
-                DataAtualizacao = DateTime.UtcNow
-            });
-        }
-        db.SaveChanges();
+            NomeProduto = item.Nome,
+            Categoria = item.Categoria,
+            ValorPorKg = item.Valor,
+            DataAtualizacao = DateTime.UtcNow
+        });
     }
+    db.SaveChanges();
 }
 
 app.UseDefaultFiles();

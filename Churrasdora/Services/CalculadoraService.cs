@@ -21,7 +21,6 @@ namespace Churrasdora.Business.Services
         private const double RedutorPetisco = 0.9;
         private const double FatorCarvaoGrande = 1.2;
         private const double PesoSacoCarvao = 5.0;
-        private const double PrecoSacoCarvao = 25.0;
         private const double PrecoPadrao = 30.00;
 
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
@@ -157,7 +156,8 @@ namespace Churrasdora.Business.Services
                 resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
 
                 // Adiciona o carvão na lista de itens que devem ser comprados.
-                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, "Saco 5kg", resultado.SacosCarvao * PrecoSacoCarvao);
+                // Preço por saco vem do mesmo sistema editável dos outros itens (banco/fallback).
+                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, "Saco 5kg", resultado.SacosCarvao * ObterPrecoMedio("Carvão"));
             }
 
             // Depois de calcular todos os valores em R$ da lista de compras, 

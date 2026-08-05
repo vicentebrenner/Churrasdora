@@ -554,7 +554,8 @@ function setupMonitor() {
 
     // Carrega o monitor automaticamente quando o usuário clica na aba
     document.querySelectorAll('.nav-item').forEach(item => {
-        if (item.getAttribute('data-target') === 'monitor') {
+        const alvo = item.getAttribute('data-target');
+        if (alvo === 'monitor' || alvo === 'precos') {
             item.addEventListener('click', () => carregarMonitor());
         }
     });

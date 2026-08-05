@@ -341,6 +341,10 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     color: #fff176;
 }
 
+.metric-info {
+    min-width: 0; /* permite encolher/truncar em vez de estourar o card (item flex de .metric-card) */
+}
+
 .metric-info h3 {
     margin: 0 0 4px 0;
     font-size: 14px;

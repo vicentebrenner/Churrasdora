@@ -19,7 +19,7 @@
     
     <!-- Estilos -->
     <link rel="stylesheet" href="styles.css"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.0.5">
+    <link rel="stylesheet" href="admin.css?v=1.0.6">
 </head>
 <body>
 
@@ -53,6 +53,10 @@
             <a class="nav-item" data-target="churrascos">
                 <span class="material-symbols-outlined">outdoor_grill</span>
                 Churrascos globais
+            </a>
+            <a class="nav-item" data-target="precos">
+                <span class="material-symbols-outlined">payments</span>
+                Preços dos itens
             </a>
             <a class="nav-item" data-target="monitor">
                 <span class="material-symbols-outlined">monitor_heart</span>
@@ -216,6 +220,40 @@
             </div>
         </section>
 
+        <!-- Preços Section -->
+        <section id="sec-precos" class="admin-section">
+            <div class="section-header">
+                <h1>Preços dos Itens</h1>
+                <p>Veja e ajuste manualmente os valores usados pela calculadora. Valores coletados automaticamente pelo scraper todos os dias; um preço editado manualmente não é mais sobrescrito.</p>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table" id="tabelaPrecos">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Categoria</th>
+                            <th>Valor / kg</th>
+                            <th>Atualizado em</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaPrecos">
+                        <tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando preços...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Aviso de banco vazio -->
+            <div id="alertaScraperVazio" class="monitor-alert" style="display:none;">
+                <span class="material-symbols-outlined">info</span>
+                <div>
+                    <strong>Banco de preços vazio</strong>
+                    <p>O scraper ainda não rodou desde o deploy. A calculadora está usando os preços de fallback (valores fixos). Aguarde até 03:00 UTC ou faça um redeploy para acionar a primeira coleta.</p>
+                </div>
+            </div>
+        </section>
+
         <!-- Monitor Section -->
         <section id="sec-monitor" class="admin-section">
             <div class="section-header">
@@ -296,40 +334,8 @@
                 </div>
 
             </div>
-
-            <!-- Tabela de Preços Atuais -->
-            <div class="section-header" style="margin-top:32px; margin-bottom:16px;">
-                <h2 style="font-size:20px; margin:0;">Preços Atuais no Banco</h2>
-                <p style="margin:4px 0 0; font-size:14px; color:var(--admin-text-secondary);">Valores coletados pelo scraper. Usados na calculadora em substituição aos valores fixos.</p>
-            </div>
-
-            <div class="table-container">
-                <table class="admin-table" id="tabelaPrecos">
-                    <thead>
-                        <tr>
-                            <th>Produto</th>
-                            <th>Categoria</th>
-                            <th>Valor / kg</th>
-                            <th>Atualizado em</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="listaPrecos">
-                        <tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando preços...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Aviso de banco vazio -->
-            <div id="alertaScraperVazio" class="monitor-alert" style="display:none;">
-                <span class="material-symbols-outlined">info</span>
-                <div>
-                    <strong>Banco de preços vazio</strong>
-                    <p>O scraper ainda não rodou desde o deploy. A calculadora está usando os preços de fallback (valores fixos). Aguarde até 03:00 UTC ou faça um redeploy para acionar a primeira coleta.</p>
-                </div>
-            </div>
         </section>
-        
+
     </main>
 
     <!-- Modal Editar Usuário -->
@@ -391,7 +397,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.11"></script>
+    <script src="admin.js?v=1.0.12"></script>
     <script src="capacitor-bridge.js?v=1"></script>
 </body>
 </html>

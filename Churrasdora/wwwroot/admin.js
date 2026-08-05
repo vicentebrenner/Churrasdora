@@ -135,20 +135,48 @@ function setupNavigation() {
     });
 }
 
+// --- Ajuste de fonte dos valores do dashboard: encolhe até caber (evita truncar
+// com "...") e sempre define um title com o valor completo (tooltip no hover). ---
+const METRICA_FONTE_MAX_PX = 24; // valor original definido em .metric-info .value
+const METRICA_FONTE_MIN_PX = 14;
+
+function ajustarFonteParaCaber(el, tamanhoMax, tamanhoMin) {
+    if (!el) return;
+    el.style.fontSize = tamanhoMax + 'px';
+    let tamanho = tamanhoMax;
+    while (el.scrollWidth > el.clientWidth && tamanho > tamanhoMin) {
+        tamanho -= 1;
+        el.style.fontSize = tamanho + 'px';
+    }
+}
+
+function definirValorMetrica(id, texto) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = texto;
+    el.title = texto;
+    ajustarFonteParaCaber(el, METRICA_FONTE_MAX_PX, METRICA_FONTE_MIN_PX);
+}
+
+window.addEventListener('resize', () => {
+    document.querySelectorAll('.metric-info .value').forEach(el =>
+        ajustarFonteParaCaber(el, METRICA_FONTE_MAX_PX, METRICA_FONTE_MIN_PX));
+});
+
 // Dashboard
 async function carregarDashboard() {
     try {
         const data = await fetchAdmin('/dashboard');
-        
-        document.getElementById('dashTotalUsuarios').innerText = data.totalUsuarios;
-        document.getElementById('dashTotalChurrascos').innerText = data.totalChurrascos;
-        document.getElementById('dashFuturos').innerText = data.churrascosFuturos;
-        document.getElementById('dashPassados').innerText = data.churrascosPassados;
-        
+
+        definirValorMetrica('dashTotalUsuarios', data.totalUsuarios);
+        definirValorMetrica('dashTotalChurrascos', data.totalChurrascos);
+        definirValorMetrica('dashFuturos', data.churrascosFuturos);
+        definirValorMetrica('dashPassados', data.churrascosPassados);
+
         // Novas métricas
-        document.getElementById('dashCarne').innerText = `${(data.totalCarneKg || 0).toString().replace('.', ',')} kg`;
-        document.getElementById('dashPessoas').innerText = data.totalPessoas || 0;
-        document.getElementById('dashValor').innerText = `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`;
+        definirValorMetrica('dashCarne', `${(data.totalCarneKg || 0).toString().replace('.', ',')} kg`);
+        definirValorMetrica('dashPessoas', data.totalPessoas || 0);
+        definirValorMetrica('dashValor', `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`);
     } catch (error) {
         Swal.fire('Erro', 'Não foi possível carregar as métricas do dashboard', 'error');
     }

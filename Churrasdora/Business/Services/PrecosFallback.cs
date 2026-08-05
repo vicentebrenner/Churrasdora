@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+
+namespace Churrasdora.Business.Services
+{
+    /// <summary>
+    /// Fonte única dos preços médios "de fábrica" (fallback), usados por duas coisas:
+    /// 1) CalculadoraService, quando a tabela PrecoProdutos está vazia (scraper nunca rodou).
+    /// 2) Program.cs, para popular a tabela PrecoProdutos no primeiro start (assim o Super Admin
+    ///    já vê e pode editar esses valores manualmente pelo painel, mesmo com o scraper fora do ar).
+    /// </summary>
+    public static class PrecosFallback
+    {
+        public static readonly IReadOnlyList<(string Nome, string Categoria, decimal Valor)> Itens = new (string, string, decimal)[]
+        {
+            // Cortes Bovinos
+            ("Picanha",     "Bovino", 85.00m),
+            ("Costela",     "Bovino", 35.00m),
+            ("Fraldinha",   "Bovino", 55.00m),
+            ("Alcatra",     "Bovino", 58.00m),
+            ("ContraFile",  "Bovino", 52.00m),
+            ("Maminha",     "Bovino", 48.00m),
+            ("Vazio",       "Bovino", 62.00m),
+            ("Entrecot",    "Bovino", 65.00m),
+            ("Chuleta",     "Bovino", 42.00m),
+            ("Cupim",       "Bovino", 40.00m),
+            ("FileMignon",  "Bovino", 95.00m),
+            ("Matambre",    "Bovino", 38.00m),
+
+            // Cortes Suínos
+            ("Costelinha",      "Suino", 32.00m),
+            ("Lombo",           "Suino", 28.00m),
+            ("Pernil",          "Suino", 22.00m),
+            ("Barriga",         "Suino", 35.00m),
+            ("PicanhaSuina",    "Suino", 38.00m),
+            ("CopaLombo",       "Suino", 26.00m),
+            ("FileMignonSuino", "Suino", 34.00m),
+
+            // Cortes de Frango
+            ("Coxa",         "Frango", 14.00m),
+            ("Sobrecoxa",    "Frango", 16.00m),
+            ("Asa",          "Frango", 18.00m),
+            ("Peito",        "Frango", 22.00m),
+            ("Tulipa",       "Frango", 24.00m),
+            ("CoxinhaDaAsa", "Frango", 19.00m),
+            ("FileDePeito",  "Frango", 23.00m),
+
+            // Petiscos e Outros
+            ("PaoDeAlho",     "Petisco", 15.00m),
+            ("Coracaozinho",  "Petisco", 42.00m),
+            ("Salsichao",     "Petisco", 22.00m),
+            ("Linguica",      "Petisco", 25.00m),
+            ("Farofa",        "Petisco", 10.00m),
+            ("Pao",           "Petisco", 8.00m),
+            ("QueijoCoalho",  "Petisco", 35.00m),
+            ("Maionese",      "Petisco", 15.00m),
+            ("Vinagrete",     "Petisco", 12.00m),
+            ("BatataAssada",  "Petisco", 10.00m),
+            ("AbacaxiAssado", "Petisco", 10.00m),
+            ("SalGrosso",     "Petisco", 5.00m),
+        };
+    }
+}

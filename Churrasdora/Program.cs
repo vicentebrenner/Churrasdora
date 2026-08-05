@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System;
 using System.Text.Json.Serialization;
@@ -142,6 +143,24 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.Migrate();
+
+    // Popula a tabela de preços com os valores de fallback na primeira execução (ou enquanto o
+    // scraper não conseguir coletar nada), para o Super Admin poder ver e editar esses valores
+    // manualmente pelo painel em vez de ficar com a tabela vazia.
+    if (!db.PrecosProdutos.Any())
+    {
+        foreach (var item in PrecosFallback.Itens)
+        {
+            db.PrecosProdutos.Add(new PrecoProduto
+            {
+                NomeProduto = item.Nome,
+                Categoria = item.Categoria,
+                ValorPorKg = item.Valor,
+                DataAtualizacao = DateTime.UtcNow
+            });
+        }
+        db.SaveChanges();
+    }
 }
 
 app.UseDefaultFiles();

@@ -27,58 +27,13 @@ namespace Churrasdora.Business.Services
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
 
         /// <summary>
-        /// Dicionário de fallback com preços médios por kg.
+        /// Dicionário de fallback com preços médios por kg, derivado de PrecosFallback
+        /// (fonte única também usada para popular o banco no primeiro start — ver Program.cs).
         /// Usado apenas quando a tabela PrecoProdutos estiver vazia
         /// (ex: primeira execução antes do scraper rodar).
         /// </summary>
-        private static readonly Dictionary<string, double> PrecosMediosFallback = new Dictionary<string, double>
-        {
-            // Cortes Bovinos
-            ["Picanha"]     = 85.00,
-            ["Costela"]     = 35.00,
-            ["Fraldinha"]   = 55.00,
-            ["Alcatra"]     = 58.00,
-            ["ContraFile"]  = 52.00,
-            ["Maminha"]     = 48.00,
-            ["Vazio"]       = 62.00,
-            ["Entrecot"]    = 65.00,
-            ["Chuleta"]     = 42.00,
-            ["Cupim"]       = 40.00,
-            ["FileMignon"]  = 95.00,
-            ["Matambre"]    = 38.00,
-
-            // Cortes Suínos
-            ["Costelinha"]      = 32.00,
-            ["Lombo"]           = 28.00,
-            ["Pernil"]          = 22.00,
-            ["Barriga"]         = 35.00,
-            ["PicanhaSuina"]    = 38.00,
-            ["CopaLombo"]       = 26.00,
-            ["FileMignonSuino"] = 34.00,
-
-            // Cortes de Frango
-            ["Coxa"]        = 14.00,
-            ["Sobrecoxa"]   = 16.00,
-            ["Asa"]         = 18.00,
-            ["Peito"]       = 22.00,
-            ["Tulipa"]      = 24.00,
-            ["CoxinhaDaAsa"] = 19.00,
-            ["FileDePeito"] = 23.00,
-
-            // Petiscos e Outros
-            ["PaoDeAlho"]    = 15.00,
-            ["Coracaozinho"] = 42.00,
-            ["Salsichao"]    = 22.00,
-            ["Linguica"]     = 25.00,
-            ["Farofa"]       = 10.00,
-            ["Pao"]          = 8.00,
-            ["QueijoCoalho"] = 35.00,
-            ["Maionese"]     = 15.00,
-            ["Vinagrete"]    = 12.00,
-            ["BatataAssada"] = 10.00,
-            ["AbacaxiAssado"] = 10.00,
-            ["SalGrosso"]    = 5.00,
-        };
+        private static readonly Dictionary<string, double> PrecosMediosFallback =
+            PrecosFallback.Itens.ToDictionary(item => item.Nome, item => (double)item.Valor);
 
         // Cache em memória dos preços do banco para a requisição atual.
         // Carregado uma vez por instância (Scoped), evitando múltiplas queries ao banco.

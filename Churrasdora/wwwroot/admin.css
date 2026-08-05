@@ -281,6 +281,8 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     padding: 16px 24px;
     text-align: left;
     border-bottom: 1px solid var(--admin-border);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .admin-table th {
@@ -325,16 +327,21 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 .user-details {
     display: flex;
     flex-direction: column;
+    min-width: 0; /* permite encolher/quebrar em vez de estourar a linha (item flex de .user-cell) */
 }
 
 .user-name {
     font-weight: 500;
     font-size: 15px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .user-email {
     font-size: 13px;
     color: var(--admin-text-secondary);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .badge {

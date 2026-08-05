@@ -758,6 +758,7 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     display: flex;
     align-items: center;
     gap: 16px;
+    min-width: 0; /* permite que os filhos flex (.history-info) encolham em vez de estourar a linha */
 }
 
 .history-icon-badge {
@@ -776,12 +777,18 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     font-size: 24px;
 }
 
+.history-info {
+    min-width: 0; /* permite encolher/quebrar em vez de estourar a linha (item flex) */
+}
+
 .history-info h4 {
     font-size: 18px;
     font-weight: 700;
     color: var(--md-sys-color-on-surface);
     margin-bottom: 6px;
     letter-spacing: -0.3px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .history-meta {

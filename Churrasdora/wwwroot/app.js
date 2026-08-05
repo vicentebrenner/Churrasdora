@@ -23,6 +23,23 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
+// Encolhe a fonte do e-mail na sidebar até caber em uma única linha, sem vazar
+// (nem para o lado, nem quebrando para baixo), qualquer que seja o tamanho do e-mail.
+const FONTE_EMAIL_MAX_PX = 18; // valor original definido em .user-email
+const FONTE_EMAIL_MIN_PX = 11;
+function ajustarFonteEmail(el) {
+    if (!el) return;
+    el.style.fontSize = FONTE_EMAIL_MAX_PX + 'px';
+    let tamanho = FONTE_EMAIL_MAX_PX;
+    while (el.scrollWidth > el.clientWidth && tamanho > FONTE_EMAIL_MIN_PX) {
+        tamanho -= 1;
+        el.style.fontSize = tamanho + 'px';
+    }
+}
+window.addEventListener('resize', function () {
+    ajustarFonteEmail(document.getElementById('drawer-user-email'));
+});
+
 // --- CONTROLE DE TEMA (DARK/LIGHT) ---
 function toggleTheme() {
     const isLight = document.body.classList.toggle('light-theme');
@@ -571,9 +588,11 @@ function abrirDetalhes(churras) {
             <div class="per-person-row">
                 <div class="per-person-left">
                     <span>Total por Pessoa</span>
+                    ${churras.convidados.criancas > 0 ? `
                     <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
                         <span class="material-symbols-outlined">child_care</span>
                     </button>
+                    ` : ''}
                 </div>
                 <span id="modal-per-person-value">R$ 0,00</span>
             </div>
@@ -639,6 +658,7 @@ function checkAuth() {
         const drawerUserEmail = document.getElementById('drawer-user-email');
         if (drawerUserEmail && currentEmail) {
             drawerUserEmail.textContent = currentEmail;
+            ajustarFonteEmail(drawerUserEmail);
         }
         const greetingEl = document.getElementById('home-greeting');
         if (greetingEl) {

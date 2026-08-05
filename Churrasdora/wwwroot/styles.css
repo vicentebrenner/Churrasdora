@@ -248,8 +248,12 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     color: var(--md-sys-color-on-surface);
     letter-spacing: -0.3px;
     max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    /* O tamanho da fonte é ajustado dinamicamente via JS (ajustarFonteEmail em app.js)
+       para o e-mail sempre caber em uma única linha, sem vazar. text-overflow como
+       rede de segurança final caso o JS não rode a tempo. */
+    text-overflow: ellipsis;
 }
 
 .drawer-content {
@@ -2267,11 +2271,12 @@ body.light-theme .recent-empty-state {
     position: relative;
 }
 
-.child-toggle-btn span {
+.child-toggle-btn .material-symbols-outlined {
     font-size: 20px; /* larger icon */
     /* Contém qualquer fallback de texto do ícone (ex: "child_care") caso a fonte
        remota do Google falhe/demore — sem isso, o texto estouraria o círculo de 44px.
-       Aplicado no span (não no botão) para não cortar o tooltip, que fica fora da caixa. */
+       Escopado só ao ícone (não a qualquer <span>) para não afetar o texto
+       "Meio dia/Noite" do botão de turno, que reusa essa mesma classe de botão. */
     display: inline-block;
     width: 22px;
     height: 22px;

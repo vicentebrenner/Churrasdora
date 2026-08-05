@@ -361,19 +361,27 @@ function visualizarChurrasco(id) {
 
     const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.idosos;
     const valorPorPessoa = totalAdultos > 0 ? (c.valorTotal / totalAdultos).toFixed(2).replace('.', ',') : '0,00';
-    const valorComCriancas = c.totalPessoas > 0 ? (c.valorTotal / c.totalPessoas).toFixed(2).replace('.', ',') : '0,00';
 
-    const texto = `🔥 ${escapeHtml(c.nomeEvento)} 🔥\n
+    const pessoasArr = [];
+    if (c.convidados.homens > 0) pessoasArr.push(`${c.convidados.homens} Homens`);
+    if (c.convidados.mulheres > 0) pessoasArr.push(`${c.convidados.mulheres} Mulheres`);
+    if (c.convidados.criancas > 0) pessoasArr.push(`${c.convidados.criancas} Crianças`);
+    if (c.convidados.idosos > 0) pessoasArr.push(`${c.convidados.idosos} Idosos`);
+
+    let texto = `🔥 ${escapeHtml(c.nomeEvento)} 🔥\n
 📅 Data: ${dataFormatada}
 ⏰ Horário: ${horario}
 📍 Local: ${c.localEvento ? escapeHtml(c.localEvento) : 'Não definido'}\n
-👥 Pessoas: ${c.convidados.homens} Homens, ${c.convidados.mulheres} Mulheres, ${c.convidados.criancas} Crianças\n
+👥 Pessoas: ${pessoasArr.join(', ')}\n
 🍖 CARDÁPIO:
 ${cardapio}
 💰 Total estimado total: R$ ${(c.valorTotal || 0).toFixed(2).replace('.', ',')}
-🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPorPessoa}
-se incluir Crianças:
-🧾 Valor estimado por pessoa (${c.totalPessoas} no total): R$ ${valorComCriancas}`;
+🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPorPessoa}`;
+
+    if (c.convidados.criancas > 0) {
+        const valorComCriancas = c.totalPessoas > 0 ? (c.valorTotal / c.totalPessoas).toFixed(2).replace('.', ',') : '0,00';
+        texto += `\nse incluir Crianças:\n🧾 Valor estimado por pessoa (${c.totalPessoas} no total): R$ ${valorComCriancas}`;
+    }
 
     Swal.fire({
         title: 'Detalhes do Churrasco',

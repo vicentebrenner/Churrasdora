@@ -562,9 +562,13 @@ function abrirDetalhes(churras) {
                 ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Não Definido'}
             </div>
             <div>
-                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span> 
-                ${churras.convidados.homens} Homens, ${churras.convidados.mulheres} Mulheres, 
-                ${churras.convidados.criancas} Crianças, ${churras.convidados.idosos} Idosos
+                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span>
+                ${[
+                    churras.convidados.homens > 0 ? `${churras.convidados.homens} Homens` : null,
+                    churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
+                    churras.convidados.criancas > 0 ? `${churras.convidados.criancas} Crianças` : null,
+                    churras.convidados.idosos > 0 ? `${churras.convidados.idosos} Idosos` : null
+                ].filter(Boolean).join(', ')}
             </div>
         </div>
         <h3 style="margin-bottom: 16px;">Lista de Compras</h3>

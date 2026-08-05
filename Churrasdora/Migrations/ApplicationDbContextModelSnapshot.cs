@@ -130,6 +130,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AjustadoManualmente")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Categoria")
                         .IsRequired()
                         .HasColumnType("text");

@@ -332,7 +332,8 @@ namespace Churrasdora.Controllers
                     nomeProduto = p.NomeProduto,
                     categoria = p.Categoria,
                     valorPorKg = p.ValorPorKg,
-                    dataAtualizacao = p.DataAtualizacao
+                    dataAtualizacao = p.DataAtualizacao,
+                    ajustadoManualmente = p.AjustadoManualmente
                 }).ToList();
 
                 return Ok(new
@@ -354,6 +355,55 @@ namespace Churrasdora.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { mensagem = "Erro ao carregar monitor: " + ex.Message });
+            }
+        }
+
+        // [PUT] Definir manualmente o preço de um produto (não é mais sobrescrito pelo scraper)
+        [HttpPut("precos/{nomeProduto}")]
+        public async Task<IActionResult> DefinirPrecoManual(string nomeProduto, [FromBody] AtualizarPrecoModel model)
+        {
+            try
+            {
+                if (model.NovoValor <= 0)
+                    return BadRequest(new { mensagem = "O preço deve ser maior que zero." });
+
+                var preco = await _precoProdutoRepository.DefinirPrecoManual(
+                    nomeProduto,
+                    model.Categoria ?? "Outros",
+                    model.NovoValor);
+
+                return Ok(new
+                {
+                    nomeProduto = preco.NomeProduto,
+                    categoria = preco.Categoria,
+                    valorPorKg = preco.ValorPorKg,
+                    ajustadoManualmente = preco.AjustadoManualmente,
+                    dataAtualizacao = preco.DataAtualizacao
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao definir preço manual para {Produto}", nomeProduto);
+                return StatusCode(500, new { mensagem = "Erro ao salvar o preço." });
+            }
+        }
+
+        // [PUT] Volta um produto a ser atualizado automaticamente pelo scraper
+        [HttpPut("precos/{nomeProduto}/automatico")]
+        public async Task<IActionResult> RestaurarPrecoAutomatico(string nomeProduto)
+        {
+            try
+            {
+                var sucesso = await _precoProdutoRepository.RestaurarAtualizacaoAutomatica(nomeProduto);
+                if (!sucesso)
+                    return NotFound(new { mensagem = "Produto não encontrado." });
+
+                return Ok(new { mensagem = "Produto voltará a ser atualizado automaticamente pelo scraper." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao restaurar atualização automática de {Produto}", nomeProduto);
+                return StatusCode(500, new { mensagem = "Erro ao restaurar atualização automática." });
             }
         }
 
@@ -431,5 +481,11 @@ namespace Churrasdora.Controllers
     {
         public string? Nome { get; set; }
         public string? Email { get; set; }
+    }
+
+    public class AtualizarPrecoModel
+    {
+        public decimal NovoValor { get; set; }
+        public string? Categoria { get; set; }
     }
 }

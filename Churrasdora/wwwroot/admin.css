@@ -31,6 +31,33 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     touch-action: manipulation;
 }
 
+/* Foco visível para navegação por teclado (acessibilidade) */
+.nav-item:focus-visible,
+.btn:focus-visible,
+.btn-icon:focus-visible,
+.close-modal:focus-visible,
+.menu-toggle:focus-visible,
+.logout-btn:focus-visible,
+.voltar-app-link:focus-visible,
+.admin-input:focus-visible {
+    outline: 2px solid var(--admin-accent);
+    outline-offset: 2px;
+}
+
+/* Estado vazio reutilizável (tabelas de usuários/churrascos/preços) */
+.table-empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--admin-text-secondary);
+}
+
+.table-empty-state .material-symbols-outlined {
+    font-size: 40px;
+    display: block;
+    margin-bottom: 8px;
+    opacity: 0.4;
+}
+
 /* Sidebar */
 .admin-sidebar {
     width: var(--sidebar-width);
@@ -98,6 +125,33 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 .sidebar-footer {
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom)) 16px;
     border-top: 1px solid var(--admin-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.voltar-app-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text-secondary);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.voltar-app-link:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--admin-text-primary);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
 .logout-btn {
@@ -159,6 +213,32 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     padding: 10px; /* tap target ~44x44px */
     border-radius: 8px;
     display: flex;
+}
+
+.topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 17px;
+    background: var(--md-sys-color-primary-gradient, linear-gradient(135deg, #FF4E00 0%, #FFA000 100%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.3px;
+}
+
+.topbar-brand .material-symbols-outlined {
+    -webkit-text-fill-color: initial;
+    color: var(--admin-accent);
+    font-size: 22px;
+}
+
+.topbar-brand-suffix {
+    -webkit-text-fill-color: var(--admin-text-secondary);
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 /* Sections */
@@ -244,6 +324,21 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 .metric-icon.past {
     background: linear-gradient(135deg, rgba(156, 39, 176, 0.2), rgba(156, 39, 176, 0.05));
     color: #ba68c8;
+}
+
+.metric-icon.meat {
+    background: linear-gradient(135deg, rgba(244, 67, 54, 0.2), rgba(244, 67, 54, 0.05));
+    color: #e57373;
+}
+
+.metric-icon.guests {
+    background: linear-gradient(135deg, rgba(0, 188, 212, 0.2), rgba(0, 188, 212, 0.05));
+    color: #4dd0e1;
+}
+
+.metric-icon.value {
+    background: linear-gradient(135deg, rgba(255, 235, 59, 0.2), rgba(255, 235, 59, 0.05));
+    color: #fff176;
 }
 
 .metric-info h3 {
@@ -499,6 +594,47 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 select.admin-input option {
     background-color: var(--admin-surface);
     color: var(--admin-text-primary);
+}
+
+select.admin-input {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 18px;
+    padding-right: 42px;
+    cursor: pointer;
+}
+
+.admin-password-wrapper {
+    position: relative;
+}
+
+.admin-password-wrapper .admin-input {
+    padding-right: 48px;
+}
+
+.admin-password-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--admin-text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px; /* tap target ~44x44px */
+    border-radius: 50%;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.admin-password-toggle:hover {
+    color: var(--admin-text-primary);
+    background-color: rgba(255, 255, 255, 0.06);
 }
 
 .modal-footer {

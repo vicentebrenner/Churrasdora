@@ -23,5 +23,18 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Retorna todos os preços cadastrados.</summary>
         Task<IEnumerable<PrecoProduto>> ObterTodos();
+
+        /// <summary>
+        /// Define manualmente o preço de um produto (Super Admin). Marca o registro como
+        /// "AjustadoManualmente" para que o scraper não o sobrescreva na próxima execução.
+        /// Cria o registro se ele ainda não existir.
+        /// </summary>
+        Task<PrecoProduto> DefinirPrecoManual(string nomeProduto, string categoria, decimal novoValor);
+
+        /// <summary>
+        /// Remove a marcação de ajuste manual de um produto, permitindo que o scraper
+        /// volte a atualizar o preço automaticamente na próxima execução.
+        /// </summary>
+        Task<bool> RestaurarAtualizacaoAutomatica(string nomeProduto);
     }
 }

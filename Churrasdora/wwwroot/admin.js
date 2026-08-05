@@ -146,7 +146,7 @@ async function carregarDashboard() {
         document.getElementById('dashPassados').innerText = data.churrascosPassados;
         
         // Novas métricas
-        document.getElementById('dashCarne').innerText = `${data.totalCarneKg || 0} kg`;
+        document.getElementById('dashCarne').innerText = `${(data.totalCarneKg || 0).toString().replace('.', ',')} kg`;
         document.getElementById('dashPessoas').innerText = data.totalPessoas || 0;
         document.getElementById('dashValor').innerText = `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`;
     } catch (error) {
@@ -163,7 +163,16 @@ async function carregarUsuarios() {
         
         tbody.innerHTML = '';
         filtroUsuario.innerHTML = '<option value="">Todos os usuários</option>';
-        
+
+        if (usuarios.length === 0) {
+            tbody.innerHTML = `
+                <tr><td colspan="4" class="table-empty-state">
+                    <span class="material-symbols-outlined">person_off</span>
+                    Nenhum usuário cadastrado ainda.
+                </td></tr>`;
+            return;
+        }
+
         usuarios.forEach(u => {
             // Preenche tabela
             const tr = document.createElement('tr');
@@ -255,7 +264,11 @@ function renderizarChurrascos(churrascos) {
     tbody.innerHTML = '';
 
     if (churrascos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Nenhum churrasco encontrado com os filtros atuais.</td></tr>';
+        tbody.innerHTML = `
+            <tr><td colspan="5" class="table-empty-state">
+                <span class="material-symbols-outlined">outdoor_grill</span>
+                Nenhum churrasco encontrado com os filtros atuais.
+            </td></tr>`;
         return;
     }
 
@@ -403,13 +416,45 @@ function setupFilters() {
 }
 
 // Modais
+function fecharModal(modal) {
+    if (modal) modal.classList.remove('active');
+}
+
 function setupModals() {
-    // Fechar modais
+    const overlays = document.querySelectorAll('.admin-modal-overlay');
+
+    // Fechar modais pelo botão "x"
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const modalId = e.currentTarget.getAttribute('data-modal');
-            document.getElementById(modalId).classList.remove('active');
+            fecharModal(document.getElementById(modalId));
         });
+    });
+
+    // Fechar clicando fora (no overlay escurecido), sem fechar ao clicar dentro do card
+    overlays.forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) fecharModal(overlay);
+        });
+    });
+
+    // Fechar com Esc, e focar automaticamente o primeiro campo ao abrir
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        overlays.forEach(overlay => {
+            if (overlay.classList.contains('active')) fecharModal(overlay);
+        });
+    });
+
+    // Enter dentro de um campo do modal aciona o botão principal (Salvar/Alterar)
+    document.getElementById('editUserNome').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnSalvarUsuario').click();
+    });
+    document.getElementById('editUserEmail').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnSalvarUsuario').click();
+    });
+    document.getElementById('novaSenhaInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnSalvarSenha').click();
     });
 
     // Salvar Edição Usuário
@@ -466,12 +511,30 @@ function abrirModalEditarUsuario(id, nome, email) {
     document.getElementById('editUserNome').value = nome;
     document.getElementById('editUserEmail').value = email;
     document.getElementById('modalEditarUsuario').classList.add('active');
+    setTimeout(() => document.getElementById('editUserNome').focus(), 50);
 }
 
 function abrirModalSenha(id) {
     document.getElementById('senhaUserId').value = id;
-    document.getElementById('novaSenhaInput').value = '';
+    const input = document.getElementById('novaSenhaInput');
+    input.value = '';
+    input.type = 'password';
+    document.getElementById('admin-password-toggle-icon').textContent = 'visibility';
     document.getElementById('modalAlterarSenha').classList.add('active');
+    setTimeout(() => input.focus(), 50);
+}
+
+function toggleAdminPasswordVisibility() {
+    const input = document.getElementById('novaSenhaInput');
+    const icon = document.getElementById('admin-password-toggle-icon');
+    if (!input || !icon) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+    } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+    }
 }
 
 // =============================================
@@ -617,12 +680,10 @@ function renderizarTabelaPrecos(precos) {
 
     if (!precos || precos.length === 0) {
         tbody.innerHTML = `
-            <tr>
-                <td colspan="4" style="text-align:center; padding:40px; color:var(--admin-text-secondary);">
-                    <span class="material-symbols-outlined" style="font-size:40px; display:block; margin-bottom:8px; opacity:0.4;">price_change</span>
-                    Nenhum preço no banco ainda. O scraper ainda não rodou.
-                </td>
-            </tr>`;
+            <tr><td colspan="5" class="table-empty-state">
+                <span class="material-symbols-outlined">price_change</span>
+                Nenhum preço no banco ainda. O scraper ainda não rodou.
+            </td></tr>`;
         return;
     }
 
@@ -634,18 +695,93 @@ function renderizarTabelaPrecos(precos) {
         'Petisco': 'petisco',
     };
 
+    // Guarda os preços atuais para reaproveitar (categoria/valor) ao abrir o editor
+    precosAtuais = precos;
+
     tbody.innerHTML = precos.map(p => {
         const classe = catClasse[p.categoria] || 'outros';
         const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
         const data   = formatarDataHora(p.dataAtualizacao);
+        const manualBadge = p.ajustadoManualmente
+            ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço definido manualmente — o scraper não sobrescreve">Manual</span>`
+            : '';
         return `
             <tr>
-                <td data-label="Produto"><strong>${p.nomeProduto}</strong></td>
-                <td data-label="Categoria"><span class="cat-badge ${classe}">${p.categoria}</span></td>
+                <td data-label="Produto"><strong>${escapeHtml(p.nomeProduto)}</strong>${manualBadge}</td>
+                <td data-label="Categoria"><span class="cat-badge ${classe}">${escapeHtml(p.categoria)}</span></td>
                 <td data-label="Valor / kg" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
                 <td data-label="Atualizado em" style="color:var(--admin-text-secondary); font-size:13px;">${data}</td>
+                <td data-label="Ações">
+                    <div class="action-buttons">
+                        <button class="btn-icon" title="Editar preço" onclick="editarPrecoManual('${escapeAttr(p.nomeProduto)}')">
+                            <span class="material-symbols-outlined">edit</span>
+                        </button>
+                        ${p.ajustadoManualmente ? `
+                        <button class="btn-icon" title="Voltar a atualizar automaticamente" onclick="restaurarPrecoAutomatico('${escapeAttr(p.nomeProduto)}')">
+                            <span class="material-symbols-outlined">sync</span>
+                        </button>
+                        ` : ''}
+                    </div>
+                </td>
             </tr>`;
     }).join('');
+}
+
+let precosAtuais = [];
+
+async function editarPrecoManual(nomeProduto) {
+    const preco = precosAtuais.find(p => p.nomeProduto === nomeProduto);
+    if (!preco) return;
+
+    const { value: novoValor } = await Swal.fire({
+        title: `Editar preço — ${preco.nomeProduto}`,
+        html: 'Defina o novo valor por kg (ou unidade). O scraper não vai mais sobrescrever esse preço automaticamente.',
+        input: 'number',
+        inputValue: preco.valorPorKg,
+        inputAttributes: { step: '0.01', min: '0.01' },
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        inputValidator: (value) => {
+            if (!value || Number(value) <= 0) return 'Informe um valor maior que zero.';
+        }
+    });
+
+    if (novoValor === undefined) return; // cancelado
+
+    try {
+        await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ novoValor: Number(novoValor), categoria: preco.categoria })
+        });
+        Swal.fire('Salvo!', 'Preço atualizado com sucesso.', 'success');
+        carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function restaurarPrecoAutomatico(nomeProduto) {
+    const resultado = await Swal.fire({
+        title: 'Voltar a atualizar automaticamente?',
+        text: `O preço de "${nomeProduto}" voltará a ser definido pelo scraper na próxima execução, substituindo o valor manual.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, restaurar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}/automatico`, { method: 'PUT' });
+        Swal.fire('Pronto!', 'O produto voltará a ser atualizado automaticamente.', 'success');
+        carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
 }
 
 /** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */

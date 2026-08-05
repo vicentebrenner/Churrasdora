@@ -25,5 +25,11 @@ namespace Churrasdora.Business.Models
 
         /// <summary>Data e hora da última atualização do preço via scraping.</summary>
         public DateTime DataAtualizacao { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Quando true, indica que o preço foi ajustado manualmente pelo Super Admin.
+        /// O scraper (ScraperSupermercadoService) não sobrescreve preços marcados assim.
+        /// </summary>
+        public bool AjustadoManualmente { get; set; } = false;
     }
 }

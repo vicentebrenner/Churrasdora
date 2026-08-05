@@ -42,6 +42,9 @@ namespace Churrasdora.Business.Repositorio
 
                 if (existente != null)
                 {
+                    // Preços ajustados manualmente pelo Super Admin não são sobrescritos pelo scraper.
+                    if (existente.AjustadoManualmente) continue;
+
                     // Atualiza os campos do registro existente
                     existente.ValorPorKg = novoPreco.ValorPorKg;
                     existente.Categoria = novoPreco.Categoria;
@@ -66,6 +69,49 @@ namespace Churrasdora.Business.Repositorio
                 .OrderBy(p => p.Categoria)
                 .ThenBy(p => p.NomeProduto)
                 .ToListAsync();
+        }
+
+        /// <inheritdoc/>
+        public async Task<PrecoProduto> DefinirPrecoManual(string nomeProduto, string categoria, decimal novoValor)
+        {
+            var existente = await _context.PrecosProdutos
+                .FirstOrDefaultAsync(p => p.NomeProduto == nomeProduto);
+
+            if (existente != null)
+            {
+                existente.ValorPorKg = novoValor;
+                existente.AjustadoManualmente = true;
+                existente.DataAtualizacao = DateTime.UtcNow;
+                _context.PrecosProdutos.Update(existente);
+            }
+            else
+            {
+                existente = new PrecoProduto
+                {
+                    NomeProduto = nomeProduto,
+                    Categoria = categoria,
+                    ValorPorKg = novoValor,
+                    AjustadoManualmente = true,
+                    DataAtualizacao = DateTime.UtcNow
+                };
+                await _context.PrecosProdutos.AddAsync(existente);
+            }
+
+            await _context.SaveChangesAsync();
+            return existente;
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> RestaurarAtualizacaoAutomatica(string nomeProduto)
+        {
+            var existente = await _context.PrecosProdutos
+                .FirstOrDefaultAsync(p => p.NomeProduto == nomeProduto);
+
+            if (existente == null) return false;
+
+            existente.AjustadoManualmente = false;
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }

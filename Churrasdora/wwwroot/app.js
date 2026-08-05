@@ -664,6 +664,13 @@ function checkAuth() {
         if (greetingEl) {
             greetingEl.textContent = `Bem-vindo, ${currentName}!`;
         }
+
+        // Mostra o atalho para o Painel Admin no menu lateral apenas para o Super Admin
+        const drawerAdminLink = document.getElementById('drawer-admin-link');
+        if (drawerAdminLink) {
+            drawerAdminLink.style.display = localStorage.getItem('isSuperAdmin') === 'true' ? 'flex' : 'none';
+        }
+
         navigate('home-section');
         carregarHistorico();
     }

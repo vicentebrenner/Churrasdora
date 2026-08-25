@@ -58,12 +58,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Configuração do Identity
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
 {
-    options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 8;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequiredUniqueChars = 0;
+    options.Password.RequireLowercase = true;
+    options.Password.RequiredUniqueChars = 4;
 
     // Impede duas contas com o mesmo e-mail e ativa o bloqueio por tentativas de login inválidas
     options.User.RequireUniqueEmail = true;
@@ -123,6 +123,9 @@ builder.Services.AddControllers()
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
+// Cache em memória usado pelo AuthController para limitar tentativas de login do Super Admin
+builder.Services.AddMemoryCache();
+
 // Repositórios
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
@@ -163,6 +166,35 @@ using (var scope = app.Services.CreateScope())
     }
     db.SaveChanges();
 }
+
+// O Render termina o HTTPS num proxy reverso e encaminha a requisição para o app internamente
+// como HTTP simples. Sem isso, o app não sabe que a requisição original era HTTPS (o que
+// quebraria UseHttpsRedirection/UseHsts e o IP real do cliente em RemoteIpAddress).
+// KnownNetworks/KnownProxies são limpos porque o proxy do Render não tem IP fixo conhecido.
+var forwardedHeadersOptions = new Microsoft.AspNetCore.HttpOverrides.ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.UseHttpsRedirection();
+
+// Headers de segurança básicos (sem CSP: o front-end usa muito onclick inline, uma CSP restrita
+// quebraria a interface inteira sem uma refatoração maior).
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.Append("X-Frame-Options", "DENY");
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    await next();
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

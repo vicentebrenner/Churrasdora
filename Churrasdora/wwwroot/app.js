@@ -931,7 +931,7 @@ function showToast(message, type = 'success') {
     
     toast.innerHTML = `
         <span class="material-symbols-outlined toast-icon">${icon}</span>
-        <div class="toast-message">${message}</div>
+        <div class="toast-message">${escapeHtml(message)}</div>
     `;
 
     container.appendChild(toast);

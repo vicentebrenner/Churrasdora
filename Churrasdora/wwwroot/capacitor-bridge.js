@@ -38,7 +38,12 @@
     if (Plugins.Browser) {
         var originalOpen = window.open;
         window.open = function (url, target, features) {
-            if (typeof url === 'string' && /^https?:\/\//i.test(url) && url.indexOf(window.location.hostname) === -1) {
+            // Só http(s) é permitido — qualquer outro esquema (javascript:, intent:, data:, etc.)
+            // é bloqueado em vez de repassado ao WebView nativo (defesa em profundidade).
+            if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+                return null;
+            }
+            if (url.indexOf(window.location.hostname) === -1) {
                 Plugins.Browser.open({ url: url });
                 return null;
             }

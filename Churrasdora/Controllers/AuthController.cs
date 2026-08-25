@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -19,13 +20,50 @@ namespace Churrasdora.Controllers
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
         private readonly IResultadoRepository _resultadoRepository;
+        private readonly IMemoryCache _cache;
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository)
+        // Bloqueio de força bruta contra o login do Super Admin: ele não é um Usuario real no
+        // banco, então não passa pelo Lockout do Identity que já protege os usuários comuns.
+        private const int SUPERADMIN_MAX_TENTATIVAS = 5;
+        private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
+
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
             _resultadoRepository = resultadoRepository;
+            _cache = cache;
+        }
+
+        private string ObterIpCliente()
+        {
+            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+        }
+
+        private bool SuperAdminBloqueado(string ip) => _cache.TryGetValue($"superadmin_lockout_{ip}", out _);
+
+        private void RegistrarFalhaSuperAdmin(string ip)
+        {
+            var chaveTentativas = $"superadmin_fails_{ip}";
+            var tentativas = _cache.GetOrCreate(chaveTentativas, entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = SUPERADMIN_JANELA_BLOQUEIO;
+                return 0;
+            });
+            tentativas++;
+            _cache.Set(chaveTentativas, tentativas, SUPERADMIN_JANELA_BLOQUEIO);
+
+            if (tentativas >= SUPERADMIN_MAX_TENTATIVAS)
+            {
+                _cache.Set($"superadmin_lockout_{ip}", true, SUPERADMIN_JANELA_BLOQUEIO);
+            }
+        }
+
+        private void LimparFalhasSuperAdmin(string ip)
+        {
+            _cache.Remove($"superadmin_fails_{ip}");
+            _cache.Remove($"superadmin_lockout_{ip}");
         }
 
         [HttpPost("registrar")]
@@ -53,14 +91,25 @@ namespace Churrasdora.Controllers
             // Verificação do Super Admin (credenciais lidas de variáveis de ambiente / configuração)
             var superAdminEmail = _configuration["SuperAdmin:Email"];
             var superAdminPassword = _configuration["SuperAdmin:Password"];
+            var ehTentativaDeSuperAdmin = !string.IsNullOrEmpty(superAdminEmail) && ComparacaoSegura(model.Email, superAdminEmail);
 
-            if (!string.IsNullOrEmpty(superAdminEmail)
-                && !string.IsNullOrEmpty(superAdminPassword)
-                && ComparacaoSegura(model.Email, superAdminEmail)
-                && ComparacaoSegura(model.Password, superAdminPassword))
+            if (ehTentativaDeSuperAdmin)
             {
-                var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail);
-                return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
+                var ip = ObterIpCliente();
+                if (SuperAdminBloqueado(ip))
+                {
+                    return Unauthorized(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+                }
+
+                if (!string.IsNullOrEmpty(superAdminPassword) && ComparacaoSegura(model.Password, superAdminPassword))
+                {
+                    LimparFalhasSuperAdmin(ip);
+                    var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail!);
+                    return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
+                }
+
+                RegistrarFalhaSuperAdmin(ip);
+                return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
             }
 
             // lockoutOnFailure: true bloqueia a conta temporariamente após várias tentativas erradas,
@@ -97,9 +146,16 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
                 }
 
-                var senhaValida = await _userManager.CheckPasswordAsync(user, model.Password);
-                if (!senhaValida)
+                // CheckPasswordSignInAsync (em vez de UserManager.CheckPasswordAsync) aplica o mesmo
+                // Lockout do Identity usado no login — sem isso, alguém com um token roubado poderia
+                // tentar adivinhar a senha da vítima indefinidamente, sem nenhum bloqueio.
+                var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+                if (!checkSenha.Succeeded)
                 {
+                    if (checkSenha.IsLockedOut)
+                    {
+                        return BadRequest(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+                    }
                     return BadRequest(new { mensagem = "Senha incorreta." });
                 }
 

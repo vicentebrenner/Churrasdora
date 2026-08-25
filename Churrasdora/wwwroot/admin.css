@@ -21,8 +21,9 @@ body {
     color: var(--admin-text-primary);
     font-family: 'Inter', Roboto, sans-serif;
     display: flex;
-    min-height: 100vh;
-    overflow-x: hidden;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     overscroll-behavior: none;
 }
 
@@ -188,6 +189,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     height: 100dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
     box-sizing: border-box;
 }
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -6,6 +7,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
+using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
 {
@@ -16,12 +18,14 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
+        private readonly IResultadoRepository _resultadoRepository;
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
+            _resultadoRepository = resultadoRepository;
         }
 
         [HttpPost("registrar")]
@@ -74,6 +78,45 @@ namespace Churrasdora.Controllers
             }
 
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
+        }
+
+        // [DELETE] O próprio usuário logado exclui sua conta e todo o seu histórico de churrascos.
+        // Exige a senha atual como confirmação, já que é uma ação irreversível (requisito do Google Play
+        // para apps com cadastro: precisa existir uma forma do usuário pedir a exclusão da própria conta).
+        [HttpDelete("excluir-conta")]
+        [Authorize]
+        public async Task<IActionResult> ExcluirMinhaConta([FromBody] ExcluirContaModel model)
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+
+                if (user == null)
+                {
+                    return NotFound(new { mensagem = "Usuário não encontrado." });
+                }
+
+                var senhaValida = await _userManager.CheckPasswordAsync(user, model.Password);
+                if (!senhaValida)
+                {
+                    return BadRequest(new { mensagem = "Senha incorreta." });
+                }
+
+                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
+
+                var result = await _userManager.DeleteAsync(user);
+                if (!result.Succeeded)
+                {
+                    return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
+                }
+
+                return Ok(new { mensagem = "Conta excluída com sucesso." });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
         }
 
         // Comparação em tempo constante: evita ataques de timing contra as credenciais do Super Admin
@@ -146,6 +189,11 @@ namespace Churrasdora.Controllers
     public class LoginModel
     {
         public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class ExcluirContaModel
+    {
         public string Password { get; set; } = string.Empty;
     }
 }

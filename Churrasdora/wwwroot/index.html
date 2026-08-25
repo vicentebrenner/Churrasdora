@@ -77,6 +77,10 @@
                         Entrar
                     </button>
                 </form>
+                <p style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--md-sys-color-secondary-text);">
+                    Ao continuar, você concorda com a nossa
+                    <a href="privacidade.html" style="color: var(--md-sys-color-primary); font-weight: 600;">Política de Privacidade</a>.
+                </p>
             </div>
         </div>
 
@@ -131,6 +135,10 @@
                     <a href="#" class="drawer-item logout-item" onclick="logout()">
                         <span class="material-symbols-outlined">logout</span>
                         <span>Sair</span>
+                    </a>
+                    <a href="#" class="drawer-item logout-item" id="drawer-delete-account-link" onclick="abrirExclusaoConta()">
+                        <span class="material-symbols-outlined">delete_forever</span>
+                        <span>Excluir minha conta</span>
                     </a>
                 </div>
             </nav>
@@ -473,10 +481,39 @@
         </div>
     </div>
 
+    <!-- Modal de Confirmação de Exclusão de Conta -->
+    <div id="delete-account-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>Excluir Minha Conta</h2>
+                <button class="icon-btn" onclick="fecharExclusaoConta()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 15px; line-height: 1.6; margin-bottom: 16px;">
+                    Esta ação é <b style="color: var(--md-sys-color-error);">permanente</b>: sua conta e todo
+                    o seu histórico de churrascos serão apagados. Digite sua senha para confirmar.
+                </p>
+                <div class="input-field" style="margin-bottom: 0;">
+                    <label for="delete-account-password">Senha</label>
+                    <input type="password" id="delete-account-password" placeholder="Sua senha atual">
+                </div>
+                <div id="delete-account-error-msg" class="error-msg" style="text-align: left; margin-top: 8px; margin-bottom: 0;"></div>
+            </div>
+            <div class="modal-footer" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharExclusaoConta()">Cancelar</button>
+                <button class="btn primary-btn danger-btn" id="btn-confirmar-excluir-conta"
+                    style="background: var(--md-sys-color-error); box-shadow: 0 4px 15px rgba(207, 102, 121, 0.3);"
+                    onclick="confirmarExclusaoConta()">Excluir Conta</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.13"></script>
+    <script src="app.js?v=1.1.14"></script>
     <script src="capacitor-bridge.js?v=1"></script>
 </body>
 

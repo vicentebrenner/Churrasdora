@@ -671,8 +671,16 @@ function checkAuth() {
 
         // Mostra o atalho para o Painel Admin no menu lateral apenas para o Super Admin
         const drawerAdminLink = document.getElementById('drawer-admin-link');
+        const isSuperAdmin = localStorage.getItem('isSuperAdmin') === 'true';
         if (drawerAdminLink) {
-            drawerAdminLink.style.display = localStorage.getItem('isSuperAdmin') === 'true' ? 'flex' : 'none';
+            drawerAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
+        }
+
+        // O Super Admin não é uma conta de usuário real (não existe no banco), então não
+        // faz sentido oferecer "excluir minha conta" pra ele.
+        const drawerDeleteAccountLink = document.getElementById('drawer-delete-account-link');
+        if (drawerDeleteAccountLink) {
+            drawerDeleteAccountLink.style.display = isSuperAdmin ? 'none' : 'flex';
         }
 
         navigate('home-section');
@@ -802,24 +810,81 @@ async function handleAuthSubmit(event) {
     }
 }
 
-function logout() {
+function logout(mensagem = 'Sessão encerrada com sucesso.') {
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
     localStorage.removeItem('churras_name');
-    
+
     churrascosCarregados = [];
     churrascoEditandoId = null;
-    
+
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
-    
+
     const drawer = document.getElementById('nav-drawer');
     if (drawer.classList.contains('open')) {
         toggleDrawer();
     }
-    
-    showToast('Sessão encerrada com sucesso.', 'success');
+
+    showToast(mensagem, 'success');
     checkAuth();
+}
+
+// --- EXCLUSÃO DA PRÓPRIA CONTA ---
+function abrirExclusaoConta() {
+    document.getElementById('delete-account-password').value = '';
+    document.getElementById('delete-account-error-msg').textContent = '';
+    document.getElementById('delete-account-modal').classList.add('active');
+
+    const drawer = document.getElementById('nav-drawer');
+    if (drawer.classList.contains('open')) {
+        toggleDrawer();
+    }
+}
+
+function fecharExclusaoConta() {
+    document.getElementById('delete-account-modal').classList.remove('active');
+}
+
+async function confirmarExclusaoConta() {
+    const senha = document.getElementById('delete-account-password').value;
+    const errorMsg = document.getElementById('delete-account-error-msg');
+    errorMsg.textContent = '';
+
+    if (!senha) {
+        errorMsg.textContent = 'Digite sua senha para confirmar.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-excluir-conta');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Excluindo...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/auth/excluir-conta`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${currentToken}`
+            },
+            body: JSON.stringify({ password: senha })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+            fecharExclusaoConta();
+            logout('Conta excluída com sucesso.');
+        } else {
+            errorMsg.textContent = data.mensagem || 'Não foi possível excluir a conta.';
+        }
+    } catch (err) {
+        errorMsg.textContent = 'Erro de conexão com o servidor.';
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
 }
 
 function togglePasswordVisibility() {

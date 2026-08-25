@@ -13,4 +13,7 @@
 # Arquivos de configuração local com credenciais (NUNCA commitar)
 appsettings.Development.json
 appsettings.*.json
-!appsettings.json
+!/appsettings.json
+
+# Pasta de publish local (build artifact - nunca deve ir para o repositório)
+/publish_test/

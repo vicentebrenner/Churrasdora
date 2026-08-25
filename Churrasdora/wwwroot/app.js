@@ -830,6 +830,24 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     checkAuth();
 }
 
+function abrirConfirmacaoLogout() {
+    document.getElementById('logout-modal').classList.add('active');
+
+    const drawer = document.getElementById('nav-drawer');
+    if (drawer.classList.contains('open')) {
+        toggleDrawer();
+    }
+}
+
+function fecharConfirmacaoLogout() {
+    document.getElementById('logout-modal').classList.remove('active');
+}
+
+function confirmarLogout() {
+    document.getElementById('logout-modal').classList.remove('active');
+    logout();
+}
+
 // --- EXCLUSÃO DA PRÓPRIA CONTA ---
 function abrirExclusaoConta() {
     document.getElementById('delete-account-password').value = '';

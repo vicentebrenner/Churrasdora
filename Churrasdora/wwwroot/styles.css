@@ -958,6 +958,55 @@ body.light-theme .modal-totais-fixos {
     background: rgba(0, 0, 0, 0.1);
 }
 
+/* ==========================================================================
+   Modais de Confirmação (ícone central + texto) — Sair, Excluir Evento, Excluir Conta
+   ========================================================================== */
+.confirm-modal-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+
+.confirm-icon-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-primary);
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.confirm-icon-badge .material-symbols-outlined {
+    font-size: 32px;
+}
+
+.confirm-icon-badge.danger {
+    background: rgba(207, 102, 121, 0.15);
+    color: var(--md-sys-color-error);
+}
+
+.confirm-modal-text {
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 0 8px 0;
+    color: rgba(245, 240, 238, 0.85);
+}
+body.light-theme .confirm-modal-text {
+    color: rgba(31, 27, 26, 0.85);
+}
+
+.confirm-modal-body .input-field {
+    width: 100%;
+    text-align: left;
+    margin-top: 8px;
+}
+
 .item-row {
     display: flex;
     justify-content: space-between;

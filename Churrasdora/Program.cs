@@ -188,24 +188,10 @@ using (var scope = app.Services.CreateScope())
     db.SaveChanges();
 }
 
-// O Render termina o HTTPS num proxy reverso e encaminha a requisição para o app internamente
-// como HTTP simples. Sem isso, o app não sabe que a requisição original era HTTPS (o que
-// quebraria UseHttpsRedirection/UseHsts e o IP real do cliente em RemoteIpAddress).
-// KnownNetworks/KnownProxies são limpos porque o proxy do Render não tem IP fixo conhecido.
-var forwardedHeadersOptions = new Microsoft.AspNetCore.HttpOverrides.ForwardedHeadersOptions
-{
-    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
-};
-forwardedHeadersOptions.KnownNetworks.Clear();
-forwardedHeadersOptions.KnownProxies.Clear();
-app.UseForwardedHeaders(forwardedHeadersOptions);
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHsts();
-}
-app.UseHttpsRedirection();
+// Nota: não usamos UseForwardedHeaders/UseHttpsRedirection/UseHsts aqui — o Render já força
+// HTTPS no próprio proxy antes de a requisição chegar no app, então isso seria redundante e
+// exigiria configurar corretamente os headers X-Forwarded-* (risco de redirect loop se mal
+// configurado atrás de um proxy sem IP fixo conhecido).
 
 // Headers de segurança básicos (sem CSP: o front-end usa muito onclick inline, uma CSP restrita
 // quebraria a interface inteira sem uma refatoração maior).

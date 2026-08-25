@@ -257,8 +257,17 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
 }
 
 .drawer-content {
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom)) 0;
+    padding: 16px 0;
     flex: 1;
+    overflow-y: auto;
+}
+
+/* Rodapé fixo do menu lateral: Sair/Excluir conta ficam sempre colados embaixo,
+   separados dos itens de navegação, independente da altura da tela. */
+.drawer-footer {
+    padding: 8px 0 calc(16px + env(safe-area-inset-bottom)) 0;
+    border-top: 1px solid var(--md-sys-color-outline);
+    flex-shrink: 0;
 }
 
 .drawer-item {
@@ -296,13 +305,6 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
 }
 .drawer-item.active .material-symbols-outlined {
     color: #FFFFFF;
-}
-
-.drawer-divider {
-    border: 0;
-    height: 1px;
-    background-color: var(--md-sys-color-outline);
-    margin: 8px 16px;
 }
 
 .logout-item {
@@ -1070,10 +1072,6 @@ body.light-theme .drawer-item.active {
 }
 body.light-theme .drawer-item.active .material-symbols-outlined {
     color: #FFFFFF;
-}
-
-body.light-theme .drawer-divider {
-    background-color: rgba(0, 0, 0, 0.06);
 }
 
 body.light-theme .section-card {

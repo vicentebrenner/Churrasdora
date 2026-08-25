@@ -199,11 +199,15 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
+            // 30 dias: o app é usado como um app nativo (Capacitor) num dispositivo pessoal, não
+            // num navegador compartilhado — o usuário espera continuar logado ao reabrir o app,
+            // como a maioria dos apps mobile de consumo. "Sair" e "Excluir minha conta" continuam
+            // disponíveis a qualquer momento para quem quiser encerrar a sessão antes disso.
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(2),
+                expires: DateTime.UtcNow.AddDays(30),
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);

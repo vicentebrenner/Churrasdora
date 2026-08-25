@@ -2,6 +2,15 @@
 
 const API_BASE_URL = '/api';
 
+// Rede de segurança: qualquer erro assíncrono que escape de um try/catch ainda avisa o
+// Super Admin em vez de falhar em silêncio.
+window.addEventListener('unhandledrejection', (event) => {
+    console.error('Erro não tratado:', event.reason);
+    if (typeof Swal !== 'undefined') {
+        Swal.fire('Erro inesperado', 'Ocorreu um erro inesperado. Tente novamente.', 'error');
+    }
+});
+
 // --- SANITIZAÇÃO CONTRA XSS ---
 // Escapa texto de usuário (ex: nome, email, nomeEvento) antes de inserir via innerHTML.
 function escapeHtml(str) {
@@ -46,38 +55,54 @@ function verificarAcesso() {
     }
 }
 
+// Mensagens amigáveis por status HTTP, usadas quando o servidor não manda um "mensagem" próprio.
+const MENSAGENS_POR_STATUS = {
+    400: 'Não foi possível concluir: dados inválidos.',
+    404: 'Não encontrado — pode já ter sido removido por outra sessão.',
+    409: 'Conflito: essa informação já existe ou está em uso.',
+    422: 'Não foi possível concluir: verifique os dados enviados.',
+    500: 'Erro interno do servidor. Tente novamente em instantes.',
+    502: 'Servidor fora do ar no momento. Tente novamente em instantes.',
+    503: 'Servidor indisponível no momento. Tente novamente em instantes.'
+};
+
 // Utilitário de fetch com token
 async function fetchAdmin(endpoint, options = {}) {
     const token = localStorage.getItem('churras_token');
-    
+
     if (!options.headers) {
         options.headers = {};
     }
-    
+
     options.headers['Authorization'] = `Bearer ${token}`;
     options.headers['Content-Type'] = 'application/json';
 
+    let response;
     try {
-        const response = await fetch(`${API_BASE_URL}/admin${endpoint}`, options);
-        
-        if (response.status === 401 || response.status === 403) {
-            localStorage.clear();
-            window.location.href = 'index.html';
-            throw new Error('Acesso negado');
-        }
-
-        const isJson = response.headers.get('content-type')?.includes('application/json');
-        const data = isJson ? await response.json() : null;
-
-        if (!response.ok) {
-            throw new Error(data?.mensagem || `Erro na requisição: ${response.status}`);
-        }
-
-        return data;
+        response = await fetch(`${API_BASE_URL}/admin${endpoint}`, options);
     } catch (error) {
-        console.error('API Error:', error);
-        throw error;
+        // fetch() só lança exceção quando a requisição nem chega a sair (sem internet,
+        // servidor fora do ar, DNS, CORS) — nunca por causa de um status de erro HTTP.
+        console.error('Falha de rede:', error);
+        throw new Error('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.');
     }
+
+    if (response.status === 401 || response.status === 403) {
+        localStorage.clear();
+        window.location.href = 'index.html';
+        throw new Error('Sua sessão expirou. Faça login novamente.');
+    }
+
+    const isJson = response.headers.get('content-type')?.includes('application/json');
+    const data = isJson ? await response.json() : null;
+
+    if (!response.ok) {
+        const mensagem = data?.mensagem || MENSAGENS_POR_STATUS[response.status] || `Não foi possível completar a ação (erro ${response.status}).`;
+        console.error('API Error:', response.status, mensagem);
+        throw new Error(mensagem);
+    }
+
+    return data;
 }
 
 // Navegação
@@ -247,6 +272,7 @@ async function carregarUsuarios() {
 
     } catch (error) {
         console.error(error);
+        Swal.fire('Erro', error.message || 'Não foi possível carregar a lista de usuários.', 'error');
     }
 }
 
@@ -284,6 +310,7 @@ async function carregarChurrascos() {
         renderizarChurrascos(todosChurrascos);
     } catch (error) {
         console.error(error);
+        Swal.fire('Erro', error.message || 'Não foi possível carregar a lista de churrascos.', 'error');
     }
 }
 

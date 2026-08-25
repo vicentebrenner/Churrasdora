@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
@@ -126,6 +127,23 @@ builder.Services.AddHttpContextAccessor();
 // Cache em memória usado pelo AuthController para limitar tentativas de login do Super Admin
 builder.Services.AddMemoryCache();
 
+// Compressão de resposta (Brotli/Gzip) para HTML/CSS/JS estáticos e JSON da API — reduz
+// bastante o tamanho transferido e acelera o carregamento, especialmente em conexões móveis.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = System.IO.Compression.CompressionLevel.Fastest;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = System.IO.Compression.CompressionLevel.Fastest;
+});
+
 // Repositórios
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
@@ -140,6 +158,9 @@ builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
 var app = builder.Build();
+
+// Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
+app.UseResponseCompression();
 
 // Executa as migrações automaticamente no banco de dados
 using (var scope = app.Services.CreateScope())
@@ -197,7 +218,20 @@ app.Use(async (context, next) =>
 });
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // .css/.js/fontes/imagens são sempre referenciados com "?v=x.x.x" no HTML (cache-busting
+        // manual já usado no projeto) — podem ser cacheados por 1 ano sem risco: uma nova versão
+        // vem com uma URL diferente. O próprio .html NUNCA pode ser cacheado assim, porque é ele
+        // quem contém essas URLs versionadas; sem isso o navegador nunca veria as atualizações.
+        var isHtml = ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
+        ctx.Context.Response.Headers.Append("Cache-Control", isHtml
+            ? "no-cache"
+            : "public, max-age=31536000, immutable");
+    }
+});
 
 app.UseCors();
 

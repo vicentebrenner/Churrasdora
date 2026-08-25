@@ -1,5 +1,14 @@
 const API_URL = '/api';
 
+// Rede de segurança: qualquer erro assíncrono que escape de um try/catch (bug, promise
+// esquecida, etc.) ainda mostra um aviso em vez de falhar em silêncio sem o usuário entender.
+window.addEventListener('unhandledrejection', (event) => {
+    console.error('Erro não tratado:', event.reason);
+    if (typeof showToast === 'function') {
+        showToast('Ocorreu um erro inesperado. Tente novamente.', 'error');
+    }
+});
+
 // --- SANITIZAÇÃO CONTRA XSS ---
 // Escapa texto de usuário (ex: nomeEvento, localEvento) antes de inserir via innerHTML.
 function escapeHtml(str) {
@@ -204,7 +213,7 @@ async function carregarHistorico() {
         });
 
         if (res.status === 401) {
-            logout();
+            logout('Sua sessão expirou. Faça login novamente.');
             return;
         }
         
@@ -368,7 +377,7 @@ async function criarChurrasco(e) {
         });
 
         if (res.status === 401) {
-            logout();
+            logout('Sua sessão expirou. Faça login novamente.');
             return;
         }
 
@@ -525,7 +534,7 @@ async function confirmarDeletar() {
         });
 
         if (res.status === 401) {
-            logout();
+            logout('Sua sessão expirou. Faça login novamente.');
             return;
         }
 
@@ -533,10 +542,11 @@ async function confirmarDeletar() {
             fecharConfirmacao();
             carregarHistorico();
         } else {
-            showToast('Erro ao apagar', 'error');
+            const erroApi = await res.json().catch(() => null);
+            showToast(erroApi?.mensagem || 'Não foi possível excluir o churrasco. Tente novamente.', 'error');
         }
     } catch (err) {
-        showToast('Erro ao apagar', 'error');
+        showToast('Sem conexão com o servidor. Verifique sua internet e tente novamente.', 'error');
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;

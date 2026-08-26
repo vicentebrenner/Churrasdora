@@ -21,6 +21,15 @@ using Churrasdora.Data;
 using Churrasdora.Services;
 using Microsoft.Extensions.Configuration;
 
+// Por padrão, o ASP.NET Core cria um FileSystemWatcher (via inotify no Linux) para recarregar
+// o appsettings.json em tempo real. O container do Render tem um limite baixo de instâncias de
+// inotify, e isso já derrubou o boot inteiro com "IOException: The configured user limit (128)
+// on the number of inotify instances has been reached". Como a config nunca muda em runtime aqui
+// (só muda via variável de ambiente + restart), desligamos esse watcher — precisa ser feito ANTES
+// de WebApplication.CreateBuilder, porque é lá dentro que o watcher é criado.
+Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
+Environment.SetEnvironmentVariable("hostBuilder__reloadConfigOnChange", "false");
+
 var culturaBrasileira = new CultureInfo("pt-BR");
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 Thread.CurrentThread.CurrentCulture = culturaBrasileira;

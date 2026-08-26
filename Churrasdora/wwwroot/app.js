@@ -96,6 +96,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
+    atualizarMargemExtra(document.getElementById('margemExtra'));
+
     // Sincroniza o alternador (chavezinha) com o tema carregado
     atualizarCheckboxTema(savedTheme === 'light');
 
@@ -307,6 +309,16 @@ function atualizarDashboardHome(data) {
     }).join('');
 }
 
+function atualizarMargemExtra(input) {
+    const pct = Math.min(100, Math.max(0, parseFloat(input.value) || 0));
+    const valorEl = document.getElementById('margemExtraValor');
+    if (valorEl) valorEl.textContent = `${pct}%`;
+
+    const trackVazio = getComputedStyle(document.body).getPropertyValue('--slider-track-bg').trim() || 'rgba(255,255,255,0.12)';
+    const corPrimaria = getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim() || '#FF4E00';
+    input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
+}
+
 async function criarChurrasco(e) {
     e.preventDefault();
     
@@ -452,7 +464,9 @@ function editarChurrasco(id) {
     });
 
     document.getElementById('calcCarvao').checked = churras.configuracao.calcularCarvao;
-    document.getElementById('margemExtra').value = churras.configuracao.margemExtra || 0;
+    const margemInput = document.getElementById('margemExtra');
+    margemInput.value = churras.configuracao.margemExtra || 0;
+    atualizarMargemExtra(margemInput);
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';
@@ -476,6 +490,7 @@ function cancelarEdicao() {
     }
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
+    atualizarMargemExtra(document.getElementById('margemExtra'));
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';

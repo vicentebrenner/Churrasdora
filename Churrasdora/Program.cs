@@ -166,8 +166,12 @@ builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 // Calculadora de churrasco (Scoped — usa repositório de preços)
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
-// Envio de e-mail via API HTTP do Resend (usado em "esqueci minha senha")
-builder.Services.AddHttpClient<IEmailSender, EmailSender>();
+// Envio de e-mail via API HTTP do Resend (usado em "esqueci minha senha"). Timeout curto pra
+// não repetir o travamento de ~100s que já aconteceu com o SMTP se o Resend ficar lento.
+builder.Services.AddHttpClient<IEmailSender, EmailSender>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 var app = builder.Build();
 

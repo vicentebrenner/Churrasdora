@@ -670,29 +670,38 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
 .auth-card {
     width: 90%;
     max-width: 400px;
+    padding: 20px 24px;
+}
+
+.auth-card .input-field {
+    margin-bottom: 14px;
+}
+
+.auth-card .error-msg {
+    margin-bottom: 8px;
 }
 
 .auth-header {
     text-align: center;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
 }
 .auth-header .logo-icon {
-    font-size: 48px;
+    font-size: 38px;
     color: var(--md-sys-color-primary);
 }
 .auth-header h1 {
-    font-size: 24px;
-    margin-top: 8px;
+    font-size: 21px;
+    margin-top: 4px;
 }
 .auth-header p {
     color: var(--md-sys-color-secondary-text);
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .auth-tabs {
     display: flex;
     border-bottom: 1px solid rgba(0,0,0,0.12);
-    margin-bottom: 24px;
+    margin-bottom: 18px;
 }
 
 .auth-tabs .tab-btn {

@@ -416,7 +416,14 @@ function editarChurrasco(id) {
         dataEl.value = '';
     }
     
-    document.getElementById('horarioEvento').value = churras.horarioEvento || '';
+    const horaEl = document.getElementById('horarioEvento');
+    if (churras.horarioEvento) {
+        horaEl.type = 'time';
+        horaEl.value = churras.horarioEvento;
+    } else {
+        horaEl.type = 'text';
+        horaEl.value = '';
+    }
 
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
@@ -461,7 +468,10 @@ function editarChurrasco(id) {
 function cancelarEdicao() {
     churrascoEditandoId = null;
     const horarioInput = document.getElementById('horarioEvento');
-    if (horarioInput) horarioInput.value = '';
+    if (horarioInput) {
+        horarioInput.value = '';
+        horarioInput.type = 'text';
+    }
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
     const btn = document.getElementById('btn-submit-churras');

@@ -270,7 +270,8 @@
                                 </div>
                                 <div class="input-field" style="flex: 1; min-width: 110px; margin-bottom: 0;">
                                     <label for="horarioEvento">Horário</label>
-                                    <input type="time" id="horarioEvento">
+                                    <input type="text" id="horarioEvento" placeholder="--:--"
+                                        onfocus="(this.type='time')" onblur="if(!this.value) this.type='text'">
                                 </div>
                             </div>
 
@@ -570,7 +571,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.20"></script>
+    <script src="app.js?v=1.1.21"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 

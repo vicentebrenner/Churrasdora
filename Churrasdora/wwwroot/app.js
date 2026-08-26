@@ -530,7 +530,7 @@ function abrirDetalhes(churras) {
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">event</span> 
                 ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
-                -  ${churras.horarioEvento ? churras.horarioEvento + 'h' : 'Horário não informado'}
+                -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário não informado'}
             </div>
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 

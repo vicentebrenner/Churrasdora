@@ -268,13 +268,9 @@
                                     <input type="text" id="dataEvento" placeholder="DD/MM/AAAA"
                                         onfocus="(this.type='date')" onblur="if(!this.value) this.type='text'">
                                 </div>
-                                <div style="margin-bottom: 4px;">
-                                    <button type="button" class="child-toggle-btn" id="turno-toggle"
-                                        onclick="toggleTurno()" data-tooltip="Alternar Meio-dia/Noite"
-                                        style="width: auto; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 6px;">
-                                        <span class="material-symbols-outlined" id="turno-icon">light_mode</span>
-                                        <span id="turno-text" style="font-size: 14px; font-weight: 500;">Meio dia</span>
-                                    </button>
+                                <div class="input-field" style="flex: 1; min-width: 110px; margin-bottom: 0;">
+                                    <label for="horarioEvento">Horário</label>
+                                    <input type="time" id="horarioEvento">
                                 </div>
                             </div>
 
@@ -574,7 +570,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.18"></script>
+    <script src="app.js?v=1.1.19"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 

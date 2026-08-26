@@ -404,7 +404,7 @@ function visualizarChurrasco(id) {
         const d = new Date(c.dataEvento + 'T12:00:00');
         dataFormatada = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;
     }
-    const horario = c.isNoite ? '19h (noite)' : '12h (tarde)';
+    const horario = c.horarioEvento ? `${c.horarioEvento}h` : 'a definir';
 
     let cardapio = '';
     if (c.listaDeCompras && c.listaDeCompras.length > 0) {

@@ -47,6 +47,7 @@ namespace Churrasdora.Controllers
                 resultado.LocalEvento = request.LocalEvento;
                 resultado.DataEvento = request.DataEvento;
                 resultado.IsNoite = request.IsNoite;
+                resultado.HorarioEvento = request.HorarioEvento;
 
                 // 3. Salva no banco de dados
                 await _resultadoRepository.AdicionarResultadoAsync(resultado);
@@ -130,6 +131,7 @@ namespace Churrasdora.Controllers
                 novoResultado.LocalEvento = request.LocalEvento;
                 novoResultado.DataEvento = request.DataEvento;
                 novoResultado.IsNoite = request.IsNoite;
+                novoResultado.HorarioEvento = request.HorarioEvento;
 
                 // Garante que o mesmo ID seja preservado
                 novoResultado.Id = id;
@@ -190,6 +192,7 @@ namespace Churrasdora.Controllers
         public string? LocalEvento { get; set; }
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
+        public string? HorarioEvento { get; set; }
         public Convidados Convidados { get; set; } = new();
         public Configuracao Configuracao { get; set; } = new();
     }

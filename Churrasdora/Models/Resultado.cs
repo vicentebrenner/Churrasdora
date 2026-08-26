@@ -10,6 +10,7 @@ namespace Churrasdora.Business.Models
         public string? LocalEvento { get; set; }
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
+        public string? HorarioEvento { get; set; }
         public double TotalCarneKg { get; set; } = 0.0;
         public double TotalPetiscosKg { get; set; } = 0.0;
         public int SacosCarvao { get; set; } = 0;

@@ -173,6 +173,9 @@ namespace Churrasdora.Migrations
                     b.Property<double>("GramasPorPessoa")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("HorarioEvento")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsNoite")
                         .HasColumnType("boolean");
 

@@ -230,6 +230,7 @@ namespace Churrasdora.Controllers
                         localEvento = r.LocalEvento,
                         dataEvento = r.DataEvento,
                         isNoite = r.IsNoite,
+                        horarioEvento = r.HorarioEvento,
                         dataCriacao = r.DataCriacao,
                         totalCarneKg = r.TotalCarneKg,
                         valorTotal = r.ListaDeCompras.Sum(i => i.ValorAproximado),

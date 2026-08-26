@@ -75,24 +75,6 @@ let churrascosCarregados = [];
 let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let incluirCriancasDivisao = false;
-let isNoiteSelecionado = false;
-
-function toggleTurno() {
-    isNoiteSelecionado = !isNoiteSelecionado;
-    const btn = document.getElementById('turno-toggle');
-    const icon = document.getElementById('turno-icon');
-    const text = document.getElementById('turno-text');
-    
-    if (isNoiteSelecionado) {
-        btn.classList.add('active');
-        icon.textContent = 'dark_mode';
-        text.textContent = 'Noite';
-    } else {
-        btn.classList.remove('active');
-        icon.textContent = 'light_mode';
-        text.textContent = 'Meio dia';
-    }
-}
 
 // --- ESTADO DE AUTENTICAÇÃO ---
 let currentToken = localStorage.getItem('churras_token') || null;
@@ -332,7 +314,7 @@ async function criarChurrasco(e) {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
         localEvento: document.getElementById('localEvento').value || null,
-        isNoite: isNoiteSelecionado,
+        horarioEvento: document.getElementById('horarioEvento').value || null,
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
@@ -434,19 +416,7 @@ function editarChurrasco(id) {
         dataEl.value = '';
     }
     
-    isNoiteSelecionado = churras.isNoite || false;
-    const turnoBtn = document.getElementById('turno-toggle');
-    const turnoIcon = document.getElementById('turno-icon');
-    const turnoText = document.getElementById('turno-text');
-    if (isNoiteSelecionado) {
-        turnoBtn.classList.add('active');
-        turnoIcon.textContent = 'dark_mode';
-        turnoText.textContent = 'Noite';
-    } else {
-        turnoBtn.classList.remove('active');
-        turnoIcon.textContent = 'light_mode';
-        turnoText.textContent = 'Meio dia';
-    }
+    document.getElementById('horarioEvento').value = churras.horarioEvento || '';
 
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
@@ -490,13 +460,8 @@ function editarChurrasco(id) {
 
 function cancelarEdicao() {
     churrascoEditandoId = null;
-    isNoiteSelecionado = false;
-    const turnoBtn = document.getElementById('turno-toggle');
-    if(turnoBtn) {
-        turnoBtn.classList.remove('active');
-        document.getElementById('turno-icon').textContent = 'light_mode';
-        document.getElementById('turno-text').textContent = 'Meio dia';
-    }
+    const horarioInput = document.getElementById('horarioEvento');
+    if (horarioInput) horarioInput.value = '';
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
     const btn = document.getElementById('btn-submit-churras');
@@ -565,7 +530,7 @@ function abrirDetalhes(churras) {
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">event</span> 
                 ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
-                -  ${churras.isNoite ? 'Noite' : 'Meio dia'}
+                -  ${churras.horarioEvento ? churras.horarioEvento + 'h' : 'Horário não informado'}
             </div>
             <div style="margin-bottom: 8px;">
                 <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
@@ -1022,7 +987,7 @@ function abrirExportacaoWhatsApp() {
         dataStr = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;
     }
     
-    const horario = c.isNoite ? '19h (noite)' : '12h (meio-dia)';
+    const horario = c.horarioEvento ? `${c.horarioEvento}h` : 'a definir';
     const local = c.localEvento || 'Não Definido';
     
     const convidados = [];

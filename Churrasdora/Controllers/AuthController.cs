@@ -215,6 +215,7 @@ namespace Churrasdora.Controllers
             var ip = ObterIpCliente();
             if (EsqueciSenhaBloqueado(ip))
             {
+                Console.Error.WriteLine($"[EsqueciSenha] Bloqueado por limite de tentativas (IP {ip}). E-mail informado: {model.Email}");
                 return Ok(mensagemGenerica);
             }
             RegistrarTentativaEsqueciSenha(ip);
@@ -222,6 +223,7 @@ namespace Churrasdora.Controllers
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null)
             {
+                Console.Error.WriteLine($"[EsqueciSenha] E-mail não cadastrado: {model.Email}");
                 return Ok(mensagemGenerica);
             }
 

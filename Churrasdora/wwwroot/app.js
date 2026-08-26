@@ -1143,10 +1143,28 @@ function baixarImagemExportacao() {
             showToast('Erro ao gerar a imagem.', 'error');
             return;
         }
+        const nomeArquivo = nomeArquivoExportacao('png');
+
+        // No app mobile (e em navegadores móveis compatíveis), o <a download> com blob:
+        // não funciona de forma confiável dentro da WebView do Android. A Web Share API
+        // (com arquivo) resolve isso nativamente, abrindo o menu de compartilhar/salvar do
+        // sistema — e também cobre um eventual app iOS no futuro, sem depender de nenhum
+        // plugin nativo novo (não exige rebuild do app).
+        const arquivo = new File([blob], nomeArquivo, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+            navigator.share({ files: [arquivo], title: nomeArquivo }).catch(err => {
+                if (err.name !== 'AbortError') {
+                    showToast('Não foi possível compartilhar a imagem.', 'error');
+                }
+            });
+            return;
+        }
+
+        // Fallback para navegadores desktop (sem suporte a compartilhar arquivos): baixa direto.
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = nomeArquivoExportacao('png');
+        a.download = nomeArquivo;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

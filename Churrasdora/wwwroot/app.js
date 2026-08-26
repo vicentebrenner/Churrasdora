@@ -326,7 +326,8 @@ async function criarChurrasco(e) {
             cortesSuinos: obterSelecionados('suino'),
             cortesFrango: obterSelecionados('frango'),
             petiscos: obterSelecionados('petisco'),
-            calcularCarvao: document.getElementById('calcCarvao').checked
+            calcularCarvao: document.getElementById('calcCarvao').checked,
+            margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
 
@@ -451,6 +452,7 @@ function editarChurrasco(id) {
     });
 
     document.getElementById('calcCarvao').checked = churras.configuracao.calcularCarvao;
+    document.getElementById('margemExtra').value = churras.configuracao.margemExtra || 0;
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';

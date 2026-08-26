@@ -377,6 +377,33 @@
                             <div class="checkbox-grid" id="grid-petisco"></div>
                         </div>
 
+                        <!-- Card Margem Extra -->
+                        <div class="material-card section-card">
+                            <h3 class="card-title">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    class="title-icon-svg">
+                                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                                </svg>
+                                Margem de Sobra
+                            </h3>
+                            <div class="input-field" style="margin-bottom: 4px;">
+                                <label for="margemExtra">Quero comprar quanto a mais? (%)</label>
+                                <input type="number" id="margemExtra" min="0" max="100" step="5" placeholder="0" value="0">
+                            </div>
+                            <p style="font-size: 12px; color: var(--md-sys-color-secondary-text); margin: 0;">
+                                Aumenta a quantidade calculada de carnes, petiscos e carvão para garantir uma folga extra.
+                            </p>
+                        </div>
+
                         <!-- Ações Flutuantes -->
                         <div class="form-actions">
                             <label class="md-checkbox">
@@ -580,7 +607,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.22"></script>
+    <script src="app.js?v=1.1.23"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 

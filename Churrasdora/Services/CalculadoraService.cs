@@ -61,9 +61,16 @@ namespace Churrasdora.Business.Services
             // Por isso, aplica-se um redutor de 10% (multiplica por 0.9) na quantidade total de carne calculada.
             double redutorPetisco = config.Petiscos.Count > 3 ? RedutorPetisco : 1.0;
 
+            // Margem extra escolhida pelo usuário ("quero comprar X% a mais"), aplicada como
+            // multiplicador sobre toda quantidade calculada (carnes, petiscos e carvão).
+            // Clamp defensivo: o formulário já limita 0-100, mas não confiamos só no client.
+            double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
+
             // 1. Calcula o peso base de carne necessário, considerando o perfil de cada convidado
             // 2. Multiplica pelo redutor (caso tenham muitos petiscos listados acima)
-            double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco;
+            // 3. Aplica a margem extra (o carvão herda esse aumento automaticamente, pois seu
+            //    cálculo abaixo é proporcional a pesoTotalCarne)
+            double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
             resultado.TotalCarneKg = pesoTotalCarne;
 
             // Processa as carnes bovinas (puxando da configuração recebida).
@@ -88,56 +95,56 @@ namespace Churrasdora.Business.Services
                 if (nome == "Pao")
                 {
                     // Pão: 3 unidades por pessoa
-                    double qtd = totalPessoas * 3;
+                    double qtd = totalPessoas * 3 * fatorMargem;
                     double valor = qtd * 1.00; // Cada pão custa R$ 1,00
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
                 }
                 else if (nome == "AbacaxiAssado")
                 {
                     // Abacaxi: 1 unidade serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 10.00 por unidade
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
                 }
                 else if (nome == "PaoDeAlho")
                 {
                     // Pão de alho: 1 pacote serve 4 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 4.0);
+                    double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 15.00 por pacote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
                 }
                 else if (nome == "QueijoCoalho")
                 {
                     // Queijo Coalho: 1 pacote serve 4 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 4.0);
+                    double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 35.00 por pacote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
                 }
                 else if (nome == "Maionese")
                 {
                     // Maionese: 1 pote (500g) serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 15.00 por pote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "potes", valor);
                 }
                 else if (nome == "Farofa")
                 {
                     // Farofa: 1 pacote (500g) serve 15 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 15.0);
+                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 10.00 por pacote
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
                 }
                 else if (nome == "SalGrosso")
                 {
                     // Sal Grosso: 1kg serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0);
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio; // R$ 5.00 por kg
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
                 else
                 {
                     // Outros petiscos por peso (Coraçãozinho, Salsichão, Linguiça, Vinagrete, Batata)
-                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa;
+                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }

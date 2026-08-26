@@ -248,7 +248,9 @@ namespace Churrasdora.Controllers
             {
                 // Não expõe o erro real ao cliente (revelaria se o e-mail existe ou se o envio falhou);
                 // fica só no log do servidor pro Super Admin investigar (ex: SMTP não configurado).
-                Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {user.Email}: {ex.Message}");
+                // O SmtpClient sempre lança uma exceção externa genérica ("Failure sending mail") —
+                // o motivo de verdade (autenticação, TLS, etc.) fica no InnerException.
+                Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {user.Email}: {ex}");
             }
 
             return Ok(mensagemGenerica);

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Redefinir Senha — Churrasdora</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#161211">
+
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🔥</text></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css?v=1.1.6">
+
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            height: 100dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background-color: var(--md-sys-color-surface-container);
+            padding: 24px 16px;
+            box-sizing: border-box;
+        }
+
+        .reset-card {
+            width: 100%;
+            max-width: 400px;
+            margin: auto;
+        }
+
+        .reset-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .reset-header .logo-emoji {
+            font-size: 48px;
+            line-height: 1;
+        }
+
+        .reset-header h1 {
+            font-size: 24px;
+            margin-top: 8px;
+        }
+
+        .reset-subtitle {
+            text-align: center;
+            color: var(--md-sys-color-secondary-text);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .reset-icon-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px auto;
+        }
+
+        .reset-icon-badge.success {
+            background: rgba(76, 175, 80, 0.15);
+            color: #81C784;
+        }
+
+        .reset-icon-badge.error {
+            background: rgba(207, 102, 121, 0.15);
+            color: var(--md-sys-color-error);
+        }
+
+        .reset-icon-badge svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .reset-state {
+            display: none;
+            text-align: center;
+        }
+
+        .reset-state.active {
+            display: block;
+        }
+
+        .reset-state p {
+            font-size: 14px;
+            color: var(--md-sys-color-secondary-text);
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-card material-card reset-card">
+        <div class="reset-header">
+            <div class="logo-emoji">🔥</div>
+            <h1>Churrasdora</h1>
+        </div>
+
+        <!-- Estado: link inválido (sem email/token na URL) -->
+        <div id="invalid-state" class="reset-state">
+            <div class="reset-icon-badge error">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="15" y1="9" x2="9" y2="15" />
+                    <line x1="9" y1="9" x2="15" y2="15" />
+                </svg>
+            </div>
+            <p>Este link de redefinição de senha é inválido. Solicite um novo pela tela de login.</p>
+            <a class="btn primary-btn btn-full" href="index.html">Voltar ao login</a>
+        </div>
+
+        <!-- Estado: formulário -->
+        <div id="form-state" class="reset-state">
+            <p class="reset-subtitle">Crie uma nova senha para sua conta.</p>
+            <div class="input-field">
+                <label for="nova-senha">Nova senha</label>
+                <input type="password" id="nova-senha" placeholder="Mínimo 8 caracteres">
+            </div>
+            <div class="input-field">
+                <label for="confirmar-senha">Confirmar nova senha</label>
+                <input type="password" id="confirmar-senha" placeholder="Repita a senha">
+            </div>
+            <div id="form-error" class="error-msg"></div>
+            <button class="btn primary-btn btn-full" id="btn-redefinir" onclick="redefinirSenha()">Redefinir
+                Senha</button>
+        </div>
+
+        <!-- Estado: sucesso -->
+        <div id="success-state" class="reset-state">
+            <div class="reset-icon-badge success">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5" />
+                </svg>
+            </div>
+            <p>Sua senha foi redefinida com sucesso. Já pode entrar com a nova senha.</p>
+            <a class="btn primary-btn btn-full" href="index.html">Ir para o login</a>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const email = params.get('email');
+        const token = params.get('token');
+
+        function mostrarEstado(id) {
+            document.querySelectorAll('.reset-state').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        if (!email || !token) {
+            mostrarEstado('invalid-state');
+        } else {
+            mostrarEstado('form-state');
+        }
+
+        async function redefinirSenha() {
+            const novaSenha = document.getElementById('nova-senha').value;
+            const confirmarSenha = document.getElementById('confirmar-senha').value;
+            const errorEl = document.getElementById('form-error');
+            errorEl.textContent = '';
+
+            if (!novaSenha || novaSenha.length < 8) {
+                errorEl.textContent = 'A senha precisa ter pelo menos 8 caracteres.';
+                return;
+            }
+            if (novaSenha !== confirmarSenha) {
+                errorEl.textContent = 'As senhas não coincidem.';
+                return;
+            }
+
+            const btn = document.getElementById('btn-redefinir');
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Redefinindo...';
+
+            try {
+                const res = await fetch('/api/auth/redefinir-senha', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, token, novaSenha })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (res.ok) {
+                    mostrarEstado('success-state');
+                } else {
+                    errorEl.textContent = data.mensagem || 'Não foi possível redefinir a senha.';
+                }
+            } catch (err) {
+                errorEl.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+    </script>
+</body>
+
+</html>

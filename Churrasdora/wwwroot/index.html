@@ -72,6 +72,11 @@
                             </button>
                         </div>
                     </div>
+                    <div id="esqueci-senha-link" style="text-align: right; margin-top: -10px; margin-bottom: 16px;">
+                        <a href="#" onclick="abrirEsqueciSenha(event)"
+                            style="font-size: 12px; font-weight: 600; color: var(--md-sys-color-primary); text-decoration: none;">Esqueci
+                            minha senha</a>
+                    </div>
                     <div id="auth-error-msg" class="error-msg"></div>
                     <button type="submit" class="btn primary-btn btn-full" id="auth-submit-btn">
                         Entrar
@@ -485,6 +490,33 @@
         </div>
     </div>
 
+    <!-- Modal de Esqueci Minha Senha -->
+    <div id="forgot-password-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 420px;">
+            <div class="modal-header">
+                <h2>Esqueci Minha Senha</h2>
+                <button class="icon-btn" onclick="fecharEsqueciSenha()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">mail</span>
+                </div>
+                <p class="confirm-modal-text">Digite o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
+                <div class="input-field" style="margin-bottom: 0;">
+                    <label for="forgot-password-email">E-mail</label>
+                    <input type="email" id="forgot-password-email" placeholder="seu@email.com">
+                </div>
+                <div id="forgot-password-msg" class="error-msg" style="margin-top: 8px; margin-bottom: 0;"></div>
+            </div>
+            <div class="modal-footer" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharEsqueciSenha()">Cancelar</button>
+                <button class="btn primary-btn" id="btn-enviar-esqueci-senha" onclick="enviarEsqueciSenha()">Enviar Link</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal de Confirmação de Logout -->
     <div id="logout-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
@@ -542,7 +574,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.17"></script>
+    <script src="app.js?v=1.1.18"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 

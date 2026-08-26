@@ -718,18 +718,66 @@ function switchAuthTab(mode) {
         toggleIcon.textContent = 'visibility';
     }
     
+    const esqueciSenhaLink = document.getElementById('esqueci-senha-link');
+
     if (mode === 'login') {
         tabLogin.classList.add('active');
         tabRegister.classList.remove('active');
         nameContainer.style.display = 'none';
         document.getElementById('auth-name').required = false;
         submitBtn.textContent = 'Entrar';
+        if (esqueciSenhaLink) esqueciSenhaLink.style.display = 'block';
     } else {
         tabLogin.classList.remove('active');
         tabRegister.classList.add('active');
         nameContainer.style.display = 'block';
         document.getElementById('auth-name').required = true;
         submitBtn.textContent = 'Registrar';
+        if (esqueciSenhaLink) esqueciSenhaLink.style.display = 'none';
+    }
+}
+
+// --- ESQUECI MINHA SENHA ---
+function abrirEsqueciSenha(event) {
+    if (event) event.preventDefault();
+    document.getElementById('forgot-password-email').value = document.getElementById('auth-email').value || '';
+    document.getElementById('forgot-password-msg').textContent = '';
+    document.getElementById('forgot-password-modal').classList.add('active');
+}
+
+function fecharEsqueciSenha() {
+    document.getElementById('forgot-password-modal').classList.remove('active');
+}
+
+async function enviarEsqueciSenha() {
+    const email = document.getElementById('forgot-password-email').value.trim();
+    const msgEl = document.getElementById('forgot-password-msg');
+    msgEl.textContent = '';
+
+    if (!email) {
+        msgEl.textContent = 'Digite seu e-mail.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-enviar-esqueci-senha');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Enviando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/auth/esqueci-senha`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        showToast(data.mensagem || 'Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha.', 'success');
+        fecharEsqueciSenha();
+    } catch (err) {
+        msgEl.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
     }
 }
 

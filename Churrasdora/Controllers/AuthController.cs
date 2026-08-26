@@ -4,10 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
+using Churrasdora.Interfaces;
 using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
@@ -21,19 +24,26 @@ namespace Churrasdora.Controllers
         private readonly IConfiguration _configuration;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IMemoryCache _cache;
+        private readonly IEmailSender _emailSender;
 
         // Bloqueio de força bruta contra o login do Super Admin: ele não é um Usuario real no
         // banco, então não passa pelo Lockout do Identity que já protege os usuários comuns.
         private const int SUPERADMIN_MAX_TENTATIVAS = 5;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache)
+        // Limita quantos e-mails de redefinição de senha podem ser pedidos pelo mesmo IP,
+        // evitando spam de e-mail contra a caixa de entrada de outra pessoa.
+        private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
+        private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
+
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IEmailSender emailSender)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
             _resultadoRepository = resultadoRepository;
             _cache = cache;
+            _emailSender = emailSender;
         }
 
         private string ObterIpCliente()
@@ -64,6 +74,25 @@ namespace Churrasdora.Controllers
         {
             _cache.Remove($"superadmin_fails_{ip}");
             _cache.Remove($"superadmin_lockout_{ip}");
+        }
+
+        private bool EsqueciSenhaBloqueado(string ip) => _cache.TryGetValue($"esqueci_senha_lockout_{ip}", out _);
+
+        private void RegistrarTentativaEsqueciSenha(string ip)
+        {
+            var chaveTentativas = $"esqueci_senha_tentativas_{ip}";
+            var tentativas = _cache.GetOrCreate(chaveTentativas, entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = ESQUECI_SENHA_JANELA;
+                return 0;
+            });
+            tentativas++;
+            _cache.Set(chaveTentativas, tentativas, ESQUECI_SENHA_JANELA);
+
+            if (tentativas >= ESQUECI_SENHA_MAX_TENTATIVAS)
+            {
+                _cache.Set($"esqueci_senha_lockout_{ip}", true, ESQUECI_SENHA_JANELA);
+            }
         }
 
         [HttpPost("registrar")]
@@ -175,6 +204,81 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [POST] Pede o e-mail de redefinição de senha. SEMPRE responde com a mesma mensagem
+        // genérica, exista ou não o e-mail — evita que alguém descubra quais e-mails têm conta
+        // testando esse endpoint (enumeração de usuários).
+        [HttpPost("esqueci-senha")]
+        public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaModel model)
+        {
+            var mensagemGenerica = new { mensagem = "Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha." };
+
+            var ip = ObterIpCliente();
+            if (EsqueciSenhaBloqueado(ip))
+            {
+                return Ok(mensagemGenerica);
+            }
+            RegistrarTentativaEsqueciSenha(ip);
+
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user == null)
+            {
+                return Ok(mensagemGenerica);
+            }
+
+            try
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var baseUrl = _configuration["App:BaseUrl"] ?? "https://churrasdora-cigf.onrender.com";
+                var link = $"{baseUrl}/redefinir-senha.html?email={WebUtility.UrlEncode(user.Email)}&token={WebUtility.UrlEncode(token)}";
+
+                var corpoHtml = $@"
+                    <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
+                        <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
+                        <p>Olá, {WebUtility.HtmlEncode(user.Nome)}!</p>
+                        <p>Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:</p>
+                        <p style=""text-align: center; margin: 32px 0;"">
+                            <a href=""{link}"" style=""background: #FF4E00; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block;"">Redefinir minha senha</a>
+                        </p>
+                        <p style=""font-size: 13px; color: #888;"">Se você não pediu essa redefinição, ignore este e-mail com segurança — sua senha atual continua a mesma. Este link expira em 24 horas.</p>
+                    </div>";
+
+                await _emailSender.EnviarAsync(user.Email!, "Redefinir sua senha - Churrasdora", corpoHtml);
+            }
+            catch (Exception ex)
+            {
+                // Não expõe o erro real ao cliente (revelaria se o e-mail existe ou se o envio falhou);
+                // fica só no log do servidor pro Super Admin investigar (ex: SMTP não configurado).
+                Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {user.Email}: {ex.Message}");
+            }
+
+            return Ok(mensagemGenerica);
+        }
+
+        // [POST] Confirma a redefinição: valida o token gerado acima e define a nova senha.
+        [HttpPost("redefinir-senha")]
+        public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaModel model)
+        {
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user == null)
+            {
+                return BadRequest(new { mensagem = "Link inválido ou expirado. Solicite um novo." });
+            }
+
+            var result = await _userManager.ResetPasswordAsync(user, model.Token, model.NovaSenha);
+            if (!result.Succeeded)
+            {
+                // Diferencia token inválido/expirado (mensagem genérica) de senha que não atende
+                // à política (mostra o motivo real, ex: "precisa de pelo menos um dígito").
+                var tokenInvalido = result.Errors.Any(e => e.Code == "InvalidToken");
+                var mensagem = tokenInvalido
+                    ? "Link inválido ou expirado. Solicite um novo."
+                    : (result.Errors.FirstOrDefault()?.Description ?? "Não foi possível redefinir a senha.");
+                return BadRequest(new { mensagem, errors = result.Errors });
+            }
+
+            return Ok(new { mensagem = "Senha redefinida com sucesso." });
+        }
+
         // Comparação em tempo constante: evita ataques de timing contra as credenciais do Super Admin
         // (uma comparação "==" normal pode revelar, pelo tempo de resposta, quantos caracteres iniciais acertaram).
         private static bool ComparacaoSegura(string a, string b)
@@ -255,5 +359,17 @@ namespace Churrasdora.Controllers
     public class ExcluirContaModel
     {
         public string Password { get; set; } = string.Empty;
+    }
+
+    public class EsqueciSenhaModel
+    {
+        public string Email { get; set; } = string.Empty;
+    }
+
+    public class RedefinirSenhaModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Token { get; set; } = string.Empty;
+        public string NovaSenha { get; set; } = string.Empty;
     }
 }

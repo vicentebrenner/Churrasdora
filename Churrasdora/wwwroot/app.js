@@ -1065,3 +1065,83 @@ function compartilharWhatsAppDireto() {
     const textEncoded = encodeURIComponent(textEl.value);
     window.open(`https://api.whatsapp.com/send?text=${textEncoded}`, '_blank');
 }
+
+function nomeArquivoExportacao(extensao) {
+    const semAcentos = Array.from((churrascoExibindoModal?.nomeEvento || 'evento').normalize('NFD'))
+        .filter(ch => ch.codePointAt(0) < 0x0300 || ch.codePointAt(0) > 0x036f)
+        .join('');
+    const base = semAcentos
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase();
+    return `churrasco-${base || 'evento'}.${extensao}`;
+}
+
+function truncarParaCaber(ctx, texto, larguraMax) {
+    if (ctx.measureText(texto).width <= larguraMax) return texto;
+    let resultado = texto;
+    while (resultado.length > 1 && ctx.measureText(resultado + '…').width > larguraMax) {
+        resultado = resultado.slice(0, -1);
+    }
+    return resultado + '…';
+}
+
+function baixarImagemExportacao() {
+    const texto = document.getElementById('export-textarea')?.value;
+    if (!texto) return;
+
+    const linhas = texto.split('\n');
+    const escala = window.devicePixelRatio || 1;
+    const largura = 640;
+    const paddingX = 32;
+    const paddingY = 28;
+    const alturaLinha = 24;
+    const alturaTitulo = 34;
+    const altura = paddingY * 2 + alturaTitulo + (linhas.length - 1) * alturaLinha;
+    const larguraMaxTexto = largura - paddingX * 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = largura * escala;
+    canvas.height = altura * escala;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(escala, escala);
+
+    ctx.fillStyle = '#0A0808';
+    ctx.fillRect(0, 0, largura, altura);
+    ctx.fillStyle = '#FF4E00';
+    ctx.fillRect(0, 0, largura, 6);
+
+    ctx.textBaseline = 'top';
+
+    linhas.forEach((linha, i) => {
+        const ehTitulo = i === 0;
+        ctx.font = ehTitulo ? 'bold 18px "Courier New", monospace' : '14px "Courier New", monospace';
+        ctx.fillStyle = ehTitulo ? '#FF4E00' : 'rgba(245, 240, 238, 0.92)';
+        const y = ehTitulo ? paddingY : paddingY + alturaTitulo + (i - 1) * alturaLinha;
+        ctx.fillText(truncarParaCaber(ctx, linha, larguraMaxTexto), paddingX, y);
+    });
+
+    canvas.toBlob(blob => {
+        if (!blob) {
+            showToast('Erro ao gerar a imagem.', 'error');
+            return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nomeArquivoExportacao('png');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Imagem baixada com sucesso!', 'success');
+    }, 'image/png');
+}
+
+function salvarPdfExportacao() {
+    const texto = document.getElementById('export-textarea')?.value;
+    const printEl = document.getElementById('export-print-content');
+    if (!texto || !printEl) return;
+    printEl.textContent = texto;
+    window.print();
+}

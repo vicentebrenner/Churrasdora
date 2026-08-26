@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
+using Churrasdora.Interfaces;
 using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
@@ -21,6 +22,7 @@ namespace Churrasdora.Controllers
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
+        private readonly IPasswordResetService _passwordResetService;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -28,13 +30,15 @@ namespace Churrasdora.Controllers
             IResultadoRepository resultadoRepository,
             IPrecoProdutoRepository precoProdutoRepository,
             IServiceScopeFactory scopeFactory,
-            ILogger<AdminController> logger)
+            ILogger<AdminController> logger,
+            IPasswordResetService passwordResetService)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
             _precoProdutoRepository = precoProdutoRepository;
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _passwordResetService = passwordResetService;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -128,6 +132,27 @@ namespace Churrasdora.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { mensagem = "Erro ao alterar senha: " + ex.Message });
+            }
+        }
+
+        // [POST] Envia manualmente o e-mail de redefinição de senha pra um usuário (o Super
+        // Admin dispara pela tabela, sem precisar que o usuário peça pelo "esqueci minha senha").
+        [HttpPost("usuarios/{id}/enviar-redefinicao-senha")]
+        public async Task<IActionResult> EnviarRedefinicaoSenha(string id)
+        {
+            try
+            {
+                var user = await _userManager.FindByIdAsync(id);
+                if (user == null)
+                    return NotFound(new { mensagem = "Usuário não encontrado." });
+
+                await _passwordResetService.EnviarLinkRedefinicaoAsync(user);
+
+                return Ok(new { mensagem = $"Link de redefinição enviado para {user.Email}." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { mensagem = "Erro ao enviar e-mail de redefinição: " + ex.Message });
             }
         }
 

@@ -100,6 +100,11 @@
             line-height: 1.6;
             margin-bottom: 24px;
         }
+
+        .password-toggle-btn .icon-eye {
+            width: 20px;
+            height: 20px;
+        }
     </style>
 </head>
 
@@ -128,11 +133,31 @@
             <p class="reset-subtitle">Crie uma nova senha para sua conta.</p>
             <div class="input-field">
                 <label for="nova-senha">Nova senha</label>
-                <input type="password" id="nova-senha" placeholder="Mínimo 8 caracteres">
+                <div class="password-input-wrapper">
+                    <input type="password" id="nova-senha" placeholder="Mínimo 8 caracteres">
+                    <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha('nova-senha', this)"
+                        aria-label="Mostrar senha">
+                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
             </div>
             <div class="input-field">
                 <label for="confirmar-senha">Confirmar nova senha</label>
-                <input type="password" id="confirmar-senha" placeholder="Repita a senha">
+                <div class="password-input-wrapper">
+                    <input type="password" id="confirmar-senha" placeholder="Repita a senha">
+                    <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha('confirmar-senha', this)"
+                        aria-label="Mostrar senha">
+                        <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
             </div>
             <div id="form-error" class="error-msg"></div>
             <button class="btn primary-btn btn-full" id="btn-redefinir" onclick="redefinirSenha()">Redefinir
@@ -159,6 +184,17 @@
         function mostrarEstado(id) {
             document.querySelectorAll('.reset-state').forEach(el => el.classList.remove('active'));
             document.getElementById(id).classList.add('active');
+        }
+
+        const ICONE_OLHO_ABERTO = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/>';
+        const ICONE_OLHO_FECHADO = '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M6.61 6.61A18.5 18.5 0 0 0 1 12s4 8 11 8a9.26 9.26 0 0 0 5.39-1.61"/><line x1="1" y1="1" x2="23" y2="23"/>';
+
+        function alternarVisibilidadeSenha(inputId, botao) {
+            const input = document.getElementById(inputId);
+            const vaiMostrar = input.type === 'password';
+            input.type = vaiMostrar ? 'text' : 'password';
+            botao.querySelector('.icon-eye').innerHTML = vaiMostrar ? ICONE_OLHO_FECHADO : ICONE_OLHO_ABERTO;
+            botao.setAttribute('aria-label', vaiMostrar ? 'Ocultar senha' : 'Mostrar senha');
         }
 
         if (!email || !token) {

@@ -173,6 +173,10 @@ builder.Services.AddHttpClient<IEmailSender, EmailSender>(client =>
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 
+// Gera e envia o link de redefinição de senha (usado pelo "esqueci minha senha" e pelo
+// disparo manual do Super Admin no painel).
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+
 var app = builder.Build();
 
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).

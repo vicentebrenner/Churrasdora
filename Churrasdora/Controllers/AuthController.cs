@@ -5,7 +5,6 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
-using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,7 +23,7 @@ namespace Churrasdora.Controllers
         private readonly IConfiguration _configuration;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IMemoryCache _cache;
-        private readonly IEmailSender _emailSender;
+        private readonly IPasswordResetService _passwordResetService;
 
         // Bloqueio de força bruta contra o login do Super Admin: ele não é um Usuario real no
         // banco, então não passa pelo Lockout do Identity que já protege os usuários comuns.
@@ -36,14 +35,14 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IEmailSender emailSender)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
             _resultadoRepository = resultadoRepository;
             _cache = cache;
-            _emailSender = emailSender;
+            _passwordResetService = passwordResetService;
         }
 
         private string ObterIpCliente()
@@ -229,22 +228,7 @@ namespace Churrasdora.Controllers
 
             try
             {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-                var baseUrl = _configuration["App:BaseUrl"] ?? "https://churrasdora-cigf.onrender.com";
-                var link = $"{baseUrl}/redefinir-senha.html?email={WebUtility.UrlEncode(user.Email)}&token={WebUtility.UrlEncode(token)}";
-
-                var corpoHtml = $@"
-                    <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
-                        <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
-                        <p>Olá, {WebUtility.HtmlEncode(user.Nome)}!</p>
-                        <p>Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:</p>
-                        <p style=""text-align: center; margin: 32px 0;"">
-                            <a href=""{link}"" style=""background: #FF4E00; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block;"">Redefinir minha senha</a>
-                        </p>
-                        <p style=""font-size: 13px; color: #888;"">Se você não pediu essa redefinição, ignore este e-mail com segurança — sua senha atual continua a mesma. Este link expira em 24 horas.</p>
-                    </div>";
-
-                await _emailSender.EnviarAsync(user.Email!, "Redefinir sua senha - Churrasdora", corpoHtml);
+                await _passwordResetService.EnviarLinkRedefinicaoAsync(user);
             }
             catch (Exception ex)
             {

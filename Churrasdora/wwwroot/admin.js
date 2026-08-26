@@ -255,6 +255,9 @@ async function carregarUsuarios() {
                         <button class="btn-icon" title="Alterar Senha" onclick="abrirModalSenha('${u.id}')">
                             <span class="material-symbols-outlined">key</span>
                         </button>
+                        <button class="btn-icon" title="Enviar link de redefinição de senha" onclick="enviarRedefinicaoSenha('${u.id}', '${escapeAttr(u.email)}')">
+                            <span class="material-symbols-outlined">forward_to_inbox</span>
+                        </button>
                         <button class="btn-icon danger" title="Excluir Usuário" onclick="excluirUsuario('${u.id}', '${escapeAttr(u.nome)}')">
                             <span class="material-symbols-outlined">delete</span>
                         </button>
@@ -575,6 +578,26 @@ function abrirModalEditarUsuario(id, nome, email) {
     document.getElementById('editUserEmail').value = email;
     document.getElementById('modalEditarUsuario').classList.add('active');
     setTimeout(() => document.getElementById('editUserNome').focus(), 50);
+}
+
+async function enviarRedefinicaoSenha(id, email) {
+    const result = await Swal.fire({
+        title: 'Enviar redefinição de senha?',
+        html: `Um e-mail com link para criar uma nova senha será enviado para <b>${escapeHtml(email)}</b>.`,
+        icon: 'question',
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        confirmButtonText: 'Enviar'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        const data = await fetchAdmin(`/usuarios/${id}/enviar-redefinicao-senha`, { method: 'POST' });
+        Swal.fire('Enviado!', data.mensagem, 'success');
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
 }
 
 function abrirModalSenha(id) {

@@ -166,8 +166,8 @@ builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 // Calculadora de churrasco (Scoped — usa repositório de preços)
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
-// Envio de e-mail (usado em "esqueci minha senha")
-builder.Services.AddScoped<IEmailSender, EmailSender>();
+// Envio de e-mail via API HTTP do Resend (usado em "esqueci minha senha")
+builder.Services.AddHttpClient<IEmailSender, EmailSender>();
 
 var app = builder.Build();
 

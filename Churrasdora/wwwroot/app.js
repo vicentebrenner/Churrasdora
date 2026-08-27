@@ -1151,9 +1151,11 @@ function baixarImagemExportacao() {
             // com blob: nem com data: URI) — usa Filesystem+Share do Capacitor, exposto
             // por capacitor-bridge.js apenas quando o app roda nativamente.
             if (typeof salvarArquivoNativo === 'function') {
-                salvarArquivoNativo(nomeArquivo, reader.result).catch(() => {
-                    showToast('Não foi possível salvar a imagem.', 'error');
-                });
+                salvarArquivoNativo(nomeArquivo, reader.result)
+                    .then(() => showToast('Imagem salva!', 'success'))
+                    .catch((err) => {
+                        showToast('Erro ao salvar imagem: ' + (err && err.message ? err.message : String(err)), 'error');
+                    });
                 return;
             }
 
@@ -1164,7 +1166,12 @@ function baixarImagemExportacao() {
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast('Imagem baixada com sucesso!', 'success');
+            showToast(
+                (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform())
+                    ? 'Imagem baixada (modo compatibilidade — Filesystem/Share indisponíveis).'
+                    : 'Imagem baixada com sucesso!',
+                'success'
+            );
         };
         reader.onerror = () => showToast('Erro ao gerar a imagem.', 'error');
         reader.readAsDataURL(blob);

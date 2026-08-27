@@ -1145,31 +1145,21 @@ function baixarImagemExportacao() {
         }
         const nomeArquivo = nomeArquivoExportacao('png');
 
-        // No app mobile (e em navegadores móveis compatíveis), o <a download> com blob:
-        // não funciona de forma confiável dentro da WebView do Android. A Web Share API
-        // (com arquivo) resolve isso nativamente, abrindo o menu de compartilhar/salvar do
-        // sistema — e também cobre um eventual app iOS no futuro, sem depender de nenhum
-        // plugin nativo novo (não exige rebuild do app).
-        const arquivo = new File([blob], nomeArquivo, { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-            navigator.share({ files: [arquivo], title: nomeArquivo }).catch(err => {
-                if (err.name !== 'AbortError') {
-                    showToast('Não foi possível compartilhar a imagem.', 'error');
-                }
-            });
-            return;
-        }
-
-        // Fallback para navegadores desktop (sem suporte a compartilhar arquivos): baixa direto.
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = nomeArquivo;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Imagem baixada com sucesso!', 'success');
+        // Usa uma data: URI (via FileReader) em vez de blob: — a WebView do Android não
+        // dispara o download para <a download> com blob:, mas trata data: URI de forma
+        // mais consistente. Mantém o mesmo comportamento simples de antes no desktop.
+        const reader = new FileReader();
+        reader.onload = () => {
+            const a = document.createElement('a');
+            a.href = reader.result;
+            a.download = nomeArquivo;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Imagem baixada com sucesso!', 'success');
+        };
+        reader.onerror = () => showToast('Erro ao gerar a imagem.', 'error');
+        reader.readAsDataURL(blob);
     }, 'image/png');
 }
 

@@ -58,10 +58,14 @@
     if (Plugins.Filesystem && Plugins.Share) {
         window.salvarArquivoNativo = function (nomeArquivo, dataUrl) {
             var base64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+            // O FileProvider nativo (res/xml/file_paths.xml) só expõe a subpasta "shared/"
+            // dentro do cache — escrever na raiz do cache faz o Share falhar com
+            // "Failed to find configured root that contains ...".
             return Plugins.Filesystem.writeFile({
-                path: nomeArquivo,
+                path: 'shared/' + nomeArquivo,
                 data: base64,
-                directory: 'CACHE'
+                directory: 'CACHE',
+                recursive: true
             }).then(function (resultado) {
                 return Plugins.Share.share({
                     title: nomeArquivo,

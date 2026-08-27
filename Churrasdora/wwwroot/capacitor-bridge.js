@@ -51,26 +51,35 @@
         };
     }
 
-    // Salva um arquivo gerado no app (ex: a imagem do "Exportar Evento") no dispositivo,
-    // abrindo o menu nativo de compartilhar/salvar. Necessário porque <a download> não
-    // dispara download nenhum dentro da WebView do Android, mesmo com blob:/data: URI.
+    // Salva um arquivo gerado no app (ex: a imagem do "Exportar Evento") direto na
+    // galeria do dispositivo, num álbum próprio do app. Necessário porque <a download>
+    // não dispara download nenhum dentro da WebView do Android, mesmo com blob:/data: URI.
     // Usado por app.js (ver baixarImagemExportacao) apenas quando essa função existe.
-    if (Plugins.Filesystem && Plugins.Share) {
+    if (Plugins.Media) {
+        var NOME_ALBUM = 'Churrasdora';
+        var obterOuCriarAlbum = function () {
+            return Plugins.Media.getAlbums().then(function (resposta) {
+                var albuns = (resposta && resposta.albums) || [];
+                var existente = albuns.filter(function (a) { return a.name === NOME_ALBUM; })[0];
+                if (existente) return existente.identifier;
+
+                return Plugins.Media.createAlbum({ name: NOME_ALBUM })
+                    .then(function () { return Plugins.Media.getAlbums(); })
+                    .then(function (resposta2) {
+                        var albuns2 = (resposta2 && resposta2.albums) || [];
+                        var criado = albuns2.filter(function (a) { return a.name === NOME_ALBUM; })[0];
+                        return criado ? criado.identifier : undefined;
+                    });
+            });
+        };
+
         window.salvarArquivoNativo = function (nomeArquivo, dataUrl) {
-            var base64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
-            // O FileProvider nativo (res/xml/file_paths.xml) só expõe a subpasta "shared/"
-            // dentro do cache — escrever na raiz do cache faz o Share falhar com
-            // "Failed to find configured root that contains ...".
-            return Plugins.Filesystem.writeFile({
-                path: 'shared/' + nomeArquivo,
-                data: base64,
-                directory: 'CACHE',
-                recursive: true
-            }).then(function (resultado) {
-                return Plugins.Share.share({
-                    title: nomeArquivo,
-                    url: resultado.uri,
-                    dialogTitle: 'Salvar imagem'
+            var nomeSemExtensao = nomeArquivo.replace(/\.[^.]+$/, '');
+            return obterOuCriarAlbum().then(function (albumIdentifier) {
+                return Plugins.Media.savePhoto({
+                    path: dataUrl,
+                    albumIdentifier: albumIdentifier,
+                    fileName: nomeSemExtensao
                 });
             });
         };

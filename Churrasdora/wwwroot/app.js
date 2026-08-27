@@ -1148,11 +1148,12 @@ function baixarImagemExportacao() {
         const reader = new FileReader();
         reader.onload = () => {
             // Dentro do app nativo, <a download> não funciona na WebView do Android (nem
-            // com blob: nem com data: URI) — usa Filesystem+Share do Capacitor, exposto
-            // por capacitor-bridge.js apenas quando o app roda nativamente.
+            // com blob: nem com data: URI) — usa o plugin Media do Capacitor pra salvar
+            // direto na galeria, exposto por capacitor-bridge.js apenas quando o app
+            // roda nativamente.
             if (typeof salvarArquivoNativo === 'function') {
                 salvarArquivoNativo(nomeArquivo, reader.result)
-                    .then(() => showToast('Imagem salva!', 'success'))
+                    .then(() => showToast('Imagem salva na galeria!', 'success'))
                     .catch((err) => {
                         showToast('Erro ao salvar imagem: ' + (err && err.message ? err.message : String(err)), 'error');
                     });
@@ -1168,7 +1169,7 @@ function baixarImagemExportacao() {
             document.body.removeChild(a);
             showToast(
                 (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform())
-                    ? 'Imagem baixada (modo compatibilidade — Filesystem/Share indisponíveis).'
+                    ? 'Imagem baixada (modo compatibilidade — Media indisponível).'
                     : 'Imagem baixada com sucesso!',
                 'success'
             );

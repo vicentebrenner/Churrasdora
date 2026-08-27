@@ -51,6 +51,27 @@
         };
     }
 
+    // Salva um arquivo gerado no app (ex: a imagem do "Exportar Evento") no dispositivo,
+    // abrindo o menu nativo de compartilhar/salvar. Necessário porque <a download> não
+    // dispara download nenhum dentro da WebView do Android, mesmo com blob:/data: URI.
+    // Usado por app.js (ver baixarImagemExportacao) apenas quando essa função existe.
+    if (Plugins.Filesystem && Plugins.Share) {
+        window.salvarArquivoNativo = function (nomeArquivo, dataUrl) {
+            var base64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+            return Plugins.Filesystem.writeFile({
+                path: nomeArquivo,
+                data: base64,
+                directory: 'CACHE'
+            }).then(function (resultado) {
+                return Plugins.Share.share({
+                    title: nomeArquivo,
+                    url: resultado.uri,
+                    dialogTitle: 'Salvar imagem'
+                });
+            });
+        };
+    }
+
     // Aviso de "sem conexão" nativo, já que o app depende do site em produção
     // (não funciona totalmente offline).
     if (Plugins.Network) {

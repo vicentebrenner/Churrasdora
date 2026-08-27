@@ -1145,11 +1145,19 @@ function baixarImagemExportacao() {
         }
         const nomeArquivo = nomeArquivoExportacao('png');
 
-        // Usa uma data: URI (via FileReader) em vez de blob: — a WebView do Android não
-        // dispara o download para <a download> com blob:, mas trata data: URI de forma
-        // mais consistente. Mantém o mesmo comportamento simples de antes no desktop.
         const reader = new FileReader();
         reader.onload = () => {
+            // Dentro do app nativo, <a download> não funciona na WebView do Android (nem
+            // com blob: nem com data: URI) — usa Filesystem+Share do Capacitor, exposto
+            // por capacitor-bridge.js apenas quando o app roda nativamente.
+            if (typeof salvarArquivoNativo === 'function') {
+                salvarArquivoNativo(nomeArquivo, reader.result).catch(() => {
+                    showToast('Não foi possível salvar a imagem.', 'error');
+                });
+                return;
+            }
+
+            // Navegador comum (desktop/mobile web): baixa direto via data: URI.
             const a = document.createElement('a');
             a.href = reader.result;
             a.download = nomeArquivo;

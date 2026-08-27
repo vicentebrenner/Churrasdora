@@ -114,6 +114,6 @@
             Plugins.SplashScreen.hide();
         };
         window.addEventListener('load', esconderSplash);
-        setTimeout(esconderSplash, 20000);
+        setTimeout(esconderSplash, 70000);
     }
 })();

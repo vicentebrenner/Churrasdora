@@ -1107,18 +1107,6 @@ function baixarImagemExportacao() {
     const texto = document.getElementById('export-textarea')?.value;
     if (!texto) return;
 
-    // DIAGNÓSTICO TEMPORÁRIO — remover depois de descobrir por que o salvamento
-    // nativo não está sendo usado no Android. alert() em vez de toast pra dar
-    // tempo de ler/printar sem precisar de ferramentas de desenvolvedor.
-    alert('Diagnóstico:\n' + JSON.stringify({
-        temCapacitor: typeof Capacitor !== 'undefined',
-        ehNativo: (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform) ? Capacitor.isNativePlatform() : null,
-        temFilesystem: (typeof Capacitor !== 'undefined' && Capacitor.Plugins) ? !!Capacitor.Plugins.Filesystem : null,
-        temShare: (typeof Capacitor !== 'undefined' && Capacitor.Plugins) ? !!Capacitor.Plugins.Share : null,
-        temSalvarNativo: typeof salvarArquivoNativo === 'function',
-        classeNativa: document.documentElement.classList.contains('is-native-app')
-    }, null, 2));
-
     const linhas = texto.split('\n');
     const escala = window.devicePixelRatio || 1;
     const largura = 640;

@@ -97,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    definirDicaDoDia();
 
     // Sincroniza o alternador (chavezinha) com o tema carregado
     atualizarCheckboxTema(savedTheme === 'light');
@@ -255,19 +256,91 @@ async function carregarHistorico() {
     }
 }
 
+function animarNumero(elemento, valorFinal, formatarFn, duracaoMs = 800) {
+    if (!elemento) return;
+    const inicioTempo = performance.now();
+    function passo(agora) {
+        const progresso = Math.min((agora - inicioTempo) / duracaoMs, 1);
+        const facilitado = 1 - Math.pow(1 - progresso, 3);
+        elemento.textContent = formatarFn(valorFinal * facilitado);
+        if (progresso < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+}
+
+function atualizarProximoEvento(data) {
+    const container = document.getElementById('home-proximo-evento');
+    if (!container) return;
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const futuros = data
+        .filter(c => c.dataEvento)
+        .map(c => ({ churras: c, data: new Date(c.dataEvento + 'T00:00:00') }))
+        .filter(item => item.data >= hoje)
+        .sort((a, b) => a.data - b.data);
+
+    if (futuros.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+
+    const proximo = futuros[0];
+    const diffDias = Math.round((proximo.data - hoje) / (1000 * 60 * 60 * 24));
+    let quando;
+    if (diffDias === 0) quando = 'É hoje!';
+    else if (diffDias === 1) quando = 'É amanhã!';
+    else quando = `Daqui a ${diffDias} dias`;
+
+    document.getElementById('proximo-evento-nome').textContent = proximo.churras.nomeEvento;
+    document.getElementById('proximo-evento-quando').textContent =
+        `${quando} — ${proximo.data.toLocaleDateString('pt-BR')}`;
+    container.style.display = 'flex';
+    container.onclick = () => {
+        try {
+            abrirDetalhes(proximo.churras);
+        } catch (err) {
+            console.error('Erro ao abrir detalhes do próximo evento:', err);
+            showToast('Não foi possível abrir os detalhes deste churrasco.', 'error');
+        }
+    };
+}
+
+const DICAS_DO_DIA = [
+    'Tire a carne da geladeira uns 30-40 min antes de assar — carne gelada demais esfria o carvão e cozinha por fora antes de dourar por dentro.',
+    'Sal grosso na carne só na hora de colocar na brasa — sal cedo demais puxa a umidade e resseca.',
+    'Carvão bom demora pra virar brasa: acenda com 40-50 min de antecedência do horário que for assar.',
+    'Picanha: comece sempre com a gordura virada pra baixo, pra derreter e temperar a carne por baixo.',
+    'Frango demora mais que carne bovina — comece a assar coxas e sobrecoxas antes das carnes vermelhas.',
+    'Linguiça fica mais suculenta se você não espetar ela com o garfo antes de virar.',
+    'Um espeto de metal no meio de peças grandes ajuda a assar por dentro mais rápido.',
+    'Calcule sempre um pouco a mais de carvão do que o cálculo exato — imprevistos com vento acontecem.',
+    'Queijo coalho vai melhor na brasa mais baixa, perto do final, pra não derreter rápido demais.',
+    'Se o churrasco for à noite, deixe um ponto de luz perto da churrasqueira — assar no escuro é osso.'
+];
+
+function definirDicaDoDia() {
+    const el = document.getElementById('home-dica-texto');
+    if (!el) return;
+    const inicioAno = new Date(new Date().getFullYear(), 0, 0);
+    const diaDoAno = Math.floor((Date.now() - inicioAno) / 86400000);
+    el.textContent = DICAS_DO_DIA[diaDoAno % DICAS_DO_DIA.length];
+}
+
 function atualizarDashboardHome(data) {
-    // 1. Atualizar métricas
+    // 1. Atualizar métricas (com efeito de contagem)
     const totalChurras = data.length;
     const totalCost = data.reduce((acc, c) => acc + (c.valorTotal || 0), 0);
     const totalMeat = data.reduce((acc, c) => acc + (c.totalCarneKg || 0), 0);
 
-    const totalChurrasEl = document.getElementById('stat-total-churras');
-    const totalCostEl = document.getElementById('stat-total-cost');
-    const totalMeatEl = document.getElementById('stat-total-meat');
+    animarNumero(document.getElementById('stat-total-churras'), totalChurras, v => Math.round(v).toString());
+    animarNumero(document.getElementById('stat-total-cost'), totalCost,
+        v => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    animarNumero(document.getElementById('stat-total-meat'), totalMeat,
+        v => `${v.toFixed(1).replace('.', ',')} kg`);
 
-    if (totalChurrasEl) totalChurrasEl.textContent = totalChurras;
-    if (totalCostEl) totalCostEl.textContent = `R$ ${totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    if (totalMeatEl) totalMeatEl.textContent = `${totalMeat.toFixed(1).replace('.', ',')} kg`;
+    atualizarProximoEvento(data);
 
     // 2. Renderizar atividade recente (máximo 2 itens)
     const recentListEl = document.getElementById('home-recent-list');

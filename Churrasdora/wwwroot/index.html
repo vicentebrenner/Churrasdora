@@ -33,7 +33,7 @@
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="styles.css?v=1.1.10">
+    <link rel="stylesheet" href="styles.css?v=1.1.12">
 </head>
 
 <body>
@@ -162,6 +162,19 @@
                         </div>
                     </div>
 
+                    <!-- Próximo Churrasco em Destaque (só aparece se houver evento futuro) -->
+                    <div id="home-proximo-evento" class="home-proximo-evento" style="display: none;">
+                        <div class="proximo-evento-icon">
+                            <span class="material-symbols-outlined">event_upcoming</span>
+                        </div>
+                        <div class="proximo-evento-info">
+                            <span class="proximo-evento-label">Seu próximo churrasco</span>
+                            <h3 id="proximo-evento-nome"></h3>
+                            <span id="proximo-evento-quando" class="proximo-evento-quando"></span>
+                        </div>
+                        <span class="material-symbols-outlined chevron">chevron_right</span>
+                    </div>
+
                     <!-- Métricas / Dashboard Resumo -->
                     <div class="home-metrics-row">
                         <div class="metric-card">
@@ -191,6 +204,12 @@
                                 <span class="metric-value" id="stat-total-meat">0,0 kg</span>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Dica do Dia -->
+                    <div class="home-dica-dia">
+                        <span class="material-symbols-outlined">lightbulb</span>
+                        <p id="home-dica-texto"></p>
                     </div>
 
                     <h3 class="section-subtitle">Painel de Acesso Rápido</h3>
@@ -608,7 +627,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.31"></script>
+    <script src="app.js?v=1.1.33"></script>
     <script src="capacitor-bridge.js?v=6"></script>
 </body>
 

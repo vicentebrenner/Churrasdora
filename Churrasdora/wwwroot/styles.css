@@ -1810,6 +1810,92 @@ body.light-theme .slider::before {
     font-size: 16px;
 }
 
+/* Próximo Churrasco em Destaque */
+.home-proximo-evento {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--md-sys-color-primary-gradient);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 28px;
+    cursor: pointer;
+    box-shadow: var(--md-sys-elevation-2);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-proximo-evento:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--md-sys-elevation-3);
+}
+
+.home-proximo-evento > .material-symbols-outlined {
+    font-size: 32px;
+    color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.home-proximo-evento .chevron {
+    color: rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+}
+
+.proximo-evento-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.proximo-evento-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 2px;
+}
+
+.proximo-evento-info h3 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin: 0 0 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.proximo-evento-quando {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+}
+
+/* Dica do Dia */
+.home-dica-dia {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: rgba(255, 78, 0, 0.06);
+    border: 1px solid rgba(255, 78, 0, 0.15);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+}
+
+.home-dica-dia .material-symbols-outlined {
+    color: var(--md-sys-color-primary);
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.home-dica-dia p {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--md-sys-color-secondary-text);
+    margin: 0;
+}
+
 /* Subtitles */
 .section-subtitle {
     font-size: 14px;

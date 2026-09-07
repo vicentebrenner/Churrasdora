@@ -1020,6 +1020,19 @@ body.light-theme .modal-totais-fixos {
     background: rgba(0, 0, 0, 0.1);
 }
 
+/* Rodapé de 3 botões (ex: modal de detalhes): esquerda / centralizado de
+   verdade (independente da largura dos outros dois) / direita. */
+.modal-footer-3col {
+    position: relative;
+    justify-content: space-between;
+}
+
+.modal-footer-3col .btn-editar-central {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
 /* ==========================================================================
    Modais de Confirmação (ícone central + texto) — Sair, Excluir Evento, Excluir Conta
    ========================================================================== */
@@ -1583,6 +1596,11 @@ body.light-theme .slider::before {
     .modal-footer .btn {
         width: 100%;
         justify-content: center;
+    }
+
+    .modal-footer-3col .btn-editar-central {
+        position: static;
+        transform: none;
     }
 
     .item-row {

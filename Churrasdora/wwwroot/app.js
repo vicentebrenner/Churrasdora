@@ -88,6 +88,26 @@ const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da A
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso"];
 
 // Inicialização
+// Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
+// clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
+// modal (em vez de só remover a classe) pra também limpar o estado de cada uma
+// (ex: churrascoParaDeletarId), igual clicar no X faria.
+const FECHAR_MODAL_POR_ID = {
+    'details-modal': () => closeModal(),
+    'export-modal': () => fecharExportacao(),
+    'confirm-modal': () => fecharConfirmacao(),
+    'forgot-password-modal': () => fecharEsqueciSenha(),
+    'logout-modal': () => fecharConfirmacaoLogout(),
+    'delete-account-modal': () => fecharExclusaoConta()
+};
+
+document.addEventListener('click', (event) => {
+    if (!event.target.classList.contains('modal') || !event.target.classList.contains('active')) return;
+    const fechar = FECHAR_MODAL_POR_ID[event.target.id];
+    if (fechar) fechar();
+    else event.target.classList.remove('active');
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino');
     renderizarOpcoes('grid-suino', EnumSuino, 'suino');

@@ -471,7 +471,10 @@
                 </button>
             </div>
             <div id="modal-body" class="modal-body"></div>
-            <div class="modal-footer" style="justify-content: space-between;">
+            <div class="modal-footer" style="flex-wrap: wrap; gap: 12px; justify-content: flex-end;">
+                <button class="btn secondary-btn" onclick="closeModal(); editarChurrasco(churrascoExibindoModal.id);">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">edit</span> Editar
+                </button>
                 <button class="btn secondary-btn" onclick="abrirExportacaoWhatsApp()">
                     <span class="material-symbols-outlined" style="font-size: 20px;">share</span> Exportar
                 </button>
@@ -627,7 +630,7 @@
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.33"></script>
+    <script src="app.js?v=1.1.34"></script>
     <script src="capacitor-bridge.js?v=6"></script>
 </body>
 

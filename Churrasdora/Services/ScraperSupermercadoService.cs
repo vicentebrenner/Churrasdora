@@ -12,11 +12,16 @@ using Microsoft.Extensions.Logging;
 namespace Churrasdora.Business.Services
 {
     /// <summary>
-    /// Serviço responsável por coletar preços de produtos de churrasco
-    /// através da API de busca interna do Carrefour (resposta JSON, sem necessidade de JS rendering).
-    /// 
+    /// Serviço responsável por coletar preços de produtos de churrasco através das APIs
+    /// de busca (VTEX) de redes de supermercado (resposta JSON, sem necessidade de JS rendering).
+    ///
+    /// Nota: Carrefour e Pão de Açúcar (fontes originais) passaram a bloquear/mudar de endpoint
+    /// (403/503/404 vindos do IP do Render — ver diagnóstico via logs). Trocado para Atacadão,
+    /// Zaffari e Super Muffato, que respondem normalmente e usam o mesmo formato VTEX.
+    ///
     /// Estratégia de robustez:
-    /// - Tenta a API JSON do Carrefour primeiro (mais confiável e leve).
+    /// - Consulta todas as fontes e junta as amostras (o filtro de outliers abaixo reduz o
+    ///   impacto de uma loja com match ruim, em vez de depender de uma fonte só).
     /// - Em caso de falha total, registra o erro no log e NÃO sobrescreve os preços existentes no banco.
     /// - Aplica filtro IQR (Interquartile Range) para remover outliers antes de calcular a média.
     /// </summary>
@@ -140,69 +145,28 @@ namespace Churrasdora.Business.Services
         }
 
         /// <summary>
-        /// Busca preços via API JSON do Carrefour.
-        /// Tenta múltiplas abordagens para maximizar compatibilidade.
+        /// Busca preços via APIs JSON (VTEX) de supermercados.
+        /// Consulta todas as fontes (em vez de parar na primeira que responder) e junta as
+        /// amostras — uma busca com match ruim numa loja (ex: termo genérico que casa com
+        /// produto errado) tende a virar outlier e ser descartada por CalcularMediaFiltrada,
+        /// em vez de definir sozinha o preço salvo.
         /// </summary>
         private async Task<List<decimal>> BuscarPrecos(string termoBusca)
         {
             var precos = new List<decimal>();
+            var termoCodificado = Uri.EscapeDataString(termoBusca);
 
-            // Tentativa 1: API Carrefour Mercado (VTEX)
-            try
+            var fontes = new (string Nome, string Url)[]
             {
-                var termoCodificado = Uri.EscapeDataString(termoBusca);
-                var url = $"https://mercado.carrefour.com.br/api/catalog_system/pub/products/search?ft={termoCodificado}&_from=0&_to=9";
+                ("Zaffari", $"https://www.zaffari.com.br/api/catalog_system/pub/products/search?ft={termoCodificado}&_from=0&_to=9"),
+                ("Atacadão", $"https://www.atacadao.com.br/io/api/catalog_system/pub/products/search?ft={termoCodificado}&_from=0&_to=9"),
+                ("Super Muffato", $"https://www.supermuffato.com.br/api/catalog_system/pub/products/search?ft={termoCodificado}&_from=0&_to=9"),
+            };
 
-                var response = await _httpClient.GetAsync(url);
-                if (response.IsSuccessStatusCode)
-                {
-                    var json = await response.Content.ReadAsStringAsync();
-                    var resultados = JsonSerializer.Deserialize<List<JsonElement>>(json, new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    });
-
-                    if (resultados != null)
-                    {
-                        foreach (var item in resultados)
-                        {
-                            try
-                            {
-                                // Navega pela estrutura VTEX: items[0].sellers[0].commertialOffer.Price
-                                if (item.TryGetProperty("items", out var itens) && itens.GetArrayLength() > 0)
-                                {
-                                    var primeiroItem = itens[0];
-                                    if (primeiroItem.TryGetProperty("sellers", out var sellers) && sellers.GetArrayLength() > 0)
-                                    {
-                                        var seller = sellers[0];
-                                        if (seller.TryGetProperty("commertialOffer", out var oferta) &&
-                                            oferta.TryGetProperty("Price", out var priceElement))
-                                        {
-                                            decimal price = priceElement.GetDecimal();
-                                            if (price > 0.5m && price < 2000m) // Filtro grosseiro inicial
-                                                precos.Add(price);
-                                        }
-                                    }
-                                }
-                            }
-                            catch { /* Ignora itens malformados */ }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "[Scraper] API Carrefour falhou para '{Busca}', tentando fallback", termoBusca);
-            }
-
-            // Tentativa 2: API alternativa Carrefour (buscador principal)
-            if (precos.Count == 0)
+            foreach (var (nomeFonte, url) in fontes)
             {
                 try
                 {
-                    var termoCodificado = Uri.EscapeDataString(termoBusca);
-                    var url = $"https://www.carrefour.com.br/api/catalog_system/pub/products/search?ft={termoCodificado}&_from=0&_to=9";
-
                     var response = await _httpClient.GetAsync(url);
                     if (response.IsSuccessStatusCode)
                     {
@@ -212,28 +176,7 @@ namespace Churrasdora.Business.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "[Scraper] Fallback Carrefour também falhou para '{Busca}'", termoBusca);
-                }
-            }
-
-            // Tentativa 3: API Pão de Açúcar
-            if (precos.Count == 0)
-            {
-                try
-                {
-                    var termoCodificado = Uri.EscapeDataString(termoBusca);
-                    var url = $"https://www.paodeacucar.com/api/v3/search?term={termoCodificado}&page=1&pageSize=10";
-
-                    var response = await _httpClient.GetAsync(url);
-                    if (response.IsSuccessStatusCode)
-                    {
-                        var json = await response.Content.ReadAsStringAsync();
-                        ExtrairPrecosPaoDeAcucar(json, precos);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogDebug(ex, "[Scraper] API Pão de Açúcar falhou para '{Busca}'", termoBusca);
+                    _logger.LogDebug(ex, "[Scraper] API {Fonte} falhou para '{Busca}'", nomeFonte, termoBusca);
                 }
             }
 
@@ -283,35 +226,6 @@ namespace Churrasdora.Business.Services
                 }
             }
             catch { /* JSON inválido ou estrutura inesperada */ }
-        }
-
-        /// <summary>Extrai preços do formato JSON da API do Pão de Açúcar.</summary>
-        private void ExtrairPrecosPaoDeAcucar(string json, List<decimal> precos)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-
-                // Estrutura: { "products": [ { "price": 45.90, ... } ] }
-                if (root.TryGetProperty("products", out var produtos))
-                {
-                    foreach (var item in produtos.EnumerateArray())
-                    {
-                        try
-                        {
-                            if (item.TryGetProperty("price", out var priceEl))
-                            {
-                                decimal price = priceEl.GetDecimal();
-                                if (price > 0.5m && price < 2000m)
-                                    precos.Add(price);
-                            }
-                        }
-                        catch { }
-                    }
-                }
-            }
-            catch { }
         }
 
         /// <summary>

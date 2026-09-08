@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.RateLimiting;
+using Sentry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
@@ -45,7 +46,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseSentry(options =>
 {
     options.Dsn = builder.Configuration["Sentry:Dsn"];
-    options.Debug = builder.Environment.IsDevelopment();
+    options.Debug = true; // TEMPORÁRIO: diagnosticar por que o evento não chega no Sentry
+    options.DiagnosticLevel = SentryLevel.Debug;
 });
 
 // --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---

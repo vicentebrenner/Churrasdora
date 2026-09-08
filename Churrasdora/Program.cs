@@ -46,8 +46,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseSentry(options =>
 {
     options.Dsn = builder.Configuration["Sentry:Dsn"];
-    options.Debug = true; // TEMPORÁRIO: diagnosticar por que o evento não chega no Sentry
-    options.DiagnosticLevel = SentryLevel.Debug;
+    options.Debug = builder.Environment.IsDevelopment();
 });
 
 // --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
@@ -294,13 +293,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
-// TEMPORÁRIO: só pra confirmar que o Sentry está realmente recebendo e alertando por e-mail.
-// Remover assim que a verificação for feita.
-app.MapGet("/api/_sentry-test", () =>
-{
-    throw new Exception("Teste de integração Sentry — Churrasdora");
-});
 
 Console.WriteLine("--- CHURRASDORA API INICIADA ---");
 Console.WriteLine("Aguardando requisições da interface...");

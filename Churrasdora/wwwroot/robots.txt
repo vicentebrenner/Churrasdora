@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /redefinir-senha.html
+Disallow: /excluir-conta.html
+
+Sitemap: https://vicentebrenner.com/sitemap.xml

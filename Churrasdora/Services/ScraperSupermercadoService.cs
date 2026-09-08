@@ -45,18 +45,26 @@ namespace Churrasdora.Business.Services
             ["Chuleta"]     = ("chuleta bovina kg", "Bovino"),
             ["Cupim"]       = ("cupim bovino kg", "Bovino"),
             ["FileMignon"]  = ("file mignon bovino kg", "Bovino"),
+            ["Vazio"]       = ("vazio bovino kg", "Bovino"),
+            ["Matambre"]    = ("matambre bovino kg", "Bovino"),
 
             // Suínos
             ["Costelinha"]      = ("costelinha suina kg", "Suino"),
             ["Lombo"]           = ("lombo suino kg", "Suino"),
             ["PicanhaSuina"]    = ("picanha suina kg", "Suino"),
             ["FileMignonSuino"] = ("file mignon suino kg", "Suino"),
+            ["Pernil"]          = ("pernil suino kg", "Suino"),
+            ["Barriga"]         = ("barriga suina kg", "Suino"),
+            ["CopaLombo"]       = ("copa lombo suino kg", "Suino"),
 
             // Frango
-            ["Coxa"]        = ("coxa frango kg", "Frango"),
-            ["Sobrecoxa"]   = ("sobrecoxa frango kg", "Frango"),
-            ["Peito"]       = ("peito frango kg", "Frango"),
-            ["Tulipa"]      = ("tulipa frango kg", "Frango"),
+            ["Coxa"]         = ("coxa frango kg", "Frango"),
+            ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango"),
+            ["Peito"]        = ("peito frango kg", "Frango"),
+            ["Tulipa"]       = ("tulipa frango kg", "Frango"),
+            ["Asa"]          = ("asa de frango kg", "Frango"),
+            ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango"),
+            ["FileDePeito"]  = ("file de peito de frango kg", "Frango"),
 
             // Petiscos e outros
             ["Coracaozinho"] = ("coracao frango kg", "Petisco"),
@@ -64,6 +72,15 @@ namespace Churrasdora.Business.Services
             ["Salsichao"]    = ("salsichao kg", "Petisco"),
             ["QueijoCoalho"] = ("queijo coalho kg", "Petisco"),
             ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco"),
+            ["Farofa"]       = ("farofa pronta pacote", "Petisco"),
+            ["Maionese"]     = ("maionese pote", "Petisco"),
+            ["Vinagrete"]    = ("vinagrete pronto", "Petisco"),
+            ["SalGrosso"]    = ("sal grosso kg", "Petisco"),
+            ["BatataAssada"] = ("batata kg", "Petisco"),
+            ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco"),
+
+            // Outros
+            ["Carvão"] = ("carvao churrasco 5kg", "Outros"),
         };
 
         public ScraperSupermercadoService(

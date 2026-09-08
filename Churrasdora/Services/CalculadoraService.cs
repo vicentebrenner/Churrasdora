@@ -21,6 +21,12 @@ namespace Churrasdora.Business.Services
         private const double RedutorPetisco = 0.9;
         private const double FatorCarvaoGrande = 1.2;
         private const double PesoSacoCarvao = 5.0;
+
+        // Pães por convidado (unidades), proporcional ao mesmo perfil de consumo das carnes acima
+        private const double PaoPorHomem = 3;
+        private const double PaoPorIdoso = 2;
+        private const double PaoPorMulher = 2;
+        private const double PaoPorCrianca = 1;
         private const double PrecoPadrao = 30.00;
 
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
@@ -94,8 +100,12 @@ namespace Churrasdora.Business.Services
 
                 if (nome == "Pao")
                 {
-                    // Pão: 3 unidades por pessoa
-                    double qtd = totalPessoas * 3 * fatorMargem;
+                    // Pão: quantidade varia por tipo de convidado (homem come mais, criança come menos),
+                    // sempre R$ 1,00 por unidade (pão francês de padaria, preço não vem do scraper).
+                    double qtd = ((convidados.Homens * PaoPorHomem) +
+                                  (convidados.Idosos * PaoPorIdoso) +
+                                  (convidados.Mulheres * PaoPorMulher) +
+                                  (convidados.Criancas * PaoPorCrianca)) * fatorMargem;
                     double valor = qtd * 1.00; // Cada pão custa R$ 1,00
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
                 }

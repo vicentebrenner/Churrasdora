@@ -218,8 +218,9 @@
                 <li><strong>Render</strong> — hospeda o servidor e o banco de dados da aplicação.</li>
                 <li><strong>Google Fonts</strong> — carrega as fontes e ícones usados na interface; o
                     Google pode registrar o endereço IP de quem faz essa requisição.</li>
-                <li><strong>jsDelivr (CDN)</strong> — usado apenas no painel administrativo para carregar
-                    uma biblioteca de interface (SweetAlert2).</li>
+                <li><strong>jsDelivr (CDN)</strong> — carrega uma biblioteca de interface (SweetAlert2)
+                    usada internamente pelo sistema; o jsDelivr pode registrar o endereço IP de quem
+                    faz essa requisição.</li>
             </ul>
             <p>Podemos também divulgar dados caso exigido por lei ou ordem judicial.</p>
         </section>
@@ -229,8 +230,7 @@
             <ul>
                 <li>Senhas armazenadas com hash (nunca em texto puro);</li>
                 <li>Comunicação entre o app e o servidor feita via HTTPS;</li>
-                <li>Autenticação por token (JWT) com validade limitada;</li>
-                <li>Acesso ao painel administrativo restrito a contas autorizadas.</li>
+                <li>Autenticação por token (JWT) com validade limitada.</li>
             </ul>
         </section>
 

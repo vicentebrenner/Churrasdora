@@ -49,6 +49,14 @@ namespace Churrasdora.Controllers
                 resultado.IsNoite = request.IsNoite;
                 resultado.HorarioEvento = request.HorarioEvento;
 
+                // Nunca confia no Id que o cliente mandou dentro de Configuracao/Convidados
+                // (mass assignment) — gera Ids novos sempre, igual já é feito no AtualizarChurrasco.
+                resultado.Id = Guid.NewGuid();
+                resultado.ConfiguracaoId = Guid.NewGuid();
+                resultado.Configuracao.Id = resultado.ConfiguracaoId;
+                resultado.ConvidadosId = Guid.NewGuid();
+                resultado.Convidados.Id = resultado.ConvidadosId;
+
                 // 3. Salva no banco de dados
                 await _resultadoRepository.AdicionarResultadoAsync(resultado);
 

@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
@@ -335,31 +336,50 @@ namespace Churrasdora.Controllers
 
     public class RegistroModel
     {
+        [Required(ErrorMessage = "Informe o nome.")]
         public string Nome { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
         public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a senha.")]
         public string Password { get; set; } = string.Empty;
     }
 
     public class LoginModel
     {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
         public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a senha.")]
         public string Password { get; set; } = string.Empty;
     }
 
     public class ExcluirContaModel
     {
+        [Required(ErrorMessage = "Informe a senha.")]
         public string Password { get; set; } = string.Empty;
     }
 
     public class EsqueciSenhaModel
     {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
         public string Email { get; set; } = string.Empty;
     }
 
     public class RedefinirSenhaModel
     {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
         public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Token ausente.")]
         public string Token { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a nova senha.")]
         public string NovaSenha { get; set; } = string.Empty;
     }
 }

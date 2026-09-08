@@ -748,7 +748,6 @@ function checkAuth() {
     currentToken = localStorage.getItem('churras_token');
     currentEmail = localStorage.getItem('churras_email');
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
-    console.log(`[checkAuth] token exists: ${!!currentToken}, email: ${currentEmail}, name: ${currentName}`);
 
     if (!currentToken) {
         // Sempre volta pro estado padrão (aba Entrar) ao (re)exibir a tela de auth —

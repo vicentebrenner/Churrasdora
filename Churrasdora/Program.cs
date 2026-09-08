@@ -250,6 +250,11 @@ app.Use(async (context, next) =>
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    // Adicionado manualmente (sem app.UseHsts()) porque o Render termina o TLS antes do
+    // container: Request.IsHttps chega como false aqui dentro, e o middleware nativo do HSTS
+    // só envia o header quando IsHttps é true — nunca seria emitido. Como o Render já garante
+    // que só chega tráfego HTTPS até aqui (ver comentário acima), é seguro emitir sempre.
+    context.Response.Headers.Append("Strict-Transport-Security", "max-age=31536000");
     await next();
 });
 

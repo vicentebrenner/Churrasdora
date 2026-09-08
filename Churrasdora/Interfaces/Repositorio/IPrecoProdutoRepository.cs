@@ -36,5 +36,12 @@ namespace Churrasdora.Interfaces.Repositorio
         /// volte a atualizar o preço automaticamente na próxima execução.
         /// </summary>
         Task<bool> RestaurarAtualizacaoAutomatica(string nomeProduto);
+
+        /// <summary>
+        /// Remove definitivamente o registro de preço de um produto (Super Admin).
+        /// Se o produto ainda fizer parte da lista do scraper, um novo registro
+        /// será recriado automaticamente na próxima execução.
+        /// </summary>
+        Task<bool> Remover(string nomeProduto);
     }
 }

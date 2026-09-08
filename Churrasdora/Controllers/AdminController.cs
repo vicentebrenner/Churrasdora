@@ -433,6 +433,25 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [DELETE] Remove definitivamente um registro de preço (ex: item criado por engano)
+        [HttpDelete("precos/{nomeProduto}")]
+        public async Task<IActionResult> RemoverPreco(string nomeProduto)
+        {
+            try
+            {
+                var sucesso = await _precoProdutoRepository.Remover(nomeProduto);
+                if (!sucesso)
+                    return NotFound(new { mensagem = "Produto não encontrado." });
+
+                return Ok(new { mensagem = "Produto removido com sucesso." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover preço de {Produto}", nomeProduto);
+                return StatusCode(500, new { mensagem = "Erro ao remover o produto." });
+            }
+        }
+
         // [POST] Forçar atualização de preços (manual pelo painel)
         [HttpPost("scraper/forcar")]
         public IActionResult ForcarScraping()

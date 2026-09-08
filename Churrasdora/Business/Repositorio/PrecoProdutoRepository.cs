@@ -126,5 +126,18 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
             return true;
         }
+
+        /// <inheritdoc/>
+        public async Task<bool> Remover(string nomeProduto)
+        {
+            var existente = await _context.PrecosProdutos
+                .FirstOrDefaultAsync(p => p.NomeProduto == nomeProduto);
+
+            if (existente == null) return false;
+
+            _context.PrecosProdutos.Remove(existente);
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }

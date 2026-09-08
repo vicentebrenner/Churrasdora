@@ -815,6 +815,9 @@ function renderizarTabelaPrecos(precos) {
                             <span class="material-symbols-outlined">sync</span>
                         </button>
                         ` : ''}
+                        <button class="btn-icon" title="Excluir registro" onclick="excluirPreco('${escapeAttr(p.nomeProduto)}')">
+                            <span class="material-symbols-outlined">delete</span>
+                        </button>
                     </div>
                 </td>
             </tr>`;
@@ -872,6 +875,28 @@ async function restaurarPrecoAutomatico(nomeProduto) {
     try {
         await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}/automatico`, { method: 'PUT' });
         Swal.fire('Pronto!', 'O produto voltará a ser atualizado automaticamente.', 'success');
+        carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function excluirPreco(nomeProduto) {
+    const resultado = await Swal.fire({
+        title: 'Excluir registro de preço?',
+        html: `O registro de "${escapeHtml(nomeProduto)}" será apagado permanentemente.<br><br>Se esse produto ainda fizer parte da busca automática do scraper, ele será recriado na próxima execução.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}`, { method: 'DELETE' });
+        Swal.fire('Excluído!', 'Registro removido com sucesso.', 'success');
         carregarMonitor();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');

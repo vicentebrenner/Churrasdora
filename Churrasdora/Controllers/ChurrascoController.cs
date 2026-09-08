@@ -56,6 +56,7 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Erro ao criar churrasco");
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
@@ -156,6 +157,7 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Erro ao atualizar churrasco {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
@@ -181,6 +183,7 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Erro ao deletar churrasco {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }

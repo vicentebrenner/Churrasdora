@@ -75,7 +75,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao carregar dashboard: " + ex.Message });
+                _logger.LogError(ex, "Erro ao carregar dashboard");
+                return StatusCode(500, new { mensagem = "Erro ao carregar dashboard." });
             }
         }
 
@@ -104,7 +105,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao listar usuários: " + ex.Message });
+                _logger.LogError(ex, "Erro ao listar usuários");
+                return StatusCode(500, new { mensagem = "Erro ao listar usuários." });
             }
         }
 
@@ -131,7 +133,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao alterar senha: " + ex.Message });
+                _logger.LogError(ex, "Erro ao alterar senha do usuário {UsuarioId}", id);
+                return StatusCode(500, new { mensagem = "Erro ao alterar senha." });
             }
         }
 
@@ -152,7 +155,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao enviar e-mail de redefinição: " + ex.Message });
+                _logger.LogError(ex, "Erro ao enviar e-mail de redefinição para o usuário {UsuarioId}", id);
+                return StatusCode(500, new { mensagem = "Erro ao enviar e-mail de redefinição." });
             }
         }
 
@@ -185,7 +189,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao editar usuário: " + ex.Message });
+                _logger.LogError(ex, "Erro ao editar usuário {UsuarioId}", id);
+                return StatusCode(500, new { mensagem = "Erro ao editar usuário." });
             }
         }
 
@@ -210,7 +215,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao excluir usuário: " + ex.Message });
+                _logger.LogError(ex, "Erro ao excluir usuário {UsuarioId}", id);
+                return StatusCode(500, new { mensagem = "Erro ao excluir usuário." });
             }
         }
 
@@ -259,7 +265,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao listar churrascos: " + ex.Message });
+                _logger.LogError(ex, "Erro ao listar churrascos");
+                return StatusCode(500, new { mensagem = "Erro ao listar churrascos." });
             }
         }
 
@@ -279,7 +286,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao excluir churrasco: " + ex.Message });
+                _logger.LogError(ex, "Erro ao excluir churrasco {ChurrascoId}", id);
+                return StatusCode(500, new { mensagem = "Erro ao excluir churrasco." });
             }
         }
 
@@ -299,6 +307,7 @@ namespace Churrasdora.Controllers
                 }
                 catch (Exception ex)
                 {
+                    _logger.LogError(ex, "Erro ao checar conexão com o banco");
                     bancoMensagem = ex.Message;
                 }
 
@@ -380,7 +389,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao carregar monitor: " + ex.Message });
+                _logger.LogError(ex, "Erro ao carregar monitor");
+                return StatusCode(500, new { mensagem = "Erro ao carregar monitor." });
             }
         }
 
@@ -476,7 +486,8 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { mensagem = "Erro ao iniciar scraping: " + ex.Message });
+                _logger.LogError(ex, "Erro ao iniciar scraping manual");
+                return StatusCode(500, new { mensagem = "Erro ao iniciar scraping." });
             }
         }
 

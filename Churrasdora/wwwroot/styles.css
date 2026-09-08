@@ -558,6 +558,15 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.15);
 }
 
+/* Data/Horário do evento: o ícone nativo do calendário/relógio já ocupa espaço,
+   então o padding lateral padrão (18px) sobra e corta o texto "dd/mm/aaaa" em
+   telas estreitas, já que esses campos dividem a linha em 2 colunas. */
+.input-field input[type="date"],
+.input-field input[type="time"] {
+    padding-left: 14px;
+    padding-right: 8px;
+}
+
 /* Slider (ex: Margem de Sobra) - substitui o box padrão dos inputs de texto */
 .input-field input[type="range"] {
     -webkit-appearance: none;

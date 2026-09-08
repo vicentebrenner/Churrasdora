@@ -751,6 +751,10 @@ function checkAuth() {
     console.log(`[checkAuth] token exists: ${!!currentToken}, email: ${currentEmail}, name: ${currentName}`);
 
     if (!currentToken) {
+        // Sempre volta pro estado padrão (aba Entrar) ao (re)exibir a tela de auth —
+        // sem isso, um logout/exclusão de conta feito logo após um cadastro deixava
+        // o botão preso em "Registrar" mesmo com a aba "Entrar" ativa.
+        switchAuthTab('login');
         showView('auth-view');
     } else {
         showView('main-view');
@@ -949,7 +953,10 @@ async function handleAuthSubmit(event) {
         showToast(errMsg, 'error');
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
+        // Usa currentAuthMode (não originalText) pois um cadastro bem-sucedido
+        // troca a aba para "login" antes de chegar aqui — restaurar o texto
+        // capturado no início do envio deixaria o botão preso em "Registrar".
+        submitBtn.textContent = currentAuthMode === 'login' ? 'Entrar' : 'Registrar';
     }
 }
 

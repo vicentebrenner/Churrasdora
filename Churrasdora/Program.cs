@@ -39,6 +39,15 @@ Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Monitoramento de erros (Sentry). Se "Sentry:Dsn" não estiver configurada (ex: rodando local
+// sem essa env var), o SDK simplesmente não envia nada — não é fail-fast como o Jwt/SuperAdmin
+// abaixo, porque monitoramento é opcional pro app funcionar.
+builder.WebHost.UseSentry(options =>
+{
+    options.Dsn = builder.Configuration["Sentry:Dsn"];
+    options.Debug = builder.Environment.IsDevelopment();
+});
+
 // --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
@@ -283,6 +292,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// TEMPORÁRIO: só pra confirmar que o Sentry está realmente recebendo e alertando por e-mail.
+// Remover assim que a verificação for feita.
+app.MapGet("/api/_sentry-test", () =>
+{
+    throw new Exception("Teste de integração Sentry — Churrasdora");
+});
 
 Console.WriteLine("--- CHURRASDORA API INICIADA ---");
 Console.WriteLine("Aguardando requisições da interface...");

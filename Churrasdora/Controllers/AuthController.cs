@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -95,6 +96,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPost("registrar")]
+        [EnableRateLimiting("registro")]
         public async Task<IActionResult> Registrar([FromBody] RegistroModel model)
         {
             var user = new Usuario

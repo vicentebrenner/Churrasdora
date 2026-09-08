@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using System.Threading.RateLimiting;
 using System;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -130,6 +132,34 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
+// Rate limiting por IP (mesma forma de obter o IP já usada nos bloqueios de login/esqueci-senha
+// do AuthController). Um limite global generoso cobre qualquer endpoint sem precisar configurar
+// rota por rota (inclui o cron público e o CRUD de churrasco); a política "registro" é mais
+// restrita, especificamente contra criação em massa de contas.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    static string ObterIpParticao(HttpContext contexto) =>
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 300,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    options.AddPolicy("registro", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0
+        }));
+});
+
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
@@ -240,6 +270,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseCors();
+
+app.UseRateLimiter();
 
 // Importante: Authentication antes de Authorization
 app.UseAuthentication();

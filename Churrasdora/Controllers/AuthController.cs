@@ -142,7 +142,9 @@ namespace Churrasdora.Controllers
                             <strong>E-mail:</strong> {WebUtility.HtmlEncode(user.Email)}</p>
                         </div>";
 
+                    _logger.LogInformation("Enviando e-mail de notificação de novo cadastro para {Destino} (usuário {UserId})", EmailNotificacaoCadastro, user.Id);
                     await _emailSender.EnviarAsync(EmailNotificacaoCadastro, "Churrasdora — Novo cadastro", corpoHtml);
+                    _logger.LogInformation("E-mail de notificação de novo cadastro enviado com sucesso (usuário {UserId})", user.Id);
                 }
                 catch (Exception ex)
                 {

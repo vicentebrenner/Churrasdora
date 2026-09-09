@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Churrasdora.Data;
 using Churrasdora.Interfaces;
 using Churrasdora.Interfaces.Repositorio;
@@ -26,6 +27,7 @@ namespace Churrasdora.Controllers
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
+        private readonly SentryMonitorService _sentryMonitorService;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -37,7 +39,8 @@ namespace Churrasdora.Controllers
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            SentryMonitorService sentryMonitorService)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -48,6 +51,7 @@ namespace Churrasdora.Controllers
             _logger = logger;
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
+            _sentryMonitorService = sentryMonitorService;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -426,6 +430,9 @@ namespace Churrasdora.Controllers
                     ajustadoManualmente = p.AjustadoManualmente
                 }).ToList();
 
+                // --- Últimas issues do Sentry (opcional — ver SentryMonitorService) ---
+                var sentry = await _sentryMonitorService.ObterIssuesRecentesAsync();
+
                 return Ok(new
                 {
                     // Saúde geral
@@ -439,7 +446,21 @@ namespace Churrasdora.Controllers
                         ultimaAtualizacao,
                         proximaExecucaoAgendada = proximaExecucao
                     },
-                    precos = listaPrecos
+                    precos = listaPrecos,
+                    sentry = new
+                    {
+                        configurado = sentry.Configurado,
+                        erro = sentry.Erro,
+                        issues = sentry.Issues.Select(i => new
+                        {
+                            titulo = i.Titulo,
+                            culprit = i.Culprit,
+                            nivel = i.Nivel,
+                            ocorrencias = i.Ocorrencias,
+                            ultimaOcorrencia = i.UltimaOcorrencia,
+                            link = i.Link
+                        })
+                    }
                 });
             }
             catch (Exception ex)

@@ -204,6 +204,13 @@ builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 // Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
 
+// Busca as últimas issues do Sentry pro Monitor do painel admin. Timeout curto: é uma
+// chamada externa opcional, não pode travar o carregamento do Monitor se o Sentry estiver lento.
+builder.Services.AddHttpClient<SentryMonitorService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
 // Worker de atualização diária de preços (Singleton — BackgroundService)
 builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 

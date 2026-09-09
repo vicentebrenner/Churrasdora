@@ -22,7 +22,7 @@
     
     <!-- Estilos -->
     <link rel="stylesheet" href="styles.css?v=1.1.16"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.2">
+    <link rel="stylesheet" href="admin.css?v=1.1.3">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -414,6 +414,24 @@
                     </div>
                 </div>
 
+                <!-- Card: Sentry -->
+                <div class="monitor-card" id="cardSentry">
+                    <div class="monitor-card-header">
+                        <div class="monitor-icon" id="iconSentry">
+                            <span class="material-symbols-outlined">bug_report</span>
+                        </div>
+                        <div>
+                            <div class="monitor-card-title">Erros (Sentry)</div>
+                            <div class="monitor-badge" id="badgeSentry">...</div>
+                        </div>
+                    </div>
+                    <div class="monitor-card-body">
+                        <div id="sentryIssuesLista">
+                            <div class="monitor-kv"><span>Carregando...</span></div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </section>
 
@@ -478,7 +496,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.28"></script>
+    <script src="admin.js?v=1.0.29"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

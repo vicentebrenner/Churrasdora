@@ -1173,6 +1173,73 @@ div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
     word-break: break-word;
 }
 
+/* Lista de issues do Sentry (card "Erros" do Monitor) */
+.sentry-issue-item {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.sentry-issue-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.sentry-issue-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.sentry-issue-nivel {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(244, 67, 54, 0.15);
+    color: #e57373;
+}
+
+.sentry-issue-nivel.nivel-warning { background: rgba(255, 152, 0, 0.15); color: #ffb74d; }
+.sentry-issue-nivel.nivel-info    { background: rgba(33, 150, 243, 0.15); color: #64b5f6; }
+.sentry-issue-nivel.nivel-fatal   { background: rgba(183, 28, 28, 0.2); color: #ff8a80; }
+
+.sentry-issue-count {
+    font-size: 12px;
+    color: var(--admin-text-secondary);
+    flex-shrink: 0;
+}
+
+.sentry-issue-titulo {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--admin-text-primary);
+    text-decoration: none;
+    word-break: break-word;
+}
+
+a.sentry-issue-titulo:hover {
+    color: var(--admin-accent);
+    text-decoration: underline;
+}
+
+.sentry-issue-culprit {
+    font-size: 12px;
+    color: var(--admin-text-secondary);
+    word-break: break-word;
+    margin-top: 2px;
+}
+
+.sentry-issue-data {
+    font-size: 11px;
+    color: var(--admin-text-secondary);
+    margin-top: 4px;
+}
+
 /* Alert info block */
 .monitor-alert {
     display: flex;

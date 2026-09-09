@@ -962,6 +962,9 @@ async function carregarMonitor() {
         // --- Tabela de preços ---
         renderizarTabelaPrecos(data.precos);
 
+        // --- Card: Sentry ---
+        renderizarSentryCard(data.sentry);
+
         // --- Alerta de banco vazio ---
         const alerta = document.getElementById('alertaScraperVazio');
         if (alerta) {
@@ -1002,6 +1005,53 @@ function aplicarStatusCard(nomeCard, status, labelBadge) {
         badge.classList.add(`status-${status}`);
         badge.textContent = labelBadge;
     }
+}
+
+/**
+ * Preenche o card de erros do Sentry com os dados retornados pelo /monitor.
+ * @param {{configurado: boolean, erro: string|null, issues: Array}} sentry
+ */
+function renderizarSentryCard(sentry) {
+    const container = document.getElementById('sentryIssuesLista');
+    if (!container || !sentry) return;
+
+    if (!sentry.configurado) {
+        aplicarStatusCard('Sentry', 'pendente', 'Não configurado');
+        container.innerHTML = '<div class="monitor-kv"><span>Configure Sentry:AuthToken, Sentry:Organization e Sentry:Project no Render pra ativar.</span></div>';
+        return;
+    }
+
+    if (sentry.erro) {
+        aplicarStatusCard('Sentry', 'erro', 'Erro');
+        container.innerHTML = `<div class="monitor-kv"><span>${escapeHtml(sentry.erro)}</span></div>`;
+        return;
+    }
+
+    const issues = sentry.issues || [];
+    if (issues.length === 0) {
+        aplicarStatusCard('Sentry', 'ok', 'Tudo certo');
+        container.innerHTML = '<div class="monitor-kv"><span>Nenhum erro novo nas últimas 24h.</span></div>';
+        return;
+    }
+
+    aplicarStatusCard('Sentry', 'aviso', `${issues.length} issue${issues.length > 1 ? 's' : ''}`);
+    container.innerHTML = issues.map(i => {
+        const tituloHtml = escapeHtml(i.titulo);
+        const tituloEl = i.link
+            ? `<a href="${escapeAttr(i.link)}" target="_blank" rel="noopener noreferrer" class="sentry-issue-titulo">${tituloHtml}</a>`
+            : `<div class="sentry-issue-titulo">${tituloHtml}</div>`;
+        return `
+            <div class="sentry-issue-item">
+                <div class="sentry-issue-header">
+                    <span class="sentry-issue-nivel nivel-${escapeAttr(i.nivel || 'error')}">${escapeHtml(i.nivel || 'error')}</span>
+                    <span class="sentry-issue-count">${i.ocorrencias}x</span>
+                </div>
+                ${tituloEl}
+                ${i.culprit ? `<div class="sentry-issue-culprit">${escapeHtml(i.culprit)}</div>` : ''}
+                ${i.ultimaOcorrencia ? `<div class="sentry-issue-data">${formatarDataHora(i.ultimaOcorrencia)}</div>` : ''}
+            </div>
+        `;
+    }).join('');
 }
 
 /**

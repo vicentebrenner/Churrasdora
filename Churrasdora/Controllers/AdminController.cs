@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -26,7 +25,6 @@ namespace Churrasdora.Controllers
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
-        private readonly IConfiguration _configuration;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -37,8 +35,7 @@ namespace Churrasdora.Controllers
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
-            IEmailSender emailSender,
-            IConfiguration configuration)
+            IEmailSender emailSender)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -48,7 +45,6 @@ namespace Churrasdora.Controllers
             _logger = logger;
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
-            _configuration = configuration;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -404,23 +400,23 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Envia um e-mail de teste pro próprio Super Admin, pra confirmar que o Resend
-        // está configurado e funcionando sem precisar esperar um usuário real usar "esqueci a senha".
+        // [POST] Envia um e-mail de teste pra confirmar que o Resend está configurado e
+        // funcionando, sem precisar esperar um usuário real usar "esqueci a senha". Vai pra
+        // uma caixa de teste do próprio desenvolvedor — o "SuperAdmin:Email" configurado no
+        // servidor é só o identificador de login do painel, não uma caixa de e-mail real.
+        private const string EmailTeste = "avisos@example.com";
+
         [HttpPost("testar-email")]
         public async Task<IActionResult> TestarEmail()
         {
-            var destinatario = _configuration["SuperAdmin:Email"];
-            if (string.IsNullOrWhiteSpace(destinatario))
-                return StatusCode(500, new { mensagem = "SuperAdmin:Email não está configurado no servidor." });
-
             try
             {
                 await _emailSender.EnviarAsync(
-                    destinatario,
+                    EmailTeste,
                     "Churrasdora — Teste de envio de e-mail",
                     $"<p>Esse é um e-mail de teste disparado manualmente pelo Monitor do painel admin em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC.</p><p>Se você recebeu isso, o envio de e-mail (Resend) está funcionando normalmente.</p>");
 
-                return Ok(new { mensagem = $"E-mail de teste enviado para {destinatario}." });
+                return Ok(new { mensagem = $"E-mail de teste enviado para {EmailTeste}." });
             }
             catch (Exception ex)
             {

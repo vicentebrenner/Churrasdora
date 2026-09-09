@@ -18,6 +18,9 @@ namespace Churrasdora.Data
         /// <summary>Tabela de preços dinâmicos atualizados pelo ScraperSupermercadoService.</summary>
         public DbSet<PrecoProduto> PrecosProdutos { get; set; }
 
+        /// <summary>Dicas de churrasco exibidas (aleatoriamente) na tela inicial do app.</summary>
+        public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

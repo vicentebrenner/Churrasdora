@@ -117,7 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
-    definirDicaDoDia();
 
     // Sincroniza o alternador (chavezinha) com o tema carregado
     atualizarCheckboxTema(savedTheme === 'light');
@@ -327,25 +326,26 @@ function atualizarProximoEvento(data) {
     };
 }
 
-const DICAS_DO_DIA = [
-    'Tire a carne da geladeira uns 30-40 min antes de assar. Carne gelada demais esfria o carvão e cozinha por fora antes de dourar por dentro.',
-    'Sal grosso na carne só na hora de colocar na brasa. Sal cedo demais puxa a umidade e resseca.',
-    'Carvão bom demora pra virar brasa: acenda com 40-50 min de antecedência do horário que for assar.',
-    'Picanha: comece sempre com a gordura virada pra baixo, pra derreter e temperar a carne por baixo.',
-    'Frango demora mais que carne bovina: comece a assar coxas e sobrecoxas antes das carnes vermelhas.',
-    'Linguiça fica mais suculenta se você não espetar ela com o garfo antes de virar.',
-    'Um espeto de metal no meio de peças grandes ajuda a assar por dentro mais rápido.',
-    'Calcule sempre um pouco a mais de carvão do que o cálculo exato. Imprevistos com vento acontecem.',
-    'Queijo coalho vai melhor na brasa mais baixa, perto do final, pra não derreter rápido demais.',
-    'Se o churrasco for à noite, deixe um ponto de luz perto da churrasqueira: assar no escuro é osso.'
-];
-
-function definirDicaDoDia() {
+// Busca a lista de dicas (gerenciada pelo Super Admin no painel) e sorteia uma
+// aleatoriamente. Roda a cada login/carregamento da home, então muda a cada acesso —
+// não é mais uma dica fixa por dia.
+async function definirDicaDoDia() {
     const el = document.getElementById('home-dica-texto');
-    if (!el) return;
-    const inicioAno = new Date(new Date().getFullYear(), 0, 0);
-    const diaDoAno = Math.floor((Date.now() - inicioAno) / 86400000);
-    el.textContent = DICAS_DO_DIA[diaDoAno % DICAS_DO_DIA.length];
+    if (!el || !currentToken) return;
+
+    try {
+        const res = await fetch(`${API_URL}/churrasco/dicas`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        if (!res.ok) return;
+
+        const dicas = await res.json();
+        if (Array.isArray(dicas) && dicas.length > 0) {
+            el.textContent = dicas[Math.floor(Math.random() * dicas.length)];
+        }
+    } catch (error) {
+        console.error('Erro ao carregar dica do dia:', error);
+    }
 }
 
 function atualizarDashboardHome(data) {
@@ -783,6 +783,7 @@ function checkAuth() {
 
         navigate('home-section');
         carregarHistorico();
+        definirDicaDoDia();
     }
 }
 

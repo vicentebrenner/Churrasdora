@@ -20,6 +20,7 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
+        private readonly IDicaRepository _dicaRepository;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
@@ -29,6 +30,7 @@ namespace Churrasdora.Controllers
             UserManager<Usuario> userManager,
             IResultadoRepository resultadoRepository,
             IPrecoProdutoRepository precoProdutoRepository,
+            IDicaRepository dicaRepository,
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService)
@@ -36,6 +38,7 @@ namespace Churrasdora.Controllers
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
             _precoProdutoRepository = precoProdutoRepository;
+            _dicaRepository = dicaRepository;
             _scopeFactory = scopeFactory;
             _logger = logger;
             _passwordResetService = passwordResetService;
@@ -462,6 +465,82 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [GET] Lista todas as dicas cadastradas (gerenciamento no painel)
+        [HttpGet("dicas")]
+        public async Task<IActionResult> ListarDicas()
+        {
+            try
+            {
+                var dicas = await _dicaRepository.ObterTodas();
+                return Ok(dicas.Select(d => new { id = d.Id, texto = d.Texto, dataCriacao = d.DataCriacao }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar dicas");
+                return StatusCode(500, new { mensagem = "Erro ao carregar as dicas." });
+            }
+        }
+
+        // [POST] Cria uma nova dica
+        [HttpPost("dicas")]
+        public async Task<IActionResult> CriarDica([FromBody] DicaModel model)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(model.Texto))
+                    return BadRequest(new { mensagem = "O texto da dica não pode ficar vazio." });
+
+                var dica = await _dicaRepository.Adicionar(model.Texto.Trim());
+                return Ok(new { id = dica.Id, texto = dica.Texto, dataCriacao = dica.DataCriacao });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao criar dica");
+                return StatusCode(500, new { mensagem = "Erro ao criar a dica." });
+            }
+        }
+
+        // [PUT] Edita o texto de uma dica existente
+        [HttpPut("dicas/{id}")]
+        public async Task<IActionResult> EditarDica(Guid id, [FromBody] DicaModel model)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(model.Texto))
+                    return BadRequest(new { mensagem = "O texto da dica não pode ficar vazio." });
+
+                var dica = await _dicaRepository.Editar(id, model.Texto.Trim());
+                if (dica == null)
+                    return NotFound(new { mensagem = "Dica não encontrada." });
+
+                return Ok(new { id = dica.Id, texto = dica.Texto, dataCriacao = dica.DataCriacao });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao editar dica {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao editar a dica." });
+            }
+        }
+
+        // [DELETE] Remove uma dica
+        [HttpDelete("dicas/{id}")]
+        public async Task<IActionResult> RemoverDica(Guid id)
+        {
+            try
+            {
+                var sucesso = await _dicaRepository.Remover(id);
+                if (!sucesso)
+                    return NotFound(new { mensagem = "Dica não encontrada." });
+
+                return Ok(new { mensagem = "Dica removida com sucesso." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover dica {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao remover a dica." });
+            }
+        }
+
         // [POST] Forçar atualização de preços (manual pelo painel)
         [HttpPost("scraper/forcar")]
         public IActionResult ForcarScraping()
@@ -543,5 +622,10 @@ namespace Churrasdora.Controllers
     {
         public decimal NovoValor { get; set; }
         public string? Categoria { get; set; }
+    }
+
+    public class DicaModel
+    {
+        public string Texto { get; set; } = string.Empty;
     }
 }

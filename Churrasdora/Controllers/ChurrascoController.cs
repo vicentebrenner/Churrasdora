@@ -20,13 +20,31 @@ namespace Churrasdora.Controllers
     {
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
+        private readonly IDicaRepository _dicaRepository;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
+            _dicaRepository = dicaRepository;
             _logger = logger;
+        }
+
+        // [GET] Lista de textos das dicas de churrasco (o app sorteia uma aleatoriamente no cliente)
+        [HttpGet("dicas")]
+        public async Task<IActionResult> ListarDicas()
+        {
+            try
+            {
+                var dicas = await _dicaRepository.ObterTodas();
+                return Ok(dicas.Select(d => d.Texto));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar dicas do dia");
+                return StatusCode(500, new { mensagem = "Erro ao carregar as dicas." });
+            }
         }
 
         // [POST] Criar novo churrasco

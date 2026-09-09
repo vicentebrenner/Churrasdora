@@ -75,6 +75,10 @@
                 <span class="material-symbols-outlined">payments</span>
                 Preços dos itens
             </a>
+            <a class="nav-item" data-target="dicas">
+                <span class="material-symbols-outlined">lightbulb</span>
+                Dicas do dia
+            </a>
             <a class="nav-item" data-target="monitor">
                 <span class="material-symbols-outlined">monitor_heart</span>
                 Monitor do sistema
@@ -271,6 +275,36 @@
             </div>
         </section>
 
+        <!-- Dicas Section -->
+        <section id="sec-dicas" class="admin-section">
+            <div class="section-header">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2>Dicas do Dia</h2>
+                        <p>Frases exibidas (em ordem aleatória) na tela inicial do app.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btnAdicionarDica" style="display:flex; align-items:center; gap:8px; padding:10px 20px;">
+                        <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+                        Adicionar dica
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Texto</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaDicas">
+                        <tr><td colspan="2" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando dicas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Monitor Section -->
         <section id="sec-monitor" class="admin-section">
             <div class="section-header">
@@ -414,7 +448,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.20"></script>
+    <script src="admin.js?v=1.0.21"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

@@ -40,9 +40,13 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarDashboard();
     carregarUsuarios();
     carregarChurrascos();
+    carregarDicas();
     setupFilters();
     setupModals();
     setupMonitor();
+
+    const btnAdicionarDica = document.getElementById('btnAdicionarDica');
+    if (btnAdicionarDica) btnAdicionarDica.addEventListener('click', adicionarDica);
 });
 
 // Segurança
@@ -898,6 +902,134 @@ async function excluirPreco(nomeProduto) {
         await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}`, { method: 'DELETE' });
         Swal.fire('Excluído!', 'Registro removido com sucesso.', 'success');
         carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+// --- Dicas do Dia ---
+
+async function carregarDicas() {
+    const tbody = document.getElementById('listaDicas');
+    if (!tbody) return;
+
+    try {
+        const dicas = await fetchAdmin('/dicas');
+        renderizarTabelaDicas(dicas);
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar dicas: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+let dicasAtuais = [];
+
+function renderizarTabelaDicas(dicas) {
+    const tbody = document.getElementById('listaDicas');
+    if (!tbody) return;
+
+    dicasAtuais = dicas;
+
+    if (!dicas || dicas.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="2" class="table-empty-state">
+                <span class="material-symbols-outlined">lightbulb</span>
+                Nenhuma dica cadastrada ainda.
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = dicas.map(d => `
+        <tr>
+            <td data-label="Texto">${escapeHtml(d.texto)}</td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Editar dica" onclick="editarDica('${escapeAttr(d.id)}')">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="Excluir dica" onclick="excluirDica('${escapeAttr(d.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+async function adicionarDica() {
+    const { value: texto } = await Swal.fire({
+        title: 'Adicionar nova dica',
+        input: 'textarea',
+        inputPlaceholder: 'Digite o texto da dica...',
+        showCancelButton: true,
+        confirmButtonText: 'Adicionar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        inputValidator: (value) => {
+            if (!value || !value.trim()) return 'O texto não pode ficar vazio.';
+        }
+    });
+
+    if (texto === undefined) return; // cancelado
+
+    try {
+        await fetchAdmin('/dicas', {
+            method: 'POST',
+            body: JSON.stringify({ texto: texto.trim() })
+        });
+        Swal.fire('Adicionada!', 'Dica criada com sucesso.', 'success');
+        carregarDicas();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function editarDica(id) {
+    const dica = dicasAtuais.find(d => d.id === id);
+    if (!dica) return;
+
+    const { value: novoTexto } = await Swal.fire({
+        title: 'Editar dica',
+        input: 'textarea',
+        inputValue: dica.texto,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        inputValidator: (value) => {
+            if (!value || !value.trim()) return 'O texto não pode ficar vazio.';
+        }
+    });
+
+    if (novoTexto === undefined) return; // cancelado
+
+    try {
+        await fetchAdmin(`/dicas/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ texto: novoTexto.trim() })
+        });
+        Swal.fire('Salvo!', 'Dica atualizada com sucesso.', 'success');
+        carregarDicas();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function excluirDica(id) {
+    const resultado = await Swal.fire({
+        title: 'Excluir dica?',
+        text: 'Essa dica será apagada permanentemente e não vai mais aparecer no sorteio da tela inicial.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/dicas/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        Swal.fire('Excluída!', 'Dica removida com sucesso.', 'success');
+        carregarDicas();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');
     }

@@ -196,6 +196,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 // Repositórios
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
+builder.Services.AddScoped<IDicaRepository, DicaRepository>();
 
 // Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
@@ -246,6 +247,31 @@ using (var scope = app.Services.CreateScope())
         });
     }
     db.SaveChanges();
+
+    // Semeia as dicas iniciais só uma vez (se a tabela estiver totalmente vazia). Depois
+    // disso, a lista vive inteiramente no banco e é gerenciada pelo Super Admin no painel.
+    if (!db.DicasChurrasco.Any())
+    {
+        string[] dicasIniciais =
+        [
+            "Tire a carne da geladeira uns 30-40 min antes de assar. Carne gelada demais esfria o carvão e cozinha por fora antes de dourar por dentro.",
+            "Sal grosso na carne só na hora de colocar na brasa. Sal cedo demais puxa a umidade e resseca.",
+            "Carvão bom demora pra virar brasa: acenda com 40-50 min de antecedência do horário que for assar.",
+            "Picanha: comece sempre com a gordura virada pra baixo, pra derreter e temperar a carne por baixo.",
+            "Frango demora mais que carne bovina: comece a assar coxas e sobrecoxas antes das carnes vermelhas.",
+            "Linguiça fica mais suculenta se você não espetar ela com o garfo antes de virar.",
+            "Um espeto de metal no meio de peças grandes ajuda a assar por dentro mais rápido.",
+            "Calcule sempre um pouco a mais de carvão do que o cálculo exato. Imprevistos com vento acontecem.",
+            "Queijo coalho vai melhor na brasa mais baixa, perto do final, pra não derreter rápido demais.",
+            "Se o churrasco for à noite, deixe um ponto de luz perto da churrasqueira: assar no escuro é osso."
+        ];
+
+        foreach (var texto in dicasIniciais)
+        {
+            db.DicasChurrasco.Add(new DicaChurrasco { Texto = texto });
+        }
+        db.SaveChanges();
+    }
 }
 
 // Nota: não usamos UseForwardedHeaders/UseHttpsRedirection/UseHsts aqui — o Render já força

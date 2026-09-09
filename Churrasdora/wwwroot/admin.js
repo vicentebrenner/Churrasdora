@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarChurrascos();
     carregarDicas();
     setupFilters();
+    setupBuscaUsuarios();
     setupModals();
     setupMonitor();
 
@@ -212,75 +213,101 @@ async function carregarDashboard() {
 }
 
 // Usuários
+let usuariosAtuais = [];
+
 async function carregarUsuarios() {
     try {
-        const usuarios = await fetchAdmin('/usuarios');
-        const tbody = document.getElementById('listaUsuarios');
+        usuariosAtuais = await fetchAdmin('/usuarios');
         const filtroUsuario = document.getElementById('filtroUsuario');
-        
-        tbody.innerHTML = '';
+
         filtroUsuario.innerHTML = '<option value="">Todos os usuários</option>';
-
-        if (usuarios.length === 0) {
-            tbody.innerHTML = `
-                <tr><td colspan="4" class="table-empty-state">
-                    <span class="material-symbols-outlined">person_off</span>
-                    Nenhum usuário cadastrado ainda.
-                </td></tr>`;
-            return;
-        }
-
-        usuarios.forEach(u => {
-            // Preenche tabela
-            const tr = document.createElement('tr');
-            
-            const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
-            
-            // Formatamos a data de criação
-            const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
-
-            tr.innerHTML = `
-                <td data-label="Usuário">
-                    <div class="user-cell">
-                        <div class="user-avatar">${initial}</div>
-                        <div class="user-details">
-                            <span class="user-name">${escapeHtml(u.nome)}</span>
-                            <span class="user-email">${escapeHtml(u.email)}</span>
-                        </div>
-                    </div>
-                </td>
-                <td data-label="Cadastro">${dataCriacaoStr}</td>
-                <td data-label="Qtd Churrascos"><span class="badge primary">${u.totalChurrascos} eventos</span></td>
-                <td data-label="Ações">
-                    <div class="action-buttons">
-                        <button class="btn-icon" title="Editar" onclick="abrirModalEditarUsuario('${u.id}', '${escapeAttr(u.nome)}', '${escapeAttr(u.email)}')">
-                            <span class="material-symbols-outlined">edit</span>
-                        </button>
-                        <button class="btn-icon" title="Alterar Senha" onclick="abrirModalSenha('${u.id}')">
-                            <span class="material-symbols-outlined">key</span>
-                        </button>
-                        <button class="btn-icon" title="Enviar link de redefinição de senha" onclick="enviarRedefinicaoSenha('${u.id}', '${escapeAttr(u.email)}')">
-                            <span class="material-symbols-outlined">forward_to_inbox</span>
-                        </button>
-                        <button class="btn-icon danger" title="Excluir Usuário" onclick="excluirUsuario('${u.id}', '${escapeAttr(u.nome)}')">
-                            <span class="material-symbols-outlined">delete</span>
-                        </button>
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-
-            // Preenche select de filtros
+        usuariosAtuais.forEach(u => {
             const option = document.createElement('option');
             option.value = u.id;
             option.textContent = u.nome;
             filtroUsuario.appendChild(option);
         });
 
+        renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais));
     } catch (error) {
         console.error(error);
         Swal.fire('Erro', error.message || 'Não foi possível carregar a lista de usuários.', 'error');
     }
+}
+
+// Reaplica o termo de busca atual (ex: depois de editar/excluir e recarregar a lista).
+function filtrarUsuarios(usuarios) {
+    const busca = document.getElementById('buscaUsuarios');
+    const termo = busca ? busca.value.trim().toLowerCase() : '';
+    if (!termo) return usuarios;
+
+    return usuarios.filter(u =>
+        (u.nome && u.nome.toLowerCase().includes(termo)) ||
+        (u.email && u.email.toLowerCase().includes(termo))
+    );
+}
+
+function renderizarTabelaUsuarios(usuarios) {
+    const tbody = document.getElementById('listaUsuarios');
+    tbody.innerHTML = '';
+
+    if (usuarios.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="4" class="table-empty-state">
+                <span class="material-symbols-outlined">person_off</span>
+                Nenhum usuário encontrado.
+            </td></tr>`;
+        return;
+    }
+
+    usuarios.forEach(u => {
+        const tr = document.createElement('tr');
+
+        const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
+
+        // Formatamos a data de criação
+        const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
+
+        tr.innerHTML = `
+            <td data-label="Usuário">
+                <div class="user-cell">
+                    <div class="user-avatar">${initial}</div>
+                    <div class="user-details">
+                        <span class="user-name">${escapeHtml(u.nome)}</span>
+                        <span class="user-email">${escapeHtml(u.email)}</span>
+                    </div>
+                </div>
+            </td>
+            <td data-label="Cadastro">${dataCriacaoStr}</td>
+            <td data-label="Qtd Churrascos"><span class="badge primary">${u.totalChurrascos} eventos</span></td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Editar" onclick="abrirModalEditarUsuario('${u.id}', '${escapeAttr(u.nome)}', '${escapeAttr(u.email)}')">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="Alterar Senha" onclick="abrirModalSenha('${u.id}')">
+                        <span class="material-symbols-outlined">key</span>
+                    </button>
+                    <button class="btn-icon" title="Enviar link de redefinição de senha" onclick="enviarRedefinicaoSenha('${u.id}', '${escapeAttr(u.email)}')">
+                        <span class="material-symbols-outlined">forward_to_inbox</span>
+                    </button>
+                    <button class="btn-icon danger" title="Excluir Usuário" onclick="excluirUsuario('${u.id}', '${escapeAttr(u.nome)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function setupBuscaUsuarios() {
+    const busca = document.getElementById('buscaUsuarios');
+    if (!busca) return;
+
+    busca.addEventListener('input', () => {
+        renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais));
+    });
 }
 
 async function excluirUsuario(id, nome) {

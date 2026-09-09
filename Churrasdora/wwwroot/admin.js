@@ -664,6 +664,11 @@ function setupMonitor() {
         btnRefresh.addEventListener('click', () => carregarMonitor());
     }
 
+    const btnTestarEmail = document.getElementById('btnTestarEmail');
+    if (btnTestarEmail) {
+        btnTestarEmail.addEventListener('click', testarEmail);
+    }
+
     const btnForcarScraper = document.getElementById('btnForcarScraper');
     if (btnForcarScraper) {
         btnForcarScraper.addEventListener('click', forcarScrapingAgora);
@@ -676,6 +681,29 @@ function setupMonitor() {
             item.addEventListener('click', () => carregarMonitor());
         }
     });
+}
+
+async function testarEmail() {
+    const btn = document.getElementById('btnTestarEmail');
+    const oldText = btn.innerHTML;
+    try {
+        btn.innerHTML = '<span class="material-symbols-outlined spinning" style="font-size: 18px;">sync</span>Enviando...';
+        btn.disabled = true;
+
+        const data = await fetchAdmin('/testar-email', { method: 'POST', body: '{}' });
+
+        Swal.fire({
+            title: 'E-mail enviado!',
+            text: data.mensagem,
+            icon: 'success',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
 }
 
 async function forcarScrapingAgora() {

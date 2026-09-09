@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarDicas();
     setupFilters();
     setupBuscaUsuarios();
+    setupNotificacoes();
     setupModals();
     setupMonitor();
 
@@ -241,6 +242,7 @@ async function carregarUsuarios() {
         });
 
         renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais));
+        atualizarBadgeNotificacoes();
     } catch (error) {
         console.error(error);
         Swal.fire('Erro', error.message || 'Não foi possível carregar a lista de usuários.', 'error');
@@ -320,6 +322,98 @@ function setupBuscaUsuarios() {
     busca.addEventListener('input', () => {
         renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais));
     });
+}
+
+// --- Sino de notificações de novos cadastros ---
+// 100% front-end: reaproveita os dados que a tela de Usuários já carrega, guardando
+// só "até quando eu já vi" no navegador (localStorage) — sem endpoint nem tabela nova.
+const NOTIF_LAST_SEEN_KEY = 'admin_notif_last_seen';
+
+function obterUltimaVisualizacaoNotificacoes() {
+    let valor = localStorage.getItem(NOTIF_LAST_SEEN_KEY);
+    if (!valor) {
+        // Primeiro uso desse recurso: não retroage marcando todo mundo que já existia como "novo".
+        valor = new Date().toISOString();
+        localStorage.setItem(NOTIF_LAST_SEEN_KEY, valor);
+    }
+    return new Date(valor);
+}
+
+function obterNovosCadastros() {
+    const ultimaVisualizacao = obterUltimaVisualizacaoNotificacoes();
+    return usuariosAtuais
+        .filter(u => u.dataCriacao && new Date(u.dataCriacao) > ultimaVisualizacao)
+        .sort((a, b) => new Date(b.dataCriacao) - new Date(a.dataCriacao));
+}
+
+function atualizarBadgeNotificacoes() {
+    const novos = obterNovosCadastros();
+    const badges = [document.getElementById('notifBadgeDesktop'), document.getElementById('notifBadgeMobile')];
+    badges.forEach(badge => {
+        if (!badge) return;
+        badge.hidden = novos.length === 0;
+        badge.textContent = novos.length > 99 ? '99+' : String(novos.length);
+    });
+}
+
+function renderizarPainelNotificacoes(novos) {
+    const lista = document.getElementById('notifPanelLista');
+    if (!lista) return;
+
+    if (novos.length === 0) {
+        lista.innerHTML = '<div class="notif-empty">Nenhum cadastro novo por aqui.</div>';
+        return;
+    }
+
+    lista.innerHTML = novos.map(u => `
+        <div class="notif-item">
+            <strong>${escapeHtml(u.nome)}</strong>
+            <span>${escapeHtml(u.email)} · ${formatarDataHora(u.dataCriacao)}</span>
+        </div>
+    `).join('');
+}
+
+function toggleNotifPanel() {
+    const panel = document.getElementById('notifPanel');
+    if (!panel) return;
+
+    const vaiAbrir = !panel.classList.contains('open');
+    if (vaiAbrir) {
+        // Mostra o que está "novo" agora, antes de marcar como visto — senão a lista
+        // apareceria vazia na hora que o usuário mais quer ver o que chegou.
+        renderizarPainelNotificacoes(obterNovosCadastros());
+        panel.classList.add('open');
+        localStorage.setItem(NOTIF_LAST_SEEN_KEY, new Date().toISOString());
+        atualizarBadgeNotificacoes();
+    } else {
+        panel.classList.remove('open');
+    }
+}
+
+function setupNotificacoes() {
+    const btnDesktop = document.getElementById('btnNotificacoesDesktop');
+    const btnMobile = document.getElementById('btnNotificacoesMobile');
+    const panel = document.getElementById('notifPanel');
+
+    [btnDesktop, btnMobile].forEach(btn => {
+        if (!btn) return;
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            toggleNotifPanel();
+        });
+    });
+
+    // Clicar fora do painel (e fora dos dois botões) fecha
+    document.addEventListener('click', (event) => {
+        if (!panel || !panel.classList.contains('open')) return;
+        if (panel.contains(event.target)) return;
+        if (btnDesktop && btnDesktop.contains(event.target)) return;
+        if (btnMobile && btnMobile.contains(event.target)) return;
+        panel.classList.remove('open');
+    });
+
+    // Reconfere periodicamente (o admin pode deixar a aba aberta por horas sem recarregar).
+    setInterval(carregarUsuarios, 120000);
 }
 
 async function excluirUsuario(id, nome) {

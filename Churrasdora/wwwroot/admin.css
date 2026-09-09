@@ -94,6 +94,125 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     letter-spacing: -0.5px;
 }
 
+/* Sino de notificações (novos cadastros) — usado no cabeçalho do sidebar (desktop)
+   e no topbar mobile, ambos abrindo o mesmo painel (#notifPanel). */
+.notif-bell-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text-primary);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.notif-bell-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.notif-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #ff5252;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    border: 2px solid var(--admin-surface);
+}
+
+.notif-badge[hidden] {
+    display: none;
+}
+
+.topbar-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.notif-panel {
+    position: fixed;
+    top: calc(70px + env(safe-area-inset-top));
+    right: 16px;
+    width: min(360px, calc(100vw - 32px));
+    max-height: 420px;
+    overflow-y: auto;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    z-index: 200;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.notif-panel.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.notif-panel-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--admin-border);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.notif-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.notif-item:last-child {
+    border-bottom: none;
+}
+
+.notif-item strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+}
+
+.notif-item span {
+    color: var(--admin-text-secondary);
+    font-size: 12px;
+}
+
+.notif-empty {
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--admin-text-secondary);
+    font-size: 13px;
+}
+
+/* No desktop o sino fica no canto superior esquerdo (dentro do sidebar), não no
+   canto superior direito — ancora o painel do mesmo lado, perto do botão. */
+@media (min-width: 769px) {
+    .notif-panel {
+        top: 90px;
+        left: 16px;
+        right: auto;
+    }
+}
+
 .sidebar-nav {
     padding: 16px 8px;
     flex-grow: 1;

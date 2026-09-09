@@ -45,10 +45,22 @@
         <button class="menu-toggle" id="btnMenuMobile" aria-label="Abrir Menu">
             <span class="material-symbols-outlined">menu</span>
         </button>
-        <div class="topbar-brand">
-            <span class="material-symbols-outlined">outdoor_grill</span>
-            Churrasdora <span class="topbar-brand-suffix">Admin</span>
+        <div class="topbar-end">
+            <button class="notif-bell-btn" id="btnNotificacoesMobile" aria-label="Notificações">
+                <span class="material-symbols-outlined">notifications</span>
+                <span class="notif-badge" id="notifBadgeMobile" hidden>0</span>
+            </button>
+            <div class="topbar-brand">
+                <span class="material-symbols-outlined">outdoor_grill</span>
+                Churrasdora <span class="topbar-brand-suffix">Admin</span>
+            </div>
         </div>
+    </div>
+
+    <!-- Painel de notificações de novos cadastros (compartilhado entre o sino do mobile e do desktop) -->
+    <div class="notif-panel" id="notifPanel">
+        <div class="notif-panel-header">Novos cadastros</div>
+        <div id="notifPanelLista"></div>
     </div>
 
     <!-- Fundo escurecido atrás do menu lateral no mobile — clicar nele fecha o menu -->
@@ -59,6 +71,10 @@
         <div class="sidebar-header">
             <span class="material-symbols-outlined">admin_panel_settings</span>
             <h2>Super Admin</h2>
+            <button class="notif-bell-btn" id="btnNotificacoesDesktop" aria-label="Notificações" style="margin-left: auto;">
+                <span class="material-symbols-outlined">notifications</span>
+                <span class="notif-badge" id="notifBadgeDesktop" hidden>0</span>
+            </button>
         </div>
 
         <div class="sidebar-nav">
@@ -462,7 +478,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.24"></script>
+    <script src="admin.js?v=1.0.25"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

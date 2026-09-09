@@ -421,7 +421,7 @@ function renderizarPainelNotificacoes(eventos) {
                     <strong>${escapeHtml(ev.nome)}</strong>
                     <span>${rotulo} · ${escapeHtml(ev.email)} · ${formatarDataHora(ev.data)}</span>
                 </div>
-                <button class="notif-item-remover" title="Remover notificação" onclick="dispensarNotificacao('${escapeAttr(ev.chave)}')">
+                <button class="notif-item-remover" title="Remover notificação" onclick="dispensarNotificacao(event, '${escapeAttr(ev.chave)}')">
                     <span class="material-symbols-outlined">delete</span>
                 </button>
             </div>
@@ -430,12 +430,16 @@ function renderizarPainelNotificacoes(eventos) {
 
     lista.innerHTML = `${itensHtml}
         <div class="notif-panel-footer">
-            <button class="notif-clear-all-btn" onclick="limparTodasNotificacoes()">Limpar tudo</button>
+            <button class="notif-clear-all-btn" onclick="limparTodasNotificacoes(event)">Limpar tudo</button>
         </div>`;
 }
 
 // Remove só essa notificação da lista (não apaga o usuário nem o registro de exclusão).
-function dispensarNotificacao(chave) {
+// stopPropagation é necessário porque o innerHTML do painel é recriado durante o clique —
+// sem isso, o listener de "clicar fora fecha o painel" vê um target já desconectado do DOM
+// (panel.contains() dá falso) e fecha o painel sozinho.
+function dispensarNotificacao(event, chave) {
+    event.stopPropagation();
     const dispensadas = obterNotificacoesDispensadas();
     dispensadas.add(chave);
     salvarNotificacoesDispensadas(dispensadas);
@@ -443,7 +447,8 @@ function dispensarNotificacao(chave) {
     renderizarPainelNotificacoes(obterEventosNotificaveis());
 }
 
-function limparTodasNotificacoes() {
+function limparTodasNotificacoes(event) {
+    event.stopPropagation();
     const dispensadas = obterNotificacoesDispensadas();
     obterEventosNotificaveis().forEach(ev => dispensadas.add(ev.chave));
     salvarNotificacoesDispensadas(dispensadas);

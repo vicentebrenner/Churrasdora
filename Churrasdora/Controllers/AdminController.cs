@@ -21,6 +21,7 @@ namespace Churrasdora.Controllers
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly IDicaRepository _dicaRepository;
+        private readonly IContaExcluidaRepository _contaExcluidaRepository;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
@@ -32,6 +33,7 @@ namespace Churrasdora.Controllers
             IResultadoRepository resultadoRepository,
             IPrecoProdutoRepository precoProdutoRepository,
             IDicaRepository dicaRepository,
+            IContaExcluidaRepository contaExcluidaRepository,
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
@@ -41,6 +43,7 @@ namespace Churrasdora.Controllers
             _resultadoRepository = resultadoRepository;
             _precoProdutoRepository = precoProdutoRepository;
             _dicaRepository = dicaRepository;
+            _contaExcluidaRepository = contaExcluidaRepository;
             _scopeFactory = scopeFactory;
             _logger = logger;
             _passwordResetService = passwordResetService;
@@ -113,6 +116,23 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao listar usuários");
                 return StatusCode(500, new { mensagem = "Erro ao listar usuários." });
+            }
+        }
+
+        // [GET] Lista contas que se autoexcluíram (sinal de churn) — alimenta o sino de
+        // notificações do painel junto com os novos cadastros.
+        [HttpGet("contas-excluidas")]
+        public async Task<IActionResult> ListarContasExcluidas()
+        {
+            try
+            {
+                var contas = await _contaExcluidaRepository.ObterTodas();
+                return Ok(contas.Select(c => new { id = c.Id, nome = c.Nome, email = c.Email, dataExclusao = c.DataExclusao }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar contas excluídas");
+                return StatusCode(500, new { mensagem = "Erro ao carregar as contas excluídas." });
             }
         }
 

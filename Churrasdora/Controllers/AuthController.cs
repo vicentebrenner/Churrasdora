@@ -29,6 +29,7 @@ namespace Churrasdora.Controllers
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AuthController> _logger;
+        private readonly IContaExcluidaRepository _contaExcluidaRepository;
 
         // Caixa de e-mail que recebe o aviso de cada novo cadastro (uso interno do
         // desenvolvedor, não confundir com o e-mail do próprio usuário que se cadastrou).
@@ -44,7 +45,7 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -54,6 +55,7 @@ namespace Churrasdora.Controllers
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
             _logger = logger;
+            _contaExcluidaRepository = contaExcluidaRepository;
         }
 
         private string ObterIpCliente()
@@ -229,11 +231,19 @@ namespace Churrasdora.Controllers
 
                 await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
 
+                // Guarda nome/e-mail ANTES de excluir — depois do DeleteAsync o registro do
+                // usuário desaparece do banco e não haveria mais como saber quem/quando saiu
+                // (útil pro Super Admin acompanhar churn no painel).
+                var nomeExcluido = user.Nome;
+                var emailExcluido = user.Email ?? string.Empty;
+
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                 {
                     return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
                 }
+
+                await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
 
                 return Ok(new { mensagem = "Conta excluída com sucesso." });
             }

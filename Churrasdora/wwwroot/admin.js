@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupNavigation();
     carregarDashboard();
     carregarUsuarios();
+    carregarContasExcluidas();
     carregarChurrascos();
     carregarDicas();
     setupFilters();
@@ -324,30 +325,51 @@ function setupBuscaUsuarios() {
     });
 }
 
-// --- Sino de notificações de novos cadastros ---
-// 100% front-end: reaproveita os dados que a tela de Usuários já carrega, guardando
-// só "até quando eu já vi" no navegador (localStorage) — sem endpoint nem tabela nova.
+// Contas que se autoexcluíram (sinal de churn) — carregado à parte porque, ao contrário
+// dos usuários, o registro de origem já foi apagado do banco e não existe mais em nenhuma
+// lista já carregada pela tela; precisa de um endpoint (GET /admin/contas-excluidas) dedicado.
+let contasExcluidasAtuais = [];
+
+async function carregarContasExcluidas() {
+    try {
+        contasExcluidasAtuais = await fetchAdmin('/contas-excluidas');
+        atualizarBadgeNotificacoes();
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+// --- Sino de notificações (novos cadastros + exclusões de conta) ---
+// Reaproveita os dados já carregados de usuários e contas excluídas, guardando só
+// "até quando eu já vi" no navegador (localStorage) para decidir o que é "novo".
 const NOTIF_LAST_SEEN_KEY = 'admin_notif_last_seen';
 
 function obterUltimaVisualizacaoNotificacoes() {
     let valor = localStorage.getItem(NOTIF_LAST_SEEN_KEY);
     if (!valor) {
-        // Primeiro uso desse recurso: não retroage marcando todo mundo que já existia como "novo".
+        // Primeiro uso desse recurso: não retroage marcando tudo que já existia como "novo".
         valor = new Date().toISOString();
         localStorage.setItem(NOTIF_LAST_SEEN_KEY, valor);
     }
     return new Date(valor);
 }
 
-function obterNovosCadastros() {
+function obterEventosNotificaveis() {
     const ultimaVisualizacao = obterUltimaVisualizacaoNotificacoes();
-    return usuariosAtuais
+
+    const cadastros = usuariosAtuais
         .filter(u => u.dataCriacao && new Date(u.dataCriacao) > ultimaVisualizacao)
-        .sort((a, b) => new Date(b.dataCriacao) - new Date(a.dataCriacao));
+        .map(u => ({ tipo: 'cadastro', nome: u.nome, email: u.email, data: u.dataCriacao }));
+
+    const exclusoes = contasExcluidasAtuais
+        .filter(c => c.dataExclusao && new Date(c.dataExclusao) > ultimaVisualizacao)
+        .map(c => ({ tipo: 'exclusao', nome: c.nome, email: c.email, data: c.dataExclusao }));
+
+    return [...cadastros, ...exclusoes].sort((a, b) => new Date(b.data) - new Date(a.data));
 }
 
 function atualizarBadgeNotificacoes() {
-    const novos = obterNovosCadastros();
+    const novos = obterEventosNotificaveis();
     const badges = [document.getElementById('notifBadgeDesktop'), document.getElementById('notifBadgeMobile')];
     badges.forEach(badge => {
         if (!badge) return;
@@ -356,21 +378,29 @@ function atualizarBadgeNotificacoes() {
     });
 }
 
-function renderizarPainelNotificacoes(novos) {
+function renderizarPainelNotificacoes(eventos) {
     const lista = document.getElementById('notifPanelLista');
     if (!lista) return;
 
-    if (novos.length === 0) {
-        lista.innerHTML = '<div class="notif-empty">Nenhum cadastro novo por aqui.</div>';
+    if (eventos.length === 0) {
+        lista.innerHTML = '<div class="notif-empty">Nenhuma novidade por aqui.</div>';
         return;
     }
 
-    lista.innerHTML = novos.map(u => `
-        <div class="notif-item">
-            <strong>${escapeHtml(u.nome)}</strong>
-            <span>${escapeHtml(u.email)} · ${formatarDataHora(u.dataCriacao)}</span>
-        </div>
-    `).join('');
+    lista.innerHTML = eventos.map(ev => {
+        const ehExclusao = ev.tipo === 'exclusao';
+        const icone = ehExclusao ? 'person_remove' : 'person_add';
+        const rotulo = ehExclusao ? 'Conta excluída' : 'Novo cadastro';
+        return `
+            <div class="notif-item ${ehExclusao ? 'notif-exclusao' : 'notif-cadastro'}">
+                <span class="material-symbols-outlined">${icone}</span>
+                <div class="notif-item-texto">
+                    <strong>${escapeHtml(ev.nome)}</strong>
+                    <span>${rotulo} · ${escapeHtml(ev.email)} · ${formatarDataHora(ev.data)}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 function toggleNotifPanel() {
@@ -381,7 +411,7 @@ function toggleNotifPanel() {
     if (vaiAbrir) {
         // Mostra o que está "novo" agora, antes de marcar como visto — senão a lista
         // apareceria vazia na hora que o usuário mais quer ver o que chegou.
-        renderizarPainelNotificacoes(obterNovosCadastros());
+        renderizarPainelNotificacoes(obterEventosNotificaveis());
         panel.classList.add('open');
         localStorage.setItem(NOTIF_LAST_SEEN_KEY, new Date().toISOString());
         atualizarBadgeNotificacoes();
@@ -413,7 +443,10 @@ function setupNotificacoes() {
     });
 
     // Reconfere periodicamente (o admin pode deixar a aba aberta por horas sem recarregar).
-    setInterval(carregarUsuarios, 120000);
+    setInterval(() => {
+        carregarUsuarios();
+        carregarContasExcluidas();
+    }, 120000);
 }
 
 async function excluirUsuario(id, nome) {

@@ -58,6 +58,28 @@ namespace Churrasdora.Migrations
                     b.ToTable("Configuracoes");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.ContaExcluida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataExclusao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContasExcluidas");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.Convidados", b =>
                 {
                     b.Property<Guid>("Id")

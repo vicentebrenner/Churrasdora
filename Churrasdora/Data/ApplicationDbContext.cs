@@ -21,6 +21,9 @@ namespace Churrasdora.Data
         /// <summary>Dicas de churrasco exibidas (aleatoriamente) na tela inicial do app.</summary>
         public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
 
+        /// <summary>Registro de auditoria de contas autoexcluídas, para o Super Admin acompanhar churn.</summary>
+        public DbSet<ContaExcluida> ContasExcluidas { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

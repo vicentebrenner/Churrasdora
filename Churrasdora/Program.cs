@@ -197,6 +197,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
+builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 
 // Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();

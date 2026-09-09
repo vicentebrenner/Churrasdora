@@ -177,21 +177,54 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 }
 
 .notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--admin-border);
+    border-left: 3px solid transparent;
 }
 
 .notif-item:last-child {
     border-bottom: none;
 }
 
-.notif-item strong {
+.notif-item .material-symbols-outlined {
+    font-size: 18px;
+    line-height: 1;
+    margin-top: 1px;
+    color: var(--admin-text-secondary);
+}
+
+/* Diferenciação visual entre os dois tipos de evento do sino */
+.notif-item.notif-cadastro {
+    border-left-color: #2ecc71;
+}
+
+.notif-item.notif-cadastro .material-symbols-outlined {
+    color: #2ecc71;
+}
+
+.notif-item.notif-exclusao {
+    border-left-color: #FF4E00;
+}
+
+.notif-item.notif-exclusao .material-symbols-outlined {
+    color: #FF4E00;
+}
+
+.notif-item-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.notif-item-texto strong {
     display: block;
     margin-bottom: 2px;
     font-size: 13px;
 }
 
-.notif-item span {
+.notif-item-texto span {
     color: var(--admin-text-secondary);
     font-size: 12px;
 }

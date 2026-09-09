@@ -8,6 +8,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
@@ -26,6 +27,12 @@ namespace Churrasdora.Controllers
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IMemoryCache _cache;
         private readonly IPasswordResetService _passwordResetService;
+        private readonly IEmailSender _emailSender;
+        private readonly ILogger<AuthController> _logger;
+
+        // Caixa de e-mail que recebe o aviso de cada novo cadastro (uso interno do
+        // desenvolvedor, não confundir com o e-mail do próprio usuário que se cadastrou).
+        private const string EmailNotificacaoCadastro = "avisos@example.com";
 
         // Bloqueio de força bruta contra o login do Super Admin: ele não é um Usuario real no
         // banco, então não passa pelo Lockout do Identity que já protege os usuários comuns.
@@ -37,7 +44,7 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -45,6 +52,8 @@ namespace Churrasdora.Controllers
             _resultadoRepository = resultadoRepository;
             _cache = cache;
             _passwordResetService = passwordResetService;
+            _emailSender = emailSender;
+            _logger = logger;
         }
 
         private string ObterIpCliente()
@@ -110,10 +119,36 @@ namespace Churrasdora.Controllers
 
             if (result.Succeeded)
             {
+                NotificarNovoCadastro(user);
                 return Ok(new { mensagem = "Usuário registrado com sucesso" });
             }
 
             return BadRequest(result.Errors);
+        }
+
+        // Dispara em segundo plano (fire-and-forget) — nunca deve atrasar nem falhar o
+        // cadastro do usuário por causa de um problema no envio do e-mail de aviso.
+        private void NotificarNovoCadastro(Usuario user)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var corpoHtml = $@"
+                        <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
+                            <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
+                            <p>Novo usuário cadastrado em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC:</p>
+                            <p><strong>Nome:</strong> {WebUtility.HtmlEncode(user.Nome)}<br>
+                            <strong>E-mail:</strong> {WebUtility.HtmlEncode(user.Email)}</p>
+                        </div>";
+
+                    await _emailSender.EnviarAsync(EmailNotificacaoCadastro, "Churrasdora — Novo cadastro", corpoHtml);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Erro ao enviar e-mail de notificação de novo cadastro para o usuário {UserId}", user.Id);
+                }
+            });
         }
 
         [HttpPost("login")]

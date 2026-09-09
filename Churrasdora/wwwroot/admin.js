@@ -116,6 +116,12 @@ function setupNavigation() {
     const sections = document.querySelectorAll('.admin-section');
     const btnMenuMobile = document.getElementById('btnMenuMobile');
     const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    const fecharSidebarMobile = () => {
+        sidebar.classList.remove('open');
+        if (overlay) overlay.classList.remove('active');
+    };
 
     navItems.forEach(item => {
         item.addEventListener('click', () => {
@@ -130,7 +136,7 @@ function setupNavigation() {
 
             // Fecha menu no mobile se aberto
             if (window.innerWidth <= 768) {
-                sidebar.classList.remove('open');
+                fecharSidebarMobile();
             }
         });
     });
@@ -139,7 +145,13 @@ function setupNavigation() {
     if (btnMenuMobile) {
         btnMenuMobile.addEventListener('click', () => {
             sidebar.classList.toggle('open');
+            if (overlay) overlay.classList.toggle('active');
         });
+    }
+
+    // Clicar fora (no fundo escurecido) fecha o menu
+    if (overlay) {
+        overlay.addEventListener('click', fecharSidebarMobile);
     }
 
     // Logout

@@ -78,20 +78,22 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     padding: calc(24px + env(safe-area-inset-top)) 24px 24px 24px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     border-bottom: 1px solid var(--admin-border);
 }
 
 .sidebar-header .material-symbols-outlined {
     font-size: 32px;
     color: var(--admin-accent);
+    flex-shrink: 0;
 }
 
 .sidebar-header h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 /* Sino de notificações (novos cadastros) — usado no cabeçalho do sidebar (desktop)

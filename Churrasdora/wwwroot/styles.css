@@ -67,6 +67,13 @@ button, a, .icon-btn, .text-btn, .drawer-item, .md-checkbox {
     white-space: nowrap;
     overflow: hidden;
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    /* Some inline com o script no <head> (procure "fonts-ready"): enquanto a fonte
+       não confirma que carregou, o ícone fica invisível em vez de mostrar o nome
+       literal (ex: "outdoor_grill") piscando na tela por alguns segundos. */
+    visibility: hidden;
+}
+html.fonts-ready .material-symbols-outlined {
+    visibility: visible;
 }
 
 /* ==========================================================================

@@ -21,8 +21,22 @@
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">
     
     <!-- Estilos -->
-    <link rel="stylesheet" href="styles.css"> <!-- Para variáveis -->
+    <link rel="stylesheet" href="styles.css?v=1.1.16"> <!-- Para variáveis -->
     <link rel="stylesheet" href="admin.css?v=1.0.8">
+
+    <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
+         Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
+    <script>
+        (function () {
+            var revelar = function () { document.documentElement.classList.add('fonts-ready'); };
+            if ('fonts' in document) {
+                document.fonts.load('24px "Material Symbols Outlined"').then(revelar).catch(revelar);
+            } else {
+                revelar();
+            }
+            setTimeout(revelar, 3000);
+        })();
+    </script>
 </head>
 <body>
 

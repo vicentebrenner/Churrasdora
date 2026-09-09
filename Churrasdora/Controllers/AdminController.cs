@@ -96,7 +96,12 @@ namespace Churrasdora.Controllers
             try
             {
                 var usuariosEntities = await _userManager.Users.ToListAsync();
-                
+
+                // "Online" = teve alguma requisição autenticada nos últimos 5 minutos (ver
+                // middleware de UltimaAtividade no Program.cs). Janela maior que o throttle de
+                // 3 minutos do middleware, pra não "piscar" como offline entre atualizações.
+                var limiteOnline = DateTime.UtcNow.AddMinutes(-5);
+
                 var usuarios = new List<object>();
                 foreach (var u in usuariosEntities.OrderBy(x => x.Nome))
                 {
@@ -105,7 +110,11 @@ namespace Churrasdora.Controllers
                         id = u.Id,
                         nome = u.Nome,
                         email = u.Email,
-                        dataCriacao = u.DataCriacao,
+                        // O Npgsql pode devolver "timestamp without time zone" com Kind
+                        // inconsistente entre entidades — força Utc explicitamente para o
+                        // JSON sempre sair com o sufixo correto (o admin.js compara datas).
+                        dataCriacao = DateTime.SpecifyKind(u.DataCriacao, DateTimeKind.Utc),
+                        online = u.UltimaAtividade.HasValue && DateTime.SpecifyKind(u.UltimaAtividade.Value, DateTimeKind.Utc) > limiteOnline,
                         totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(u.Id)
                     });
                 }
@@ -127,12 +136,32 @@ namespace Churrasdora.Controllers
             try
             {
                 var contas = await _contaExcluidaRepository.ObterTodas();
-                return Ok(contas.Select(c => new { id = c.Id, nome = c.Nome, email = c.Email, dataExclusao = c.DataExclusao }));
+                return Ok(contas.Select(c => new { id = c.Id, nome = c.Nome, email = c.Email, dataExclusao = DateTime.SpecifyKind(c.DataExclusao, DateTimeKind.Utc) }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erro ao listar contas excluídas");
                 return StatusCode(500, new { mensagem = "Erro ao carregar as contas excluídas." });
+            }
+        }
+
+        // [DELETE] Remove um registro de auditoria de conta excluída (ex: "limpar" uma
+        // notificação do sino, ou remover uma entrada de teste). Não afeta nenhum usuário real.
+        [HttpDelete("contas-excluidas/{id}")]
+        public async Task<IActionResult> RemoverContaExcluida(Guid id)
+        {
+            try
+            {
+                var removido = await _contaExcluidaRepository.Remover(id);
+                if (!removido)
+                    return NotFound(new { mensagem = "Registro não encontrado." });
+
+                return Ok(new { mensagem = "Registro removido." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover registro de conta excluída {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao remover registro." });
             }
         }
 

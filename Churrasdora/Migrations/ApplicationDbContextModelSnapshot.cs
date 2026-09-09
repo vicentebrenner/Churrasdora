@@ -312,6 +312,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("UltimaAtividade")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");

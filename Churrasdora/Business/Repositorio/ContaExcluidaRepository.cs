@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -33,6 +34,17 @@ namespace Churrasdora.Business.Repositorio
             return await _context.ContasExcluidas
                 .OrderByDescending(c => c.DataExclusao)
                 .ToListAsync();
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> Remover(Guid id)
+        {
+            var existente = await _context.ContasExcluidas.FindAsync(id);
+            if (existente == null) return false;
+
+            _context.ContasExcluidas.Remove(existente);
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }

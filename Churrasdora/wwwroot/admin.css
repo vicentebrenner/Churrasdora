@@ -189,19 +189,20 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     border-bottom: none;
 }
 
-.notif-item .material-symbols-outlined {
+.notif-item > .material-symbols-outlined {
     font-size: 18px;
     line-height: 1;
     margin-top: 1px;
     color: var(--admin-text-secondary);
 }
 
-/* Diferenciação visual entre os dois tipos de evento do sino */
+/* Diferenciação visual entre os dois tipos de evento do sino (só o ícone principal —
+   não o botão de lixeira, que fica sempre neutro). */
 .notif-item.notif-cadastro {
     border-left-color: #2ecc71;
 }
 
-.notif-item.notif-cadastro .material-symbols-outlined {
+.notif-item.notif-cadastro > .material-symbols-outlined {
     color: #2ecc71;
 }
 
@@ -209,13 +210,56 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     border-left-color: #FF4E00;
 }
 
-.notif-item.notif-exclusao .material-symbols-outlined {
+.notif-item.notif-exclusao > .material-symbols-outlined {
     color: #FF4E00;
 }
 
 .notif-item-texto {
     flex: 1;
     min-width: 0;
+}
+
+.notif-item-remover {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 4px;
+    margin: -4px -4px -4px 0;
+    border-radius: 6px;
+    color: var(--admin-text-secondary);
+    cursor: pointer;
+}
+
+.notif-item-remover .material-symbols-outlined {
+    font-size: 18px;
+    color: inherit;
+}
+
+.notif-item-remover:hover {
+    color: #ff4d4f;
+    background: rgba(255, 77, 79, 0.12);
+}
+
+.notif-panel-footer {
+    padding: 10px 16px;
+    text-align: center;
+}
+
+.notif-clear-all-btn {
+    background: none;
+    border: none;
+    color: var(--admin-accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.notif-clear-all-btn:hover {
+    text-decoration: underline;
 }
 
 .notif-item-texto strong {
@@ -557,6 +601,15 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 
 .admin-table tbody tr:last-child td {
     border-bottom: none;
+}
+
+/* Usuário com atividade recente na API (ver UltimaAtividade/middleware no backend) — no
+   desktop marca a borda esquerda da linha; no mobile (regra dentro do @media abaixo) a
+   tabela vira "cards" e a borda verde contorna o card inteiro. */
+@media (min-width: 769px) {
+    .admin-table tbody tr.usuario-online {
+        border-left: 3px solid #2ecc71;
+    }
 }
 
 .user-cell {
@@ -907,6 +960,10 @@ select.admin-input {
         border-radius: 12px;
         margin-bottom: 16px;
         padding: 8px 16px;
+    }
+
+    .admin-table tr.usuario-online {
+        border: 1px solid #2ecc71;
     }
 
     .admin-table td {

@@ -23,6 +23,8 @@ using Churrasdora.Business.Models;
 using Churrasdora.Data;
 using Churrasdora.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
+using System.Security.Claims;
 
 // Por padrão, o ASP.NET Core cria um FileSystemWatcher (via inotify no Linux) para recarregar
 // o appsettings.json em tempo real. O container do Render tem um limite baixo de instâncias de
@@ -318,6 +320,42 @@ app.UseRateLimiter();
 // Importante: Authentication antes de Authorization
 app.UseAuthentication();
 app.UseAuthorization();
+
+// "Quem está online" no painel admin: atualiza a última atividade do usuário autenticado,
+// mas no máximo 1x a cada poucos minutos por usuário (throttle via cache em memória) — uma
+// única query de UPDATE por PK é barata, mas fazer isso a cada requisição pesaria à toa.
+var intervaloMinimoAtividade = TimeSpan.FromMinutes(3);
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        // "superadmin" não é uma linha real em AspNetUsers (login separado, fora do Identity).
+        if (!string.IsNullOrEmpty(userId) && userId != "superadmin")
+        {
+            var cache = context.RequestServices.GetRequiredService<IMemoryCache>();
+            var chaveCache = $"atividade_atualizada_{userId}";
+            if (!cache.TryGetValue(chaveCache, out _))
+            {
+                cache.Set(chaveCache, true, intervaloMinimoAtividade);
+                try
+                {
+                    var db = context.RequestServices.GetRequiredService<ApplicationDbContext>();
+                    await db.Users
+                        .Where(u => u.Id == userId)
+                        .ExecuteUpdateAsync(s => s.SetProperty(u => u.UltimaAtividade, DateTime.UtcNow));
+                }
+                catch (Exception ex)
+                {
+                    context.RequestServices.GetRequiredService<ILogger<Program>>()
+                        .LogWarning(ex, "Falha ao atualizar UltimaAtividade do usuário {UserId}", userId);
+                }
+            }
+        }
+    }
+
+    await next();
+});
 
 app.MapControllers();
 

@@ -277,6 +277,10 @@ function renderizarTabelaUsuarios(usuarios) {
 
     usuarios.forEach(u => {
         const tr = document.createElement('tr');
+        if (u.online) {
+            tr.classList.add('usuario-online');
+            tr.title = 'Online agora';
+        }
 
         const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
 
@@ -340,9 +344,12 @@ async function carregarContasExcluidas() {
 }
 
 // --- Sino de notificações (novos cadastros + exclusões de conta) ---
-// Reaproveita os dados já carregados de usuários e contas excluídas, guardando só
-// "até quando eu já vi" no navegador (localStorage) para decidir o que é "novo".
+// Reaproveita os dados já carregados de usuários e contas excluídas. Um corte inicial
+// (localStorage) evita que tudo que já existia antes apareça como "novo" de uma vez;
+// a partir daí, cada notificação some da lista só quando o admin remove ela mesmo
+// (lixeira individual ou "Limpar tudo") — não desaparece sozinha ao abrir o painel.
 const NOTIF_LAST_SEEN_KEY = 'admin_notif_last_seen';
+const NOTIF_DISMISSED_KEY = 'admin_notif_dismissed';
 
 function obterUltimaVisualizacaoNotificacoes() {
     let valor = localStorage.getItem(NOTIF_LAST_SEEN_KEY);
@@ -354,18 +361,34 @@ function obterUltimaVisualizacaoNotificacoes() {
     return new Date(valor);
 }
 
+function obterNotificacoesDispensadas() {
+    try {
+        const raw = localStorage.getItem(NOTIF_DISMISSED_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function salvarNotificacoesDispensadas(dispensadas) {
+    localStorage.setItem(NOTIF_DISMISSED_KEY, JSON.stringify([...dispensadas]));
+}
+
 function obterEventosNotificaveis() {
     const ultimaVisualizacao = obterUltimaVisualizacaoNotificacoes();
+    const dispensadas = obterNotificacoesDispensadas();
 
     const cadastros = usuariosAtuais
         .filter(u => u.dataCriacao && new Date(u.dataCriacao) > ultimaVisualizacao)
-        .map(u => ({ tipo: 'cadastro', nome: u.nome, email: u.email, data: u.dataCriacao }));
+        .map(u => ({ chave: `cadastro:${u.id}`, tipo: 'cadastro', nome: u.nome, email: u.email, data: u.dataCriacao }));
 
     const exclusoes = contasExcluidasAtuais
         .filter(c => c.dataExclusao && new Date(c.dataExclusao) > ultimaVisualizacao)
-        .map(c => ({ tipo: 'exclusao', nome: c.nome, email: c.email, data: c.dataExclusao }));
+        .map(c => ({ chave: `exclusao:${c.id}`, tipo: 'exclusao', nome: c.nome, email: c.email, data: c.dataExclusao }));
 
-    return [...cadastros, ...exclusoes].sort((a, b) => new Date(b.data) - new Date(a.data));
+    return [...cadastros, ...exclusoes]
+        .filter(ev => !dispensadas.has(ev.chave))
+        .sort((a, b) => new Date(b.data) - new Date(a.data));
 }
 
 function atualizarBadgeNotificacoes() {
@@ -387,7 +410,7 @@ function renderizarPainelNotificacoes(eventos) {
         return;
     }
 
-    lista.innerHTML = eventos.map(ev => {
+    const itensHtml = eventos.map(ev => {
         const ehExclusao = ev.tipo === 'exclusao';
         const icone = ehExclusao ? 'person_remove' : 'person_add';
         const rotulo = ehExclusao ? 'Conta excluída' : 'Novo cadastro';
@@ -398,9 +421,34 @@ function renderizarPainelNotificacoes(eventos) {
                     <strong>${escapeHtml(ev.nome)}</strong>
                     <span>${rotulo} · ${escapeHtml(ev.email)} · ${formatarDataHora(ev.data)}</span>
                 </div>
+                <button class="notif-item-remover" title="Remover notificação" onclick="dispensarNotificacao('${escapeAttr(ev.chave)}')">
+                    <span class="material-symbols-outlined">delete</span>
+                </button>
             </div>
         `;
     }).join('');
+
+    lista.innerHTML = `${itensHtml}
+        <div class="notif-panel-footer">
+            <button class="notif-clear-all-btn" onclick="limparTodasNotificacoes()">Limpar tudo</button>
+        </div>`;
+}
+
+// Remove só essa notificação da lista (não apaga o usuário nem o registro de exclusão).
+function dispensarNotificacao(chave) {
+    const dispensadas = obterNotificacoesDispensadas();
+    dispensadas.add(chave);
+    salvarNotificacoesDispensadas(dispensadas);
+    atualizarBadgeNotificacoes();
+    renderizarPainelNotificacoes(obterEventosNotificaveis());
+}
+
+function limparTodasNotificacoes() {
+    const dispensadas = obterNotificacoesDispensadas();
+    obterEventosNotificaveis().forEach(ev => dispensadas.add(ev.chave));
+    salvarNotificacoesDispensadas(dispensadas);
+    atualizarBadgeNotificacoes();
+    renderizarPainelNotificacoes(obterEventosNotificaveis());
 }
 
 function toggleNotifPanel() {
@@ -409,12 +457,8 @@ function toggleNotifPanel() {
 
     const vaiAbrir = !panel.classList.contains('open');
     if (vaiAbrir) {
-        // Mostra o que está "novo" agora, antes de marcar como visto — senão a lista
-        // apareceria vazia na hora que o usuário mais quer ver o que chegou.
         renderizarPainelNotificacoes(obterEventosNotificaveis());
         panel.classList.add('open');
-        localStorage.setItem(NOTIF_LAST_SEEN_KEY, new Date().toISOString());
-        atualizarBadgeNotificacoes();
     } else {
         panel.classList.remove('open');
     }

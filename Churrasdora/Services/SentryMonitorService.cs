@@ -47,15 +47,19 @@ namespace Churrasdora.Business.Services
 
             try
             {
-                var url = $"https://sentry.io/api/0/projects/{organizacao}/{projeto}/issues/?query=is:unresolved&statsPeriod=24h&sort=freq&limit=10";
+                // Contas Sentry mais novas ficam num host próprio (ex: "churrasdora.sentry.io"),
+                // não no domínio genérico "sentry.io" — usar o domínio errado aqui dá 403.
+                var url = $"https://{organizacao}.sentry.io/api/0/projects/{organizacao}/{projeto}/issues/?query=is:unresolved&statsPeriod=24h&sort=freq&limit=10";
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
                 var response = await _httpClient.SendAsync(request);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("Sentry API retornou {Status} ao buscar issues", response.StatusCode);
-                    return new SentryMonitorResultado { Configurado = true, Erro = $"Sentry retornou HTTP {(int)response.StatusCode}." };
+                    var corpo = await response.Content.ReadAsStringAsync();
+                    _logger.LogWarning("Sentry API retornou {Status} ao buscar issues: {Corpo}", response.StatusCode, corpo);
+                    var detalhe = corpo.Length > 200 ? corpo[..200] : corpo;
+                    return new SentryMonitorResultado { Configurado = true, Erro = $"Sentry retornou HTTP {(int)response.StatusCode}: {detalhe}" };
                 }
 
                 var issues = await response.Content.ReadFromJsonAsync<List<SentryIssueDto>>(JsonOptions) ?? new List<SentryIssueDto>();

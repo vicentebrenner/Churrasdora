@@ -65,7 +65,12 @@ namespace Churrasdora.Business.Repositorio
                 // Guarda o estado atual antes da nova edição no histórico
                 int proximoNumeroEdicao = existente.Historico.Count;
 
-                existente.Historico.Add(new FeedbackHistorico
+                // Precisa ser _context.FeedbacksHistorico.Add (não existente.Historico.Add): o Id já
+                // vem preenchido pelo inicializador (Guid.NewGuid()), e o EF Core só reconhece uma
+                // entidade nova de propósito quando ela é adicionada direto no DbSet — via fixup da
+                // coleção de navegação, ele vê a chave "já definida" e tenta um UPDATE (que não bate
+                // com nenhuma linha e quebra com DbUpdateConcurrencyException) em vez de um INSERT.
+                _context.FeedbacksHistorico.Add(new FeedbackHistorico
                 {
                     FeedbackId = existente.Id,
                     Estrelas = existente.Estrelas,

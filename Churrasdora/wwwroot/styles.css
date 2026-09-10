@@ -2807,5 +2807,21 @@ body.light-theme .recent-empty-state {
     }
 }
 
+/* Trava a orientação em retrato no celular: se o aparelho for girado, a página inteira
+   gira -90° de volta em vez de reorganizar o layout pra paisagem (limitado a telas de
+   celular via max-width, pra não afetar monitor/notebook, que é sempre "landscape"). */
+@media screen and (orientation: landscape) and (max-width: 926px) {
+    html {
+        transform: rotate(-90deg);
+        transform-origin: left top;
+        width: 100vh;
+        height: 100vw;
+        overflow-x: hidden;
+        position: absolute;
+        top: 100%;
+        left: 0;
+    }
+}
+
 
 

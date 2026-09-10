@@ -1,9 +1,11 @@
-// Banner de consentimento de cookies (LGPD): o Google Analytics só é carregado
-// depois que o usuário aceita explicitamente. A escolha fica salva no
-// localStorage do próprio aparelho, então só é perguntada uma vez.
+// Google Analytics roda por padrão em todas as páginas, com base no legítimo
+// interesse (LGPD art. 7º, IX) já divulgado na Política de Privacidade — a
+// menos que o usuário tenha recusado antes. O controle de aceitar/recusar só
+// aparece na própria página da Política de Privacidade (não atravanca o app).
 (function () {
     var GA_ID = 'G-JPRJ4FZFPM';
     var CHAVE_CONSENTIMENTO = 'churrasdora_cookie_consent';
+    var exibirControleNestaPagina = /\/privacidade\.html$/.test(location.pathname);
 
     function carregarGoogleAnalytics() {
         if (window.__gaCarregado) return;
@@ -34,15 +36,16 @@
     }
 
     function mostrarBanner() {
+        esconderBanner();
+
         var banner = document.createElement('div');
         banner.id = 'cookie-consent-banner';
         banner.className = 'cookie-consent-banner';
         banner.setAttribute('role', 'dialog');
-        banner.setAttribute('aria-label', 'Aviso de cookies');
+        banner.setAttribute('aria-label', 'Preferências de cookies');
         banner.innerHTML =
             '<p class="cookie-consent-text">' +
-            'Usamos cookies de análise para entender o uso do app e melhorar sua experiência. ' +
-            '<a href="privacidade.html">Saiba mais</a>.' +
+            'Usamos cookies de análise (Google Analytics) para entender o uso do app e melhorar sua experiência.' +
             '</p>' +
             '<div class="cookie-consent-actions">' +
             '<button type="button" class="btn text-btn" id="cookie-consent-recusar">Recusar</button>' +
@@ -61,11 +64,16 @@
         });
     }
 
+    // Chamado pelo link "Gerenciar preferências de cookies" na Política de
+    // Privacidade, pra quem já escolheu antes e quer mudar de ideia depois.
+    window.abrirPreferenciasCookies = mostrarBanner;
+
     document.addEventListener('DOMContentLoaded', function () {
         var consentimento = obterConsentimento();
-        if (consentimento === 'aceito') {
+        if (consentimento !== 'recusado') {
             carregarGoogleAnalytics();
-        } else if (consentimento !== 'recusado') {
+        }
+        if (exibirControleNestaPagina && !consentimento) {
             mostrarBanner();
         }
     });

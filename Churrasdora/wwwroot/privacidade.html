@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-    <!-- Google Analytics só carrega se o usuário aceitar no aviso de cookies (consent.js) -->
-    <script defer src="consent.js?v=1.0"></script>
+    <!-- Google Analytics roda por legítimo interesse (consent.js), a menos que o usuário tenha recusado na Política de Privacidade -->
+    <script defer src="consent.js?v=1.1"></script>
 
     <title>Política de Privacidade — Churrasdora</title>
     <meta name="description"
@@ -198,9 +198,9 @@
                     quais contas estão ativas.</li>
                 <li><strong>Dados de uso e navegação:</strong> coletados de forma agregada pelo Google Analytics
                     — páginas visitadas, tempo de permanência, tipo de dispositivo/navegador e região
-                    aproximada (com base no IP). Usamos isso apenas para entender como o app é usado e onde
-                    melhorar, não para identificar você individualmente. Só ativamos o Google Analytics se
-                    você aceitar no aviso de cookies exibido na primeira visita (veja a seção 5).</li>
+                    aproximada (com base no IP). Usamos isso com base no nosso legítimo interesse em entender
+                    como o app é usado e onde melhorar, não para identificar você individualmente. Você pode
+                    recusar isso a qualquer momento nesta página (veja a seção 5).</li>
                 <li><strong>Feedback enviado por você:</strong> se você usar o recurso "Enviar feedback", guardamos
                     a nota (1 a 5 estrelas), a mensagem (se escrever alguma) e, enquanto sua conta existir,
                     seu nome e e-mail — usados só para o suporte responder e dar contexto sobre quem reportou
@@ -248,11 +248,21 @@
                     usada internamente pelo sistema; o jsDelivr pode registrar o endereço IP de quem
                     faz essa requisição.</li>
                 <li><strong>Google Analytics</strong> — mede o uso do app (páginas visitadas, tempo de
-                    permanência, tipo de dispositivo), apenas se você aceitar no aviso de cookies. É operado
-                    pelo Google LLC e sujeito à
+                    permanência, tipo de dispositivo), com base no nosso legítimo interesse em entender e
+                    melhorar o produto. É operado pelo Google LLC e sujeito à
                     <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de
                         privacidade do Google</a>.</li>
             </ul>
+            <p>
+                Você pode aceitar ou recusar o uso do Google Analytics a qualquer momento no aviso abaixo.
+                Sua escolha fica salva neste aparelho e vale para todo o app.
+            </p>
+            <p>
+                <button type="button" class="text-btn" style="padding: 0; font-size: 14px;"
+                    onclick="if (window.abrirPreferenciasCookies) window.abrirPreferenciasCookies();">
+                    Gerenciar preferências de cookies
+                </button>
+            </p>
             <p>Podemos também divulgar dados caso exigido por lei ou ordem judicial.</p>
         </section>
 

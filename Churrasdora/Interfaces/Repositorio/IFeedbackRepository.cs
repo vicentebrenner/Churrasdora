@@ -21,5 +21,8 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Remove nome/e-mail dos feedbacks de um usuário que excluiu a conta, mantendo nota e mensagem.</summary>
         Task AnonimizarPorUsuarioId(string usuarioId);
+
+        /// <summary>Verifica se o usuário já enviou um feedback no dia de hoje (UTC).</summary>
+        Task<bool> JaEnviouHoje(string usuarioId);
     }
 }

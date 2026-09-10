@@ -72,5 +72,19 @@ namespace Churrasdora.Business.Repositorio
 
             await _context.SaveChangesAsync();
         }
+
+        /// <inheritdoc/>
+        public async Task<bool> JaEnviouHoje(string usuarioId)
+        {
+            if (string.IsNullOrEmpty(usuarioId)) return false;
+
+            var inicioHojeUtc = DateTime.UtcNow.Date;
+            var fimHojeUtc = inicioHojeUtc.AddDays(1);
+
+            return await _context.Feedbacks.AnyAsync(f =>
+                f.UsuarioId == usuarioId &&
+                f.DataCriacao >= inicioHojeUtc &&
+                f.DataCriacao < fimHojeUtc);
+        }
     }
 }

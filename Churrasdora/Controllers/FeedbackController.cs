@@ -39,6 +39,11 @@ namespace Churrasdora.Controllers
                 var nome = User.FindFirstValue("nome") ?? "Usuário";
                 var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
 
+                if (await _feedbackRepository.JaEnviouHoje(userId))
+                {
+                    return BadRequest(new { mensagem = "Você já enviou um feedback hoje. Só é possível enviar outro feedback amanhã!" });
+                }
+
                 await _feedbackRepository.Adicionar(userId, nome, email, model.Estrelas, model.Mensagem);
 
                 NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem);

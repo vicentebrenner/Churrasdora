@@ -100,7 +100,8 @@ const FECHAR_MODAL_POR_ID = {
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
     'feedback-modal': () => fecharFeedback(),
-    'feedback-obrigado-modal': () => fecharObrigadoFeedback()
+    'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
+    'feedback-limite-modal': () => fecharLimiteFeedback()
 };
 
 document.addEventListener('click', (event) => {
@@ -1153,6 +1154,10 @@ function fecharObrigadoFeedback() {
     document.getElementById('feedback-obrigado-modal').classList.remove('active');
 }
 
+function fecharLimiteFeedback() {
+    document.getElementById('feedback-limite-modal').classList.remove('active');
+}
+
 // Pinta as estrelas de 1 até `quantidade` (as demais ficam vazias).
 function atualizarEstrelasFeedback(quantidade) {
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
@@ -1213,7 +1218,15 @@ async function enviarFeedback() {
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);
         } else {
-            errorMsg.textContent = data.mensagem || 'Não foi possível enviar seu feedback.';
+            const msg = data.mensagem || 'Não foi possível enviar seu feedback.';
+            if (res.status === 400 && msg.includes('hoje')) {
+                fecharFeedback();
+                const limiteTexto = document.getElementById('feedback-limite-texto');
+                if (limiteTexto) limiteTexto.textContent = msg;
+                document.getElementById('feedback-limite-modal').classList.add('active');
+            } else {
+                errorMsg.textContent = msg;
+            }
         }
     } catch (err) {
         errorMsg.textContent = 'Erro de conexão com o servidor.';

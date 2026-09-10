@@ -99,7 +99,8 @@ const FECHAR_MODAL_POR_ID = {
     'forgot-password-modal': () => fecharEsqueciSenha(),
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
-    'feedback-modal': () => fecharFeedback()
+    'feedback-modal': () => fecharFeedback(),
+    'feedback-obrigado-modal': () => fecharObrigadoFeedback()
 };
 
 document.addEventListener('click', (event) => {
@@ -1085,6 +1086,10 @@ function fecharFeedback() {
     document.getElementById('feedback-modal').classList.remove('active');
 }
 
+function fecharObrigadoFeedback() {
+    document.getElementById('feedback-obrigado-modal').classList.remove('active');
+}
+
 // Pinta as estrelas de 1 até `quantidade` (as demais ficam vazias).
 function atualizarEstrelasFeedback(quantidade) {
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
@@ -1133,7 +1138,7 @@ async function enviarFeedback() {
 
         if (res.ok) {
             fecharFeedback();
-            showToast('Obrigado pelo feedback!');
+            document.getElementById('feedback-obrigado-modal').classList.add('active');
         } else {
             errorMsg.textContent = data.mensagem || 'Não foi possível enviar seu feedback.';
         }

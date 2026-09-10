@@ -724,10 +724,31 @@
         </div>
     </div>
 
+    <!-- Modal de Agradecimento pelo Feedback -->
+    <div id="feedback-obrigado-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 380px;">
+            <div class="modal-header">
+                <h2>Obrigado!</h2>
+                <button class="icon-btn" onclick="fecharObrigadoFeedback()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">favorite</span>
+                </div>
+                <p class="confirm-modal-text">Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center;">
+                <button class="btn primary-btn" onclick="fecharObrigadoFeedback()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.39"></script>
+    <script src="app.js?v=1.1.40"></script>
     <script src="capacitor-bridge.js?v=6"></script>
 </body>
 

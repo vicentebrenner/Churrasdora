@@ -118,6 +118,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
+    const authForm = document.getElementById('auth-form');
+    if (authForm) {
+        authForm.addEventListener('input', salvarRascunhoAuth);
+    }
+
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
         estrela.addEventListener('click', () => selecionarEstrelasFeedback(Number(estrela.dataset.estrela)));
         estrela.addEventListener('mouseenter', () => {
@@ -768,10 +773,10 @@ function checkAuth() {
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
     if (!currentToken) {
-        // Sempre volta pro estado padrão (aba Entrar) ao (re)exibir a tela de auth —
-        // sem isso, um logout/exclusão de conta feito logo após um cadastro deixava
-        // o botão preso em "Registrar" mesmo com a aba "Entrar" ativa.
-        switchAuthTab('login');
+        // Restaura o que a pessoa tinha digitado (nome/e-mail/senha/aba) antes de sair
+        // pra ler a Política de Privacidade — sem isso, voltar da política apagava tudo
+        // porque é uma navegação de página cheia, não um modal.
+        restaurarRascunhoAuth();
         showView('auth-view');
     } else {
         showView('main-view');
@@ -842,6 +847,47 @@ function switchAuthTab(mode) {
         submitBtn.textContent = 'Registrar';
         if (esqueciSenhaLink) esqueciSenhaLink.style.display = 'none';
     }
+}
+
+// --- RASCUNHO DO FORMULÁRIO DE LOGIN/CADASTRO ---
+// Guarda o que a pessoa está digitando (nome/e-mail/senha/aba) no sessionStorage, pra
+// sobreviver a uma navegação de página cheia (ex: abrir "Política de Privacidade" e
+// voltar) sem perder o que já tinha preenchido. Some sozinho ao fechar a aba do
+// navegador (sessionStorage) e é limpo assim que o login é concluído com sucesso.
+const CHAVE_RASCUNHO_AUTH = 'churrasdora_auth_rascunho';
+
+function salvarRascunhoAuth() {
+    try {
+        sessionStorage.setItem(CHAVE_RASCUNHO_AUTH, JSON.stringify({
+            aba: currentAuthMode,
+            nome: document.getElementById('auth-name').value,
+            email: document.getElementById('auth-email').value,
+            senha: document.getElementById('auth-password').value
+        }));
+    } catch (e) { /* modo privado etc. */ }
+}
+
+function restaurarRascunhoAuth() {
+    let rascunho = null;
+    try {
+        const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_AUTH);
+        if (bruto) rascunho = JSON.parse(bruto);
+    } catch (e) { /* ignora rascunho corrompido */ }
+
+    // Sempre volta pro estado padrão (aba Entrar) quando não há rascunho — sem isso, um
+    // logout/exclusão de conta feito logo após um cadastro deixava o botão preso em
+    // "Registrar" mesmo com a aba "Entrar" ativa.
+    switchAuthTab(rascunho && rascunho.aba === 'register' ? 'register' : 'login');
+
+    if (rascunho) {
+        if (rascunho.nome) document.getElementById('auth-name').value = rascunho.nome;
+        if (rascunho.email) document.getElementById('auth-email').value = rascunho.email;
+        if (rascunho.senha) document.getElementById('auth-password').value = rascunho.senha;
+    }
+}
+
+function limparRascunhoAuth() {
+    try { sessionStorage.removeItem(CHAVE_RASCUNHO_AUTH); } catch (e) { /* ignora */ }
 }
 
 // --- ESQUECI MINHA SENHA ---
@@ -924,7 +970,8 @@ async function handleAuthSubmit(event) {
                 localStorage.setItem('churras_token', data.token);
                 localStorage.setItem('churras_email', email);
                 localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
-                
+                limparRascunhoAuth();
+
                 // Redireciona se for Super Admin
                 if (data.isSuperAdmin) {
                     localStorage.setItem('isSuperAdmin', 'true');
@@ -933,7 +980,7 @@ async function handleAuthSubmit(event) {
                 } else {
                     localStorage.removeItem('isSuperAdmin');
                 }
-                
+
                 document.getElementById('auth-form').reset();
                 
                 // Reset password input type and icon
@@ -952,6 +999,10 @@ async function handleAuthSubmit(event) {
                 showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
                 document.getElementById('auth-password').value = '';
+                // Re-salva o rascunho já na aba "Entrar" e sem a senha antiga — sem isso, ao
+                // voltar da Política de Privacidade o formulário voltava pra aba "Registrar"
+                // com a senha que acabou de ser limpa.
+                salvarRascunhoAuth();
             }
         } else {
             const errorData = await res.json().catch(() => null);

@@ -120,11 +120,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
         estrela.addEventListener('click', () => selecionarEstrelasFeedback(Number(estrela.dataset.estrela)));
-        estrela.addEventListener('mouseenter', () => atualizarEstrelasFeedback(Number(estrela.dataset.estrela)));
+        estrela.addEventListener('mouseenter', () => {
+            const valor = Number(estrela.dataset.estrela);
+            atualizarEstrelasFeedback(valor);
+            atualizarLabelEstrelasFeedback(valor);
+        });
     });
     const feedbackStarRating = document.getElementById('feedback-star-rating');
     if (feedbackStarRating) {
-        feedbackStarRating.addEventListener('mouseleave', () => atualizarEstrelasFeedback(feedbackEstrelasSelecionadas));
+        feedbackStarRating.addEventListener('mouseleave', () => {
+            atualizarEstrelasFeedback(feedbackEstrelasSelecionadas);
+            atualizarLabelEstrelasFeedback(feedbackEstrelasSelecionadas);
+        });
     }
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
@@ -1068,12 +1075,14 @@ async function confirmarExclusaoConta() {
 
 // --- FEEDBACK ---
 let feedbackEstrelasSelecionadas = 0;
+const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 'Bom', 5: 'Muito bom' };
 
 function abrirFeedback() {
     feedbackEstrelasSelecionadas = 0;
     document.getElementById('feedback-mensagem').value = '';
     document.getElementById('feedback-estrelas-erro').textContent = '';
     atualizarEstrelasFeedback(0);
+    atualizarLabelEstrelasFeedback(0);
     document.getElementById('feedback-modal').classList.add('active');
 
     const drawer = document.getElementById('nav-drawer');
@@ -1098,10 +1107,18 @@ function atualizarEstrelasFeedback(quantidade) {
     });
 }
 
+// Mostra "Muito ruim"/"Bom"/etc. embaixo das estrelas ao passar o mouse ou selecionar.
+function atualizarLabelEstrelasFeedback(quantidade) {
+    const label = document.getElementById('feedback-star-label');
+    if (!label) return;
+    label.textContent = FEEDBACK_LABELS_ESTRELAS[quantidade] || ' ';
+}
+
 function selecionarEstrelasFeedback(quantidade) {
     feedbackEstrelasSelecionadas = quantidade;
     document.getElementById('feedback-estrelas-erro').textContent = '';
     atualizarEstrelasFeedback(quantidade);
+    atualizarLabelEstrelasFeedback(quantidade);
 }
 
 async function enviarFeedback() {

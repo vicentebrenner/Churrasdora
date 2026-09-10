@@ -1102,7 +1102,7 @@ body.light-theme .confirm-modal-text {
     padding: 16px 20px;
 }
 #feedback-modal .modal-body {
-    padding: 12px 20px 16px;
+    padding: 12px 20px 12px;
 }
 #feedback-modal .confirm-modal-text {
     margin-bottom: 0;
@@ -1116,10 +1116,18 @@ body.light-theme .confirm-modal-text {
     margin-bottom: 4px;
 }
 #feedback-mensagem {
-    min-height: 64px;
+    min-height: 56px;
 }
 #feedback-modal .input-field label {
     margin-bottom: 4px;
+}
+
+.star-rating-label {
+    min-height: 16px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--md-sys-color-primary);
 }
 
 /* Seletor de estrelas (modal de Feedback) */
@@ -1130,7 +1138,7 @@ body.light-theme .confirm-modal-text {
     margin: 4px 0 12px 0;
 }
 #feedback-modal .star-rating {
-    margin: 10px 0 6px 0;
+    margin: 10px 0 2px 0;
 }
 .star-rating .material-symbols-outlined {
     font-size: 40px;
@@ -1140,7 +1148,7 @@ body.light-theme .confirm-modal-text {
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 #feedback-modal .star-rating .material-symbols-outlined {
-    font-size: 32px;
+    font-size: 38px;
 }
 .star-rating .material-symbols-outlined:hover {
     transform: scale(1.1);

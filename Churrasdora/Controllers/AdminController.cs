@@ -725,6 +725,20 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [POST] Dispara manualmente o workflow de backup do banco (GitHub Actions), sem
+        // precisar abrir o GitHub e clicar em "Run workflow".
+        [HttpPost("monitor/backup/forcar")]
+        public async Task<IActionResult> ForcarBackup()
+        {
+            var erro = await _gitHubBackupMonitorService.DispararBackupManualAsync();
+            if (erro != null)
+            {
+                return StatusCode(500, new { mensagem = erro });
+            }
+
+            return Ok(new { mensagem = "Backup disparado. Pode levar alguns minutos até aparecer como concluído aqui." });
+        }
+
         // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
         [AllowAnonymous]
         [HttpGet("/api/cron/scrape")]

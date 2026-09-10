@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -11,12 +12,14 @@ namespace Churrasdora.Business.Services
 {
     /// <summary>
     /// Consulta a API do GitHub Actions pra saber o status da última execução do workflow
-    /// de backup semanal do banco (.github/workflows/backup-supabase.yml), pra exibir no
-    /// Monitor do painel admin sem precisar abrir o GitHub.
+    /// de backup semanal do banco (.github/workflows/backup-supabase.yml), e permite disparar
+    /// uma execução manual — tudo pra exibir/controlar no Monitor do painel admin sem precisar
+    /// abrir o GitHub.
     ///
     /// Requer a variável de ambiente opcional GitHub:Token — um Fine-grained Personal Access
     /// Token (github.com/settings/personal-access-tokens/new) com acesso só a este repositório
-    /// e permissão "Actions: Read-only". Sem ela, a seção aparece como "não configurado".
+    /// e permissão "Actions: Read and write" (o disparo manual escreve, "Read-only" não basta).
+    /// Sem ela, a seção aparece como "não configurado".
     /// </summary>
     public class GitHubBackupMonitorService
     {
@@ -27,6 +30,7 @@ namespace Churrasdora.Business.Services
         private const string Owner = "vicentebrenner";
         private const string Repo = "Projeto-Calculadora-de-Churrasco";
         private const string WorkflowFile = "backup-supabase.yml";
+        private const string Branch = "main";
 
         public GitHubBackupMonitorService(HttpClient httpClient, IConfiguration configuration, ILogger<GitHubBackupMonitorService> logger)
         {
@@ -86,6 +90,43 @@ namespace Churrasdora.Business.Services
             {
                 _logger.LogError(ex, "Erro ao consultar a API do GitHub Actions");
                 return new BackupMonitorResultado { Configurado = true, Erro = "Não foi possível consultar o GitHub Actions (ver logs)." };
+            }
+        }
+
+        /// <summary>Dispara manualmente uma execução do workflow de backup (workflow_dispatch).
+        /// Retorna null em caso de sucesso, ou uma mensagem de erro pra mostrar ao Super Admin.</summary>
+        public async Task<string?> DispararBackupManualAsync()
+        {
+            var token = _configuration["GitHub:Token"];
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return "GitHub:Token não configurado.";
+            }
+
+            try
+            {
+                var url = $"https://api.github.com/repos/{Owner}/{Repo}/actions/workflows/{WorkflowFile}/dispatches";
+                using var request = new HttpRequestMessage(HttpMethod.Post, url);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                request.Headers.UserAgent.ParseAdd("Churrasdora-Admin-Monitor");
+                request.Headers.Accept.ParseAdd("application/vnd.github+json");
+                request.Content = new StringContent($$"""{"ref":"{{Branch}}"}""", Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.SendAsync(request);
+                if (response.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+
+                var corpo = await response.Content.ReadAsStringAsync();
+                _logger.LogWarning("GitHub Actions API retornou {Status} ao disparar backup manual: {Corpo}", response.StatusCode, corpo);
+                var detalhe = corpo.Length > 200 ? corpo[..200] : corpo;
+                return $"GitHub retornou HTTP {(int)response.StatusCode}: {detalhe}";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao disparar backup manual via GitHub Actions");
+                return "Não foi possível disparar o backup (ver logs).";
             }
         }
     }

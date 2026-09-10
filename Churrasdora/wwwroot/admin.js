@@ -862,6 +862,11 @@ function setupMonitor() {
         btnForcarScraper.addEventListener('click', forcarScrapingAgora);
     }
 
+    const btnForcarBackup = document.getElementById('btnForcarBackup');
+    if (btnForcarBackup) {
+        btnForcarBackup.addEventListener('click', forcarBackupAgora);
+    }
+
     // Carrega o monitor automaticamente quando o usuário clica na aba
     document.querySelectorAll('.nav-item').forEach(item => {
         const alvo = item.getAttribute('data-target');
@@ -912,6 +917,34 @@ async function forcarScrapingAgora() {
         
         // Atualiza a tela após 3 segundos para ver se o status mudou para pendente/rodando
         setTimeout(() => carregarMonitor(), 3000);
+
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
+}
+
+async function forcarBackupAgora() {
+    const btn = document.getElementById('btnForcarBackup');
+    const oldText = btn.innerHTML;
+    try {
+        btn.innerHTML = '<span class="material-symbols-outlined spinning" style="font-size: 18px;">sync</span>Disparando...';
+        btn.disabled = true;
+
+        const data = await fetchAdmin('/monitor/backup/forcar', { method: 'POST', body: '{}' });
+
+        Swal.fire({
+            title: 'Backup disparado',
+            text: data.mensagem,
+            icon: 'info',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+
+        // O workflow do GitHub Actions demora um pouco pra sair do estado "queued" e
+        // aparecer aqui — atualiza depois de alguns segundos pra já refletir o "rodando agora".
+        setTimeout(() => carregarMonitor(), 5000);
 
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');

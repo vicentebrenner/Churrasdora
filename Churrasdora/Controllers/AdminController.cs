@@ -253,7 +253,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var feedback = (await _feedbackRepository.ObterTodos()).FirstOrDefault(f => f.Id == id);
+                var feedback = await _feedbackRepository.ObterPorId(id);
                 if (feedback == null)
                 {
                     return NotFound(new { mensagem = "Feedback não encontrado." });
@@ -302,7 +302,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var feedback = (await _feedbackRepository.ObterTodos()).FirstOrDefault(f => f.Id == id);
+                var feedback = await _feedbackRepository.ObterPorId(id);
 
                 var removido = await _feedbackRepository.Remover(id);
                 if (!removido)

@@ -31,6 +31,12 @@ namespace Churrasdora.Business.Repositorio
         }
 
         /// <inheritdoc/>
+        public async Task<Feedback?> ObterPorId(Guid id)
+        {
+            return await _context.Feedbacks.FindAsync(id);
+        }
+
+        /// <inheritdoc/>
         public async Task<IEnumerable<FeedbackHistorico>> ObterHistorico(Guid feedbackId)
         {
             return await _context.FeedbacksHistorico

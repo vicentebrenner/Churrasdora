@@ -16,6 +16,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// <summary>Retorna o feedback atual do usuário (se houver).</summary>
         Task<Feedback?> ObterPorUsuarioId(string usuarioId);
 
+        /// <summary>Retorna um feedback pelo Id (sem carregar a lista inteira). Retorna null se não encontrado.</summary>
+        Task<Feedback?> ObterPorId(Guid id);
+
         /// <summary>Retorna o histórico de edições/versões de um determinado feedback.</summary>
         Task<IEnumerable<FeedbackHistorico>> ObterHistorico(Guid feedbackId);
 

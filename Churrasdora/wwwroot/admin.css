@@ -1054,6 +1054,7 @@ select.admin-input {
     .admin-table td:before {
         content: attr(data-label);
         position: absolute;
+        top: 12px;
         left: 0;
         width: 40%;
         padding-right: 10px;

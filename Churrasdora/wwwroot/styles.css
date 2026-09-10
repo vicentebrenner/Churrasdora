@@ -2620,7 +2620,8 @@ body.light-theme .recent-empty-state {
 }
 
 .cookie-consent-text {
-    flex: 1 1 260px;
+    flex: 1 1 auto;
+    min-width: 200px;
     font-size: 13px;
     line-height: 1.5;
     color: var(--md-sys-color-on-surface);

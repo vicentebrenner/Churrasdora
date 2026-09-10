@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.RateLimiting;
 using Sentry;
@@ -239,6 +240,21 @@ builder.Services.AddHttpClient<IEmailSender, EmailSender>(client =>
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 var app = builder.Build();
+
+// Precisa ser o primeiro middleware do pipeline: o Render entrega as requisições através de
+// um proxy interno, então sem isso HttpContext.Connection.RemoteIpAddress sempre mostra o IP
+// do proxy (::1 / loopback), nunca o do visitante de verdade — o que quebrava silenciosamente
+// tanto o log de auditoria quanto o bloqueio por IP de força bruta do login do Super Admin e
+// do "esqueci minha senha". KnownNetworks/KnownProxies são limpos porque o Render não tem um
+// IP de proxy fixo conhecido; o container só é alcançável através dele, então confiar no
+// X-Forwarded-For aqui é seguro.
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
 
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
 app.UseResponseCompression();

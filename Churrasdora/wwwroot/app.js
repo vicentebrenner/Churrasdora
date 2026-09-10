@@ -1095,7 +1095,10 @@ function fecharFeedback() {
     document.getElementById('feedback-modal').classList.remove('active');
 }
 
+let feedbackObrigadoTimeoutId = null;
+
 function fecharObrigadoFeedback() {
+    clearTimeout(feedbackObrigadoTimeoutId);
     document.getElementById('feedback-obrigado-modal').classList.remove('active');
 }
 
@@ -1156,6 +1159,8 @@ async function enviarFeedback() {
         if (res.ok) {
             fecharFeedback();
             document.getElementById('feedback-obrigado-modal').classList.add('active');
+            clearTimeout(feedbackObrigadoTimeoutId);
+            feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);
         } else {
             errorMsg.textContent = data.mensagem || 'Não foi possível enviar seu feedback.';
         }

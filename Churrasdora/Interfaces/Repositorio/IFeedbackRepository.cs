@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Churrasdora.Business.Models;
@@ -14,5 +15,8 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Retorna todos os feedbacks, mais recentes primeiro.</summary>
         Task<IEnumerable<Feedback>> ObterTodos();
+
+        /// <summary>Remove um feedback (ex: spam ou entrada de teste). Retorna false se não encontrado.</summary>
+        Task<bool> Remover(Guid id);
     }
 }

@@ -199,6 +199,25 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [DELETE] Remove um feedback (ex: spam ou entrada de teste).
+        [HttpDelete("feedbacks/{id}")]
+        public async Task<IActionResult> RemoverFeedback(Guid id)
+        {
+            try
+            {
+                var removido = await _feedbackRepository.Remover(id);
+                if (!removido)
+                    return NotFound(new { mensagem = "Feedback não encontrado." });
+
+                return Ok(new { mensagem = "Feedback removido." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover feedback {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao remover feedback." });
+            }
+        }
+
         // [PUT] Alterar senha de um usuário
         [HttpPut("usuarios/{id}/senha")]
         public async Task<IActionResult> AlterarSenha(string id, [FromBody] AlterarSenhaModel model)

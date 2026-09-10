@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,6 +41,17 @@ namespace Churrasdora.Business.Repositorio
             return await _context.Feedbacks
                 .OrderByDescending(f => f.DataCriacao)
                 .ToListAsync();
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> Remover(Guid id)
+        {
+            var existente = await _context.Feedbacks.FindAsync(id);
+            if (existente == null) return false;
+
+            _context.Feedbacks.Remove(existente);
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }

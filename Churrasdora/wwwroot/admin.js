@@ -1411,7 +1411,7 @@ async function carregarFeedbacks() {
         feedbacksAtuais = await fetchAdmin('/feedbacks');
         renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais));
     } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar feedbacks: ${escapeHtml(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar feedbacks: ${escapeHtml(error.message)}</td></tr>`;
     }
 }
 
@@ -1432,7 +1432,7 @@ function renderizarTabelaFeedbacks(feedbacks) {
 
     if (!feedbacks || feedbacks.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="4" class="table-empty-state">
+            <tr><td colspan="5" class="table-empty-state">
                 <span class="material-symbols-outlined">rate_review</span>
                 Nenhum feedback por aqui ainda.
             </td></tr>`;
@@ -1453,6 +1453,13 @@ function renderizarTabelaFeedbacks(feedbacks) {
             <td data-label="Nota"><span class="feedback-estrelas">${renderizarEstrelas(f.estrelas)}</span></td>
             <td data-label="Mensagem">${f.mensagem ? escapeHtml(f.mensagem) : '<span style="color:var(--admin-text-secondary);">Sem mensagem</span>'}</td>
             <td data-label="Data">${formatarDataHora(f.dataCriacao)}</td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon danger" title="Excluir feedback" onclick="excluirFeedback('${escapeAttr(f.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </td>
         </tr>`).join('');
 }
 
@@ -1460,6 +1467,28 @@ function setupFiltroFeedbacks() {
     const filtro = document.getElementById('filtroEstrelas');
     if (!filtro) return;
     filtro.addEventListener('change', () => renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais)));
+}
+
+async function excluirFeedback(id) {
+    const resultado = await Swal.fire({
+        title: 'Excluir feedback?',
+        text: 'Esse feedback será apagado permanentemente.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/feedbacks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        Swal.fire('Excluído!', 'Feedback removido com sucesso.', 'success');
+        carregarFeedbacks();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
 }
 
 /** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */

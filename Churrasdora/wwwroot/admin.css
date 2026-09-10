@@ -530,6 +530,14 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
+.metric-card.clickable {
+    cursor: pointer;
+}
+
+.metric-card.clickable:hover {
+    border-color: var(--admin-accent);
+}
+
 .metric-icon {
     width: 48px;
     height: 48px;

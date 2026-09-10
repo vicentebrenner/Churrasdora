@@ -250,7 +250,13 @@ var app = builder.Build();
 // X-Forwarded-For aqui é seguro.
 var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    // O Render tem mais de um salto de proxy interno antes de chegar no container (edge
+    // público + roteamento interno), então o valor mais à direita do X-Forwarded-For ainda
+    // é um IP privado (10.x) do próprio Render, não o do visitante. ForwardLimit null faz
+    // o middleware descascar a cadeia inteira até o IP original de verdade (o mais à
+    // esquerda). Seguro porque o container só é alcançável através do proxy do Render.
+    ForwardLimit = null
 };
 forwardedHeadersOptions.KnownNetworks.Clear();
 forwardedHeadersOptions.KnownProxies.Clear();

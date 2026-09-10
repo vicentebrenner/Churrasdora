@@ -116,6 +116,22 @@ async function fetchAdmin(endpoint, options = {}) {
     return data;
 }
 
+// Usado pelos cards clicáveis do Dashboard: reaproveita o clique real do item do menu
+// (já cuida de trocar de seção, marcar o nav-item ativo e fechar a sidebar no mobile) e,
+// pra churrascos, também aplica o filtro de status (futuro/passado) se for o caso.
+function irParaSecaoAdmin(destino, filtroStatusValor = '') {
+    const navItem = document.querySelector(`.nav-item[data-target="${destino}"]`);
+    if (navItem) navItem.click();
+
+    if (destino === 'churrascos') {
+        const filtroStatus = document.getElementById('filtroStatus');
+        if (filtroStatus) {
+            filtroStatus.value = filtroStatusValor;
+            filtroStatus.dispatchEvent(new Event('change'));
+        }
+    }
+}
+
 // Botão de atualizar de uma seção: gira o ícone e desabilita o botão enquanto a função de
 // carregamento daquela seção roda, seguindo o mesmo padrão já usado pelo refresh do Monitor.
 async function atualizarSecao(botaoId, funcaoCarregar) {
@@ -1555,6 +1571,8 @@ function renderizarTabelaLogs(logs) {
         return;
     }
 
+    // Log de auditoria não tem botão de excluir de propósito: perderia o sentido de
+    // auditoria se desse pra apagar rastro pelo próprio painel.
     tbody.innerHTML = logs.map(l => `
         <tr>
             <td data-label="Quem / Dispositivo">

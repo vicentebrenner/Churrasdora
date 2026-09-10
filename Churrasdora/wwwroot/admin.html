@@ -22,7 +22,7 @@
     
     <!-- Estilos -->
     <link rel="stylesheet" href="styles.css?v=1.1.22"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.9">
+    <link rel="stylesheet" href="admin.css?v=1.1.10">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -142,7 +142,7 @@
             </div>
             
             <div class="dashboard-grid">
-                <div class="metric-card">
+                <div class="metric-card clickable" onclick="irParaSecaoAdmin('usuarios')" title="Ver usuários">
                     <div class="metric-icon users">
                         <span class="material-symbols-outlined">group</span>
                     </div>
@@ -151,8 +151,8 @@
                         <p class="value" id="dashTotalUsuarios">—</p>
                     </div>
                 </div>
-                
-                <div class="metric-card">
+
+                <div class="metric-card clickable" onclick="irParaSecaoAdmin('churrascos')" title="Ver churrascos">
                     <div class="metric-icon bbqs">
                         <span class="material-symbols-outlined">local_dining</span>
                     </div>
@@ -161,8 +161,8 @@
                         <p class="value" id="dashTotalChurrascos">—</p>
                     </div>
                 </div>
-                
-                <div class="metric-card">
+
+                <div class="metric-card clickable" onclick="irParaSecaoAdmin('churrascos', 'futuro')" title="Ver churrascos futuros">
                     <div class="metric-icon future">
                         <span class="material-symbols-outlined">event</span>
                     </div>
@@ -171,8 +171,8 @@
                         <p class="value" id="dashFuturos">—</p>
                     </div>
                 </div>
-                
-                <div class="metric-card">
+
+                <div class="metric-card clickable" onclick="irParaSecaoAdmin('churrascos', 'passado')" title="Ver churrascos realizados">
                     <div class="metric-icon past">
                         <span class="material-symbols-outlined">history</span>
                     </div>
@@ -643,7 +643,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.34"></script>
+    <script src="admin.js?v=1.0.35"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

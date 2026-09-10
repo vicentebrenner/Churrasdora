@@ -98,6 +98,26 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // [DELETE] Remove um log de auditoria (ex: entradas de teste). Não gera um novo log
+        // sobre a própria exclusão de propósito — senão a "limpeza" nunca ficaria limpa.
+        [HttpDelete("logs/{id}")]
+        public async Task<IActionResult> RemoverLog(Guid id)
+        {
+            try
+            {
+                var removido = await _logAuditoriaRepository.Remover(id);
+                if (!removido)
+                    return NotFound(new { mensagem = "Log não encontrado." });
+
+                return Ok(new { mensagem = "Log removido." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover log de auditoria {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao remover o log." });
+            }
+        }
+
         // [GET] Dashboard com métricas gerais
         [HttpGet("dashboard")]
         public async Task<IActionResult> GetDashboard()

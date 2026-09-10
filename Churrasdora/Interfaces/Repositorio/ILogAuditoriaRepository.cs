@@ -14,5 +14,8 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Retorna todos os logs, mais recentes primeiro.</summary>
         Task<IEnumerable<LogAuditoria>> ObterTodos();
+
+        /// <summary>Remove um log (ex: entradas de teste). Retorna false se não encontrado.</summary>
+        Task<bool> Remover(Guid id);
     }
 }

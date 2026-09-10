@@ -211,6 +211,13 @@ builder.Services.AddHttpClient<SentryMonitorService>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
+// Busca o status da última execução do workflow de backup do banco pro Monitor do painel
+// admin. Timeout curto pelo mesmo motivo do Sentry acima.
+builder.Services.AddHttpClient<GitHubBackupMonitorService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
 // Worker de atualização diária de preços (Singleton — BackgroundService)
 builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 

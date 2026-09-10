@@ -28,6 +28,7 @@ namespace Churrasdora.Controllers
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
         private readonly SentryMonitorService _sentryMonitorService;
+        private readonly GitHubBackupMonitorService _gitHubBackupMonitorService;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -40,7 +41,8 @@ namespace Churrasdora.Controllers
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
             IEmailSender emailSender,
-            SentryMonitorService sentryMonitorService)
+            SentryMonitorService sentryMonitorService,
+            GitHubBackupMonitorService gitHubBackupMonitorService)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -52,6 +54,7 @@ namespace Churrasdora.Controllers
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
             _sentryMonitorService = sentryMonitorService;
+            _gitHubBackupMonitorService = gitHubBackupMonitorService;
         }
 
         // [GET] Dashboard com métricas gerais
@@ -433,6 +436,52 @@ namespace Churrasdora.Controllers
                 // --- Últimas issues do Sentry (opcional — ver SentryMonitorService) ---
                 var sentry = await _sentryMonitorService.ObterIssuesRecentesAsync();
 
+                // --- Status do último backup semanal do banco (opcional — ver GitHubBackupMonitorService) ---
+                var backup = await _gitHubBackupMonitorService.ObterStatusUltimoBackupAsync();
+                string statusBackup;
+                string backupDescricao;
+                if (!backup.Configurado)
+                {
+                    statusBackup = "pendente";
+                    backupDescricao = "Configure GitHub:Token no Render pra ativar.";
+                }
+                else if (backup.Erro != null)
+                {
+                    statusBackup = "erro";
+                    backupDescricao = backup.Erro;
+                }
+                else if (backup.UltimaExecucao == null)
+                {
+                    statusBackup = "pendente";
+                    backupDescricao = "Nenhuma execução encontrada ainda.";
+                }
+                else if (backup.Conclusao is "failure" or "cancelled" or "timed_out")
+                {
+                    statusBackup = "erro";
+                    backupDescricao = "A última execução do backup falhou.";
+                }
+                else if (backup.StatusExecucao != "completed")
+                {
+                    statusBackup = "aviso";
+                    backupDescricao = "Backup rodando agora...";
+                }
+                else
+                {
+                    // Workflow roda toda semana (domingo 03:00 UTC) — mais de 8 dias sem rodar
+                    // sugere que o cron parou de disparar ou algo está silenciosamente quebrado.
+                    var diasDesdeBackup = (DateTime.UtcNow - backup.UltimaExecucao.Value).TotalDays;
+                    if (diasDesdeBackup > 8)
+                    {
+                        statusBackup = "aviso";
+                        backupDescricao = $"Atrasado! Última execução há {(int)diasDesdeBackup} dias (esperado semanal).";
+                    }
+                    else
+                    {
+                        statusBackup = "ok";
+                        backupDescricao = $"Em dia — última execução há {(int)diasDesdeBackup} dia(s).";
+                    }
+                }
+
                 return Ok(new
                 {
                     // Saúde geral
@@ -460,6 +509,14 @@ namespace Churrasdora.Controllers
                             ultimaOcorrencia = i.UltimaOcorrencia,
                             link = i.Link
                         })
+                    },
+                    backup = new
+                    {
+                        configurado = backup.Configurado,
+                        status = statusBackup,
+                        descricao = backupDescricao,
+                        ultimaExecucao = backup.UltimaExecucao,
+                        link = backup.Link
                     }
                 });
             }

@@ -432,6 +432,29 @@
                     </div>
                 </div>
 
+                <!-- Card: Backup do Banco -->
+                <div class="monitor-card" id="cardBackup">
+                    <div class="monitor-card-header">
+                        <div class="monitor-icon" id="iconBackup">
+                            <span class="material-symbols-outlined">cloud_done</span>
+                        </div>
+                        <div>
+                            <div class="monitor-card-title">Backup do Banco</div>
+                            <div class="monitor-badge" id="badgeBackup">...</div>
+                        </div>
+                    </div>
+                    <div class="monitor-card-body">
+                        <div class="monitor-kv"><span>Status</span><strong id="monBackupDesc">--</strong></div>
+                        <div class="monitor-kv"><span>Última execução</span><strong id="monBackupData">--</strong></div>
+                        <div id="monBackupLinkWrapper" style="margin-top: 15px; display: none;">
+                            <a id="monBackupLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px;">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">open_in_new</span>
+                                Ver no GitHub
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </section>
 
@@ -496,7 +519,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.29"></script>
+    <script src="admin.js?v=1.0.30"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

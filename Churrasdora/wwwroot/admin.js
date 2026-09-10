@@ -965,6 +965,9 @@ async function carregarMonitor() {
         // --- Card: Sentry ---
         renderizarSentryCard(data.sentry);
 
+        // --- Card: Backup do Banco ---
+        renderizarBackupCard(data.backup);
+
         // --- Alerta de banco vazio ---
         const alerta = document.getElementById('alertaScraperVazio');
         if (alerta) {
@@ -1052,6 +1055,40 @@ function renderizarSentryCard(sentry) {
             </div>
         `;
     }).join('');
+}
+
+/**
+ * Preenche o card de status do backup semanal do banco com os dados do /monitor.
+ * @param {{configurado: boolean, status: string, descricao: string, ultimaExecucao: string|null, link: string|null}} backup
+ */
+function renderizarBackupCard(backup) {
+    if (!backup) return;
+
+    const labelPorStatus = {
+        ok: 'Em dia',
+        aviso: 'Atenção',
+        erro: 'Falhou',
+        pendente: 'Não configurado'
+    };
+
+    aplicarStatusCard('Backup', backup.status, labelPorStatus[backup.status] || backup.status);
+
+    const descEl = document.getElementById('monBackupDesc');
+    if (descEl) descEl.textContent = backup.descricao;
+
+    const dataEl = document.getElementById('monBackupData');
+    if (dataEl) dataEl.textContent = backup.ultimaExecucao ? formatarDataHora(backup.ultimaExecucao) : 'Nunca';
+
+    const linkWrapper = document.getElementById('monBackupLinkWrapper');
+    const linkEl = document.getElementById('monBackupLink');
+    if (linkWrapper && linkEl) {
+        if (backup.link) {
+            linkEl.href = backup.link;
+            linkWrapper.style.display = 'block';
+        } else {
+            linkWrapper.style.display = 'none';
+        }
+    }
 }
 
 /**

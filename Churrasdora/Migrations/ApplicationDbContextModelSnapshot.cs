@@ -124,6 +124,38 @@ namespace Churrasdora.Migrations
                     b.ToTable("DicasChurrasco");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.Feedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("EmailUsuario")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Estrelas")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Mensagem")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NomeUsuario")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Feedbacks");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.ItemCompra", b =>
                 {
                     b.Property<Guid>("Id")

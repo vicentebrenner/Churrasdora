@@ -23,6 +23,7 @@ namespace Churrasdora.Controllers
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly IDicaRepository _dicaRepository;
         private readonly IContaExcluidaRepository _contaExcluidaRepository;
+        private readonly IFeedbackRepository _feedbackRepository;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
@@ -37,6 +38,7 @@ namespace Churrasdora.Controllers
             IPrecoProdutoRepository precoProdutoRepository,
             IDicaRepository dicaRepository,
             IContaExcluidaRepository contaExcluidaRepository,
+            IFeedbackRepository feedbackRepository,
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
@@ -49,6 +51,7 @@ namespace Churrasdora.Controllers
             _precoProdutoRepository = precoProdutoRepository;
             _dicaRepository = dicaRepository;
             _contaExcluidaRepository = contaExcluidaRepository;
+            _feedbackRepository = feedbackRepository;
             _scopeFactory = scopeFactory;
             _logger = logger;
             _passwordResetService = passwordResetService;
@@ -169,6 +172,30 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao remover registro de conta excluída {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro ao remover registro." });
+            }
+        }
+
+        // [GET] Lista todos os feedbacks enviados pelos usuários (nota + mensagem opcional).
+        [HttpGet("feedbacks")]
+        public async Task<IActionResult> ListarFeedbacks()
+        {
+            try
+            {
+                var feedbacks = await _feedbackRepository.ObterTodos();
+                return Ok(feedbacks.Select(f => new
+                {
+                    id = f.Id,
+                    nome = f.NomeUsuario,
+                    email = f.EmailUsuario,
+                    estrelas = f.Estrelas,
+                    mensagem = f.Mensagem,
+                    dataCriacao = DateTime.SpecifyKind(f.DataCriacao, DateTimeKind.Utc)
+                }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar feedbacks");
+                return StatusCode(500, new { mensagem = "Erro ao carregar os feedbacks." });
             }
         }
 

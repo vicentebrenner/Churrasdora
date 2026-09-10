@@ -42,8 +42,10 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarContasExcluidas();
     carregarChurrascos();
     carregarDicas();
+    carregarFeedbacks();
     setupFilters();
     setupBuscaUsuarios();
+    setupFiltroFeedbacks();
     setupNotificacoes();
     setupModals();
     setupMonitor();
@@ -1396,6 +1398,68 @@ async function excluirDica(id) {
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');
     }
+}
+
+// --- Feedback dos usuários ---
+let feedbacksAtuais = [];
+
+async function carregarFeedbacks() {
+    const tbody = document.getElementById('listaFeedbacks');
+    if (!tbody) return;
+
+    try {
+        feedbacksAtuais = await fetchAdmin('/feedbacks');
+        renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais));
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar feedbacks: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+function filtrarFeedbacks(feedbacks) {
+    const filtro = document.getElementById('filtroEstrelas');
+    const valor = filtro ? filtro.value : '';
+    if (!valor) return feedbacks;
+    return feedbacks.filter(f => String(f.estrelas) === valor);
+}
+
+function renderizarEstrelas(quantidade) {
+    return '★'.repeat(quantidade) + '☆'.repeat(5 - quantidade);
+}
+
+function renderizarTabelaFeedbacks(feedbacks) {
+    const tbody = document.getElementById('listaFeedbacks');
+    if (!tbody) return;
+
+    if (!feedbacks || feedbacks.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="4" class="table-empty-state">
+                <span class="material-symbols-outlined">rate_review</span>
+                Nenhum feedback por aqui ainda.
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = feedbacks.map(f => `
+        <tr>
+            <td data-label="Usuário">
+                <div class="user-cell">
+                    <div class="user-avatar">${f.nome ? f.nome.charAt(0).toUpperCase() : '?'}</div>
+                    <div class="user-details">
+                        <span class="user-name">${escapeHtml(f.nome)}</span>
+                        <span class="user-email">${escapeHtml(f.email)}</span>
+                    </div>
+                </div>
+            </td>
+            <td data-label="Nota"><span class="feedback-estrelas">${renderizarEstrelas(f.estrelas)}</span></td>
+            <td data-label="Mensagem">${f.mensagem ? escapeHtml(f.mensagem) : '<span style="color:var(--admin-text-secondary);">Sem mensagem</span>'}</td>
+            <td data-label="Data">${formatarDataHora(f.dataCriacao)}</td>
+        </tr>`).join('');
+}
+
+function setupFiltroFeedbacks() {
+    const filtro = document.getElementById('filtroEstrelas');
+    if (!filtro) return;
+    filtro.addEventListener('change', () => renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais)));
 }
 
 /** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */

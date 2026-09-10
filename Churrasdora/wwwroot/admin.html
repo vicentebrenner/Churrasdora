@@ -21,8 +21,8 @@
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">
     
     <!-- Estilos -->
-    <link rel="stylesheet" href="styles.css?v=1.1.16"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.3">
+    <link rel="stylesheet" href="styles.css?v=1.1.17"> <!-- Para variáveis -->
+    <link rel="stylesheet" href="admin.css?v=1.1.4">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -97,6 +97,10 @@
             <a class="nav-item" data-target="dicas">
                 <span class="material-symbols-outlined">lightbulb</span>
                 Dicas do dia
+            </a>
+            <a class="nav-item" data-target="feedback">
+                <span class="material-symbols-outlined">rate_review</span>
+                Feedback
             </a>
             <a class="nav-item" data-target="monitor">
                 <span class="material-symbols-outlined">monitor_heart</span>
@@ -329,6 +333,41 @@
             </div>
         </section>
 
+        <!-- Feedback Section -->
+        <section id="sec-feedback" class="admin-section">
+            <div class="section-header">
+                <h2>Feedback dos Usuários</h2>
+                <p>Notas (1 a 5 estrelas) e mensagens enviadas pelos usuários direto pelo app.</p>
+            </div>
+
+            <div class="filters-bar">
+                <select class="admin-input filter-input" id="filtroEstrelas">
+                    <option value="">Todas as notas</option>
+                    <option value="5">5 estrelas</option>
+                    <option value="4">4 estrelas</option>
+                    <option value="3">3 estrelas</option>
+                    <option value="2">2 estrelas</option>
+                    <option value="1">1 estrela</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>Nota</th>
+                            <th>Mensagem</th>
+                            <th>Data</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaFeedbacks">
+                        <tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando feedbacks...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Monitor Section -->
         <section id="sec-monitor" class="admin-section">
             <div class="section-header">
@@ -525,7 +564,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.31"></script>
+    <script src="admin.js?v=1.0.32"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

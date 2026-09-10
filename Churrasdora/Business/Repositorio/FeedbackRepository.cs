@@ -1,0 +1,45 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Churrasdora.Business.Models;
+using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
+using Microsoft.EntityFrameworkCore;
+
+namespace Churrasdora.Business.Repositorio
+{
+    /// <summary>
+    /// Repositório EF Core para o feedback dos usuários.
+    /// </summary>
+    public class FeedbackRepository : IFeedbackRepository
+    {
+        private readonly ApplicationDbContext _context;
+
+        public FeedbackRepository(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        /// <inheritdoc/>
+        public async Task Adicionar(string usuarioId, string nomeUsuario, string emailUsuario, int estrelas, string? mensagem)
+        {
+            await _context.Feedbacks.AddAsync(new Feedback
+            {
+                UsuarioId = usuarioId,
+                NomeUsuario = nomeUsuario,
+                EmailUsuario = emailUsuario,
+                Estrelas = estrelas,
+                Mensagem = mensagem
+            });
+            await _context.SaveChangesAsync();
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<Feedback>> ObterTodos()
+        {
+            return await _context.Feedbacks
+                .OrderByDescending(f => f.DataCriacao)
+                .ToListAsync();
+        }
+    }
+}

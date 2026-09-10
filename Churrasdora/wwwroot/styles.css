@@ -325,6 +325,17 @@ html.fonts-ready .material-symbols-outlined {
     color: var(--md-sys-color-error);
 }
 
+.feedback-item {
+    color: var(--md-sys-color-on-surface);
+}
+.feedback-item .material-symbols-outlined {
+    color: var(--md-sys-color-on-surface);
+    opacity: 0.75;
+}
+.feedback-item:hover .material-symbols-outlined {
+    opacity: 1;
+}
+
 /* ==========================================================================
    Material Cards & Surfaces
    ========================================================================== */
@@ -1083,6 +1094,68 @@ body.light-theme .confirm-modal-text {
     width: 100%;
     text-align: left;
     margin-top: 8px;
+}
+
+/* Seletor de estrelas (modal de Feedback) */
+.star-rating {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0 12px 0;
+}
+.star-rating .material-symbols-outlined {
+    font-size: 40px;
+    color: rgba(245, 240, 238, 0.25);
+    cursor: pointer;
+    transition: color 0.15s ease, transform 0.15s ease;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.star-rating .material-symbols-outlined:hover {
+    transform: scale(1.1);
+}
+.star-rating .material-symbols-outlined.filled {
+    color: #FFA000;
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+body.light-theme .star-rating .material-symbols-outlined {
+    color: rgba(31, 27, 26, 0.2);
+}
+
+.input-field textarea {
+    width: 100%;
+    padding: 14px 18px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: var(--md-sys-typescale-font);
+    background-color: rgba(0, 0, 0, 0.2);
+    color: var(--md-sys-color-on-surface);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    resize: vertical;
+    min-height: 90px;
+}
+.input-field textarea::placeholder {
+    color: rgba(245, 240, 238, 0.35);
+}
+.input-field textarea:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    background-color: rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.15);
+}
+body.light-theme .input-field textarea {
+    background-color: #FFFFFF;
+    border-color: rgba(0, 0, 0, 0.12);
+    color: var(--md-sys-color-on-surface);
+}
+body.light-theme .input-field textarea:focus {
+    background-color: #FFFFFF;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 3px rgba(216, 67, 21, 0.12);
+}
+body.light-theme .input-field textarea::placeholder {
+    color: rgba(31, 27, 26, 0.4);
 }
 
 .item-row {

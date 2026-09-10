@@ -98,7 +98,8 @@ const FECHAR_MODAL_POR_ID = {
     'confirm-modal': () => fecharConfirmacao(),
     'forgot-password-modal': () => fecharEsqueciSenha(),
     'logout-modal': () => fecharConfirmacaoLogout(),
-    'delete-account-modal': () => fecharExclusaoConta()
+    'delete-account-modal': () => fecharExclusaoConta(),
+    'feedback-modal': () => fecharFeedback()
 };
 
 document.addEventListener('click', (event) => {
@@ -115,6 +116,15 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
+
+    document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
+        estrela.addEventListener('click', () => selecionarEstrelasFeedback(Number(estrela.dataset.estrela)));
+        estrela.addEventListener('mouseenter', () => atualizarEstrelasFeedback(Number(estrela.dataset.estrela)));
+    });
+    const feedbackStarRating = document.getElementById('feedback-star-rating');
+    if (feedbackStarRating) {
+        feedbackStarRating.addEventListener('mouseleave', () => atualizarEstrelasFeedback(feedbackEstrelasSelecionadas));
+    }
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
 
@@ -1046,6 +1056,86 @@ async function confirmarExclusaoConta() {
             logout('Conta excluída com sucesso.');
         } else {
             errorMsg.textContent = data.mensagem || 'Não foi possível excluir a conta.';
+        }
+    } catch (err) {
+        errorMsg.textContent = 'Erro de conexão com o servidor.';
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+// --- FEEDBACK ---
+let feedbackEstrelasSelecionadas = 0;
+
+function abrirFeedback() {
+    feedbackEstrelasSelecionadas = 0;
+    document.getElementById('feedback-mensagem').value = '';
+    document.getElementById('feedback-estrelas-erro').textContent = '';
+    atualizarEstrelasFeedback(0);
+    document.getElementById('feedback-modal').classList.add('active');
+
+    const drawer = document.getElementById('nav-drawer');
+    if (drawer.classList.contains('open')) {
+        toggleDrawer();
+    }
+}
+
+function fecharFeedback() {
+    document.getElementById('feedback-modal').classList.remove('active');
+}
+
+// Pinta as estrelas de 1 até `quantidade` (as demais ficam vazias).
+function atualizarEstrelasFeedback(quantidade) {
+    document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
+        const valor = Number(estrela.dataset.estrela);
+        estrela.classList.toggle('filled', valor <= quantidade);
+    });
+}
+
+function selecionarEstrelasFeedback(quantidade) {
+    feedbackEstrelasSelecionadas = quantidade;
+    document.getElementById('feedback-estrelas-erro').textContent = '';
+    atualizarEstrelasFeedback(quantidade);
+}
+
+async function enviarFeedback() {
+    const errorMsg = document.getElementById('feedback-estrelas-erro');
+    errorMsg.textContent = '';
+
+    if (feedbackEstrelasSelecionadas < 1) {
+        errorMsg.textContent = 'Selecione de 1 a 5 estrelas.';
+        return;
+    }
+
+    const mensagem = document.getElementById('feedback-mensagem').value.trim();
+    const btn = document.getElementById('btn-enviar-feedback');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Enviando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/feedback`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${currentToken}`
+            },
+            body: JSON.stringify({ estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null })
+        });
+
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+            fecharFeedback();
+            showToast('Obrigado pelo feedback!');
+        } else {
+            errorMsg.textContent = data.mensagem || 'Não foi possível enviar seu feedback.';
         }
     } catch (err) {
         errorMsg.textContent = 'Erro de conexão com o servidor.';

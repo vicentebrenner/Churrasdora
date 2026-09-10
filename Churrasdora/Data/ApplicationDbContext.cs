@@ -24,6 +24,9 @@ namespace Churrasdora.Data
         /// <summary>Registro de auditoria de contas autoexcluídas, para o Super Admin acompanhar churn.</summary>
         public DbSet<ContaExcluida> ContasExcluidas { get; set; }
 
+        /// <summary>Feedback (estrelas + mensagem opcional) enviado pelos usuários pelo app.</summary>
+        public DbSet<Feedback> Feedbacks { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

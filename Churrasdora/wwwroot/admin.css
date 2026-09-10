@@ -665,6 +665,13 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     color: var(--admin-accent);
 }
 
+.feedback-estrelas {
+    color: #FFA000;
+    font-size: 16px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
 .action-buttons {
     display: flex;
     gap: 8px;

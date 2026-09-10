@@ -1129,17 +1129,51 @@ async function confirmarExclusaoConta() {
 let feedbackEstrelasSelecionadas = 0;
 const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 'Bom', 5: 'Muito bom' };
 
-function abrirFeedback() {
+let feedbackJaExiste = false;
+
+async function abrirFeedback() {
     feedbackEstrelasSelecionadas = 0;
     document.getElementById('feedback-mensagem').value = '';
     document.getElementById('feedback-estrelas-erro').textContent = '';
     atualizarEstrelasFeedback(0);
     atualizarLabelEstrelasFeedback(0);
-    document.getElementById('feedback-modal').classList.add('active');
+
+    const titleEl = document.getElementById('feedback-modal-title');
+    const btnSubmit = document.getElementById('btn-enviar-feedback');
+
+    if (titleEl) titleEl.textContent = 'Enviar Feedback';
+    if (btnSubmit) btnSubmit.innerHTML = 'Enviar';
+    feedbackJaExiste = false;
 
     const drawer = document.getElementById('nav-drawer');
-    if (drawer.classList.contains('open')) {
+    if (drawer && drawer.classList.contains('open')) {
         toggleDrawer();
+    }
+
+    document.getElementById('feedback-modal').classList.add('active');
+
+    if (currentToken) {
+        try {
+            const res = await fetch(`${API_URL}/feedback/meu`, {
+                headers: { 'Authorization': `Bearer ${currentToken}` }
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data.existe) {
+                    feedbackJaExiste = true;
+                    feedbackEstrelasSelecionadas = data.estrelas;
+                    document.getElementById('feedback-mensagem').value = data.mensagem || '';
+                    atualizarEstrelasFeedback(data.estrelas);
+                    atualizarLabelEstrelasFeedback(data.estrelas);
+
+                    if (titleEl) titleEl.textContent = 'Editar Sua Avaliação';
+                    if (btnSubmit) btnSubmit.innerHTML = 'Salvar Alterações';
+                }
+            }
+        } catch (e) {
+            console.error('Erro ao carregar feedback existente:', e);
+        }
     }
 }
 
@@ -1192,7 +1226,7 @@ async function enviarFeedback() {
     const mensagem = document.getElementById('feedback-mensagem').value.trim();
     const btn = document.getElementById('btn-enviar-feedback');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Enviando...';
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -1218,15 +1252,7 @@ async function enviarFeedback() {
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);
         } else {
-            const msg = data.mensagem || 'Não foi possível enviar seu feedback.';
-            if (res.status === 400 && msg.includes('hoje')) {
-                fecharFeedback();
-                const limiteTexto = document.getElementById('feedback-limite-texto');
-                if (limiteTexto) limiteTexto.textContent = msg;
-                document.getElementById('feedback-limite-modal').classList.add('active');
-            } else {
-                errorMsg.textContent = msg;
-            }
+            errorMsg.textContent = data.mensagem || 'Não foi possível salvar seu feedback.';
         }
     } catch (err) {
         errorMsg.textContent = 'Erro de conexão com o servidor.';

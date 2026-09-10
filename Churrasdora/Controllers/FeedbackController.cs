@@ -29,7 +29,38 @@ namespace Churrasdora.Controllers
             _logger = logger;
         }
 
-        // [POST] Envia o feedback (1 a 5 estrelas + mensagem opcional) do usuário logado.
+        // [GET] Retorna o feedback do usuário logado (se houver) para pré-preencher a tela de edição.
+        [HttpGet("meu")]
+        public async Task<IActionResult> ObterMeuFeedback()
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+                var feedback = await _feedbackRepository.ObterPorUsuarioId(userId);
+
+                if (feedback == null)
+                {
+                    return Ok(new { existe = false });
+                }
+
+                return Ok(new
+                {
+                    existe = true,
+                    estrelas = feedback.Estrelas,
+                    mensagem = feedback.Mensagem,
+                    foiEditado = feedback.FoiEditado,
+                    dataCriacao = feedback.DataCriacao,
+                    dataAtualizacao = feedback.DataAtualizacao
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao obter meu feedback");
+                return StatusCode(500, new { mensagem = "Erro ao buscar dados do feedback." });
+            }
+        }
+
+        // [POST] Cria ou edita o feedback (1 a 5 estrelas + mensagem opcional) do usuário logado.
         [HttpPost]
         public async Task<IActionResult> Enviar([FromBody] FeedbackModel model)
         {
@@ -39,27 +70,25 @@ namespace Churrasdora.Controllers
                 var nome = User.FindFirstValue("nome") ?? "Usuário";
                 var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
 
-                if (await _feedbackRepository.JaEnviouHoje(userId))
-                {
-                    return BadRequest(new { mensagem = "Você já enviou um feedback hoje. Só é possível enviar outro feedback amanhã!" });
-                }
+                var feedbackExistente = await _feedbackRepository.ObterPorUsuarioId(userId);
+                bool eEdicao = feedbackExistente != null;
 
-                await _feedbackRepository.Adicionar(userId, nome, email, model.Estrelas, model.Mensagem);
+                await _feedbackRepository.AdicionarOuAtualizar(userId, nome, email, model.Estrelas, model.Mensagem);
 
-                NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem);
+                NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem, eEdicao);
 
-                return Ok(new { mensagem = "Feedback enviado. Obrigado!" });
+                return Ok(new { mensagem = eEdicao ? "Feedback atualizado com sucesso!" : "Feedback enviado. Obrigado!", editado = eEdicao });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erro ao registrar feedback");
-                return StatusCode(500, new { mensagem = "Não foi possível enviar seu feedback." });
+                return StatusCode(500, new { mensagem = "Não foi possível salvar seu feedback." });
             }
         }
 
         // Dispara em segundo plano — nunca deve atrasar nem falhar o envio do feedback
         // por causa de um problema no e-mail de aviso (mesmo padrão de NotificarNovoCadastro).
-        private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem)
+        private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem, bool eEdicao)
         {
             _ = Task.Run(async () =>
             {
@@ -69,18 +98,23 @@ namespace Churrasdora.Controllers
                     var mensagemHtml = string.IsNullOrWhiteSpace(mensagem)
                         ? ""
                         : $"<p><strong>Mensagem:</strong><br>{WebUtility.HtmlEncode(mensagem)}</p>";
+                    var acaoTexto = eEdicao ? "Feedback atualizado (edição)" : "Novo feedback recebido";
 
                     var corpoHtml = $@"
                         <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
                             <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
-                            <p>Novo feedback recebido em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC:</p>
+                            <p>{acaoTexto} em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC:</p>
                             <p style=""font-size: 22px; letter-spacing: 2px; color: #FFA000;"">{estrelasTexto}</p>
                             <p><strong>Nome:</strong> {WebUtility.HtmlEncode(nome)}<br>
                             <strong>E-mail:</strong> {WebUtility.HtmlEncode(email)}</p>
                             {mensagemHtml}
                         </div>";
 
-                    await _emailSender.EnviarAsync(EmailNotificacaoFeedback, $"Churrasdora — Novo feedback ({estrelas}★)", corpoHtml);
+                    var assunto = eEdicao
+                        ? $"Churrasdora — Feedback editado ({estrelas}★)"
+                        : $"Churrasdora — Novo feedback ({estrelas}★)";
+
+                    await _emailSender.EnviarAsync(EmailNotificacaoFeedback, assunto, corpoHtml);
                     _logger.LogInformation("E-mail de notificação de feedback enviado com sucesso");
                 }
                 catch (Exception ex)

@@ -10,8 +10,14 @@ namespace Churrasdora.Interfaces.Repositorio
     /// </summary>
     public interface IFeedbackRepository
     {
-        /// <summary>Registra um novo feedback.</summary>
-        Task Adicionar(string usuarioId, string nomeUsuario, string emailUsuario, int estrelas, string? mensagem);
+        /// <summary>Registra um novo feedback ou atualiza o feedback existente do usuário, salvando a versão anterior no histórico.</summary>
+        Task AdicionarOuAtualizar(string usuarioId, string nomeUsuario, string emailUsuario, int estrelas, string? mensagem);
+
+        /// <summary>Retorna o feedback atual do usuário (se houver).</summary>
+        Task<Feedback?> ObterPorUsuarioId(string usuarioId);
+
+        /// <summary>Retorna o histórico de edições/versões de um determinado feedback.</summary>
+        Task<IEnumerable<FeedbackHistorico>> ObterHistorico(Guid feedbackId);
 
         /// <summary>Retorna todos os feedbacks, mais recentes primeiro.</summary>
         Task<IEnumerable<Feedback>> ObterTodos();

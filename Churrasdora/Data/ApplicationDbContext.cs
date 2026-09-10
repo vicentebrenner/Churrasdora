@@ -27,12 +27,22 @@ namespace Churrasdora.Data
         /// <summary>Feedback (estrelas + mensagem opcional) enviado pelos usuários pelo app.</summary>
         public DbSet<Feedback> Feedbacks { get; set; }
 
+        /// <summary>Histórico de revisões/edições dos feedbacks.</summary>
+        public DbSet<FeedbackHistorico> FeedbacksHistorico { get; set; }
+
         /// <summary>Log de auditoria das ações do Super Admin dentro do painel.</summary>
         public DbSet<LogAuditoria> LogsAuditoria { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            // Mapeia relacionamento Feedback x FeedbackHistorico
+            builder.Entity<FeedbackHistorico>()
+                .HasOne(h => h.Feedback)
+                .WithMany(f => f.Historico)
+                .HasForeignKey(h => h.FeedbackId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Mapeia relacionamento com o Usuario
             builder.Entity<Resultado>()

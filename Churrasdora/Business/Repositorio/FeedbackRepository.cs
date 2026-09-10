@@ -22,16 +22,66 @@ namespace Churrasdora.Business.Repositorio
         }
 
         /// <inheritdoc/>
-        public async Task Adicionar(string usuarioId, string nomeUsuario, string emailUsuario, int estrelas, string? mensagem)
+        public async Task<Feedback?> ObterPorUsuarioId(string usuarioId)
         {
-            await _context.Feedbacks.AddAsync(new Feedback
+            if (string.IsNullOrEmpty(usuarioId)) return null;
+            return await _context.Feedbacks
+                .Include(f => f.Historico)
+                .FirstOrDefaultAsync(f => f.UsuarioId == usuarioId);
+        }
+
+        /// <inheritdoc/>
+        public async Task<IEnumerable<FeedbackHistorico>> ObterHistorico(Guid feedbackId)
+        {
+            return await _context.FeedbacksHistorico
+                .Where(h => h.FeedbackId == feedbackId)
+                .OrderBy(h => h.NumeroEdicao)
+                .ThenBy(h => h.DataRegistro)
+                .ToListAsync();
+        }
+
+        /// <inheritdoc/>
+        public async Task AdicionarOuAtualizar(string usuarioId, string nomeUsuario, string emailUsuario, int estrelas, string? mensagem)
+        {
+            var existente = await _context.Feedbacks
+                .Include(f => f.Historico)
+                .FirstOrDefaultAsync(f => f.UsuarioId == usuarioId);
+
+            if (existente == null)
             {
-                UsuarioId = usuarioId,
-                NomeUsuario = nomeUsuario,
-                EmailUsuario = emailUsuario,
-                Estrelas = estrelas,
-                Mensagem = mensagem
-            });
+                await _context.Feedbacks.AddAsync(new Feedback
+                {
+                    UsuarioId = usuarioId,
+                    NomeUsuario = nomeUsuario,
+                    EmailUsuario = emailUsuario,
+                    Estrelas = estrelas,
+                    Mensagem = mensagem,
+                    FoiEditado = false,
+                    DataCriacao = DateTime.UtcNow
+                });
+            }
+            else
+            {
+                // Guarda o estado atual antes da nova edição no histórico
+                int proximoNumeroEdicao = existente.Historico.Count;
+
+                existente.Historico.Add(new FeedbackHistorico
+                {
+                    FeedbackId = existente.Id,
+                    Estrelas = existente.Estrelas,
+                    Mensagem = existente.Mensagem,
+                    NumeroEdicao = proximoNumeroEdicao,
+                    DataRegistro = existente.DataAtualizacao ?? existente.DataCriacao
+                });
+
+                existente.NomeUsuario = nomeUsuario;
+                existente.EmailUsuario = emailUsuario;
+                existente.Estrelas = estrelas;
+                existente.Mensagem = mensagem;
+                existente.FoiEditado = true;
+                existente.DataAtualizacao = DateTime.UtcNow;
+            }
+
             await _context.SaveChangesAsync();
         }
 

@@ -235,13 +235,64 @@ namespace Churrasdora.Controllers
                     email = f.EmailUsuario,
                     estrelas = f.Estrelas,
                     mensagem = f.Mensagem,
-                    dataCriacao = DateTime.SpecifyKind(f.DataCriacao, DateTimeKind.Utc)
+                    dataCriacao = DateTime.SpecifyKind(f.DataCriacao, DateTimeKind.Utc),
+                    dataAtualizacao = f.DataAtualizacao.HasValue ? (DateTime?)DateTime.SpecifyKind(f.DataAtualizacao.Value, DateTimeKind.Utc) : null,
+                    foiEditado = f.FoiEditado
                 }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erro ao listar feedbacks");
                 return StatusCode(500, new { mensagem = "Erro ao carregar os feedbacks." });
+            }
+        }
+
+        // [GET] Retorna o histórico de edições de um feedback específico.
+        [HttpGet("feedbacks/{id}/historico")]
+        public async Task<IActionResult> ObterHistoricoFeedback(Guid id)
+        {
+            try
+            {
+                var feedback = (await _feedbackRepository.ObterTodos()).FirstOrDefault(f => f.Id == id);
+                if (feedback == null)
+                {
+                    return NotFound(new { mensagem = "Feedback não encontrado." });
+                }
+
+                var historico = await _feedbackRepository.ObterHistorico(id);
+                var lista = new System.Collections.Generic.List<object>();
+
+                foreach (var item in historico)
+                {
+                    string rotulo = item.NumeroEdicao == 0 ? "Versão Original" : $"{item.NumeroEdicao}ª Edição";
+                    lista.Add(new
+                    {
+                        numeroEdicao = item.NumeroEdicao,
+                        rotulo = rotulo,
+                        estrelas = item.Estrelas,
+                        mensagem = item.Mensagem,
+                        data = DateTime.SpecifyKind(item.DataRegistro, DateTimeKind.Utc),
+                        eAtual = false
+                    });
+                }
+
+                string rotuloAtual = historico.Any() ? $"{historico.Count()}ª Edição (Atual)" : "Versão Atual";
+                lista.Add(new
+                {
+                    numeroEdicao = historico.Count(),
+                    rotulo = rotuloAtual,
+                    estrelas = feedback.Estrelas,
+                    mensagem = feedback.Mensagem,
+                    data = DateTime.SpecifyKind(feedback.DataAtualizacao ?? feedback.DataCriacao, DateTimeKind.Utc),
+                    eAtual = true
+                });
+
+                return Ok(lista);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao obter histórico do feedback {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao carregar o histórico." });
             }
         }
 

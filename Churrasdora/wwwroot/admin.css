@@ -604,6 +604,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     color: var(--admin-text-secondary);
     font-weight: 600;
     background-color: rgba(255, 255, 255, 0.02);
+    white-space: nowrap;
 }
 
 .admin-table tbody tr {

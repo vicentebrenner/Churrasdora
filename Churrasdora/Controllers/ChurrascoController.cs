@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using System.Collections.Generic;
@@ -79,6 +80,15 @@ namespace Churrasdora.Controllers
                 await _resultadoRepository.AdicionarResultadoAsync(resultado);
 
                 return Ok(resultado);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+            {
+                // O JWT ainda é válido (assinatura ok, 30 dias de validade), mas a conta do
+                // usuário já não existe mais no banco — ex: exclusão feita em outro dispositivo,
+                // ou pelo Super Admin, enquanto esse token continuava salvo aqui. Sem isso, o
+                // usuário via só um "Erro interno no servidor" sem entender o motivo real.
+                _logger.LogWarning(ex, "Tentativa de criar churrasco com UsuarioId que não existe mais (conta excluída)");
+                return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
             }
             catch (Exception ex)
             {

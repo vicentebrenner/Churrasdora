@@ -17,9 +17,9 @@ namespace Churrasdora.Business.Services
         private const double ConsumoMulher = 0.3;
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
-        private const double ProporcaoFrangoSuino = 0.2;
+        private const double ProporcaoFrangoSuino = 0.3;
         // Pesos relativos usados SÓ quando não há carne bovina selecionada: nesse caso,
-        // frango/suíno deixam de ser um "extra" de 20% e passam a ser a carne principal,
+        // frango/suíno deixam de ser um "extra" de 30% e passam a ser a carne principal,
         // então dividem pesoTotalCarne proporcionalmente entre si (ver Calcular()).
         private const double PesoRelativoFrango = 0.7;
         private const double PesoRelativoSuino = 0.85;
@@ -87,7 +87,7 @@ namespace Churrasdora.Business.Services
             // Decide como pesoTotalCarne se divide entre bovina/frango/suína.
             //
             // Caso comum (tem bovina selecionada): bovina é a base e recebe o total calculado;
-            // frango/suíno (se também selecionados) entram como uma variação extra de 20% cada,
+            // frango/suíno (se também selecionados) entram como uma variação extra de 30% cada,
             // por cima do total — comportamento original, mantido sem mudanças.
             //
             // Caso sem carne bovina: frango e/ou suíno PASSAM A SER a carne principal do

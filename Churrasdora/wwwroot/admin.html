@@ -21,8 +21,8 @@
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">
     
     <!-- Estilos -->
-    <link rel="stylesheet" href="styles.css?v=1.1.19"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.5">
+    <link rel="stylesheet" href="styles.css?v=1.1.20"> <!-- Para variáveis -->
+    <link rel="stylesheet" href="admin.css?v=1.1.6">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -77,46 +77,48 @@
             </button>
         </div>
 
-        <div class="sidebar-nav">
-            <a class="nav-item active" data-target="dashboard">
-                <span class="material-symbols-outlined">dashboard</span>
-                Dashboard
-            </a>
-            <a class="nav-item" data-target="usuarios">
-                <span class="material-symbols-outlined">group</span>
-                Usuários
-            </a>
-            <a class="nav-item" data-target="churrascos">
-                <span class="material-symbols-outlined">outdoor_grill</span>
-                Churrascos globais
-            </a>
-            <a class="nav-item" data-target="precos">
-                <span class="material-symbols-outlined">payments</span>
-                Preços dos itens
-            </a>
-            <a class="nav-item" data-target="dicas">
-                <span class="material-symbols-outlined">lightbulb</span>
-                Dicas do dia
-            </a>
-            <a class="nav-item" data-target="feedback">
-                <span class="material-symbols-outlined">rate_review</span>
-                Feedback
-            </a>
-            <a class="nav-item" data-target="monitor">
-                <span class="material-symbols-outlined">monitor_heart</span>
-                Monitor do sistema
-            </a>
-        </div>
+        <div class="sidebar-scroll-area">
+            <div class="sidebar-nav">
+                <a class="nav-item active" data-target="dashboard">
+                    <span class="material-symbols-outlined">dashboard</span>
+                    Dashboard
+                </a>
+                <a class="nav-item" data-target="usuarios">
+                    <span class="material-symbols-outlined">group</span>
+                    Usuários
+                </a>
+                <a class="nav-item" data-target="churrascos">
+                    <span class="material-symbols-outlined">outdoor_grill</span>
+                    Churrascos globais
+                </a>
+                <a class="nav-item" data-target="precos">
+                    <span class="material-symbols-outlined">payments</span>
+                    Preços dos itens
+                </a>
+                <a class="nav-item" data-target="dicas">
+                    <span class="material-symbols-outlined">lightbulb</span>
+                    Dicas do dia
+                </a>
+                <a class="nav-item" data-target="feedback">
+                    <span class="material-symbols-outlined">rate_review</span>
+                    Feedback
+                </a>
+                <a class="nav-item" data-target="monitor">
+                    <span class="material-symbols-outlined">monitor_heart</span>
+                    Monitor do sistema
+                </a>
+            </div>
 
-        <div class="sidebar-footer">
-            <a href="index.html" class="voltar-app-link">
-                <span class="material-symbols-outlined">arrow_back</span>
-                Voltar ao app
-            </a>
-            <button class="logout-btn" id="btnSair">
-                <span class="material-symbols-outlined">logout</span>
-                Sair do painel
-            </button>
+            <div class="sidebar-footer">
+                <a href="index.html" class="voltar-app-link">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    Voltar ao app
+                </a>
+                <button class="logout-btn" id="btnSair">
+                    <span class="material-symbols-outlined">logout</span>
+                    Sair do painel
+                </button>
+            </div>
         </div>
     </nav>
 

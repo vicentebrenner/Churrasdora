@@ -292,14 +292,22 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     }
 }
 
+/* Única área que rola dentro da sidebar: nav + rodapé rolam juntos como um bloco
+   só (só o cabeçalho fica fixo). Em telas altas cabe tudo e o rodapé fica colado
+   embaixo como antes; em telas baixas (celular deitado), o bloco inteiro rola —
+   um rodapé fixo "fora" da rolagem comia espaço fixo e deixava a navegação
+   praticamente sem área útil pra rolar. */
+.sidebar-scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
 .sidebar-nav {
     padding: 16px 8px;
     flex-grow: 1;
-    /* Sem isso, um item flex nunca encolhe abaixo da altura do próprio conteúdo —
-       em telas baixas (celular na horizontal), a navegação empurra o rodapé
-       (Voltar ao app/Sair) pra fora da tela em vez de rolar por dentro. */
-    overflow-y: auto;
-    min-height: 0;
 }
 
 .nav-item {

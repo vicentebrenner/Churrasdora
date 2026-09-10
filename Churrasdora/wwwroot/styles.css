@@ -264,18 +264,25 @@ html.fonts-ready .material-symbols-outlined {
     text-overflow: ellipsis;
 }
 
+/* Única área que rola dentro do menu: nav + rodapé rolam juntos como um bloco só
+   (só o cabeçalho com logo/e-mail fica fixo). Em telas altas o conteúdo cabe
+   inteiro e o rodapé some visualmente colado embaixo (mesmo efeito de antes);
+   em telas baixas (celular deitado), o bloco inteiro rola — sem isso, um rodapé
+   fixo "fora" da rolagem comia espaço fixo e deixava a navegação praticamente
+   sem área útil pra rolar. */
+.drawer-scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
 .drawer-content {
     padding: 16px 0;
     flex: 1;
-    overflow-y: auto;
-    /* Sem isso, um item flex nunca encolhe abaixo da altura do próprio conteúdo —
-       em telas baixas (celular na horizontal), a lista de navegação empurra o
-       rodapé (Sair/Excluir conta) pra fora da tela em vez de rolar por dentro. */
-    min-height: 0;
 }
 
-/* Rodapé fixo do menu lateral: Sair/Excluir conta ficam sempre colados embaixo,
-   separados dos itens de navegação, independente da altura da tela. */
 .drawer-footer {
     padding: 8px 0 calc(16px + env(safe-area-inset-bottom)) 0;
     border-top: 1px solid var(--md-sys-color-outline);

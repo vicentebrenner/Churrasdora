@@ -18,5 +18,8 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Remove um feedback (ex: spam ou entrada de teste). Retorna false se não encontrado.</summary>
         Task<bool> Remover(Guid id);
+
+        /// <summary>Remove nome/e-mail dos feedbacks de um usuário que excluiu a conta, mantendo nota e mensagem.</summary>
+        Task AnonimizarPorUsuarioId(string usuarioId);
     }
 }

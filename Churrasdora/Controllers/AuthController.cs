@@ -30,6 +30,7 @@ namespace Churrasdora.Controllers
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AuthController> _logger;
         private readonly IContaExcluidaRepository _contaExcluidaRepository;
+        private readonly IFeedbackRepository _feedbackRepository;
 
         // Caixa de e-mail que recebe o aviso de cada novo cadastro (uso interno do
         // desenvolvedor, não confundir com o e-mail do próprio usuário que se cadastrou).
@@ -45,7 +46,7 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -56,6 +57,7 @@ namespace Churrasdora.Controllers
             _emailSender = emailSender;
             _logger = logger;
             _contaExcluidaRepository = contaExcluidaRepository;
+            _feedbackRepository = feedbackRepository;
         }
 
         private string ObterIpCliente()
@@ -244,6 +246,11 @@ namespace Churrasdora.Controllers
                 }
 
                 await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
+
+                // LGPD: nome/e-mail não podem sobreviver à exclusão da conta em nenhum outro
+                // registro além do log de auditoria acima. O feedback enviado por esse usuário
+                // é mantido (nota/mensagem ajudam a melhorar o produto), mas sem identificá-lo.
+                await _feedbackRepository.AnonimizarPorUsuarioId(userId!);
 
                 return Ok(new { mensagem = "Conta excluída com sucesso." });
             }

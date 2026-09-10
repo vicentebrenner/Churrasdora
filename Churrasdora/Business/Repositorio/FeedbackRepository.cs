@@ -53,5 +53,24 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
             return true;
         }
+
+        /// <inheritdoc/>
+        public async Task AnonimizarPorUsuarioId(string usuarioId)
+        {
+            var feedbacks = await _context.Feedbacks
+                .Where(f => f.UsuarioId == usuarioId)
+                .ToListAsync();
+
+            if (feedbacks.Count == 0) return;
+
+            foreach (var feedback in feedbacks)
+            {
+                feedback.UsuarioId = string.Empty;
+                feedback.NomeUsuario = "Usuário excluído";
+                feedback.EmailUsuario = string.Empty;
+            }
+
+            await _context.SaveChangesAsync();
+        }
     }
 }

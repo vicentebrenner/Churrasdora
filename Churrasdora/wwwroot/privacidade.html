@@ -5,14 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JPRJ4FZFPM"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', 'G-JPRJ4FZFPM');
-    </script>
+    <!-- Google Analytics só carrega se o usuário aceitar no aviso de cookies (consent.js) -->
+    <script defer src="consent.js?v=1.0"></script>
 
     <title>Política de Privacidade — Churrasdora</title>
     <meta name="description"
@@ -29,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
 
-    <link rel="stylesheet" href="styles.css?v=1.1.4">
+    <link rel="stylesheet" href="styles.css?v=1.1.21">
 
     <style>
         body {
@@ -161,7 +155,7 @@
                 Voltar ao Churrasdora
             </a>
             <h1>Política de Privacidade</h1>
-            <p class="legal-updated">Última atualização: 8 de setembro de 2026</p>
+            <p class="legal-updated">Última atualização: 10 de setembro de 2026</p>
         </div>
 
         <section>
@@ -199,10 +193,18 @@
                     endereço IP e data/hora da requisição), gerados automaticamente pela infraestrutura de
                     hospedagem para fins de segurança e diagnóstico — não usados para identificar seus hábitos
                     de navegação.</li>
+                <li><strong>Data/hora da última atividade:</strong> guardamos apenas o momento do seu último
+                    acesso ao app (sem detalhes do que foi feito), usado só para o painel administrativo saber
+                    quais contas estão ativas.</li>
                 <li><strong>Dados de uso e navegação:</strong> coletados de forma agregada pelo Google Analytics
                     — páginas visitadas, tempo de permanência, tipo de dispositivo/navegador e região
                     aproximada (com base no IP). Usamos isso apenas para entender como o app é usado e onde
-                    melhorar, não para identificar você individualmente.</li>
+                    melhorar, não para identificar você individualmente. Só ativamos o Google Analytics se
+                    você aceitar no aviso de cookies exibido na primeira visita (veja a seção 5).</li>
+                <li><strong>Feedback enviado por você:</strong> se você usar o recurso "Enviar feedback", guardamos
+                    a nota (1 a 5 estrelas), a mensagem (se escrever alguma) e, enquanto sua conta existir,
+                    seu nome e e-mail — usados só para o suporte responder e dar contexto sobre quem reportou
+                    o quê.</li>
             </ul>
             <p>
                 Não coletamos dados de pagamento, localização geográfica precisa, contatos do dispositivo,
@@ -233,14 +235,21 @@
                 acontecem apenas com prestadores de serviço estritamente necessários para o funcionamento
                 técnico do app:</p>
             <ul>
-                <li><strong>Render</strong> — hospeda o servidor e o banco de dados da aplicação.</li>
+                <li><strong>Render</strong> — hospeda o servidor da aplicação.</li>
+                <li><strong>Supabase</strong> — hospeda o banco de dados onde ficam seus dados de cadastro
+                    e histórico de churrascos.</li>
+                <li><strong>GitHub</strong> — guarda, por até 90 dias, uma cópia de segurança (backup)
+                    criptografada do banco de dados inteiro, usada apenas para recuperação em caso de
+                    falha grave.</li>
+                <li><strong>Resend</strong> — envia os e-mails transacionais do app (redefinição de senha).</li>
                 <li><strong>Google Fonts</strong> — carrega as fontes e ícones usados na interface; o
                     Google pode registrar o endereço IP de quem faz essa requisição.</li>
                 <li><strong>jsDelivr (CDN)</strong> — carrega uma biblioteca de interface (SweetAlert2)
                     usada internamente pelo sistema; o jsDelivr pode registrar o endereço IP de quem
                     faz essa requisição.</li>
                 <li><strong>Google Analytics</strong> — mede o uso do app (páginas visitadas, tempo de
-                    permanência, tipo de dispositivo). É operado pelo Google LLC e sujeito à
+                    permanência, tipo de dispositivo), apenas se você aceitar no aviso de cookies. É operado
+                    pelo Google LLC e sujeito à
                     <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de
                         privacidade do Google</a>.</li>
             </ul>
@@ -270,7 +279,12 @@
             <p>
                 Seus dados ficam armazenados enquanto sua conta existir. Se você solicitar a exclusão da
                 conta (seção 9), seus dados de cadastro e histórico de churrascos são removidos
-                permanentemente do banco de dados.
+                permanentemente do banco de dados, e qualquer feedback que você tenha enviado deixa de
+                estar associado ao seu nome/e-mail (fica anônimo, mas a nota e a mensagem podem ser
+                mantidas para melhorar o produto). A única exceção é um registro mínimo (nome, e-mail e
+                data) mantido para controle interno de quantas contas foram excluídas — sem histórico de
+                churrascos nem senha. Cópias de segurança (backup) já geradas antes da exclusão podem
+                conter seus dados por até 90 dias, prazo em que são automaticamente descartadas.
             </p>
         </section>
 

@@ -34,16 +34,5 @@ namespace Churrasdora.Business.Repositorio
                 .OrderByDescending(l => l.DataHora)
                 .ToListAsync();
         }
-
-        /// <inheritdoc/>
-        public async Task<bool> Remover(Guid id)
-        {
-            var existente = await _context.LogsAuditoria.FindAsync(id);
-            if (existente == null) return false;
-
-            _context.LogsAuditoria.Remove(existente);
-            await _context.SaveChangesAsync();
-            return true;
-        }
     }
 }

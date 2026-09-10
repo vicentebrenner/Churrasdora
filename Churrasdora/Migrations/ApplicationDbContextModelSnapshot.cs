@@ -130,6 +130,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
@@ -139,6 +142,9 @@ namespace Churrasdora.Migrations
 
                     b.Property<int>("Estrelas")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("FoiEditado")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Mensagem")
                         .HasColumnType("text");
@@ -154,6 +160,34 @@ namespace Churrasdora.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Feedbacks");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.FeedbackHistorico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataRegistro")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("Estrelas")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("FeedbackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Mensagem")
+                        .HasColumnType("text");
+
+                    b.Property<int>("NumeroEdicao")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeedbackId");
+
+                    b.ToTable("FeedbacksHistorico");
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.ItemCompra", b =>
@@ -537,6 +571,17 @@ namespace Churrasdora.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.FeedbackHistorico", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Feedback", "Feedback")
+                        .WithMany("Historico")
+                        .HasForeignKey("FeedbackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Feedback");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.ItemCompra", b =>
                 {
                     b.HasOne("Churrasdora.Business.Models.Resultado", "Resultado")
@@ -623,6 +668,11 @@ namespace Churrasdora.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.Feedback", b =>
+                {
+                    b.Navigation("Historico");
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.Resultado", b =>

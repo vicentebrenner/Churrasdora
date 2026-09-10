@@ -734,7 +734,7 @@
                 <div class="confirm-icon-badge">
                     <span class="material-symbols-outlined">favorite</span>
                 </div>
-                <p class="confirm-modal-text">Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.</p>
+                <p class="confirm-modal-text" id="feedback-obrigado-texto">Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.</p>
             </div>
             <div class="modal-footer" style="justify-content: center;">
                 <button class="btn primary-btn" onclick="fecharObrigadoFeedback()">Fechar</button>
@@ -742,33 +742,10 @@
         </div>
     </div>
 
-    <!-- Modal de Limite de Feedback (1 por dia) -->
-    <div id="feedback-limite-modal" class="modal">
-        <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
-            <div class="modal-header">
-                <h2>Limite de Feedback</h2>
-                <button class="icon-btn" onclick="fecharLimiteFeedback()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="modal-body confirm-modal-body">
-                <div class="confirm-icon-badge danger">
-                    <span class="material-symbols-outlined">schedule</span>
-                </div>
-                <p class="confirm-modal-text" id="feedback-limite-texto">
-                    Você já enviou um feedback hoje. Só é possível enviar outro feedback amanhã!
-                </p>
-            </div>
-            <div class="modal-footer" style="justify-content: center;">
-                <button class="btn primary-btn" onclick="fecharLimiteFeedback()">Entendido</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Container de Notificações Toast -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.44"></script>
+    <script src="app.js?v=1.1.45"></script>
     <script src="capacitor-bridge.js?v=6"></script>
 </body>
 

@@ -100,8 +100,7 @@ const FECHAR_MODAL_POR_ID = {
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
     'feedback-modal': () => fecharFeedback(),
-    'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
-    'feedback-limite-modal': () => fecharLimiteFeedback()
+    'feedback-obrigado-modal': () => fecharObrigadoFeedback()
 };
 
 document.addEventListener('click', (event) => {
@@ -1168,7 +1167,7 @@ async function abrirFeedback() {
                     atualizarLabelEstrelasFeedback(data.estrelas);
 
                     if (titleEl) titleEl.textContent = 'Editar Sua Avaliação';
-                    if (btnSubmit) btnSubmit.innerHTML = 'Salvar Alterações';
+                    if (btnSubmit) btnSubmit.innerHTML = 'Enviar Novamente';
                 }
             }
         } catch (e) {
@@ -1186,10 +1185,6 @@ let feedbackObrigadoTimeoutId = null;
 function fecharObrigadoFeedback() {
     clearTimeout(feedbackObrigadoTimeoutId);
     document.getElementById('feedback-obrigado-modal').classList.remove('active');
-}
-
-function fecharLimiteFeedback() {
-    document.getElementById('feedback-limite-modal').classList.remove('active');
 }
 
 // Pinta as estrelas de 1 até `quantidade` (as demais ficam vazias).
@@ -1248,6 +1243,12 @@ async function enviarFeedback() {
 
         if (res.ok) {
             fecharFeedback();
+            const textoObrigado = document.getElementById('feedback-obrigado-texto');
+            if (textoObrigado) {
+                textoObrigado.textContent = feedbackJaExiste
+                    ? 'Sua avaliação foi atualizada! Obrigado por nos contar como está sendo sua experiência agora.'
+                    : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
+            }
             document.getElementById('feedback-obrigado-modal').classList.add('active');
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);

@@ -1476,16 +1476,18 @@ function renderizarTabelaFeedbacks(feedbacks) {
 
     tbody.innerHTML = feedbacks.map(f => {
         const badgeEditado = f.foiEditado
-            ? ` <span class="badge-editado" style="background: rgba(255, 160, 0, 0.15); color: #FFA000; border: 1px solid rgba(255, 160, 0, 0.3); font-size: 11px; padding: 2px 6px; border-radius: 6px; font-weight: 700; margin-left: 6px;">(editado)</span>`
+            ? ` <span class="badge-editado">(editado)</span>`
             : '';
 
+        // Envolve data+badge num único elemento: numa célula com display:flex (visão mobile),
+        // texto solto e um <span> viram itens de flex separados e empilham em linhas distintas.
         const dataTexto = f.foiEditado && f.dataAtualizacao
-            ? `${formatarDataHora(f.dataAtualizacao)} ${badgeEditado}`
+            ? `<span class="feedback-data-cell">${formatarDataHora(f.dataAtualizacao)}${badgeEditado}</span>`
             : `${formatarDataHora(f.dataCriacao)}`;
 
         const botaoOlho = f.foiEditado
             ? `<button class="btn-icon" title="Ver histórico de edições" onclick="verHistoricoFeedback('${escapeAttr(f.id)}')">
-                <span class="material-symbols-outlined" style="color: #FFA000;">visibility</span>
+                <span class="material-symbols-outlined feedback-icone-editado">visibility</span>
                </button>`
             : '';
 
@@ -1501,7 +1503,7 @@ function renderizarTabelaFeedbacks(feedbacks) {
                 </div>
             </td>
             <td data-label="Nota"><span class="feedback-estrelas">${renderizarEstrelas(f.estrelas)}</span></td>
-            <td data-label="Mensagem">${f.mensagem ? escapeHtml(f.mensagem) : '<span style="color:var(--admin-text-secondary);">Sem mensagem</span>'}</td>
+            <td data-label="Mensagem">${f.mensagem ? escapeHtml(f.mensagem) : '<span class="feedback-sem-mensagem">Sem mensagem</span>'}</td>
             <td data-label="Data">${dataTexto}</td>
             <td data-label="Ações">
                 <div class="action-buttons">
@@ -1519,23 +1521,23 @@ async function verHistoricoFeedback(id) {
     try {
         const historico = await fetchAdmin(`/feedbacks/${encodeURIComponent(id)}/historico`);
 
-        let htmlContent = '<div style="text-align: left; max-height: 400px; overflow-y: auto; padding-right: 8px;">';
+        let htmlContent = '<div class="historico-lista">';
 
         historico.forEach(item => {
             const tagBadge = item.eAtual
-                ? '<span style="background:#2E7D32; color:#fff; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:bold;">Versão Atual</span>'
-                : `<span style="background:rgba(255,255,255,0.1); color:#ccc; padding:2px 8px; border-radius:4px; font-size:11px;">${escapeHtml(item.rotulo)}</span>`;
+                ? '<span class="historico-tag atual">Versão Atual</span>'
+                : `<span class="historico-tag">${escapeHtml(item.rotulo)}</span>`;
 
             const estrelas = '★'.repeat(item.estrelas) + '☆'.repeat(5 - item.estrelas);
 
             htmlContent += `
-                <div style="border-left: 3px solid ${item.eAtual ? '#81C784' : '#FF9800'}; padding-left: 12px; margin-bottom: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <div class="historico-item${item.eAtual ? ' atual' : ''}">
+                    <div class="historico-item-header">
                         <strong>${tagBadge}</strong>
-                        <small style="color: var(--admin-text-secondary);">${formatarDataHora(item.data)}</small>
+                        <small class="feedback-sem-mensagem">${formatarDataHora(item.data)}</small>
                     </div>
-                    <div style="color: #FFA000; font-size: 16px; margin: 4px 0;">${estrelas}</div>
-                    <div style="font-size: 13px; color: var(--admin-text-primary); white-space: pre-wrap;">${item.mensagem ? escapeHtml(item.mensagem) : '<em>(Sem mensagem)</em>'}</div>
+                    <div class="historico-estrelas">${estrelas}</div>
+                    <div class="historico-mensagem">${item.mensagem ? escapeHtml(item.mensagem) : '<em>(Sem mensagem)</em>'}</div>
                 </div>`;
         });
 

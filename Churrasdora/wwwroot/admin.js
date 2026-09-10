@@ -116,6 +116,23 @@ async function fetchAdmin(endpoint, options = {}) {
     return data;
 }
 
+// Botão de atualizar de uma seção: gira o ícone e desabilita o botão enquanto a função de
+// carregamento daquela seção roda, seguindo o mesmo padrão já usado pelo refresh do Monitor.
+async function atualizarSecao(botaoId, funcaoCarregar) {
+    const botao = document.getElementById(botaoId);
+    const icone = botao?.querySelector('.material-symbols-outlined');
+
+    if (icone) icone.classList.add('spinning');
+    if (botao) botao.disabled = true;
+
+    try {
+        await funcaoCarregar();
+    } finally {
+        if (icone) icone.classList.remove('spinning');
+        if (botao) botao.disabled = false;
+    }
+}
+
 // Navegação
 function setupNavigation() {
     const navItems = document.querySelectorAll('.nav-item');

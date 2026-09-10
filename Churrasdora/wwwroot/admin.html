@@ -22,7 +22,7 @@
     
     <!-- Estilos -->
     <link rel="stylesheet" href="styles.css?v=1.1.22"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.8">
+    <link rel="stylesheet" href="admin.css?v=1.1.9">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -131,9 +131,14 @@
         
         <!-- Dashboard Section -->
         <section id="sec-dashboard" class="admin-section active">
-            <div class="section-header">
-                <h2>Visão Geral</h2>
-                <p>Métricas gerais do sistema Churrasdora.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Visão Geral</h2>
+                    <p>Métricas gerais do sistema Churrasdora.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshDashboard" title="Atualizar" onclick="atualizarSecao('btnRefreshDashboard', carregarDashboard)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
             
             <div class="dashboard-grid">
@@ -211,9 +216,14 @@
 
         <!-- Users Section -->
         <section id="sec-usuarios" class="admin-section">
-            <div class="section-header">
-                <h2>Gerenciamento de Usuários</h2>
-                <p>Visualize e gerencie todas as contas do sistema.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Gerenciamento de Usuários</h2>
+                    <p>Visualize e gerencie todas as contas do sistema.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshUsuarios" title="Atualizar" onclick="atualizarSecao('btnRefreshUsuarios', carregarUsuarios)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
 
             <div class="filters-bar">
@@ -240,9 +250,14 @@
 
         <!-- Churrascos Section -->
         <section id="sec-churrascos" class="admin-section">
-            <div class="section-header">
-                <h2>Churrascos Globais</h2>
-                <p>Visualize todos os eventos criados pelos usuários.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Churrascos Globais</h2>
+                    <p>Visualize todos os eventos criados pelos usuários.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshChurrascos" title="Atualizar" onclick="atualizarSecao('btnRefreshChurrascos', carregarChurrascos)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
             
             <div class="filters-bar">
@@ -277,9 +292,14 @@
 
         <!-- Preços Section -->
         <section id="sec-precos" class="admin-section">
-            <div class="section-header">
-                <h2>Preços dos Itens</h2>
-                <p>Veja e ajuste manualmente os valores usados pela calculadora. Valores coletados automaticamente pelo scraper todos os dias; um preço editado manualmente não é mais sobrescrito.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Preços dos Itens</h2>
+                    <p>Veja e ajuste manualmente os valores usados pela calculadora. Valores coletados automaticamente pelo scraper todos os dias; um preço editado manualmente não é mais sobrescrito.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshPrecos" title="Atualizar" onclick="atualizarSecao('btnRefreshPrecos', carregarMonitor)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
 
             <div class="table-container">
@@ -317,10 +337,15 @@
                         <h2>Dicas do Dia</h2>
                         <p>Frases exibidas (em ordem aleatória) na tela inicial do app.</p>
                     </div>
-                    <button class="btn btn-primary" id="btnAdicionarDica" style="display:flex; align-items:center; gap:8px; padding:10px 20px;">
-                        <span class="material-symbols-outlined" style="font-size:18px;">add</span>
-                        Adicionar dica
-                    </button>
+                    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                        <button class="btn-icon section-refresh-btn" id="btnRefreshDicas" title="Atualizar" onclick="atualizarSecao('btnRefreshDicas', carregarDicas)">
+                            <span class="material-symbols-outlined">refresh</span>
+                        </button>
+                        <button class="btn btn-primary" id="btnAdicionarDica" style="display:flex; align-items:center; gap:8px; padding:10px 20px;">
+                            <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+                            Adicionar dica
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -341,9 +366,14 @@
 
         <!-- Feedback Section -->
         <section id="sec-feedback" class="admin-section">
-            <div class="section-header">
-                <h2>Feedback dos Usuários</h2>
-                <p>Notas (1 a 5 estrelas) e mensagens enviadas pelos usuários direto pelo app.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Feedback dos Usuários</h2>
+                    <p>Notas (1 a 5 estrelas) e mensagens enviadas pelos usuários direto pelo app.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshFeedback" title="Atualizar" onclick="atualizarSecao('btnRefreshFeedback', carregarFeedbacks)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
 
             <div class="filters-bar">
@@ -512,9 +542,14 @@
 
         <!-- Logs Section -->
         <section id="sec-logs" class="admin-section">
-            <div class="section-header">
-                <h2>Logs de Auditoria</h2>
-                <p>Login e todas as ações feitas no painel: quem, de qual dispositivo e o que mudou.</p>
+            <div class="section-header section-header-flex">
+                <div class="section-header-text">
+                    <h2>Logs de Auditoria</h2>
+                    <p>Login e todas as ações feitas no painel: quem, de qual dispositivo e o que mudou.</p>
+                </div>
+                <button class="btn-icon section-refresh-btn" id="btnRefreshLogs" title="Atualizar" onclick="atualizarSecao('btnRefreshLogs', carregarLogs)">
+                    <span class="material-symbols-outlined">refresh</span>
+                </button>
             </div>
 
             <div class="filters-bar">
@@ -608,7 +643,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.33"></script>
+    <script src="admin.js?v=1.0.34"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

@@ -485,6 +485,27 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     font-size: 15px;
 }
 
+/* Modificador usado nas seções que só precisam de um botão de atualizar do lado
+   direito do título (as que já tinham botões próprios, como Dicas e Monitor,
+   mantêm a própria estrutura em flex inline e não usam essa classe). */
+.section-header-flex {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.section-header-flex .section-header-text {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.section-refresh-btn {
+    border: 1px solid var(--admin-border);
+    flex-shrink: 0;
+}
+
 /* Dashboard Cards */
 .dashboard-grid {
     display: grid;

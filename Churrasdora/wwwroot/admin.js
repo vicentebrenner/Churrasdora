@@ -43,9 +43,11 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarChurrascos();
     carregarDicas();
     carregarFeedbacks();
+    carregarLogs();
     setupFilters();
     setupBuscaUsuarios();
     setupFiltroFeedbacks();
+    setupFiltroLogs();
     setupNotificacoes();
     setupModals();
     setupMonitor();
@@ -1489,6 +1491,74 @@ async function excluirFeedback(id) {
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');
     }
+}
+
+// --- Logs de auditoria ---
+let logsAtuais = [];
+
+const LOG_CATEGORIA_LABEL = {
+    Login: 'Login',
+    Usuarios: 'Usuários',
+    Churrascos: 'Churrascos',
+    Precos: 'Preços',
+    Dicas: 'Dicas',
+    Feedback: 'Feedback',
+    Sistema: 'Sistema'
+};
+
+async function carregarLogs() {
+    const tbody = document.getElementById('listaLogs');
+    if (!tbody) return;
+
+    try {
+        logsAtuais = await fetchAdmin('/logs');
+        renderizarTabelaLogs(filtrarLogs(logsAtuais));
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar logs: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+function filtrarLogs(logs) {
+    const filtro = document.getElementById('filtroCategoriaLog');
+    const valor = filtro ? filtro.value : '';
+    if (!valor) return logs;
+    return logs.filter(l => l.categoria === valor);
+}
+
+function renderizarTabelaLogs(logs) {
+    const tbody = document.getElementById('listaLogs');
+    if (!tbody) return;
+
+    if (!logs || logs.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="4" class="table-empty-state">
+                <span class="material-symbols-outlined">history</span>
+                Nenhum log registrado ainda.
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = logs.map(l => `
+        <tr>
+            <td data-label="Quem / Dispositivo">
+                <div class="user-cell">
+                    <div class="user-avatar">${l.atorNome ? l.atorNome.charAt(0).toUpperCase() : '?'}</div>
+                    <div class="user-details">
+                        <span class="user-name">${escapeHtml(l.atorNome)}${l.souVoce ? ' <span class="log-voce-tag">(você)</span>' : ''}</span>
+                        <span class="user-email">${escapeHtml(l.dispositivo)} · ${escapeHtml(l.ip)}</span>
+                    </div>
+                </div>
+            </td>
+            <td data-label="Categoria"><span class="log-categoria-pill">${escapeHtml(LOG_CATEGORIA_LABEL[l.categoria] || l.categoria)}</span></td>
+            <td data-label="Ação">${escapeHtml(l.acao)}</td>
+            <td data-label="Data">${formatarDataHora(l.dataHora)}</td>
+        </tr>`).join('');
+}
+
+function setupFiltroLogs() {
+    const filtro = document.getElementById('filtroCategoriaLog');
+    if (!filtro) return;
+    filtro.addEventListener('change', () => renderizarTabelaLogs(filtrarLogs(logsAtuais)));
 }
 
 /** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */

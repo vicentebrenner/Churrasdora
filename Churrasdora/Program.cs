@@ -201,6 +201,8 @@ builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
 builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
+builder.Services.AddScoped<AuditLogService>();
 
 // Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();

@@ -27,6 +27,9 @@ namespace Churrasdora.Data
         /// <summary>Feedback (estrelas + mensagem opcional) enviado pelos usuários pelo app.</summary>
         public DbSet<Feedback> Feedbacks { get; set; }
 
+        /// <summary>Log de auditoria das ações do Super Admin dentro do painel.</summary>
+        public DbSet<LogAuditoria> LogsAuditoria { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

@@ -199,6 +199,48 @@ namespace Churrasdora.Migrations
                     b.ToTable("ItensCompra");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.LogAuditoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Acao")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AtorEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AtorNome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("DataHora")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Dispositivo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Ip")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LogsAuditoria");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.PrecoProduto", b =>
                 {
                     b.Property<Guid>("Id")

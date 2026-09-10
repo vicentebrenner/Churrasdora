@@ -22,7 +22,7 @@
     
     <!-- Estilos -->
     <link rel="stylesheet" href="styles.css?v=1.1.22"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="admin.css?v=1.1.7">
+    <link rel="stylesheet" href="admin.css?v=1.1.8">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -106,6 +106,10 @@
                 <a class="nav-item" data-target="monitor">
                     <span class="material-symbols-outlined">monitor_heart</span>
                     Monitor do sistema
+                </a>
+                <a class="nav-item" data-target="logs">
+                    <span class="material-symbols-outlined">history</span>
+                    Logs
                 </a>
             </div>
 
@@ -506,6 +510,43 @@
             </div>
         </section>
 
+        <!-- Logs Section -->
+        <section id="sec-logs" class="admin-section">
+            <div class="section-header">
+                <h2>Logs de Auditoria</h2>
+                <p>Login e todas as ações feitas no painel: quem, de qual dispositivo e o que mudou.</p>
+            </div>
+
+            <div class="filters-bar">
+                <select class="admin-input filter-input" id="filtroCategoriaLog">
+                    <option value="">Todas as categorias</option>
+                    <option value="Login">Login</option>
+                    <option value="Usuarios">Usuários</option>
+                    <option value="Churrascos">Churrascos</option>
+                    <option value="Precos">Preços</option>
+                    <option value="Dicas">Dicas</option>
+                    <option value="Feedback">Feedback</option>
+                    <option value="Sistema">Sistema</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Quem / Dispositivo</th>
+                            <th>Categoria</th>
+                            <th>Ação</th>
+                            <th>Data</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaLogs">
+                        <tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </main>
 
     <!-- Modal Editar Usuário -->
@@ -567,7 +608,7 @@
 
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="admin.js?v=1.0.32"></script>
+    <script src="admin.js?v=1.0.33"></script>
     <script src="capacitor-bridge.js?v=2"></script>
 </body>
 </html>

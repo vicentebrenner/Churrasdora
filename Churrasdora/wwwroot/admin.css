@@ -686,6 +686,22 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     white-space: nowrap;
 }
 
+.log-categoria-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: var(--admin-border);
+    white-space: nowrap;
+}
+
+.log-voce-tag {
+    color: var(--admin-accent);
+    font-weight: 600;
+    font-size: 13px;
+}
+
 .action-buttons {
     display: flex;
     gap: 8px;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,6 +25,8 @@ namespace Churrasdora.Controllers
         private readonly IDicaRepository _dicaRepository;
         private readonly IContaExcluidaRepository _contaExcluidaRepository;
         private readonly IFeedbackRepository _feedbackRepository;
+        private readonly ILogAuditoriaRepository _logAuditoriaRepository;
+        private readonly AuditLogService _auditLogService;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<AdminController> _logger;
         private readonly IPasswordResetService _passwordResetService;
@@ -39,6 +42,8 @@ namespace Churrasdora.Controllers
             IDicaRepository dicaRepository,
             IContaExcluidaRepository contaExcluidaRepository,
             IFeedbackRepository feedbackRepository,
+            ILogAuditoriaRepository logAuditoriaRepository,
+            AuditLogService auditLogService,
             IServiceScopeFactory scopeFactory,
             ILogger<AdminController> logger,
             IPasswordResetService passwordResetService,
@@ -52,12 +57,45 @@ namespace Churrasdora.Controllers
             _dicaRepository = dicaRepository;
             _contaExcluidaRepository = contaExcluidaRepository;
             _feedbackRepository = feedbackRepository;
+            _logAuditoriaRepository = logAuditoriaRepository;
+            _auditLogService = auditLogService;
             _scopeFactory = scopeFactory;
             _logger = logger;
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
             _sentryMonitorService = sentryMonitorService;
             _gitHubBackupMonitorService = gitHubBackupMonitorService;
+        }
+
+        // [GET] Lista os logs de auditoria (ações do Super Admin no painel), mais recentes
+        // primeiro. souVoce indica se o log foi gerado pela MESMA sessão (jti do token) de
+        // quem está pedindo a lista agora — não pelo mesmo "usuário", já que só existe um.
+        [HttpGet("logs")]
+        public async Task<IActionResult> ListarLogs()
+        {
+            try
+            {
+                var logs = await _logAuditoriaRepository.ObterTodos();
+                var sessionIdAtual = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+
+                return Ok(logs.Select(l => new
+                {
+                    id = l.Id,
+                    dataHora = DateTime.SpecifyKind(l.DataHora, DateTimeKind.Utc),
+                    atorNome = l.AtorNome,
+                    atorEmail = l.AtorEmail,
+                    ip = l.Ip,
+                    dispositivo = l.Dispositivo,
+                    categoria = l.Categoria,
+                    acao = l.Acao,
+                    souVoce = !string.IsNullOrEmpty(sessionIdAtual) && l.SessionId == sessionIdAtual
+                }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar logs de auditoria");
+                return StatusCode(500, new { mensagem = "Erro ao carregar os logs." });
+            }
         }
 
         // [GET] Dashboard com métricas gerais
@@ -162,9 +200,17 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var registro = (await _contaExcluidaRepository.ObterTodas()).FirstOrDefault(c => c.Id == id);
+
                 var removido = await _contaExcluidaRepository.Remover(id);
                 if (!removido)
                     return NotFound(new { mensagem = "Registro não encontrado." });
+
+                if (registro != null)
+                {
+                    await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
+                        $"Removeu o registro de conta excluída de \"{registro.Nome}\" ({registro.Email})");
+                }
 
                 return Ok(new { mensagem = "Registro removido." });
             }
@@ -205,9 +251,17 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var feedback = (await _feedbackRepository.ObterTodos()).FirstOrDefault(f => f.Id == id);
+
                 var removido = await _feedbackRepository.Remover(id);
                 if (!removido)
                     return NotFound(new { mensagem = "Feedback não encontrado." });
+
+                if (feedback != null)
+                {
+                    await _auditLogService.RegistrarAsync(HttpContext, "Feedback",
+                        $"Excluiu o feedback de \"{feedback.NomeUsuario}\" ({feedback.Estrelas}★)");
+                }
 
                 return Ok(new { mensagem = "Feedback removido." });
             }
@@ -237,6 +291,10 @@ namespace Churrasdora.Controllers
                 if (!addResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
 
+                // Nunca logamos a senha em si (nem a antiga nem a nova), só o fato da troca.
+                await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
+                    $"Alterou a senha do usuário \"{user.Email}\"");
+
                 return Ok(new { mensagem = "Senha alterada com sucesso." });
             }
             catch (Exception ex)
@@ -259,6 +317,9 @@ namespace Churrasdora.Controllers
 
                 await _passwordResetService.EnviarLinkRedefinicaoAsync(user);
 
+                await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
+                    $"Enviou link de redefinição de senha para \"{user.Email}\"");
+
                 return Ok(new { mensagem = $"Link de redefinição enviado para {user.Email}." });
             }
             catch (Exception ex)
@@ -278,6 +339,9 @@ namespace Churrasdora.Controllers
                 if (user == null)
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
+                var nomeAntigo = user.Nome;
+                var emailAntigo = user.Email;
+
                 if (!string.IsNullOrWhiteSpace(model.Nome))
                     user.Nome = model.Nome;
 
@@ -292,6 +356,18 @@ namespace Churrasdora.Controllers
                 var result = await _userManager.UpdateAsync(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao atualizar usuário.", errors = result.Errors });
+
+                var mudancas = new List<string>();
+                if (!string.IsNullOrWhiteSpace(model.Nome) && model.Nome != nomeAntigo)
+                    mudancas.Add($"nome de \"{nomeAntigo}\" para \"{user.Nome}\"");
+                if (!string.IsNullOrWhiteSpace(model.Email) && model.Email != emailAntigo)
+                    mudancas.Add($"e-mail de \"{emailAntigo}\" para \"{user.Email}\"");
+
+                if (mudancas.Count > 0)
+                {
+                    await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
+                        $"Editou o usuário \"{emailAntigo}\": mudou o {string.Join(" e o ", mudancas)}");
+                }
 
                 return Ok(new { mensagem = "Usuário atualizado com sucesso." });
             }
@@ -312,12 +388,19 @@ namespace Churrasdora.Controllers
                 if (user == null)
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
+                var nomeExcluido = user.Nome;
+                var emailExcluido = user.Email;
+                var totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(id);
+
                 // Excluir explicitamente os churrascos do usuário para garantir a deleção
                 await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
 
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao excluir usuário.", errors = result.Errors });
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
+                    $"Excluiu o usuário \"{nomeExcluido}\" ({emailExcluido}) e {totalChurrascos} churrasco(s) dele(a)");
 
                 return Ok(new { mensagem = "Usuário e seus churrascos excluídos com sucesso." });
             }
@@ -388,7 +471,12 @@ namespace Churrasdora.Controllers
                 if (resultado == null)
                     return NotFound(new { mensagem = "Churrasco não encontrado." });
 
+                var dono = string.IsNullOrEmpty(resultado.UsuarioId) ? null : await _userManager.FindByIdAsync(resultado.UsuarioId);
+
                 await _resultadoRepository.RemoverResultadoAsync(resultado);
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Churrascos",
+                    $"Excluiu o churrasco \"{resultado.NomeEvento}\" de {(dono != null ? dono.Nome : "usuário desconhecido")}");
 
                 return Ok(new { mensagem = "Churrasco excluído com sucesso." });
             }
@@ -589,6 +677,8 @@ namespace Churrasdora.Controllers
                     "Churrasdora — Teste de envio de e-mail",
                     $"<p>Esse é um e-mail de teste disparado manualmente pelo Monitor do painel admin em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC.</p><p>Se você recebeu isso, o envio de e-mail (Resend) está funcionando normalmente.</p>");
 
+                await _auditLogService.RegistrarAsync(HttpContext, "Sistema", "Disparou um e-mail de teste pelo Monitor");
+
                 return Ok(new { mensagem = $"E-mail de teste enviado para {EmailTeste}." });
             }
             catch (Exception ex)
@@ -607,10 +697,17 @@ namespace Churrasdora.Controllers
                 if (model.NovoValor <= 0)
                     return BadRequest(new { mensagem = "O preço deve ser maior que zero." });
 
+                var precoAntigo = await _precoProdutoRepository.ObterPrecoAtual(nomeProduto);
+
                 var preco = await _precoProdutoRepository.DefinirPrecoManual(
                     nomeProduto,
                     model.Categoria ?? "Outros",
                     model.NovoValor);
+
+                var descricaoAcao = precoAntigo != null
+                    ? $"Alterou o preço de \"{nomeProduto}\" de R$ {precoAntigo.ValorPorKg:F2} para R$ {model.NovoValor:F2}"
+                    : $"Definiu o preço de \"{nomeProduto}\" como R$ {model.NovoValor:F2}";
+                await _auditLogService.RegistrarAsync(HttpContext, "Precos", descricaoAcao);
 
                 return Ok(new
                 {
@@ -638,6 +735,9 @@ namespace Churrasdora.Controllers
                 if (!sucesso)
                     return NotFound(new { mensagem = "Produto não encontrado." });
 
+                await _auditLogService.RegistrarAsync(HttpContext, "Precos",
+                    $"Restaurou a atualização automática (scraper) do preço de \"{nomeProduto}\"");
+
                 return Ok(new { mensagem = "Produto voltará a ser atualizado automaticamente pelo scraper." });
             }
             catch (Exception ex)
@@ -653,9 +753,15 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var precoAntigo = await _precoProdutoRepository.ObterPrecoAtual(nomeProduto);
+
                 var sucesso = await _precoProdutoRepository.Remover(nomeProduto);
                 if (!sucesso)
                     return NotFound(new { mensagem = "Produto não encontrado." });
+
+                var precoTexto = precoAntigo != null ? $" (estava R$ {precoAntigo.ValorPorKg:F2})" : "";
+                await _auditLogService.RegistrarAsync(HttpContext, "Precos",
+                    $"Removeu o preço de \"{nomeProduto}\"{precoTexto}");
 
                 return Ok(new { mensagem = "Produto removido com sucesso." });
             }
@@ -692,6 +798,10 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = "O texto da dica não pode ficar vazio." });
 
                 var dica = await _dicaRepository.Adicionar(model.Texto.Trim());
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Dicas",
+                    $"Criou a dica: \"{TruncarTexto(dica.Texto)}\"");
+
                 return Ok(new { id = dica.Id, texto = dica.Texto, dataCriacao = dica.DataCriacao });
             }
             catch (Exception ex)
@@ -710,9 +820,14 @@ namespace Churrasdora.Controllers
                 if (string.IsNullOrWhiteSpace(model.Texto))
                     return BadRequest(new { mensagem = "O texto da dica não pode ficar vazio." });
 
+                var textoAntigo = (await _dicaRepository.ObterTodas()).FirstOrDefault(d => d.Id == id)?.Texto;
+
                 var dica = await _dicaRepository.Editar(id, model.Texto.Trim());
                 if (dica == null)
                     return NotFound(new { mensagem = "Dica não encontrada." });
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Dicas",
+                    $"Editou uma dica: de \"{TruncarTexto(textoAntigo ?? "")}\" para \"{TruncarTexto(dica.Texto)}\"");
 
                 return Ok(new { id = dica.Id, texto = dica.Texto, dataCriacao = dica.DataCriacao });
             }
@@ -729,9 +844,17 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                var dica = (await _dicaRepository.ObterTodas()).FirstOrDefault(d => d.Id == id);
+
                 var sucesso = await _dicaRepository.Remover(id);
                 if (!sucesso)
                     return NotFound(new { mensagem = "Dica não encontrada." });
+
+                if (dica != null)
+                {
+                    await _auditLogService.RegistrarAsync(HttpContext, "Dicas",
+                        $"Removeu a dica: \"{TruncarTexto(dica.Texto)}\"");
+                }
 
                 return Ok(new { mensagem = "Dica removida com sucesso." });
             }
@@ -742,12 +865,23 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Encurta o texto de uma dica pra caber numa linha de log, sem cortar no meio de uma
+        // palavra de forma feia demais nem deixar o log gigante.
+        private static string TruncarTexto(string texto, int max = 60)
+        {
+            return texto.Length <= max ? texto : texto[..max].TrimEnd() + "...";
+        }
+
         // [POST] Forçar atualização de preços (manual pelo painel)
         [HttpPost("scraper/forcar")]
-        public IActionResult ForcarScraping()
+        public async Task<IActionResult> ForcarScraping()
         {
             try
             {
+                // O scraping em si roda com seu próprio escopo/DbContext (via _scopeFactory),
+                // já que continua executando depois desta requisição terminar. O log de
+                // auditoria, por outro lado, é aguardado normalmente antes de responder,
+                // usando o DbContext desta própria requisição.
                 _ = Task.Run(async () =>
                 {
                     try
@@ -762,6 +896,9 @@ namespace Churrasdora.Controllers
                         _logger.LogError(ex, "[Admin] Erro no scraping manual.");
                     }
                 });
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Precos", "Disparou o scraper de preços manualmente");
+
                 return Ok(new { mensagem = "Scraping iniciado em background. Acompanhe pelo status do monitor." });
             }
             catch (Exception ex)
@@ -781,6 +918,8 @@ namespace Churrasdora.Controllers
             {
                 return StatusCode(500, new { mensagem = erro });
             }
+
+            await _auditLogService.RegistrarAsync(HttpContext, "Sistema", "Disparou o backup manual do banco de dados");
 
             return Ok(new { mensagem = "Backup disparado. Pode levar alguns minutos até aparecer como concluído aqui." });
         }

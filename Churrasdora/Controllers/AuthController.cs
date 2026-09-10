@@ -12,6 +12,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Churrasdora.Interfaces;
 using Churrasdora.Interfaces.Repositorio;
 
@@ -31,6 +32,7 @@ namespace Churrasdora.Controllers
         private readonly ILogger<AuthController> _logger;
         private readonly IContaExcluidaRepository _contaExcluidaRepository;
         private readonly IFeedbackRepository _feedbackRepository;
+        private readonly AuditLogService _auditLogService;
 
         // Caixa de e-mail que recebe o aviso de cada novo cadastro (uso interno do
         // desenvolvedor, não confundir com o e-mail do próprio usuário que se cadastrou).
@@ -46,7 +48,7 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository, AuditLogService auditLogService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -58,6 +60,7 @@ namespace Churrasdora.Controllers
             _logger = logger;
             _contaExcluidaRepository = contaExcluidaRepository;
             _feedbackRepository = feedbackRepository;
+            _auditLogService = auditLogService;
         }
 
         private string ObterIpCliente()
@@ -176,7 +179,21 @@ namespace Churrasdora.Controllers
                 if (!string.IsNullOrEmpty(superAdminPassword) && ComparacaoSegura(model.Password, superAdminPassword))
                 {
                     LimparFalhasSuperAdmin(ip);
-                    var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail!);
+
+                    // O jti é gerado aqui (em vez de dentro de GerarJwtSuperAdmin) pra poder ser
+                    // reaproveitado como "id da sessão" no log de auditoria — o painel de Logs
+                    // compara esse valor com o jti do token de quem está olhando pra marcar (você).
+                    var jti = Guid.NewGuid().ToString();
+                    var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail!, jti);
+
+                    await _auditLogService.RegistrarAsync(
+                        HttpContext,
+                        "Login",
+                        "Login no painel administrativo",
+                        atorNomeOverride: "Super Admin",
+                        atorEmailOverride: superAdminEmail,
+                        sessionIdOverride: jti);
+
                     return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
                 }
 
@@ -362,7 +379,7 @@ namespace Churrasdora.Controllers
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private string GerarJwtSuperAdmin(string email)
+        private string GerarJwtSuperAdmin(string email, string jti)
         {
             var jwtKey = _configuration["Jwt:Key"];
             var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey!));
@@ -374,7 +391,7 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Email, email),
                 new Claim("nome", "Super Admin"),
                 new Claim(ClaimTypes.Role, "SuperAdmin"),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, jti)
             };
 
             var token = new JwtSecurityToken(

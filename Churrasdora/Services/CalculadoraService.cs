@@ -18,6 +18,11 @@ namespace Churrasdora.Business.Services
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
         private const double ProporcaoFrangoSuino = 0.2;
+        // Pesos relativos usados SÓ quando não há carne bovina selecionada: nesse caso,
+        // frango/suíno deixam de ser um "extra" de 20% e passam a ser a carne principal,
+        // então dividem pesoTotalCarne proporcionalmente entre si (ver Calcular()).
+        private const double PesoRelativoFrango = 0.7;
+        private const double PesoRelativoSuino = 0.85;
         private const double RedutorPetisco = 0.9;
         private const double FatorCarvaoGrande = 1.2;
         private const double PesoSacoCarvao = 5.0;
@@ -79,17 +84,41 @@ namespace Churrasdora.Business.Services
             double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
             resultado.TotalCarneKg = pesoTotalCarne;
 
-            // Processa as carnes bovinas (puxando da configuração recebida).
-            // A carne bovina representa todo o montante de 'pesoTotalCarne' como base inicial de proporção.
-            ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoTotalCarne, config.CortesBovinos.Count, resultado);
+            // Decide como pesoTotalCarne se divide entre bovina/frango/suína.
+            //
+            // Caso comum (tem bovina selecionada): bovina é a base e recebe o total calculado;
+            // frango/suíno (se também selecionados) entram como uma variação extra de 20% cada,
+            // por cima do total — comportamento original, mantido sem mudanças.
+            //
+            // Caso sem carne bovina: frango e/ou suíno PASSAM A SER a carne principal do
+            // churrasco, então dividem pesoTotalCarne proporcionalmente entre si (por peso
+            // relativo), em vez de cada um ficar preso ao mesmo 20% fixo de antes — que dava uma
+            // quantidade final ridiculamente baixa quando, por exemplo, só havia frango escolhido
+            // (ex.: 3 homens = 1,5kg de orçamento total, mas frango sozinho só ganhava 0,2 = 0,3kg
+            // no total, divididos ainda entre os cortes escolhidos).
+            bool temBovino = config.CortesBovinos.Count > 0;
+            bool temFrango = config.CortesFrango.Count > 0;
+            bool temSuino = config.CortesSuinos.Count > 0;
 
-            // Processa carnes de frango. Aqui assume-se que se a pessoa for ter frango no churrasco,
-            // será na proporção de 20% adicionais (ou em cima do total) do peso calculado de carnes.
-            ProcessarCategoria(config.CortesFrango, CategoriaItem.CarneFrango, pesoTotalCarne * ProporcaoFrangoSuino, config.CortesFrango.Count, resultado);
+            double pesoBovino = temBovino ? pesoTotalCarne : 0;
+            double pesoFrango;
+            double pesoSuino;
 
-            // Processa carnes suínas, que, de forma parecida ao frango,
-            // entram num cálculo proporcional de 20% em comparação ao total de carne principal.
-            ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoTotalCarne * ProporcaoFrangoSuino, config.CortesSuinos.Count, resultado);
+            if (temBovino)
+            {
+                pesoFrango = temFrango ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
+                pesoSuino = temSuino ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
+            }
+            else
+            {
+                double somaPesos = (temFrango ? PesoRelativoFrango : 0) + (temSuino ? PesoRelativoSuino : 0);
+                pesoFrango = (temFrango && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoFrango / somaPesos) : 0;
+                pesoSuino = (temSuino && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoSuino / somaPesos) : 0;
+            }
+
+            ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoBovino, config.CortesBovinos.Count, resultado);
+            ProcessarCategoria(config.CortesFrango, CategoriaItem.CarneFrango, pesoFrango, config.CortesFrango.Count, resultado);
+            ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoSuino, config.CortesSuinos.Count, resultado);
 
             // Adiciona os petiscos (pão de alho, queijo coalho, coraçãozinho, etc.)
             int totalPessoas = convidados.CalcularTotalPessoas();

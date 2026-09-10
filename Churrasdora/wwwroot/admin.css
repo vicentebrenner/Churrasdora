@@ -295,6 +295,11 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
 .sidebar-nav {
     padding: 16px 8px;
     flex-grow: 1;
+    /* Sem isso, um item flex nunca encolhe abaixo da altura do próprio conteúdo —
+       em telas baixas (celular na horizontal), a navegação empurra o rodapé
+       (Voltar ao app/Sair) pra fora da tela em vez de rolar por dentro. */
+    overflow-y: auto;
+    min-height: 0;
 }
 
 .nav-item {

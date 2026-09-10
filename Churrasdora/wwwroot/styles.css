@@ -268,6 +268,10 @@ html.fonts-ready .material-symbols-outlined {
     padding: 16px 0;
     flex: 1;
     overflow-y: auto;
+    /* Sem isso, um item flex nunca encolhe abaixo da altura do próprio conteúdo —
+       em telas baixas (celular na horizontal), a lista de navegação empurra o
+       rodapé (Sair/Excluir conta) pra fora da tela em vez de rolar por dentro. */
+    min-height: 0;
 }
 
 /* Rodapé fixo do menu lateral: Sair/Excluir conta ficam sempre colados embaixo,
@@ -1022,6 +1026,10 @@ html.fonts-ready .material-symbols-outlined {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     color: var(--md-sys-color-on-surface);
+    /* Mesma correção do menu lateral: garante que este item flex realmente encolha
+       e role por dentro em telas baixas (celular na horizontal), em vez de
+       empurrar o rodapé do modal pra fora da área visível. */
+    min-height: 0;
 }
 
 /* Mantém o total/total-por-pessoa sempre visível, grudado no rodapé do modal,

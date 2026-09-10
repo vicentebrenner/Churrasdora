@@ -1,23 +1,22 @@
 package com.churrasdora.app;
 
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        // Verifica se a tela é menor que 600dp (smartphone/celular)
-        boolean isTablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        // Identifica a categoria física do dispositivo (Normal/Small = Celular, Large/XLarge = Tablet)
+        int screenLayout = getResources().getConfiguration().screenLayout & Configuration.SCREENLAYOUT_SIZE_MASK;
+        boolean isTablet = (screenLayout >= Configuration.SCREENLAYOUT_SIZE_LARGE);
 
         if (!isTablet) {
-            // Trava na vertical apenas em celulares
+            // Trava na vertical para celulares antes de inicializar o layout da Activity
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        } else {
-            // Permite rotação livre em tablets, TVs, Chromebooks, etc.
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
+
+        super.onCreate(savedInstanceState);
     }
 }

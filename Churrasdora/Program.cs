@@ -153,6 +153,17 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+    // Sem isso, a resposta 429 vem sem corpo, e o front (que sempre espera um JSON com
+    // "mensagem" nas respostas de erro, igual ao bloqueio do Super Admin/esqueci-senha) cai na
+    // mensagem genérica de "verifique seus dados" — confuso pra quem só caiu num limite de taxa.
+    options.OnRejected = async (contexto, cancellationToken) =>
+    {
+        contexto.HttpContext.Response.ContentType = "application/json";
+        await contexto.HttpContext.Response.WriteAsJsonAsync(
+            new { mensagem = "Muitas tentativas. Aguarde um instante e tente novamente." },
+            cancellationToken);
+    };
+
     static string ObterIpParticao(HttpContext contexto) =>
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
 

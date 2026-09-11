@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces.Repositorio;
@@ -30,6 +31,14 @@ namespace Churrasdora.Business.Services
         private readonly HttpClient _httpClient;
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly ILogger<ScraperSupermercadoService> _logger;
+
+        // Trava estática (o serviço é registrado como Scoped, uma instância nova por requisição/
+        // execução) contra rodadas simultâneas: o cron público (/api/cron/scrape) e o botão manual
+        // do Super Admin (scraper/forcar) chamam ExecutarScraping em Task.Run "fire-and-forget" sem
+        // aguardar a rodada anterior terminar (~45-60s), então duas chamadas próximas rodariam ao
+        // mesmo tempo, duplicando requisições aos supermercados e podendo salvar preços de rodadas
+        // diferentes fora de ordem.
+        private static int _execucaoEmAndamento = 0;
 
         // Mapeamento: NomeProduto (chave do sistema) → (termo de busca, categoria)
         private static readonly Dictionary<string, (string TermoBusca, string Categoria)> ProdutosParaBuscar = new()
@@ -105,59 +114,72 @@ namespace Churrasdora.Business.Services
         /// </summary>
         public async Task ExecutarScraping()
         {
-            _logger.LogInformation("[Scraper] === Iniciando rotina de atualização de preços ===");
-            var precosColetados = new List<PrecoProduto>();
-            int sucessos = 0, falhas = 0;
-
-            foreach (var (nomeProduto, (termoBusca, categoria)) in ProdutosParaBuscar)
+            if (Interlocked.CompareExchange(ref _execucaoEmAndamento, 1, 0) != 0)
             {
-                try
-                {
-                    var precos = await BuscarPrecos(termoBusca);
-                    if (precos.Count == 0)
-                    {
-                        _logger.LogWarning("[Scraper] Nenhum preço encontrado para '{Produto}' (busca: '{Busca}')", nomeProduto, termoBusca);
-                        falhas++;
-                        continue;
-                    }
-
-                    decimal mediaFiltrada = CalcularMediaFiltrada(precos);
-                    if (mediaFiltrada <= 0)
-                    {
-                        _logger.LogWarning("[Scraper] Média inválida para '{Produto}': {Media}", nomeProduto, mediaFiltrada);
-                        falhas++;
-                        continue;
-                    }
-
-                    precosColetados.Add(new PrecoProduto
-                    {
-                        NomeProduto = nomeProduto,
-                        Categoria = categoria,
-                        ValorPorKg = mediaFiltrada,
-                        DataAtualizacao = DateTime.UtcNow
-                    });
-
-                    _logger.LogInformation("[Scraper] {Produto} → R$ {Media:F2}/kg ({Qtd} amostras)", nomeProduto, mediaFiltrada, precos.Count);
-                    sucessos++;
-
-                    // Delay respeitoso entre requisições para não sobrecarregar o servidor
-                    await Task.Delay(TimeSpan.FromSeconds(1.5));
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "[Scraper] Erro ao buscar preço de '{Produto}'", nomeProduto);
-                    falhas++;
-                }
+                _logger.LogWarning("[Scraper] Chamada ignorada: já existe uma rodada de scraping em andamento.");
+                return;
             }
 
-            if (precosColetados.Count > 0)
+            try
             {
-                await _precoProdutoRepository.SalvarOuAtualizar(precosColetados);
-                _logger.LogInformation("[Scraper] === Concluído: {Sucessos} produtos salvos, {Falhas} falhas ===", sucessos, falhas);
+                _logger.LogInformation("[Scraper] === Iniciando rotina de atualização de preços ===");
+                var precosColetados = new List<PrecoProduto>();
+                int sucessos = 0, falhas = 0;
+
+                foreach (var (nomeProduto, (termoBusca, categoria)) in ProdutosParaBuscar)
+                {
+                    try
+                    {
+                        var precos = await BuscarPrecos(termoBusca);
+                        if (precos.Count == 0)
+                        {
+                            _logger.LogWarning("[Scraper] Nenhum preço encontrado para '{Produto}' (busca: '{Busca}')", nomeProduto, termoBusca);
+                            falhas++;
+                            continue;
+                        }
+
+                        decimal mediaFiltrada = CalcularMediaFiltrada(precos);
+                        if (mediaFiltrada <= 0)
+                        {
+                            _logger.LogWarning("[Scraper] Média inválida para '{Produto}': {Media}", nomeProduto, mediaFiltrada);
+                            falhas++;
+                            continue;
+                        }
+
+                        precosColetados.Add(new PrecoProduto
+                        {
+                            NomeProduto = nomeProduto,
+                            Categoria = categoria,
+                            ValorPorKg = mediaFiltrada,
+                            DataAtualizacao = DateTime.UtcNow
+                        });
+
+                        _logger.LogInformation("[Scraper] {Produto} → R$ {Media:F2}/kg ({Qtd} amostras)", nomeProduto, mediaFiltrada, precos.Count);
+                        sucessos++;
+
+                        // Delay respeitoso entre requisições para não sobrecarregar o servidor
+                        await Task.Delay(TimeSpan.FromSeconds(1.5));
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[Scraper] Erro ao buscar preço de '{Produto}'", nomeProduto);
+                        falhas++;
+                    }
+                }
+
+                if (precosColetados.Count > 0)
+                {
+                    await _precoProdutoRepository.SalvarOuAtualizar(precosColetados);
+                    _logger.LogInformation("[Scraper] === Concluído: {Sucessos} produtos salvos, {Falhas} falhas ===", sucessos, falhas);
+                }
+                else
+                {
+                    _logger.LogError("[Scraper] === Scraping falhou completamente: nenhum preço foi salvo. Preços anteriores mantidos no banco. ===");
+                }
             }
-            else
+            finally
             {
-                _logger.LogError("[Scraper] === Scraping falhou completamente: nenhum preço foi salvo. Preços anteriores mantidos no banco. ===");
+                Interlocked.Exchange(ref _execucaoEmAndamento, 0);
             }
         }
 

@@ -195,6 +195,28 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+
+    // Política "cron": o endpoint /api/cron/scrape é [AllowAnonymous] (precisa ser público pra
+    // serviços externos como cron-job.org chamarem) e só é protegido pela CRON_SECRET_KEY — sem
+    // isso, o limite global de 300/min sozinho permitiria testar 300 chaves por minuto por IP.
+    options.AddPolicy("cron", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    // Política "feedback": cada envio dispara um e-mail de notificação (via Resend) pro
+    // desenvolvedor — sem um limite dedicado, um usuário autenticado poderia reenviar até 300
+    // vezes/min (limite global) e gerar spam de e-mail / estourar a cota do Resend.
+    options.AddPolicy("feedback", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
 });
 
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers

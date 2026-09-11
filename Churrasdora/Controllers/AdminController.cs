@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -977,6 +978,7 @@ namespace Churrasdora.Controllers
 
         // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
         [AllowAnonymous]
+        [EnableRateLimiting("cron")]
         [HttpGet("/api/cron/scrape")]
         public IActionResult CronScrape([FromQuery] string key)
         {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
@@ -62,6 +63,7 @@ namespace Churrasdora.Controllers
 
         // [POST] Cria ou edita o feedback (1 a 5 estrelas + mensagem opcional) do usuário logado.
         [HttpPost]
+        [EnableRateLimiting("feedback")]
         public async Task<IActionResult> Enviar([FromBody] FeedbackModel model)
         {
             try

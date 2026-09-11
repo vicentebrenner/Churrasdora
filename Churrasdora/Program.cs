@@ -171,6 +171,19 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(10),
             QueueLimit = 0
         }));
+
+    // Política "login": o lockout do Identity (5 tentativas/15min) e o do Super Admin já travam
+    // força bruta CONTRA UMA CONTA específica, mas nenhum dos dois limita o volume bruto de
+    // tentativas de um mesmo IP testando MUITAS contas diferentes (credential stuffing) — sem
+    // isso, o limite global de 300/min sozinho permitiria até 300 combinações de email/senha
+    // por minuto vindas do mesmo IP.
+    options.AddPolicy("login", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
 });
 
 // Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers

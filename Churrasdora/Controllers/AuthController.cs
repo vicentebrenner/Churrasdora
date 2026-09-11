@@ -161,6 +161,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
             // Verificação do Super Admin (credenciais lidas de variáveis de ambiente / configuração)
@@ -223,6 +224,7 @@ namespace Churrasdora.Controllers
         // para apps com cadastro: precisa existir uma forma do usuário pedir a exclusão da própria conta).
         [HttpDelete("excluir-conta")]
         [Authorize]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> ExcluirMinhaConta([FromBody] ExcluirContaModel model)
         {
             try
@@ -318,6 +320,7 @@ namespace Churrasdora.Controllers
 
         // [POST] Confirma a redefinição: valida o token gerado acima e define a nova senha.
         [HttpPost("redefinir-senha")]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaModel model)
         {
             var user = await _userManager.FindByEmailAsync(model.Email);

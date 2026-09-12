@@ -1037,6 +1037,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
 
     churrascosCarregados = [];
     churrascoEditandoId = null;
+    meuFeedbackCache = null;
 
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
@@ -1131,24 +1132,48 @@ const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 
 
 let feedbackJaExiste = false;
 
+// Cache do GET /feedback/meu: sem isso, tanto o checkAuth (pro texto do menu) quanto o
+// abrirFeedback (pra pré-preencher o modal) faziam a mesma chamada — o usuário sentia o
+// modal "carregar" de novo mesmo a informação já tendo chegado segundos antes, no login.
+// meuFeedbackPromise evita duas buscas em paralelo caso as duas rodem quase juntas.
+let meuFeedbackCache = null;
+let meuFeedbackPromise = null;
+
+async function obterMeuFeedback() {
+    if (meuFeedbackCache) return meuFeedbackCache;
+    if (!currentToken) return null;
+
+    if (!meuFeedbackPromise) {
+        meuFeedbackPromise = fetch(`${API_URL}/feedback/meu`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                meuFeedbackCache = data;
+                return data;
+            })
+            .catch(e => {
+                console.error('Erro ao buscar feedback existente:', e);
+                return null;
+            })
+            .finally(() => {
+                meuFeedbackPromise = null;
+            });
+    }
+
+    return meuFeedbackPromise;
+}
+
 // Deixa o item "Enviar feedback" do menu lateral já como "Editar feedback" pra quem já
 // avaliou antes, sem precisar abrir o modal pra descobrir. Chamado no login/checkAuth e
 // de novo logo após um envio bem-sucedido (primeira vez que o usuário avalia).
 async function atualizarTextoFeedbackDrawer() {
     const textoEl = document.getElementById('drawer-feedback-text');
-    if (!textoEl || !currentToken) return;
+    if (!textoEl) return;
 
-    try {
-        const res = await fetch(`${API_URL}/feedback/meu`, {
-            headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-        if (!res.ok) return;
-
-        const data = await res.json();
-        textoEl.textContent = data.existe ? 'Editar feedback' : 'Enviar feedback';
-    } catch (e) {
-        console.error('Erro ao verificar feedback existente:', e);
-    }
+    const data = await obterMeuFeedback();
+    if (!data) return;
+    textoEl.textContent = data.existe ? 'Editar feedback' : 'Enviar feedback';
 }
 
 async function abrirFeedback() {
@@ -1172,28 +1197,19 @@ async function abrirFeedback() {
 
     document.getElementById('feedback-modal').classList.add('active');
 
-    if (currentToken) {
-        try {
-            const res = await fetch(`${API_URL}/feedback/meu`, {
-                headers: { 'Authorization': `Bearer ${currentToken}` }
-            });
+    // Reaproveita o cache de obterMeuFeedback (já buscado no login pra decidir o texto do
+    // menu) em vez de fazer uma segunda chamada — é o que fazia o modal parecer "carregar"
+    // por alguns segundos mesmo quando o dado já tinha chegado antes.
+    const data = await obterMeuFeedback();
+    if (data && data.existe) {
+        feedbackJaExiste = true;
+        feedbackEstrelasSelecionadas = data.estrelas;
+        document.getElementById('feedback-mensagem').value = data.mensagem || '';
+        atualizarEstrelasFeedback(data.estrelas);
+        atualizarLabelEstrelasFeedback(data.estrelas);
 
-            if (res.ok) {
-                const data = await res.json();
-                if (data.existe) {
-                    feedbackJaExiste = true;
-                    feedbackEstrelasSelecionadas = data.estrelas;
-                    document.getElementById('feedback-mensagem').value = data.mensagem || '';
-                    atualizarEstrelasFeedback(data.estrelas);
-                    atualizarLabelEstrelasFeedback(data.estrelas);
-
-                    if (titleEl) titleEl.textContent = 'Editar Sua Avaliação';
-                    if (btnSubmit) btnSubmit.innerHTML = 'Enviar Novamente';
-                }
-            }
-        } catch (e) {
-            console.error('Erro ao carregar feedback existente:', e);
-        }
+        if (titleEl) titleEl.textContent = 'Editar Sua Avaliação';
+        if (btnSubmit) btnSubmit.innerHTML = 'Enviar Novamente';
     }
 }
 
@@ -1270,8 +1286,10 @@ async function enviarFeedback() {
                     ? 'Sua avaliação foi atualizada! Obrigado por nos contar como está sendo sua experiência agora.'
                     : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
             }
-            const drawerTextoFeedback = document.getElementById('drawer-feedback-text');
-            if (drawerTextoFeedback) drawerTextoFeedback.textContent = 'Editar feedback';
+            // Atualiza o cache com o que acabou de ser salvo em vez de invalidar — assim o
+            // texto do menu já sai correto na hora, sem precisar buscar de novo no servidor.
+            meuFeedbackCache = { existe: true, estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null };
+            atualizarTextoFeedbackDrawer();
             document.getElementById('feedback-obrigado-modal').classList.add('active');
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);

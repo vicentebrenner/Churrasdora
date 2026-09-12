@@ -12,10 +12,17 @@
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='54' font-size='80' text-anchor='middle' dominant-baseline='central'>🔥</text></svg>">
 
     <!-- Fonte -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Icones Material -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+
+    <!-- Icones Material: recortada só com os ícones usados no site (index.html + admin.html),
+         em vez da fonte completa (milhares de ícones) — reduz bastante o payload da página. -->
+    <link rel="preload" as="style"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,child_care,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,favorite,forward_to_inbox,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_dining,local_fire_department,logout,mail,menu,monitor_heart,notifications,outdoor_grill,payments,person_off,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,sync,travel_explore,update,visibility,visibility_off&display=block"
+        onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,child_care,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,favorite,forward_to_inbox,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_dining,local_fire_department,logout,mail,menu,monitor_heart,notifications,outdoor_grill,payments,person_off,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,sync,travel_explore,update,visibility,visibility_off&display=block"></noscript>
     
     <!-- SweetAlert2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">

@@ -807,6 +807,7 @@ function checkAuth() {
         navigate('home-section');
         carregarHistorico();
         definirDicaDoDia();
+        atualizarTextoFeedbackDrawer();
     }
 }
 
@@ -1130,6 +1131,26 @@ const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 
 
 let feedbackJaExiste = false;
 
+// Deixa o item "Enviar feedback" do menu lateral já como "Editar feedback" pra quem já
+// avaliou antes, sem precisar abrir o modal pra descobrir. Chamado no login/checkAuth e
+// de novo logo após um envio bem-sucedido (primeira vez que o usuário avalia).
+async function atualizarTextoFeedbackDrawer() {
+    const textoEl = document.getElementById('drawer-feedback-text');
+    if (!textoEl || !currentToken) return;
+
+    try {
+        const res = await fetch(`${API_URL}/feedback/meu`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        if (!res.ok) return;
+
+        const data = await res.json();
+        textoEl.textContent = data.existe ? 'Editar feedback' : 'Enviar feedback';
+    } catch (e) {
+        console.error('Erro ao verificar feedback existente:', e);
+    }
+}
+
 async function abrirFeedback() {
     feedbackEstrelasSelecionadas = 0;
     document.getElementById('feedback-mensagem').value = '';
@@ -1249,6 +1270,8 @@ async function enviarFeedback() {
                     ? 'Sua avaliação foi atualizada! Obrigado por nos contar como está sendo sua experiência agora.'
                     : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
             }
+            const drawerTextoFeedback = document.getElementById('drawer-feedback-text');
+            if (drawerTextoFeedback) drawerTextoFeedback.textContent = 'Editar feedback';
             document.getElementById('feedback-obrigado-modal').classList.add('active');
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);

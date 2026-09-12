@@ -105,8 +105,10 @@
 <body>
     <div id="app" class="app-container">
 
-        <!-- Tela de Autenticação (Login/Registro) -->
-        <div id="auth-view" class="view">
+        <!-- Tela de Autenticação (Login/Registro). É <main> (não <div>) porque é a única
+             coisa visível pra quem não está logado (inclusive rastreadores/Lighthouse) — sem
+             isso a página não tinha nenhum "ponto de referência principal" nesse estado. -->
+        <main id="auth-view" class="view">
             <div class="auth-card material-card">
                 <div class="auth-header">
                     <span class="material-symbols-outlined logo-icon">outdoor_grill</span>
@@ -153,7 +155,7 @@
                     <a href="privacidade.html" style="color: var(--md-sys-color-primary); font-weight: 600;">Política de Privacidade</a>.
                 </p>
             </div>
-        </div>
+        </main>
 
         <!-- Tela Principal (Dashboard) -->
         <div id="main-view" class="view active">

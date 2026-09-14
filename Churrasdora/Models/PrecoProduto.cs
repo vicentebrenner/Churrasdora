@@ -8,7 +8,6 @@ namespace Churrasdora.Business.Models
     /// </summary>
     public class PrecoProduto
     {
-        /// <summary>Identificador único do registro.</summary>
         public Guid Id { get; set; } = Guid.NewGuid();
 
         /// <summary>
@@ -17,13 +16,10 @@ namespace Churrasdora.Business.Models
         /// </summary>
         public string NomeProduto { get; set; } = string.Empty;
 
-        /// <summary>Categoria do produto (ex: Bovino, Suino, Frango, Petisco, Outros).</summary>
         public string Categoria { get; set; } = string.Empty;
 
-        /// <summary>Valor médio por kg em reais, calculado a partir dos preços coletados no scraping.</summary>
         public decimal ValorPorKg { get; set; }
 
-        /// <summary>Data e hora da última atualização do preço via scraping.</summary>
         public DateTime DataAtualizacao { get; set; } = DateTime.UtcNow;
 
         /// <summary>

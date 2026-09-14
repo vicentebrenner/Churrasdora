@@ -10,7 +10,6 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 // --- SANITIZAÇÃO CONTRA XSS ---
-// Escapa texto de usuário (ex: nomeEvento, localEvento) antes de inserir via innerHTML.
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -32,8 +31,6 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
-// Encolhe a fonte do e-mail na sidebar até caber em uma única linha, sem vazar
-// (nem para o lado, nem quebrando para baixo), qualquer que seja o tamanho do e-mail.
 const FONTE_EMAIL_MAX_PX = 18; // valor original definido em .user-email
 const FONTE_EMAIL_MIN_PX = 11;
 function ajustarFonteEmail(el) {
@@ -76,18 +73,15 @@ let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let incluirCriancasDivisao = false;
 
-// --- ESTADO DE AUTENTICAÇÃO ---
 let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-// --- DICIONÁRIOS DE ENUMS ---
 const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre"];
 const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno"];
 const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito"];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso"];
 
-// Inicialização
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
 // modal (em vez de só remover a classe) pra também limpar o estado de cada uma
@@ -141,10 +135,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
 
-    // Sincroniza o alternador (chavezinha) com o tema carregado
     atualizarCheckboxTema(savedTheme === 'light');
 
-    // Inicializa a verificação de autenticação
     checkAuth();
 });
 
@@ -189,12 +181,9 @@ function navigate(sectionId) {
         return;
     }
     
-    // Esconder todas as seções
     document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-    // Mostrar a seção desejada
     target.classList.add('active');
-    
-    // Resetar o scroll do main-content para o topo
+
     const mainContent = document.querySelector('.main-content');
     if (mainContent) {
         mainContent.scrollTop = 0;
@@ -204,7 +193,6 @@ function navigate(sectionId) {
         }, 50);
     }
     
-    // Atualizar aba ativa no menu lateral correspondente
     document.querySelectorAll('.drawer-item').forEach(item => {
         item.classList.remove('active');
         const clickAttr = item.getAttribute('onclick');
@@ -213,7 +201,6 @@ function navigate(sectionId) {
         }
     });
 
-    // Fecha o menu lateral após o clique
     const drawer = document.getElementById('nav-drawer');
     if (drawer && drawer.classList.contains('open')) {
         toggleDrawer();
@@ -372,7 +359,6 @@ async function definirDicaDoDia() {
 }
 
 function atualizarDashboardHome(data) {
-    // 1. Atualizar métricas (com efeito de contagem)
     const totalChurras = data.length;
     const totalCost = data.reduce((acc, c) => acc + (c.valorTotal || 0), 0);
     const totalMeat = data.reduce((acc, c) => acc + (c.totalCarneKg || 0), 0);
@@ -385,7 +371,6 @@ function atualizarDashboardHome(data) {
 
     atualizarProximoEvento(data);
 
-    // 2. Renderizar atividade recente (máximo 2 itens)
     const recentListEl = document.getElementById('home-recent-list');
     if (!recentListEl) return;
 
@@ -399,7 +384,6 @@ function atualizarDashboardHome(data) {
         return;
     }
 
-    // Ordena por data decrescente (o mais recente primeiro)
     const sortedData = [...data].sort((a, b) => new Date(b.dataCriacao) - new Date(a.dataCriacao));
     const recentItems = sortedData.slice(0, 2);
 
@@ -494,7 +478,7 @@ async function criarChurrasco(e) {
 
         if (res.ok) {
             const churras = await res.json();
-            cancelarEdicao(); // Limpa form e estado de edição
+            cancelarEdicao();
             carregarHistorico();
             abrirDetalhes(churras);
         } else {
@@ -526,9 +510,8 @@ function editarChurrasco(id) {
     const churras = churrascosCarregados.find(c => c.id === id);
     if (!churras) return;
 
-    // Ir para a tela da Calculadora primeiro
     navigate('calculator-section');
-    
+
     // Atualizar UI do menu lateral manualmente para refletir a navegação
     document.querySelectorAll('.drawer-item').forEach(i => i.classList.remove('active'));
     document.querySelector('.drawer-item[onclick="navigate(\'calculator-section\')"]').classList.add('active');
@@ -559,7 +542,6 @@ function editarChurrasco(id) {
     document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
     document.getElementById('qtdIdosos').value = churras.convidados.idosos || '';
 
-    // Reseta todos checkboxes do formulario
     document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);
 
     churras.configuracao.cortesBovinos.forEach(v => {
@@ -790,7 +772,6 @@ function checkAuth() {
             greetingEl.textContent = `Bem-vindo, ${currentName}!`;
         }
 
-        // Mostra o atalho para o Painel Admin no menu lateral apenas para o Super Admin
         const drawerAdminLink = document.getElementById('drawer-admin-link');
         const isSuperAdmin = localStorage.getItem('isSuperAdmin') === 'true';
         if (drawerAdminLink) {
@@ -821,7 +802,6 @@ function switchAuthTab(mode) {
     
     errorMsg.textContent = '';
     
-    // Reset password visibility
     const passwordInput = document.getElementById('auth-password');
     if (passwordInput) {
         passwordInput.type = 'password';
@@ -830,7 +810,7 @@ function switchAuthTab(mode) {
     if (toggleIcon) {
         toggleIcon.textContent = 'visibility';
     }
-    
+
     const esqueciSenhaLink = document.getElementById('esqueci-senha-link');
 
     if (mode === 'login') {
@@ -888,7 +868,7 @@ function restaurarRascunhoAuth() {
 }
 
 function limparRascunhoAuth() {
-    try { sessionStorage.removeItem(CHAVE_RASCUNHO_AUTH); } catch (e) { /* ignora */ }
+    try { sessionStorage.removeItem(CHAVE_RASCUNHO_AUTH); } catch (e) {}
 }
 
 // --- ESQUECI MINHA SENHA ---
@@ -973,7 +953,6 @@ async function handleAuthSubmit(event) {
                 localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
                 limparRascunhoAuth();
 
-                // Redireciona se for Super Admin
                 if (data.isSuperAdmin) {
                     localStorage.setItem('isSuperAdmin', 'true');
                     window.location.href = 'admin.html';
@@ -984,7 +963,6 @@ async function handleAuthSubmit(event) {
 
                 document.getElementById('auth-form').reset();
                 
-                // Reset password input type and icon
                 const passwordInput = document.getElementById('auth-password');
                 if (passwordInput) {
                     passwordInput.type = 'password';
@@ -1224,7 +1202,6 @@ function fecharObrigadoFeedback() {
     document.getElementById('feedback-obrigado-modal').classList.remove('active');
 }
 
-// Pinta as estrelas de 1 até `quantidade` (as demais ficam vazias).
 function atualizarEstrelasFeedback(quantidade) {
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
         const valor = Number(estrela.dataset.estrela);
@@ -1232,7 +1209,6 @@ function atualizarEstrelasFeedback(quantidade) {
     });
 }
 
-// Mostra "Muito ruim"/"Bom"/etc. embaixo das estrelas ao passar o mouse ou selecionar.
 function atualizarLabelEstrelasFeedback(quantidade) {
     const label = document.getElementById('feedback-star-label');
     if (!label) return;
@@ -1338,10 +1314,8 @@ function showToast(message, type = 'success') {
     // Force reflow
     toast.offsetHeight;
 
-    // Show toast
     toast.classList.add('show');
 
-    // Auto remove after 4 seconds
     setTimeout(() => {
         toast.classList.remove('show');
         toast.addEventListener('transitionend', () => {
@@ -1376,7 +1350,7 @@ function abrirExportacaoWhatsApp() {
     c.listaDeCompras.forEach(item => {
         let uni = item.unidadeMedida;
         if (uni === 'Pacotes') uni = 'pacotes';
-        if (uni === 'Sacos') uni = 'sacos 5kg'; // Ajuste visual conforme exemplo
+        if (uni === 'Sacos') uni = 'sacos 5kg';
         if (uni === 'Saco') uni = 'saco 5kg';
         itensStr += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
     });

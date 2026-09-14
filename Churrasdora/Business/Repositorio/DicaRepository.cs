@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Business.Repositorio
 {
-    /// <summary>
-    /// Repositório EF Core para dicas de churrasco.
-    /// </summary>
     public class DicaRepository : IDicaRepository
     {
         private readonly ApplicationDbContext _context;

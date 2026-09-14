@@ -1,5 +1,3 @@
-// admin.js - Lógica do Super Painel Administrativo
-
 const API_BASE_URL = '/api';
 
 // Rede de segurança: qualquer erro assíncrono que escape de um try/catch ainda avisa o
@@ -12,7 +10,6 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 // --- SANITIZAÇÃO CONTRA XSS ---
-// Escapa texto de usuário (ex: nome, email, nomeEvento) antes de inserir via innerHTML.
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -33,7 +30,6 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
-// Verifica segurança ao carregar
 document.addEventListener('DOMContentLoaded', () => {
     verificarAcesso();
     setupNavigation();
@@ -56,7 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnAdicionarDica) btnAdicionarDica.addEventListener('click', adicionarDica);
 });
 
-// Segurança
 function verificarAcesso() {
     const token = localStorage.getItem('churras_token');
     const isSuperAdmin = localStorage.getItem('isSuperAdmin');
@@ -66,7 +61,7 @@ function verificarAcesso() {
     }
 }
 
-// Mensagens amigáveis por status HTTP, usadas quando o servidor não manda um "mensagem" próprio.
+// Fallback quando o servidor não manda um "mensagem" próprio no corpo do erro.
 const MENSAGENS_POR_STATUS = {
     400: 'Não foi possível concluir: dados inválidos.',
     404: 'Não encontrado — pode já ter sido removido por outra sessão.',
@@ -77,7 +72,6 @@ const MENSAGENS_POR_STATUS = {
     503: 'Servidor indisponível no momento. Tente novamente em instantes.'
 };
 
-// Utilitário de fetch com token
 async function fetchAdmin(endpoint, options = {}) {
     const token = localStorage.getItem('churras_token');
 
@@ -116,9 +110,9 @@ async function fetchAdmin(endpoint, options = {}) {
     return data;
 }
 
-// Usado pelos cards clicáveis do Dashboard: reaproveita o clique real do item do menu
-// (já cuida de trocar de seção, marcar o nav-item ativo e fechar a sidebar no mobile) e,
-// pra churrascos, também aplica o filtro de status (futuro/passado) se for o caso.
+// Usado pelos cards clicáveis do Dashboard: dispara o clique real do item do menu (evita
+// duplicar a lógica de trocar de seção/marcar ativo/fechar sidebar) e, pra churrascos,
+// também aplica o filtro de status (futuro/passado).
 function irParaSecaoAdmin(destino, filtroStatusValor = '') {
     const navItem = document.querySelector(`.nav-item[data-target="${destino}"]`);
     if (navItem) navItem.click();
@@ -132,8 +126,6 @@ function irParaSecaoAdmin(destino, filtroStatusValor = '') {
     }
 }
 
-// Botão de atualizar de uma seção: gira o ícone e desabilita o botão enquanto a função de
-// carregamento daquela seção roda, seguindo o mesmo padrão já usado pelo refresh do Monitor.
 async function atualizarSecao(botaoId, funcaoCarregar) {
     const botao = document.getElementById(botaoId);
     const icone = botao?.querySelector('.material-symbols-outlined');
@@ -149,7 +141,6 @@ async function atualizarSecao(botaoId, funcaoCarregar) {
     }
 }
 
-// Navegação
 function setupNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
     const sections = document.querySelectorAll('.admin-section');
@@ -164,23 +155,19 @@ function setupNavigation() {
 
     navItems.forEach(item => {
         item.addEventListener('click', () => {
-            // Remove active de todos
             navItems.forEach(nav => nav.classList.remove('active'));
             sections.forEach(sec => sec.classList.remove('active'));
 
-            // Adiciona active no clicado
             item.classList.add('active');
             const targetId = `sec-${item.getAttribute('data-target')}`;
             document.getElementById(targetId).classList.add('active');
 
-            // Fecha menu no mobile se aberto
             if (window.innerWidth <= 768) {
                 fecharSidebarMobile();
             }
         });
     });
 
-    // Mobile Toggle
     if (btnMenuMobile) {
         btnMenuMobile.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -188,12 +175,10 @@ function setupNavigation() {
         });
     }
 
-    // Clicar fora (no fundo escurecido) fecha o menu
     if (overlay) {
         overlay.addEventListener('click', fecharSidebarMobile);
     }
 
-    // Logout
     document.getElementById('btnSair').addEventListener('click', () => {
         Swal.fire({
             title: 'Sair do Painel?',
@@ -216,8 +201,8 @@ function setupNavigation() {
     });
 }
 
-// --- Ajuste de fonte dos valores do dashboard: encolhe até caber (evita truncar
-// com "...") e sempre define um title com o valor completo (tooltip no hover). ---
+// Ajuste de fonte dos valores do dashboard: encolhe até caber em vez de truncar com "...",
+// e sempre define um title com o valor completo (tooltip no hover).
 const METRICA_FONTE_MAX_PX = 24; // valor original definido em .metric-info .value
 const METRICA_FONTE_MIN_PX = 14;
 
@@ -254,7 +239,6 @@ async function carregarDashboard() {
         definirValorMetrica('dashFuturos', data.churrascosFuturos);
         definirValorMetrica('dashPassados', data.churrascosPassados);
 
-        // Novas métricas
         definirValorMetrica('dashCarne', `${(data.totalCarneKg || 0).toString().replace('.', ',')} kg`);
         definirValorMetrica('dashPessoas', data.totalPessoas || 0);
         definirValorMetrica('dashValor', `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`);
@@ -287,7 +271,7 @@ async function carregarUsuarios() {
     }
 }
 
-// Reaplica o termo de busca atual (ex: depois de editar/excluir e recarregar a lista).
+// Reaplica o termo de busca já digitado após recarregar a lista (ex: depois de editar/excluir).
 function filtrarUsuarios(usuarios) {
     const busca = document.getElementById('buscaUsuarios');
     const termo = busca ? busca.value.trim().toLowerCase() : '';
@@ -321,7 +305,6 @@ function renderizarTabelaUsuarios(usuarios) {
 
         const initial = u.nome ? u.nome.charAt(0).toUpperCase() : '?';
 
-        // Formatamos a data de criação
         const dataCriacaoStr = u.dataCriacao ? new Date(u.dataCriacao).toLocaleDateString('pt-BR') : 'N/D';
 
         tr.innerHTML = `
@@ -519,7 +502,6 @@ function setupNotificacoes() {
         });
     });
 
-    // Clicar fora do painel (e fora dos dois botões) fecha
     document.addEventListener('click', (event) => {
         if (!panel || !panel.classList.contains('open')) return;
         if (panel.contains(event.target)) return;
@@ -528,7 +510,7 @@ function setupNotificacoes() {
         panel.classList.remove('open');
     });
 
-    // Reconfere periodicamente (o admin pode deixar a aba aberta por horas sem recarregar).
+    // Reconfere periodicamente, já que o admin pode deixar a aba aberta por horas sem recarregar.
     setInterval(() => {
         carregarUsuarios();
         carregarContasExcluidas();
@@ -745,7 +727,6 @@ function fecharModal(modal) {
 function setupModals() {
     const overlays = document.querySelectorAll('.admin-modal-overlay');
 
-    // Fechar modais pelo botão "x"
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const modalId = e.currentTarget.getAttribute('data-modal');
@@ -760,7 +741,6 @@ function setupModals() {
         });
     });
 
-    // Fechar com Esc, e focar automaticamente o primeiro campo ao abrir
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         overlays.forEach(overlay => {
@@ -768,7 +748,6 @@ function setupModals() {
         });
     });
 
-    // Enter dentro de um campo do modal aciona o botão principal (Salvar/Alterar)
     document.getElementById('editUserNome').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') document.getElementById('btnSalvarUsuario').click();
     });
@@ -779,7 +758,6 @@ function setupModals() {
         if (e.key === 'Enter') document.getElementById('btnSalvarSenha').click();
     });
 
-    // Salvar Edição Usuário
     document.getElementById('btnSalvarUsuario').addEventListener('click', async () => {
         const id = document.getElementById('editUserId').value;
         const nome = document.getElementById('editUserNome').value;
@@ -804,7 +782,6 @@ function setupModals() {
         }
     });
 
-    // Salvar Nova Senha
     document.getElementById('btnSalvarSenha').addEventListener('click', async () => {
         const id = document.getElementById('senhaUserId').value;
         const novaSenha = document.getElementById('novaSenhaInput').value;
@@ -904,7 +881,6 @@ function setupMonitor() {
         btnForcarBackup.addEventListener('click', forcarBackupAgora);
     }
 
-    // Carrega o monitor automaticamente quando o usuário clica na aba
     document.querySelectorAll('.nav-item').forEach(item => {
         const alvo = item.getAttribute('data-target');
         if (alvo === 'monitor' || alvo === 'precos') {
@@ -952,7 +928,8 @@ async function forcarScrapingAgora() {
             confirmButtonColor: 'var(--admin-accent)'
         });
         
-        // Atualiza a tela após 3 segundos para ver se o status mudou para pendente/rodando
+        // O scraping roda em background; atualiza a tela após alguns segundos pra refletir
+        // o novo status (pendente/rodando).
         setTimeout(() => carregarMonitor(), 3000);
 
     } catch (error) {
@@ -995,7 +972,6 @@ async function carregarMonitor() {
     const btnRefresh = document.getElementById('btnRefreshMonitor');
     const iconRefresh = btnRefresh?.querySelector('.material-symbols-outlined');
 
-    // Animação de spin no ícone de refresh
     if (iconRefresh) iconRefresh.classList.add('spinning');
     if (btnRefresh) btnRefresh.disabled = true;
 
@@ -1178,7 +1154,6 @@ function renderizarTabelaPrecos(precos) {
         return;
     }
 
-    // Mapa de classe CSS para categoria
     const catClasse = {
         'Bovino':  'bovino',
         'Suino':   'suino',

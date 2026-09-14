@@ -27,12 +27,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 
-// Por padrão, o ASP.NET Core cria um FileSystemWatcher (via inotify no Linux) para recarregar
-// o appsettings.json em tempo real. O container do Render tem um limite baixo de instâncias de
-// inotify, e isso já derrubou o boot inteiro com "IOException: The configured user limit (128)
-// on the number of inotify instances has been reached". Como a config nunca muda em runtime aqui
-// (só muda via variável de ambiente + restart), desligamos esse watcher — precisa ser feito ANTES
-// de WebApplication.CreateBuilder, porque é lá dentro que o watcher é criado.
+// O ASP.NET Core cria por padrão um FileSystemWatcher (inotify) para recarregar o
+// appsettings.json em runtime. O container do Render tem um limite baixo de instâncias de
+// inotify e isso já derrubou o boot com "IOException: user limit (128) on inotify reached".
+// A config aqui só muda via variável de ambiente + restart, então desligamos o watcher — precisa
+// ser ANTES de WebApplication.CreateBuilder, que é onde ele é criado.
 Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
 Environment.SetEnvironmentVariable("hostBuilder__reloadConfigOnChange", "false");
 
@@ -43,20 +42,18 @@ Thread.CurrentThread.CurrentUICulture = culturaBrasileira;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Monitoramento de erros (Sentry). Se "Sentry:Dsn" não estiver configurada (ex: rodando local
-// sem essa env var), o SDK simplesmente não envia nada — não é fail-fast como o Jwt/SuperAdmin
-// abaixo, porque monitoramento é opcional pro app funcionar.
+// Se "Sentry:Dsn" não estiver configurada, o SDK simplesmente não envia nada — diferente do
+// Jwt/SuperAdmin abaixo, não é fail-fast porque monitoramento é opcional pro app funcionar.
 builder.WebHost.UseSentry(options =>
 {
     options.Dsn = builder.Configuration["Sentry:Dsn"];
     options.Debug = builder.Environment.IsDevelopment();
 });
 
-// --- VERIFICAÇÃO DE SEGURANÇA E AMBIENTE (FAIL-FAST) ---
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 {
-    // HMAC-SHA256 exige uma chave de pelo menos 256 bits (32 caracteres ASCII) para ter a força de segurança nominal do algoritmo.
+    // HMAC-SHA256 exige uma chave de pelo menos 256 bits (32 caracteres ASCII).
     throw new InvalidOperationException("ERRO FATAL: A variável 'Jwt:Key' (ou Jwt__Key) não foi configurada ou é muito curta (mínimo 32 caracteres). Configure-a no painel do Render.");
 }
 
@@ -71,16 +68,13 @@ if (string.IsNullOrWhiteSpace(superAdminPassword))
 {
     throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Password' (ou SuperAdmin__Password) não foi configurada. Configure-a no painel do Render.");
 }
-// -------------------------------------------------------
 
-// Configuração do DbContext (PostgreSQL)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
     options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 
-// Configuração do Identity
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
@@ -90,7 +84,6 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     options.Password.RequireLowercase = true;
     options.Password.RequiredUniqueChars = 4;
 
-    // Impede duas contas com o mesmo e-mail e ativa o bloqueio por tentativas de login inválidas
     options.User.RequireUniqueEmail = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
@@ -99,7 +92,6 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Configuração do JWT
 var key = Encoding.ASCII.GetBytes(jwtKey!);
 
 builder.Services.AddAuthentication(options =>
@@ -124,8 +116,7 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Origens confiáveis: o próprio site (chamadas same-origin da web e do app mobile, que carrega
-// essa mesma URL via Capacitor) e, opcionalmente, outras origens definidas em "Cors:AllowedOrigins".
+// Inclui o app mobile, que carrega essa mesma URL via Capacitor (mesma origem).
 var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "https://churrasdora-cigf.onrender.com")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -145,17 +136,14 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
-// Rate limiting por IP (mesma forma de obter o IP já usada nos bloqueios de login/esqueci-senha
-// do AuthController). Um limite global generoso cobre qualquer endpoint sem precisar configurar
-// rota por rota (inclui o cron público e o CRUD de churrasco); a política "registro" é mais
-// restrita, especificamente contra criação em massa de contas.
+// Limite global generoso cobre qualquer endpoint sem precisar configurar rota por rota; a
+// política "registro" é mais restrita, especificamente contra criação em massa de contas.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-    // Sem isso, a resposta 429 vem sem corpo, e o front (que sempre espera um JSON com
-    // "mensagem" nas respostas de erro, igual ao bloqueio do Super Admin/esqueci-senha) cai na
-    // mensagem genérica de "verifique seus dados" — confuso pra quem só caiu num limite de taxa.
+    // O front sempre espera um JSON com "mensagem" nas respostas de erro; sem isso o 429 viria
+    // sem corpo e cairia na mensagem genérica de "verifique seus dados".
     options.OnRejected = async (contexto, cancellationToken) =>
     {
         contexto.HttpContext.Response.ContentType = "application/json";
@@ -183,11 +171,8 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
-    // Política "login": o lockout do Identity (5 tentativas/15min) e o do Super Admin já travam
-    // força bruta CONTRA UMA CONTA específica, mas nenhum dos dois limita o volume bruto de
-    // tentativas de um mesmo IP testando MUITAS contas diferentes (credential stuffing) — sem
-    // isso, o limite global de 300/min sozinho permitiria até 300 combinações de email/senha
-    // por minuto vindas do mesmo IP.
+    // O lockout do Identity e o do Super Admin travam força bruta CONTRA UMA CONTA específica,
+    // mas não limitam um mesmo IP testando muitas contas diferentes (credential stuffing).
     options.AddPolicy("login", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -196,9 +181,8 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
-    // Política "cron": o endpoint /api/cron/scrape é [AllowAnonymous] (precisa ser público pra
-    // serviços externos como cron-job.org chamarem) e só é protegido pela CRON_SECRET_KEY — sem
-    // isso, o limite global de 300/min sozinho permitiria testar 300 chaves por minuto por IP.
+    // /api/cron/scrape é [AllowAnonymous] (precisa ser público pra serviços externos chamarem) e
+    // só é protegido pela CRON_SECRET_KEY — limita tentativas de força bruta contra essa chave.
     options.AddPolicy("cron", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -207,9 +191,8 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
-    // Política "feedback": cada envio dispara um e-mail de notificação (via Resend) pro
-    // desenvolvedor — sem um limite dedicado, um usuário autenticado poderia reenviar até 300
-    // vezes/min (limite global) e gerar spam de e-mail / estourar a cota do Resend.
+    // Cada envio dispara um e-mail via Resend — sem limite dedicado, dava pra gerar spam de
+    // e-mail / estourar a cota do Resend reenviando até o limite global (300/min).
     options.AddPolicy("feedback", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -219,14 +202,11 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
-// Adicionar IHttpContextAccessor para acessar o usuário logado nos controllers
 builder.Services.AddHttpContextAccessor();
 
-// Cache em memória usado pelo AuthController para limitar tentativas de login do Super Admin
+// Também usado pelo AuthController para limitar tentativas de login do Super Admin.
 builder.Services.AddMemoryCache();
 
-// Compressão de resposta (Brotli/Gzip) para HTML/CSS/JS estáticos e JSON da API — reduz
-// bastante o tamanho transferido e acelera o carregamento, especialmente em conexões móveis.
 builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
@@ -242,7 +222,6 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
     options.Level = System.IO.Compression.CompressionLevel.Fastest;
 });
 
-// Repositórios
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
@@ -251,57 +230,45 @@ builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<AuditLogService>();
 
-// Scraper de supermercado (usa repositório e HttpClient via IHttpClientFactory)
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
 
-// Busca as últimas issues do Sentry pro Monitor do painel admin. Timeout curto: é uma
-// chamada externa opcional, não pode travar o carregamento do Monitor se o Sentry estiver lento.
+// Timeout curto: chamada externa opcional pro Monitor do admin, não pode travar o carregamento
+// se Sentry/GitHub estiverem lentos.
 builder.Services.AddHttpClient<SentryMonitorService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-// Busca o status da última execução do workflow de backup do banco pro Monitor do painel
-// admin. Timeout curto pelo mesmo motivo do Sentry acima.
 builder.Services.AddHttpClient<GitHubBackupMonitorService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-// Worker de atualização diária de preços (Singleton — BackgroundService)
 builder.Services.AddHostedService<AtualizadorPrecosWorker>();
 
-// Calculadora de churrasco (Scoped — usa repositório de preços)
 builder.Services.AddScoped<ICalculadoraService, CalculadoraService>();
 
-// Envio de e-mail via API HTTP do Resend (usado em "esqueci minha senha"). Timeout curto pra
-// não repetir o travamento de ~100s que já aconteceu com o SMTP se o Resend ficar lento.
+// Timeout curto pra não travar a requisição de "esqueci minha senha" se o Resend ficar lento.
 builder.Services.AddHttpClient<IEmailSender, EmailSender>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 
-// Gera e envia o link de redefinição de senha (usado pelo "esqueci minha senha" e pelo
-// disparo manual do Super Admin no painel).
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 
 var app = builder.Build();
 
-// Precisa ser o primeiro middleware do pipeline: o Render entrega as requisições através de
-// um proxy interno, então sem isso HttpContext.Connection.RemoteIpAddress sempre mostra o IP
-// do proxy (::1 / loopback), nunca o do visitante de verdade — o que quebrava silenciosamente
-// tanto o log de auditoria quanto o bloqueio por IP de força bruta do login do Super Admin e
-// do "esqueci minha senha". KnownNetworks/KnownProxies são limpos porque o Render não tem um
-// IP de proxy fixo conhecido; o container só é alcançável através dele, então confiar no
-// X-Forwarded-For aqui é seguro.
+// Precisa ser o primeiro middleware do pipeline: o Render entrega requisições através de um
+// proxy interno, então sem isso HttpContext.Connection.RemoteIpAddress sempre mostra o IP do
+// proxy — quebrando silenciosamente o log de auditoria e os bloqueios por IP de força bruta.
+// KnownNetworks/KnownProxies são limpos porque o container só é alcançável através do proxy do
+// Render (sem IP fixo conhecido), então confiar no X-Forwarded-For aqui é seguro.
 var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-    // O Render tem mais de um salto de proxy interno antes de chegar no container (edge
-    // público + roteamento interno), então o valor mais à direita do X-Forwarded-For ainda
-    // é um IP privado (10.x) do próprio Render, não o do visitante. ForwardLimit null faz
-    // o middleware descascar a cadeia inteira até o IP original de verdade (o mais à
-    // esquerda). Seguro porque o container só é alcançável através do proxy do Render.
+    // O Render tem mais de um salto de proxy interno, então o valor mais à direita do
+    // X-Forwarded-For ainda é um IP privado do próprio Render. ForwardLimit null faz o
+    // middleware descascar a cadeia inteira até o IP original de verdade (o mais à esquerda).
     ForwardLimit = null
 };
 forwardedHeadersOptions.KnownNetworks.Clear();
@@ -311,16 +278,14 @@ app.UseForwardedHeaders(forwardedHeadersOptions);
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
 app.UseResponseCompression();
 
-// Executa as migrações automaticamente no banco de dados
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.Migrate();
 
-    // Garante que todo item de PrecosFallback exista na tabela de preços (sem nunca sobrescrever
-    // o que já existe — nem valores do scraper, nem ajustes manuais do Super Admin). Roda em todo
-    // start; só insere o que ainda não existe. Assim, itens novos adicionados aqui no código (como
-    // o Carvão) aparecem automaticamente no painel, mesmo que o banco já tenha sido semeado antes.
+    // Só insere o que ainda não existe (nunca sobrescreve valor do scraper nem ajuste manual do
+    // Super Admin) — assim um item novo adicionado aqui (como o Carvão) aparece no painel mesmo
+    // com o banco já semeado antes.
     var nomesExistentes = db.PrecosProdutos.Select(p => p.NomeProduto).ToHashSet();
     foreach (var item in PrecosFallback.Itens)
     {
@@ -336,8 +301,7 @@ using (var scope = app.Services.CreateScope())
     }
     db.SaveChanges();
 
-    // Semeia as dicas iniciais só uma vez (se a tabela estiver totalmente vazia). Depois
-    // disso, a lista vive inteiramente no banco e é gerenciada pelo Super Admin no painel.
+    // Só semeia se a tabela estiver vazia; depois disso a lista é gerenciada pelo Super Admin.
     if (!db.DicasChurrasco.Any())
     {
         string[] dicasIniciais =
@@ -362,10 +326,8 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Nota: não usamos UseForwardedHeaders/UseHttpsRedirection/UseHsts aqui — o Render já força
-// HTTPS no próprio proxy antes de a requisição chegar no app, então isso seria redundante e
-// exigiria configurar corretamente os headers X-Forwarded-* (risco de redirect loop se mal
-// configurado atrás de um proxy sem IP fixo conhecido).
+// Não usamos UseHttpsRedirection/UseHsts aqui: o Render já força HTTPS no próprio proxy, então
+// seria redundante e arrisca redirect loop mal configurado atrás de um proxy sem IP fixo.
 
 // Headers de segurança básicos (sem CSP: o front-end usa muito onclick inline, uma CSP restrita
 // quebraria a interface inteira sem uma refatoração maior).
@@ -374,10 +336,8 @@ app.Use(async (context, next) =>
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    // Adicionado manualmente (sem app.UseHsts()) porque o Render termina o TLS antes do
-    // container: Request.IsHttps chega como false aqui dentro, e o middleware nativo do HSTS
-    // só envia o header quando IsHttps é true — nunca seria emitido. Como o Render já garante
-    // que só chega tráfego HTTPS até aqui (ver comentário acima), é seguro emitir sempre.
+    // Manual (sem app.UseHsts()): o Render termina o TLS antes do container, então
+    // Request.IsHttps chega como false e o middleware nativo do HSTS nunca emitiria o header.
     context.Response.Headers.Append("Strict-Transport-Security", "max-age=31536000");
     await next();
 });
@@ -387,10 +347,9 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
     {
-        // .css/.js/fontes/imagens são sempre referenciados com "?v=x.x.x" no HTML (cache-busting
-        // manual já usado no projeto) — podem ser cacheados por 1 ano sem risco: uma nova versão
-        // vem com uma URL diferente. O próprio .html NUNCA pode ser cacheado assim, porque é ele
-        // quem contém essas URLs versionadas; sem isso o navegador nunca veria as atualizações.
+        // .css/.js/fontes/imagens são referenciados com "?v=x.x.x" (cache-busting manual), então
+        // podem ser cacheados por 1 ano: uma nova versão vem com URL diferente. O .html nunca
+        // pode, pois é ele quem contém essas URLs versionadas.
         var isHtml = ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
         ctx.Context.Response.Headers.Append("Cache-Control", isHtml
             ? "no-cache"

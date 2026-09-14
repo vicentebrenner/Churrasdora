@@ -8,13 +8,10 @@ namespace Churrasdora.Business.Models
     /// </summary>
     public class DicaChurrasco
     {
-        /// <summary>Identificador único do registro.</summary>
         public Guid Id { get; set; } = Guid.NewGuid();
 
-        /// <summary>Texto da dica exibido para o usuário.</summary>
         public string Texto { get; set; } = string.Empty;
 
-        /// <summary>Data e hora de criação do registro.</summary>
         public DateTime DataCriacao { get; set; } = DateTime.UtcNow;
     }
 }

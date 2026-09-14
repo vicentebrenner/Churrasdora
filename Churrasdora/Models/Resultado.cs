@@ -18,7 +18,6 @@ namespace Churrasdora.Business.Models
         public double ValorTotal => ListaDeCompras?.Sum(item => item.ValorAproximado) ?? 0;
         public double ValorPorPagante { get; set; } = 0.0;
 
-        // Relacionamentos EF Core
         public string? UsuarioId { get; set; }
         public Usuario? Usuario { get; set; }
 

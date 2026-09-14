@@ -164,7 +164,6 @@ namespace Churrasdora.Controllers
         [EnableRateLimiting("login")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
-            // Verificação do Super Admin (credenciais lidas de variáveis de ambiente / configuração)
             var superAdminEmail = _configuration["SuperAdmin:Email"];
             var superAdminPassword = _configuration["SuperAdmin:Password"];
             var ehTentativaDeSuperAdmin = !string.IsNullOrEmpty(superAdminEmail) && ComparacaoSegura(model.Email, superAdminEmail);
@@ -181,9 +180,8 @@ namespace Churrasdora.Controllers
                 {
                     LimparFalhasSuperAdmin(ip);
 
-                    // O jti é gerado aqui (em vez de dentro de GerarJwtSuperAdmin) pra poder ser
-                    // reaproveitado como "id da sessão" no log de auditoria — o painel de Logs
-                    // compara esse valor com o jti do token de quem está olhando pra marcar (você).
+                    // Gerado aqui (não dentro de GerarJwtSuperAdmin) pra ser reaproveitado como
+                    // "id da sessão" no log de auditoria, usado pelo painel de Logs pra marcar "você".
                     var jti = Guid.NewGuid().ToString();
                     var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail!, jti);
 
@@ -202,8 +200,7 @@ namespace Churrasdora.Controllers
                 return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
             }
 
-            // lockoutOnFailure: true bloqueia a conta temporariamente após várias tentativas erradas,
-            // impedindo ataques de força bruta/credential stuffing contra o login.
+            // lockoutOnFailure: true — bloqueia a conta temporariamente contra força bruta/credential stuffing.
             var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, true);
 
             if (result.Succeeded)
@@ -219,9 +216,8 @@ namespace Churrasdora.Controllers
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
         }
 
-        // [DELETE] O próprio usuário logado exclui sua conta e todo o seu histórico de churrascos.
-        // Exige a senha atual como confirmação, já que é uma ação irreversível (requisito do Google Play
-        // para apps com cadastro: precisa existir uma forma do usuário pedir a exclusão da própria conta).
+        // Exige a senha atual como confirmação (ação irreversível). Requisito do Google Play para
+        // apps com cadastro: precisa existir uma forma do usuário pedir a exclusão da própria conta.
         [HttpDelete("excluir-conta")]
         [Authorize]
         [EnableRateLimiting("login")]
@@ -237,9 +233,8 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
                 }
 
-                // CheckPasswordSignInAsync (em vez de UserManager.CheckPasswordAsync) aplica o mesmo
-                // Lockout do Identity usado no login — sem isso, alguém com um token roubado poderia
-                // tentar adivinhar a senha da vítima indefinidamente, sem nenhum bloqueio.
+                // CheckPasswordSignInAsync (não CheckPasswordAsync) aplica o mesmo Lockout do Identity
+                // usado no login — sem isso, um token roubado permitiria adivinhar a senha sem bloqueio.
                 var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
                 if (!checkSenha.Succeeded)
                 {
@@ -279,9 +274,8 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Pede o e-mail de redefinição de senha. SEMPRE responde com a mesma mensagem
-        // genérica, exista ou não o e-mail — evita que alguém descubra quais e-mails têm conta
-        // testando esse endpoint (enumeração de usuários).
+        // SEMPRE responde com a mesma mensagem genérica, exista ou não o e-mail — evita
+        // enumeração de usuários (descobrir quais e-mails têm conta testando o endpoint).
         [HttpPost("esqueci-senha")]
         public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaModel model)
         {
@@ -308,17 +302,15 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                // Não expõe o erro real ao cliente (revelaria se o e-mail existe ou se o envio falhou);
-                // fica só no log do servidor pro Super Admin investigar (ex: SMTP não configurado).
-                // O SmtpClient sempre lança uma exceção externa genérica ("Failure sending mail") —
-                // o motivo de verdade (autenticação, TLS, etc.) fica no InnerException.
+                // Não expõe o erro real ao cliente (revelaria se o e-mail existe); fica só no log
+                // do servidor. Nota: o SmtpClient sempre lança uma exceção externa genérica
+                // ("Failure sending mail") — o motivo de verdade fica no InnerException.
                 Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {user.Email}: {ex}");
             }
 
             return Ok(mensagemGenerica);
         }
 
-        // [POST] Confirma a redefinição: valida o token gerado acima e define a nova senha.
         [HttpPost("redefinir-senha")]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaModel model)
@@ -368,10 +360,9 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
-            // 30 dias: o app é usado como um app nativo (Capacitor) num dispositivo pessoal, não
-            // num navegador compartilhado — o usuário espera continuar logado ao reabrir o app,
-            // como a maioria dos apps mobile de consumo. "Sair" e "Excluir minha conta" continuam
-            // disponíveis a qualquer momento para quem quiser encerrar a sessão antes disso.
+            // 30 dias: o app roda como app nativo (Capacitor) num dispositivo pessoal, não num
+            // navegador compartilhado — o usuário espera continuar logado ao reabrir, como a
+            // maioria dos apps mobile de consumo.
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],

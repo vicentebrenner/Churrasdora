@@ -11,14 +11,14 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId);
         Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
         Task RemoverResultadoAsync(Resultado resultado);
-        
-        // Métodos do Admin
+
         Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync();
         Task<int> ContarChurrascosPorUsuarioIdAsync(string userId);
         Task RemoverResultadosPorUsuarioIdAsync(string userId);
-        Task<Resultado?> ObterResultadoPorIdAsync(Guid id); // Sem filtro de usuário
-        
-        // Monitoramento
+
+        /// <summary>Sem filtro de usuário — caller precisa checar posse antes de expor o resultado.</summary>
+        Task<Resultado?> ObterResultadoPorIdAsync(Guid id);
+
         Task<bool> CheckDatabaseConnectionAsync();
     }
 }

@@ -8,8 +8,7 @@
 
     var Plugins = Capacitor.Plugins || {};
 
-    // Botão físico "voltar" (Android): fecha modal/drawer abertos, volta de admin.html
-    // para index.html, ou sai do app apenas na tela raiz.
+    // Botão físico "voltar" do Android: só sai do app (exitApp) na tela raiz.
     if (Plugins.App) {
         Plugins.App.addListener('backButton', function () {
             var modalAberto = document.querySelector('.modal.active');

@@ -11,15 +11,12 @@ using Microsoft.Extensions.Logging;
 namespace Churrasdora.Business.Services
 {
     /// <summary>
-    /// Consulta a API do GitHub Actions pra saber o status da última execução do workflow
-    /// de backup semanal do banco (.github/workflows/backup-supabase.yml), e permite disparar
-    /// uma execução manual — tudo pra exibir/controlar no Monitor do painel admin sem precisar
-    /// abrir o GitHub.
+    /// Consulta e dispara manualmente o workflow de backup semanal do banco
+    /// (.github/workflows/backup-supabase.yml) pro Monitor do painel admin.
     ///
-    /// Requer a variável de ambiente opcional GitHub:Token — um Fine-grained Personal Access
-    /// Token (github.com/settings/personal-access-tokens/new) com acesso só a este repositório
-    /// e permissão "Actions: Read and write" (o disparo manual escreve, "Read-only" não basta).
-    /// Sem ela, a seção aparece como "não configurado".
+    /// Requer a variável opcional GitHub:Token — um Fine-grained Personal Access Token
+    /// (github.com/settings/personal-access-tokens/new) com permissão "Actions: Read and write"
+    /// (o disparo manual escreve, "Read-only" não basta). Sem ela, aparece como "não configurado".
     /// </summary>
     public class GitHubBackupMonitorService
     {

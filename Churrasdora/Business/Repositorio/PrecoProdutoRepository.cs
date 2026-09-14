@@ -9,10 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Business.Repositorio
 {
-    /// <summary>
-    /// Repositório EF Core para preços de produtos.
-    /// Faz upsert baseado em NomeProduto (chave de negócio).
-    /// </summary>
+    /// <summary>Faz upsert baseado em NomeProduto (chave de negócio).</summary>
     public class PrecoProdutoRepository : IPrecoProdutoRepository
     {
         private readonly ApplicationDbContext _context;
@@ -36,7 +33,6 @@ namespace Churrasdora.Business.Repositorio
         {
             foreach (var novoPreco in precos)
             {
-                // Busca o registro existente pelo nome do produto (chave de negócio)
                 var existente = await _context.PrecosProdutos
                     .FirstOrDefaultAsync(p => p.NomeProduto == novoPreco.NomeProduto);
 
@@ -45,7 +41,6 @@ namespace Churrasdora.Business.Repositorio
                     // Preços ajustados manualmente pelo Super Admin não são sobrescritos pelo scraper.
                     if (existente.AjustadoManualmente) continue;
 
-                    // Atualiza os campos do registro existente
                     existente.ValorPorKg = novoPreco.ValorPorKg;
                     existente.Categoria = novoPreco.Categoria;
                     existente.DataAtualizacao = DateTime.UtcNow;
@@ -53,7 +48,6 @@ namespace Churrasdora.Business.Repositorio
                 }
                 else
                 {
-                    // Insere novo registro
                     novoPreco.DataAtualizacao = DateTime.UtcNow;
                     await _context.PrecosProdutos.AddAsync(novoPreco);
                 }
@@ -62,8 +56,7 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
-        // Ordem fixa das categorias na tabela (em vez de alfabética), para "Outros" (ex: Carvão)
-        // sempre aparecer por último, já que não é um corte de carne por kg como os demais.
+        // Ordem fixa (não alfabética) para "Outros" (ex: Carvão) sempre aparecer por último.
         private static readonly Dictionary<string, int> OrdemCategoria = new()
         {
             ["Bovino"] = 0,

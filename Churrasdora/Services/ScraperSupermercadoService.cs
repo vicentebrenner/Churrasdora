@@ -13,18 +13,14 @@ using Microsoft.Extensions.Logging;
 namespace Churrasdora.Business.Services
 {
     /// <summary>
-    /// Serviço responsável por coletar preços de produtos de churrasco através das APIs
-    /// de busca (VTEX) de redes de supermercado (resposta JSON, sem necessidade de JS rendering).
+    /// Coleta preços via APIs de busca VTEX de supermercados (JSON, sem precisar de JS rendering).
     ///
-    /// Nota: Carrefour e Pão de Açúcar (fontes originais) passaram a bloquear/mudar de endpoint
-    /// (403/503/404 vindos do IP do Render — ver diagnóstico via logs). Trocado para Atacadão,
-    /// Zaffari e Super Muffato, que respondem normalmente e usam o mesmo formato VTEX.
+    /// Carrefour e Pão de Açúcar (fontes originais) passaram a bloquear/mudar de endpoint
+    /// (403/503/404 vindos do IP do Render) — trocados por Atacadão, Zaffari e Super Muffato,
+    /// que usam o mesmo formato VTEX.
     ///
-    /// Estratégia de robustez:
-    /// - Consulta todas as fontes e junta as amostras (o filtro de outliers abaixo reduz o
-    ///   impacto de uma loja com match ruim, em vez de depender de uma fonte só).
-    /// - Em caso de falha total, registra o erro no log e NÃO sobrescreve os preços existentes no banco.
-    /// - Aplica filtro IQR (Interquartile Range) para remover outliers antes de calcular a média.
+    /// Consulta todas as fontes e junta as amostras (filtro IQR abaixo reduz o impacto de uma
+    /// loja com match ruim). Em falha total, mantém os preços já salvos no banco.
     /// </summary>
     public class ScraperSupermercadoService
     {
@@ -32,18 +28,15 @@ namespace Churrasdora.Business.Services
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
         private readonly ILogger<ScraperSupermercadoService> _logger;
 
-        // Trava estática (o serviço é registrado como Scoped, uma instância nova por requisição/
-        // execução) contra rodadas simultâneas: o cron público (/api/cron/scrape) e o botão manual
-        // do Super Admin (scraper/forcar) chamam ExecutarScraping em Task.Run "fire-and-forget" sem
-        // aguardar a rodada anterior terminar (~45-60s), então duas chamadas próximas rodariam ao
-        // mesmo tempo, duplicando requisições aos supermercados e podendo salvar preços de rodadas
-        // diferentes fora de ordem.
+        // Trava estática (o serviço é Scoped, uma instância nova por execução) contra rodadas
+        // simultâneas: cron público e botão manual do admin chamam ExecutarScraping via Task.Run
+        // fire-and-forget sem esperar a rodada anterior (~45-60s) terminar — sem a trava, duas
+        // chamadas próximas duplicariam requisições e poderiam salvar preços fora de ordem.
         private static int _execucaoEmAndamento = 0;
 
         // Mapeamento: NomeProduto (chave do sistema) → (termo de busca, categoria)
         private static readonly Dictionary<string, (string TermoBusca, string Categoria)> ProdutosParaBuscar = new()
         {
-            // Bovinos
             ["Picanha"]     = ("picanha bovina kg", "Bovino"),
             ["Costela"]     = ("costela bovina kg", "Bovino"),
             ["Fraldinha"]   = ("fraldinha bovina kg", "Bovino"),
@@ -57,7 +50,6 @@ namespace Churrasdora.Business.Services
             ["Vazio"]       = ("vazio bovino kg", "Bovino"),
             ["Matambre"]    = ("matambre bovino kg", "Bovino"),
 
-            // Suínos
             ["Costelinha"]      = ("costelinha suina kg", "Suino"),
             ["Lombo"]           = ("lombo suino kg", "Suino"),
             ["PicanhaSuina"]    = ("picanha suina kg", "Suino"),
@@ -66,7 +58,6 @@ namespace Churrasdora.Business.Services
             ["Barriga"]         = ("barriga suina kg", "Suino"),
             ["CopaLombo"]       = ("copa lombo suino kg", "Suino"),
 
-            // Frango
             ["Coxa"]         = ("coxa frango kg", "Frango"),
             ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango"),
             ["Peito"]        = ("peito frango kg", "Frango"),
@@ -75,7 +66,6 @@ namespace Churrasdora.Business.Services
             ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango"),
             ["FileDePeito"]  = ("file de peito de frango kg", "Frango"),
 
-            // Petiscos e outros
             ["Coracaozinho"] = ("coracao frango kg", "Petisco"),
             ["Linguica"]     = ("linguica churrasco kg", "Petisco"),
             ["Salsichao"]    = ("salsichao kg", "Petisco"),
@@ -88,7 +78,6 @@ namespace Churrasdora.Business.Services
             ["BatataAssada"] = ("batata kg", "Petisco"),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco"),
 
-            // Outros
             ["Carvão"] = ("carvao churrasco 5kg", "Outros"),
         };
 
@@ -108,10 +97,6 @@ namespace Churrasdora.Business.Services
             _httpClient.Timeout = TimeSpan.FromSeconds(30);
         }
 
-        /// <summary>
-        /// Ponto de entrada principal: executa o scraping de todos os produtos mapeados,
-        /// calcula médias filtradas e salva no banco.
-        /// </summary>
         public async Task ExecutarScraping()
         {
             if (Interlocked.CompareExchange(ref _execucaoEmAndamento, 1, 0) != 0)
@@ -184,11 +169,9 @@ namespace Churrasdora.Business.Services
         }
 
         /// <summary>
-        /// Busca preços via APIs JSON (VTEX) de supermercados.
-        /// Consulta todas as fontes (em vez de parar na primeira que responder) e junta as
-        /// amostras — uma busca com match ruim numa loja (ex: termo genérico que casa com
-        /// produto errado) tende a virar outlier e ser descartada por CalcularMediaFiltrada,
-        /// em vez de definir sozinha o preço salvo.
+        /// Consulta todas as fontes (não para na primeira que responder) — uma loja com match
+        /// ruim tende a virar outlier e ser descartada por CalcularMediaFiltrada, em vez de
+        /// definir sozinha o preço salvo.
         /// </summary>
         private async Task<List<decimal>> BuscarPrecos(string termoBusca)
         {

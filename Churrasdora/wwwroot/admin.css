@@ -45,7 +45,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     outline-offset: 2px;
 }
 
-/* Estado vazio reutilizável (tabelas de usuários/churrascos/preços) */
+/* Reutilizado nas tabelas de usuários, churrascos e preços */
 .table-empty-state {
     text-align: center;
     padding: 40px;
@@ -59,7 +59,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     opacity: 0.4;
 }
 
-/* Sidebar */
 .admin-sidebar {
     width: var(--sidebar-width);
     background-color: var(--admin-surface);
@@ -96,8 +95,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     white-space: nowrap;
 }
 
-/* Sino de notificações (novos cadastros) — usado no cabeçalho do sidebar (desktop)
-   e no topbar mobile, ambos abrindo o mesmo painel (#notifPanel). */
+/* Botão usado tanto no sidebar (desktop) quanto no topbar mobile, ambos abrindo o mesmo painel (#notifPanel). */
 .notif-bell-btn {
     position: relative;
     display: inline-flex;
@@ -198,8 +196,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     color: var(--admin-text-secondary);
 }
 
-/* Diferenciação visual entre os dois tipos de evento do sino (só o ícone principal —
-   não o botão de lixeira, que fica sempre neutro). */
+/* Diferenciação visual entre os dois tipos de evento (só o ícone principal, não o botão de lixeira). */
 .notif-item.notif-cadastro {
     border-left-color: #2ecc71;
 }
@@ -282,8 +279,7 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     font-size: 13px;
 }
 
-/* No desktop o sino fica no canto superior esquerdo (dentro do sidebar), não no
-   canto superior direito — ancora o painel do mesmo lado, perto do botão. */
+/* No desktop o sino fica no canto superior esquerdo (dentro do sidebar); ancora o painel do mesmo lado, perto do botão. */
 @media (min-width: 769px) {
     .notif-panel {
         top: 90px;
@@ -292,11 +288,8 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     }
 }
 
-/* Única área que rola dentro da sidebar: nav + rodapé rolam juntos como um bloco
-   só (só o cabeçalho fica fixo). Em telas altas cabe tudo e o rodapé fica colado
-   embaixo como antes; em telas baixas (celular deitado), o bloco inteiro rola —
-   um rodapé fixo "fora" da rolagem comia espaço fixo e deixava a navegação
-   praticamente sem área útil pra rolar. */
+/* nav + rodapé rolam juntos como um bloco só; sem isso, um rodapé fixo fora da rolagem
+   sobrava espaço fixo e quebrava a navegação em telas baixas (celular deitado). */
 .sidebar-scroll-area {
     flex: 1;
     min-height: 0;
@@ -389,7 +382,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     box-shadow: 0 4px 12px rgba(255, 82, 82, 0.1);
 }
 
-/* Main Content */
 .admin-main {
     flex-grow: 1;
     margin-left: var(--sidebar-width);
@@ -454,7 +446,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     letter-spacing: 0.5px;
 }
 
-/* Sections */
 .admin-section {
     display: none;
     animation: fadeIn 0.3s ease;
@@ -485,9 +476,8 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     font-size: 15px;
 }
 
-/* Modificador usado nas seções que só precisam de um botão de atualizar do lado
-   direito do título (as que já tinham botões próprios, como Dicas e Monitor,
-   mantêm a própria estrutura em flex inline e não usam essa classe). */
+/* Só pras seções com um botão de atualizar à direita do título; Dicas e Monitor já tinham
+   botões próprios e mantêm a estrutura em flex inline, sem usar essa classe. */
 .section-header-flex {
     display: flex;
     align-items: flex-start;
@@ -506,7 +496,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     flex-shrink: 0;
 }
 
-/* Dashboard Cards */
 .dashboard-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -603,7 +592,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     text-overflow: ellipsis;
 }
 
-/* Tables */
 .table-container {
     background-color: var(--admin-surface);
     border: 1px solid var(--admin-border);
@@ -648,9 +636,9 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     border-bottom: none;
 }
 
-/* Usuário com atividade recente na API (ver UltimaAtividade/middleware no backend) — no
-   desktop marca a borda esquerda da linha; no mobile (regra dentro do @media abaixo) a
-   tabela vira "cards" e a borda verde contorna o card inteiro. */
+/* Usuário com atividade recente na API (ver UltimaAtividade/middleware no backend): no
+   desktop marca a borda esquerda da linha; no mobile (regra no @media abaixo) a borda
+   verde contorna o card inteiro. */
 @media (min-width: 769px) {
     .admin-table tbody tr.usuario-online {
         border-left: 3px solid #2ecc71;
@@ -852,7 +840,6 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     font-size: 18px;
 }
 
-/* Modals */
 .admin-modal-overlay {
     position: fixed;
     top: 0;
@@ -1045,7 +1032,6 @@ select.admin-input {
     filter: brightness(1.1);
 }
 
-/* Filters */
 .filters-bar {
     display: flex;
     gap: 16px;
@@ -1058,7 +1044,6 @@ select.admin-input {
     min-width: 200px;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
     .admin-sidebar {
         transform: translateX(-100%);
@@ -1162,7 +1147,6 @@ select.admin-input {
     }
 }
 
-/* SweetAlert2 Theme Overrides */
 div:where(.swal2-container) div:where(.swal2-popup) {
     background-color: var(--admin-surface) !important;
     color: var(--admin-text-primary) !important;
@@ -1199,10 +1183,6 @@ div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel {
 div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
     background-color: rgba(255, 255, 255, 0.05) !important;
 }
-
-/* =============================================
-   MONITOR DO SISTEMA
-   ============================================= */
 
 .monitor-status-grid {
     display: grid;
@@ -1323,7 +1303,6 @@ div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
     word-break: break-word;
 }
 
-/* Lista de issues do Sentry (card "Erros" do Monitor) */
 .sentry-issue-item {
     padding: 10px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.04);
@@ -1390,7 +1369,6 @@ a.sentry-issue-titulo:hover {
     margin-top: 4px;
 }
 
-/* Alert info block */
 .monitor-alert {
     display: flex;
     align-items: flex-start;
@@ -1422,7 +1400,6 @@ a.sentry-issue-titulo:hover {
     line-height: 1.5;
 }
 
-/* Badge de categoria na tabela de preços */
 .cat-badge {
     display: inline-block;
     padding: 3px 10px;
@@ -1437,7 +1414,6 @@ a.sentry-issue-titulo:hover {
 .cat-badge.petisco { background: rgba(33,150,243,0.15); color: #90caf9; }
 .cat-badge.outros  { background: rgba(158,158,158,0.15); color: #e0e0e0; }
 
-/* Animação de spin no botão refresh */
 @keyframes spin {
     from { transform: rotate(0deg); }
     to   { transform: rotate(360deg); }
@@ -1447,7 +1423,6 @@ a.sentry-issue-titulo:hover {
     animation: spin 0.8s linear infinite;
 }
 
-/* Responsive: monitor */
 @media (max-width: 768px) {
     .monitor-status-grid {
         grid-template-columns: 1fr;

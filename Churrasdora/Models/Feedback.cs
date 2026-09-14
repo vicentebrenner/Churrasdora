@@ -20,13 +20,10 @@ namespace Churrasdora.Business.Models
         public string? Mensagem { get; set; }
         public DateTime DataCriacao { get; set; } = DateTime.UtcNow;
 
-        /// <summary>Indica se o feedback foi editado após a criação inicial.</summary>
         public bool FoiEditado { get; set; } = false;
 
-        /// <summary>Data e hora da última edição.</summary>
         public DateTime? DataAtualizacao { get; set; }
 
-        /// <summary>Histórico de versões anteriores deste feedback.</summary>
         public System.Collections.Generic.ICollection<FeedbackHistorico> Historico { get; set; } = new System.Collections.Generic.List<FeedbackHistorico>();
     }
 }

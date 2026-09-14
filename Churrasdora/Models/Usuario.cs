@@ -13,7 +13,6 @@ namespace Churrasdora.Business.Models
         /// espaçada (nunca a cada requisição) para não pesar no banco.</summary>
         public DateTime? UltimaAtividade { get; set; }
 
-        // Um usuário pode ter vários resultados de churrascos no seu histórico
         public List<Resultado> Resultados { get; set; } = new List<Resultado>();
     }
 }

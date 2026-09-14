@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Business.Repositorio
 {
-    /// <summary>
-    /// Repositório EF Core para o feedback dos usuários.
-    /// </summary>
     public class FeedbackRepository : IFeedbackRepository
     {
         private readonly ApplicationDbContext _context;
@@ -68,14 +65,12 @@ namespace Churrasdora.Business.Repositorio
             }
             else
             {
-                // Guarda o estado atual antes da nova edição no histórico
                 int proximoNumeroEdicao = existente.Historico.Count;
 
-                // Precisa ser _context.FeedbacksHistorico.Add (não existente.Historico.Add): o Id já
-                // vem preenchido pelo inicializador (Guid.NewGuid()), e o EF Core só reconhece uma
-                // entidade nova de propósito quando ela é adicionada direto no DbSet — via fixup da
-                // coleção de navegação, ele vê a chave "já definida" e tenta um UPDATE (que não bate
-                // com nenhuma linha e quebra com DbUpdateConcurrencyException) em vez de um INSERT.
+                // Precisa ser _context.FeedbacksHistorico.Add, não existente.Historico.Add: como o
+                // Id já vem preenchido (Guid.NewGuid()), adicionar só via coleção de navegação faz o
+                // EF tratar a entidade como Modified (gera um UPDATE que não bate com nenhuma linha e
+                // quebra com DbUpdateConcurrencyException) em vez de Added/INSERT.
                 _context.FeedbacksHistorico.Add(new FeedbackHistorico
                 {
                     FeedbackId = existente.Id,

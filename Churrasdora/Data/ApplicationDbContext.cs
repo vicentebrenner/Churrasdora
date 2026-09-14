@@ -37,21 +37,17 @@ namespace Churrasdora.Data
         {
             base.OnModelCreating(builder);
 
-            // Mapeia relacionamento Feedback x FeedbackHistorico
             builder.Entity<FeedbackHistorico>()
                 .HasOne(h => h.Feedback)
                 .WithMany(f => f.Historico)
                 .HasForeignKey(h => h.FeedbackId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Mapeia relacionamento com o Usuario
             builder.Entity<Resultado>()
                 .HasOne(r => r.Usuario)
                 .WithMany(u => u.Resultados)
                 .HasForeignKey(r => r.UsuarioId)
                 .OnDelete(DeleteBehavior.Cascade);
-
-            // Mapeia Resultado
 
             builder.Entity<Resultado>()
                 .HasOne(r => r.Configuracao)
@@ -71,9 +67,8 @@ namespace Churrasdora.Data
                 .HasForeignKey(i => i.ResultadoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // No SQLite com EF Core 8+, coleções primitivas (como listas de Enums) são nativamente
-            // suportadas e mapeadas automaticamente para colunas JSON como texto.
-            // Portanto, não precisamos de configuração extra.
+            // EF Core 8+ mapeia coleções primitivas (ex: listas de Enums) para JSON automaticamente,
+            // sem precisar de configuração extra.
         }
     }
 }

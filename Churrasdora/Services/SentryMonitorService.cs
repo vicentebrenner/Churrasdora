@@ -11,14 +11,10 @@ using Microsoft.Extensions.Logging;
 namespace Churrasdora.Business.Services
 {
     /// <summary>
-    /// Busca as últimas issues (erros) do Sentry via API REST, pra exibir direto no Monitor
-    /// do painel admin — evita ter que abrir o site do Sentry pra saber se algo quebrou.
-    ///
-    /// Requer 3 variáveis de ambiente opcionais: Sentry:AuthToken (token com escopo
-    /// "project:read", criado em sentry.io/settings/account/api/auth-tokens/),
-    /// Sentry:Organization e Sentry:Project (slugs visíveis na URL do projeto no Sentry).
-    /// Se não configuradas, a seção simplesmente aparece como "não configurado" — não é
-    /// obrigatório pro resto do app funcionar (mesmo espírito do Sentry:Dsn opcional).
+    /// Busca as últimas issues do Sentry via API REST pro Monitor do painel admin.
+    /// Requer 3 variáveis opcionais: Sentry:AuthToken (escopo "project:read", criado em
+    /// sentry.io/settings/account/api/auth-tokens/), Sentry:Organization e Sentry:Project.
+    /// Sem elas, a seção aparece como "não configurado" (não é obrigatório pro resto do app).
     /// </summary>
     public class SentryMonitorService
     {

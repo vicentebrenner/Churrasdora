@@ -30,7 +30,6 @@ namespace Churrasdora.Controllers
             _logger = logger;
         }
 
-        // [GET] Retorna o feedback do usuário logado (se houver) para pré-preencher a tela de edição.
         [HttpGet("meu")]
         public async Task<IActionResult> ObterMeuFeedback()
         {
@@ -61,7 +60,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Cria ou edita o feedback (1 a 5 estrelas + mensagem opcional) do usuário logado.
         [HttpPost]
         [EnableRateLimiting("feedback")]
         public async Task<IActionResult> Enviar([FromBody] FeedbackModel model)
@@ -88,8 +86,8 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Dispara em segundo plano — nunca deve atrasar nem falhar o envio do feedback
-        // por causa de um problema no e-mail de aviso (mesmo padrão de NotificarNovoCadastro).
+        // Fire-and-forget (mesmo padrão de NotificarNovoCadastro em AuthController) — nunca deve
+        // atrasar nem falhar o envio do feedback por causa do e-mail de aviso.
         private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem, bool eEdicao)
         {
             _ = Task.Run(async () =>

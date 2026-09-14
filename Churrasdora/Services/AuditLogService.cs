@@ -6,11 +6,8 @@ using Microsoft.AspNetCore.Http;
 
 namespace Churrasdora.Business.Services
 {
-    /// <summary>
-    /// Registra logs de auditoria das ações do Super Admin no painel (login, edições,
-    /// exclusões, disparo de tarefas). Extrai ator/IP/dispositivo direto do HttpContext
-    /// da requisição, pra cada controller não precisar repetir essa lógica.
-    /// </summary>
+    // Extrai ator/IP/dispositivo direto do HttpContext da requisição, pra cada controller não
+    // precisar repetir essa lógica.
     public class AuditLogService
     {
         private readonly ILogAuditoriaRepository _logAuditoriaRepository;

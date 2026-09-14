@@ -3,16 +3,15 @@
    ========================================================================== */
 
 :root {
-    /* Color Palette - Premium Obsidian Dark Mode */
-    --md-sys-color-primary: #FF4E00; /* Neon fire orange */
+    --md-sys-color-primary: #FF4E00;
     --md-sys-color-primary-gradient: linear-gradient(135deg, #FF4E00 0%, #FFA000 100%);
     --md-sys-color-on-primary: #FFFFFF;
     --md-sys-color-primary-container: rgba(255, 78, 0, 0.15);
     --md-sys-color-on-primary-container: #FFCCBC;
     
-    --md-sys-color-surface: #161211; /* Dark Obsidian/Charcoal */
+    --md-sys-color-surface: #161211;
     --md-sys-color-on-surface: #F5F0EE;
-    --md-sys-color-surface-container: #0A0808; /* Deep rich dark background */
+    --md-sys-color-surface-container: #0A0808;
     
     --md-sys-color-background: #0A0808;
     --md-sys-color-on-background: #F5F0EE;
@@ -22,12 +21,10 @@
     --md-sys-color-error: #CF6679;
     --slider-track-bg: rgba(255, 255, 255, 0.12);
 
-    /* Elevations (Shadows) - Smooth & Glowing */
     --md-sys-elevation-1: 0 2px 8px rgba(0, 0, 0, 0.4);
     --md-sys-elevation-2: 0 4px 16px rgba(0, 0, 0, 0.6);
     --md-sys-elevation-3: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.1) inset;
 
-    /* Typography */
     --md-sys-typescale-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -77,9 +74,6 @@ html.fonts-ready .material-symbols-outlined {
     visibility: visible;
 }
 
-/* ==========================================================================
-   Views & Layout
-   ========================================================================== */
 .app-container {
     height: 100vh;
     height: 100dvh;
@@ -104,7 +98,7 @@ html.fonts-ready .material-symbols-outlined {
     padding: 24px 16px;
     max-width: 800px;
     margin: 0 auto;
-    padding-bottom: 120px; /* Space for FAB/Actions */
+    padding-bottom: 120px;
 }
 .content-section.active {
     display: block;
@@ -116,13 +110,10 @@ html.fonts-ready .material-symbols-outlined {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* ==========================================================================
-   Top App Bar (Glassmorphic)
-   ========================================================================== */
 .top-app-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Pushes toggle button to the right */
+    justify-content: space-between;
     /* padding-top respeita a status bar/notch quando roda dentro do app nativo (Capacitor) */
     padding: env(safe-area-inset-top) 24px 0 24px;
     background: rgba(22, 18, 17, 0.8);
@@ -177,7 +168,6 @@ html.fonts-ready .material-symbols-outlined {
     overscroll-behavior-y: contain; /* impede que o scroll "vaze" para o pull-to-refresh do app nativo */
     -webkit-overflow-scrolling: touch;
     background-color: var(--md-sys-color-surface-container);
-    /* Custom Scrollbar */
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 78, 0, 0.2) transparent;
 }
@@ -193,9 +183,6 @@ html.fonts-ready .material-symbols-outlined {
     border-radius: 3px;
 }
 
-/* ==========================================================================
-   Navigation Drawer (Glassmorphic & Rounded)
-   ========================================================================== */
 .navigation-drawer {
     position: fixed;
     top: 0;
@@ -259,18 +246,13 @@ html.fonts-ready .material-symbols-outlined {
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
-    /* O tamanho da fonte é ajustado dinamicamente via JS (ajustarFonteEmail em app.js)
-       para o e-mail sempre caber em uma única linha, sem vazar. text-overflow como
-       rede de segurança final caso o JS não rode a tempo. */
+    /* Fallback: o tamanho da fonte é ajustado via JS (ajustarFonteEmail) pra caber numa linha;
+       isso cobre o caso do JS não rodar a tempo. */
     text-overflow: ellipsis;
 }
 
-/* Única área que rola dentro do menu: nav + rodapé rolam juntos como um bloco só
-   (só o cabeçalho com logo/e-mail fica fixo). Em telas altas o conteúdo cabe
-   inteiro e o rodapé some visualmente colado embaixo (mesmo efeito de antes);
-   em telas baixas (celular deitado), o bloco inteiro rola — sem isso, um rodapé
-   fixo "fora" da rolagem comia espaço fixo e deixava a navegação praticamente
-   sem área útil pra rolar. */
+/* nav + rodapé rolam juntos como um bloco só; sem isso, um rodapé fixo fora da rolagem
+   sobrava espaço fixo e quebrava a navegação em telas baixas (celular deitado). */
 .drawer-scroll-area {
     flex: 1;
     min-height: 0;
@@ -348,9 +330,6 @@ html.fonts-ready .material-symbols-outlined {
     opacity: 1;
 }
 
-/* ==========================================================================
-   Material Cards & Surfaces
-   ========================================================================== */
 .material-card {
     background-color: var(--md-sys-color-surface);
     border-radius: 16px;
@@ -413,16 +392,13 @@ html.fonts-ready .material-symbols-outlined {
     margin-top: 6px;
 }
 
-/* ==========================================================================
-   Buttons
-   ========================================================================== */
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     padding: 14px 28px;
-    border-radius: 14px; /* More modern than full pills */
+    border-radius: 14px;
     border: none;
     font-size: 15px;
     font-weight: 700;
@@ -522,7 +498,7 @@ html.fonts-ready .material-symbols-outlined {
 
 .form-actions {
     display: flex;
-    flex-direction: row; /* Horizontal actions look cleaner than stacked on desktop */
+    flex-direction: row;
     justify-content: flex-end;
     align-items: center;
     gap: 16px;
@@ -545,9 +521,6 @@ html.fonts-ready .material-symbols-outlined {
     }
 }
 
-/* ==========================================================================
-   Inputs & Forms
-   ========================================================================== */
 .input-field {
     position: relative;
     margin-bottom: 20px;
@@ -588,16 +561,14 @@ html.fonts-ready .material-symbols-outlined {
     box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.15);
 }
 
-/* Data/Horário do evento: o ícone nativo do calendário/relógio já ocupa espaço,
-   então o padding lateral padrão (18px) sobra e corta o texto "dd/mm/aaaa" em
-   telas estreitas, já que esses campos dividem a linha em 2 colunas. */
+/* Ícone nativo de calendário/relógio já ocupa espaço; o padding lateral padrão (18px)
+   cortaria "dd/mm/aaaa" em telas estreitas (campos dividem a linha em 2 colunas). */
 .input-field input[type="date"],
 .input-field input[type="time"] {
     padding-left: 14px;
     padding-right: 8px;
 }
 
-/* Slider (ex: Margem de Sobra) - substitui o box padrão dos inputs de texto */
 .input-field input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
@@ -657,9 +628,6 @@ html.fonts-ready .material-symbols-outlined {
     }
 }
 
-/* ==========================================================================
-   Checkboxes
-   ========================================================================== */
 .checkbox-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -697,7 +665,7 @@ html.fonts-ready .material-symbols-outlined {
     width: 16px;
     height: 16px;
     border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%; /* Circular indicator */
+    border-radius: 50%;
     margin-right: 12px;
     flex-shrink: 0;
     transition: all 0.2s ease;
@@ -740,9 +708,6 @@ html.fonts-ready .material-symbols-outlined {
     display: block;
 }
 
-/* ==========================================================================
-   Auth View
-   ========================================================================== */
 #auth-view {
     background-color: var(--md-sys-color-surface-container);
     align-items: center;
@@ -827,9 +792,6 @@ html.fonts-ready .material-symbols-outlined {
     text-align: center;
 }
 
-/* ==========================================================================
-   History List
-   ========================================================================== */
 .history-list {
     display: flex;
     flex-direction: column;
@@ -934,7 +896,6 @@ html.fonts-ready .material-symbols-outlined {
     gap: 10px;
 }
 
-/* Specific button hovers in history actions */
 .history-actions .view-btn:hover {
     color: var(--md-sys-color-primary);
     border-color: rgba(255, 78, 0, 0.3);
@@ -962,9 +923,6 @@ html.fonts-ready .material-symbols-outlined {
     background: rgba(255, 255, 255, 0.01);
 }
 
-/* ==========================================================================
-   Modal Dialog
-   ========================================================================== */
 .modal {
     display: none;
     position: fixed;
@@ -1034,14 +992,12 @@ html.fonts-ready .material-symbols-outlined {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     color: var(--md-sys-color-on-surface);
-    /* Mesma correção do menu lateral: garante que este item flex realmente encolha
-       e role por dentro em telas baixas (celular na horizontal), em vez de
-       empurrar o rodapé do modal pra fora da área visível. */
+    /* Mesma correção do menu lateral: garante que este item flex encolha e role por dentro
+       em telas baixas, em vez de empurrar o rodapé do modal pra fora. */
     min-height: 0;
 }
 
-/* Mantém o total/total-por-pessoa sempre visível, grudado no rodapé do modal,
-   mesmo com uma lista de compras longa demais para caber sem rolar. */
+/* Mantém o total sempre visível, grudado no rodapé do modal, mesmo com lista de compras longa. */
 .modal-totais-fixos {
     position: sticky;
     bottom: -24px;
@@ -1063,9 +1019,7 @@ body.light-theme .modal-totais-fixos {
     background: rgba(0, 0, 0, 0.1);
 }
 
-/* ==========================================================================
-   Modais de Confirmação (ícone central + texto) — Sair, Excluir Evento, Excluir Conta
-   ========================================================================== */
+/* Compartilhado pelos modais de confirmação: Sair, Excluir Evento, Excluir Conta */
 .confirm-modal-body {
     display: flex;
     flex-direction: column;
@@ -1112,8 +1066,7 @@ body.light-theme .confirm-modal-text {
     margin-top: 8px;
 }
 
-/* Modal de Feedback: mais compacto que os outros modais de confirmação —
-   sem isso, o teclado virtual do celular força rolagem ao tocar na mensagem. */
+/* Mais compacto que os outros modais: sem isso, o teclado virtual força rolagem ao tocar na mensagem. */
 #feedback-modal .modal-header {
     padding: 16px 20px;
 }
@@ -1146,7 +1099,6 @@ body.light-theme .confirm-modal-text {
     color: var(--md-sys-color-primary);
 }
 
-/* Seletor de estrelas (modal de Feedback) */
 .star-rating {
     display: flex;
     justify-content: center;
@@ -1247,11 +1199,7 @@ body.light-theme .input-field textarea::placeholder {
     -webkit-text-fill-color: transparent;
 }
 
-/* ==========================================================================
-   Light Theme Overrides
-   ========================================================================== */
 body.light-theme {
-    /* Color Palette - Premium Warm Light Mode */
     --md-sys-color-primary: #D84315; /* Warm churrasco orange */
     --md-sys-color-primary-gradient: linear-gradient(135deg, #D84315 0%, #FF5722 100%);
     --md-sys-color-on-primary: #FFFFFF;
@@ -1270,13 +1218,11 @@ body.light-theme {
     --md-sys-color-error: #BA1A1A;
     --slider-track-bg: rgba(0, 0, 0, 0.1);
 
-    /* Elevations (Shadows) - Soft Light mode shadows */
     --md-sys-elevation-1: 0 2px 8px rgba(0, 0, 0, 0.06);
     --md-sys-elevation-2: 0 4px 16px rgba(0, 0, 0, 0.1);
     --md-sys-elevation-3: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 1px rgba(0, 0, 0, 0.05) inset;
 }
 
-/* Specific Light Theme Component Adjustments */
 body.light-theme .top-app-bar {
     background: rgba(253, 251, 250, 0.8);
     border-bottom-color: rgba(0, 0, 0, 0.06);
@@ -1446,9 +1392,6 @@ body.light-theme .empty-state {
     background: rgba(0, 0, 0, 0.005);
 }
 
-/* ==========================================================================
-   Theme Toggle Switch (Chavezinha)
-   ========================================================================== */
 .theme-switch {
     position: relative;
     display: inline-block;
@@ -1512,7 +1455,6 @@ body.light-theme .empty-state {
     z-index: 2;
 }
 
-/* Icons inside the switch */
 .slider .material-symbols-outlined {
     font-size: 14px;
     width: 14px;
@@ -1536,7 +1478,6 @@ body.light-theme .empty-state {
     opacity: 1;
 }
 
-/* Checked (Light Mode) State */
 .theme-switch input:checked + .slider {
     background-color: rgba(0, 0, 0, 0.04);
     border-color: rgba(0, 0, 0, 0.08);
@@ -1557,7 +1498,6 @@ body.light-theme .empty-state {
     color: rgba(31, 27, 26, 0.4);
 }
 
-/* Light Theme overrides for switch hover and slider default */
 body.light-theme .slider {
     background-color: rgba(0, 0, 0, 0.03);
     border-color: rgba(0, 0, 0, 0.08);
@@ -1566,11 +1506,7 @@ body.light-theme .slider::before {
     background-color: #D84315;
 }
 
-/* ==========================================================================
-   Mobile Responsiveness Improvements (Screen widths <= 600px)
-   ========================================================================== */
 @media (max-width: 600px) {
-    /* Main Content Padding & Margins */
     .content-section {
         padding: 16px 10px;
         padding-bottom: 140px;
@@ -1588,7 +1524,6 @@ body.light-theme .slider::before {
         font-size: 14px;
     }
 
-    /* Cards */
     .material-card {
         padding: 16px;
         margin-bottom: 16px;
@@ -1600,7 +1535,6 @@ body.light-theme .slider::before {
         margin-bottom: 16px;
     }
 
-    /* Top App Bar Sizing & Padding */
     .top-app-bar {
         height: calc(64px + env(safe-area-inset-top));
         padding: env(safe-area-inset-top) 12px 0 12px;
@@ -1615,7 +1549,6 @@ body.light-theme .slider::before {
         font-size: 20px;
     }
 
-    /* Menu Lateral (Drawer) Mobile adjustments */
     .navigation-drawer {
         width: 280px;
         left: -280px;
@@ -1624,7 +1557,6 @@ body.light-theme .slider::before {
         left: 0;
     }
 
-    /* Checkbox Grids */
     .checkbox-grid {
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
         gap: 8px;
@@ -1649,7 +1581,6 @@ body.light-theme .slider::before {
         height: 5px;
     }
 
-    /* History list and history items */
     .history-item {
         flex-direction: column;
         align-items: stretch;
@@ -1706,7 +1637,6 @@ body.light-theme .slider::before {
         border-radius: 10px;
     }
 
-    /* Modal Mobile Adjustments */
     .modal-surface {
         max-height: 90vh;
         max-height: 90dvh;
@@ -1753,7 +1683,6 @@ body.light-theme .slider::before {
         margin-top: 12px;
     }
 
-    /* Home Section (Dashboard) Mobile Customizations */
     .home-hero-banner {
         flex-direction: column;
         align-items: flex-start;
@@ -1864,7 +1793,6 @@ body.light-theme .slider::before {
     }
 }
 
-/* Extra small screen optimizations */
 @media (max-width: 400px) {
     .top-app-bar {
         padding: env(safe-area-inset-top) 8px 0 8px;
@@ -1895,11 +1823,6 @@ body.light-theme .slider::before {
     }
 }
 
-/* ==========================================================================
-   Home Section (Premium SaaS Dashboard Design)
-   ========================================================================== */
-
-/* Hero Banner */
 .home-hero-banner {
     background: linear-gradient(135deg, rgba(255, 78, 0, 0.15) 0%, rgba(255, 160, 0, 0.03) 100%);
     border: 1px solid rgba(255, 78, 0, 0.15);
@@ -1967,7 +1890,6 @@ body.light-theme .slider::before {
     font-size: 16px;
 }
 
-/* Próximo Churrasco em Destaque */
 .home-proximo-evento {
     display: flex;
     align-items: center;
@@ -2028,7 +1950,6 @@ body.light-theme .slider::before {
     font-weight: 600;
 }
 
-/* Dica do Dia */
 .home-dica-dia {
     display: flex;
     align-items: center;
@@ -2053,7 +1974,6 @@ body.light-theme .slider::before {
     margin: 0;
 }
 
-/* Subtitles */
 .section-subtitle {
     font-size: 14px;
     font-weight: 800;
@@ -2063,7 +1983,6 @@ body.light-theme .slider::before {
     margin: 32px 0 16px 0;
 }
 
-/* Metrics Dashboard */
 .home-metrics-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -2146,7 +2065,6 @@ body.light-theme .slider::before {
     letter-spacing: -0.5px;
 }
 
-/* Quick Access Cards */
 .home-menu-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -2285,7 +2203,6 @@ body.light-theme .slider::before {
     font-size: 16px;
 }
 
-/* Recent Activity Section */
 .home-recent-activity {
     margin-top: 36px;
 }
@@ -2404,7 +2321,6 @@ body.light-theme .slider::before {
     color: rgba(245, 240, 238, 0.2);
 }
 
-/* Light Theme Overrides for Dashboard */
 body.light-theme .home-hero-banner {
     background: linear-gradient(135deg, rgba(216, 67, 21, 0.08) 0%, rgba(216, 67, 21, 0.02) 100%);
     border-color: rgba(216, 67, 21, 0.12);
@@ -2465,7 +2381,6 @@ body.light-theme .recent-empty-state {
     color: rgba(31, 27, 26, 0.4);
 }
 
-/* Password Visibility Toggle */
 .password-input-wrapper {
     position: relative;
     width: 100%;
@@ -2506,9 +2421,6 @@ body.light-theme .recent-empty-state {
     background-color: rgba(0, 0, 0, 0.05);
 }
 
-/* ==========================================================================
-   Toast Notifications
-   ========================================================================== */
 .toast-container {
     position: fixed;
     top: 24px;
@@ -2565,7 +2477,6 @@ body.light-theme .recent-empty-state {
     line-height: 1.4;
 }
 
-/* Toast Success Styles */
 .toast.success {
     border-color: rgba(76, 175, 80, 0.3);
     background: rgba(22, 18, 17, 0.9);
@@ -2574,7 +2485,6 @@ body.light-theme .recent-empty-state {
     color: #81C784;
 }
 
-/* Toast Error Styles */
 .toast.error {
     border-color: rgba(207, 102, 121, 0.3);
     background: rgba(22, 18, 17, 0.9);
@@ -2583,7 +2493,6 @@ body.light-theme .recent-empty-state {
     color: var(--md-sys-color-error);
 }
 
-/* Light theme overrides for toast */
 .light-theme .toast {
     background: rgba(255, 255, 255, 0.9);
     border-color: rgba(0, 0, 0, 0.08);
@@ -2595,9 +2504,6 @@ body.light-theme .recent-empty-state {
     border-color: rgba(207, 102, 121, 0.2);
 }
 
-/* ==========================================================================
-   Cookie Consent Banner
-   ========================================================================== */
 .cookie-consent-banner {
     position: fixed;
     left: 16px;
@@ -2679,9 +2585,6 @@ body.light-theme .recent-empty-state {
     border-color: rgba(0, 0, 0, 0.08);
 }
 
-/* ==========================================================================
-   Details Modal Division by Person
-   ========================================================================== */
 .per-person-row {
     display: flex;
     justify-content: space-between;
@@ -2701,7 +2604,7 @@ body.light-theme .recent-empty-state {
 }
 
 .child-toggle-btn {
-    background: rgba(255, 78, 0, 0.05); /* subtle tint */
+    background: rgba(255, 78, 0, 0.05);
     border: 2px solid var(--md-sys-color-outline);
     border-radius: 50%;
     width: 44px; /* tap target mínimo recomendado (44x44px) */
@@ -2716,11 +2619,10 @@ body.light-theme .recent-empty-state {
 }
 
 .child-toggle-btn .material-symbols-outlined {
-    font-size: 20px; /* larger icon */
-    /* Contém qualquer fallback de texto do ícone (ex: "child_care") caso a fonte
-       remota do Google falhe/demore — sem isso, o texto estouraria o círculo de 44px.
-       Escopado só ao ícone (não a qualquer <span>) para não afetar o texto
-       "Meio dia/Noite" do botão de turno, que reusa essa mesma classe de botão. */
+    font-size: 20px;
+    /* Contém o fallback de texto do ícone (ex: "child_care") se a fonte falhar/demorar,
+       pra não estourar o círculo de 44px; escopado só ao ícone pra não afetar o texto
+       "Meio dia/Noite" do botão de turno, que reusa essa classe. */
     display: inline-block;
     width: 22px;
     height: 22px;
@@ -2742,7 +2644,6 @@ body.light-theme .recent-empty-state {
     box-shadow: 0 2px 12px rgba(255, 78, 0, 0.4);
 }
 
-/* Tooltip Custom styling on Hover */
 .child-toggle-btn[data-tooltip]::before {
     content: attr(data-tooltip);
     position: absolute;
@@ -2774,7 +2675,6 @@ body.light-theme .recent-empty-state {
     transform: translateX(-50%) translateY(0);
 }
 
-/* Light Theme overrides for modal division */
 .light-theme .per-person-row {
     color: var(--md-sys-color-secondary-text);
 }
@@ -2792,9 +2692,6 @@ body.light-theme .recent-empty-state {
     border-color: var(--md-sys-color-primary);
 }
 
-/* ==========================================================================
-   Impressão / Salvar como PDF (Exportar Evento)
-   ========================================================================== */
 @media print {
     body * {
         visibility: hidden;

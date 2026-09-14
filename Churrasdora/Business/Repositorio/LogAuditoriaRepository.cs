@@ -8,9 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Business.Repositorio
 {
-    /// <summary>
-    /// Repositório EF Core para os logs de auditoria do painel admin.
-    /// </summary>
     public class LogAuditoriaRepository : ILogAuditoriaRepository
     {
         private readonly ApplicationDbContext _context;

@@ -99,7 +99,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Dashboard com métricas gerais
         [HttpGet("dashboard")]
         public async Task<IActionResult> GetDashboard()
         {
@@ -138,7 +137,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Listar todos os usuários com contagem de churrascos
         [HttpGet("usuarios")]
         public async Task<IActionResult> ListarUsuarios()
         {
@@ -177,8 +175,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Lista contas que se autoexcluíram (sinal de churn) — alimenta o sino de
-        // notificações do painel junto com os novos cadastros.
+        // Sinal de churn — alimenta o sino de notificações do painel junto com os novos cadastros.
         [HttpGet("contas-excluidas")]
         public async Task<IActionResult> ListarContasExcluidas()
         {
@@ -194,8 +191,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Remove um registro de auditoria de conta excluída (ex: "limpar" uma
-        // notificação do sino, ou remover uma entrada de teste). Não afeta nenhum usuário real.
+        // Só remove o registro de notificação (ex: "limpar" o sino) — não afeta nenhum usuário real.
         [HttpDelete("contas-excluidas/{id}")]
         public async Task<IActionResult> RemoverContaExcluida(Guid id)
         {
@@ -222,7 +218,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Lista todos os feedbacks enviados pelos usuários (nota + mensagem opcional).
         [HttpGet("feedbacks")]
         public async Task<IActionResult> ListarFeedbacks()
         {
@@ -248,7 +243,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Retorna o histórico de edições de um feedback específico.
         [HttpGet("feedbacks/{id}/historico")]
         public async Task<IActionResult> ObterHistoricoFeedback(Guid id)
         {
@@ -297,7 +291,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Remove um feedback (ex: spam ou entrada de teste).
         [HttpDelete("feedbacks/{id}")]
         public async Task<IActionResult> RemoverFeedback(Guid id)
         {
@@ -324,7 +317,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Alterar senha de um usuário
         [HttpPut("usuarios/{id}/senha")]
         public async Task<IActionResult> AlterarSenha(string id, [FromBody] AlterarSenhaModel model)
         {
@@ -334,7 +326,6 @@ namespace Churrasdora.Controllers
                 if (user == null)
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
-                // Remove a senha atual e define a nova
                 var removeResult = await _userManager.RemovePasswordAsync(user);
                 if (!removeResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao remover senha antiga.", errors = removeResult.Errors });
@@ -356,8 +347,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Envia manualmente o e-mail de redefinição de senha pra um usuário (o Super
-        // Admin dispara pela tabela, sem precisar que o usuário peça pelo "esqueci minha senha").
         [HttpPost("usuarios/{id}/enviar-redefinicao-senha")]
         public async Task<IActionResult> EnviarRedefinicaoSenha(string id)
         {
@@ -381,7 +370,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Editar nome e email de um usuário
         [HttpPut("usuarios/{id}")]
         public async Task<IActionResult> EditarUsuario(string id, [FromBody] EditarUsuarioModel model)
         {
@@ -430,7 +418,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Excluir usuário e todos os churrascos dele
+        // Também remove todos os churrascos do usuário (não é automático via cascade delete).
         [HttpDelete("usuarios/{id}")]
         public async Task<IActionResult> ExcluirUsuario(string id)
         {
@@ -444,7 +432,6 @@ namespace Churrasdora.Controllers
                 var emailExcluido = user.Email;
                 var totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(id);
 
-                // Excluir explicitamente os churrascos do usuário para garantir a deleção
                 await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
 
                 var result = await _userManager.DeleteAsync(user);
@@ -463,7 +450,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Listar todos os churrascos de todos os usuários
         [HttpGet("churrascos")]
         public async Task<IActionResult> ListarTodosChurrascos()
         {
@@ -513,7 +499,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Excluir um churrasco específico
         [HttpDelete("churrascos/{id}")]
         public async Task<IActionResult> ExcluirChurrasco(Guid id)
         {
@@ -539,13 +524,11 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Status completo do sistema para o painel de monitoramento
         [HttpGet("monitor")]
         public async Task<IActionResult> GetMonitor()
         {
             try
             {
-                // --- Saúde do Banco de Dados ---
                 bool bancoOk = false;
                 string bancoMensagem = "Erro desconhecido";
                 try
@@ -559,14 +542,12 @@ namespace Churrasdora.Controllers
                     bancoMensagem = ex.Message;
                 }
 
-                // --- Status do Scraper de Preços ---
                 var todosOsPrecos = (await _precoProdutoRepository.ObterTodos()).ToList();
                 var totalPrecos = todosOsPrecos.Count;
                 DateTime? ultimaAtualizacao = totalPrecos > 0
                     ? todosOsPrecos.Max(p => p.DataAtualizacao)
                     : null;
 
-                // Calcula há quanto tempo foi o último scraping
                 string statusScraper;
                 string scraperDescricao;
                 if (ultimaAtualizacao == null)
@@ -594,22 +575,18 @@ namespace Churrasdora.Controllers
                     }
                 }
 
-                // Próxima execução às 03:00 UTC
                 var agora = DateTime.UtcNow;
                 var proximaExecucao = agora.Date.AddHours(3);
                 if (agora >= proximaExecucao) proximaExecucao = proximaExecucao.AddDays(1);
 
-                // --- Uptime da API ---
                 var uptime = DateTime.UtcNow - _startTime;
                 string uptimeFormatado = uptime.TotalDays >= 1
                     ? $"{(int)uptime.TotalDays}d {uptime.Hours}h {uptime.Minutes}min"
                     : $"{uptime.Hours}h {uptime.Minutes}min {uptime.Seconds}s";
 
-                // --- Dados do Ambiente ---
                 var ambiente = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
                 var versaoDotnet = Environment.Version.ToString();
 
-                // --- Lista completa de preços para exibir na tabela ---
                 var listaPrecos = todosOsPrecos.Select(p => new
                 {
                     nomeProduto = p.NomeProduto,
@@ -619,10 +596,10 @@ namespace Churrasdora.Controllers
                     ajustadoManualmente = p.AjustadoManualmente
                 }).ToList();
 
-                // --- Últimas issues do Sentry (opcional — ver SentryMonitorService) ---
+                // Opcional — ver SentryMonitorService
                 var sentry = await _sentryMonitorService.ObterIssuesRecentesAsync();
 
-                // --- Status do último backup semanal do banco (opcional — ver GitHubBackupMonitorService) ---
+                // Opcional — ver GitHubBackupMonitorService
                 var backup = await _gitHubBackupMonitorService.ObterStatusUltimoBackupAsync();
                 string statusBackup;
                 string backupDescricao;
@@ -653,8 +630,7 @@ namespace Churrasdora.Controllers
                 }
                 else
                 {
-                    // Workflow roda toda semana (domingo 03:00 UTC) — mais de 8 dias sem rodar
-                    // sugere que o cron parou de disparar ou algo está silenciosamente quebrado.
+                    // Workflow roda semanalmente — mais de 8 dias sugere que o cron parou de disparar.
                     var diasDesdeBackup = (DateTime.UtcNow - backup.UltimaExecucao.Value).TotalDays;
                     if (diasDesdeBackup > 8)
                     {
@@ -670,7 +646,6 @@ namespace Churrasdora.Controllers
 
                 return Ok(new
                 {
-                    // Saúde geral
                     api = new { status = "ok", uptime = uptimeFormatado, iniciadaEm = _startTime, ambiente, versaoDotnet },
                     banco = new { status = bancoOk ? "ok" : "erro", mensagem = bancoMensagem },
                     scraper = new
@@ -713,10 +688,8 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Envia um e-mail de teste pra confirmar que o Resend está configurado e
-        // funcionando, sem precisar esperar um usuário real usar "esqueci a senha". Vai pra
-        // uma caixa de teste do próprio desenvolvedor — o "SuperAdmin:Email" configurado no
-        // servidor é só o identificador de login do painel, não uma caixa de e-mail real.
+        // Caixa de teste do desenvolvedor — "SuperAdmin:Email" é só o login do painel, não uma
+        // caixa de e-mail real.
         private const string EmailTeste = "avisos@example.com";
 
         [HttpPost("testar-email")]
@@ -740,7 +713,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Definir manualmente o preço de um produto (não é mais sobrescrito pelo scraper)
+        // Um preço definido aqui deixa de ser sobrescrito automaticamente pelo scraper.
         [HttpPut("precos/{nomeProduto}")]
         public async Task<IActionResult> DefinirPrecoManual(string nomeProduto, [FromBody] AtualizarPrecoModel model)
         {
@@ -777,7 +750,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Volta um produto a ser atualizado automaticamente pelo scraper
         [HttpPut("precos/{nomeProduto}/automatico")]
         public async Task<IActionResult> RestaurarPrecoAutomatico(string nomeProduto)
         {
@@ -799,7 +771,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Remove definitivamente um registro de preço (ex: item criado por engano)
         [HttpDelete("precos/{nomeProduto}")]
         public async Task<IActionResult> RemoverPreco(string nomeProduto)
         {
@@ -824,7 +795,8 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Lista todas as dicas cadastradas (gerenciamento no painel)
+        // Versão administrativa (id + data), diferente da lista pública em ChurrascoController
+        // que retorna só os textos.
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -840,7 +812,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Cria uma nova dica
         [HttpPost("dicas")]
         public async Task<IActionResult> CriarDica([FromBody] DicaModel model)
         {
@@ -863,7 +834,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Edita o texto de uma dica existente
         [HttpPut("dicas/{id}")]
         public async Task<IActionResult> EditarDica(Guid id, [FromBody] DicaModel model)
         {
@@ -890,7 +860,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Remove uma dica
         [HttpDelete("dicas/{id}")]
         public async Task<IActionResult> RemoverDica(Guid id)
         {
@@ -917,23 +886,20 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Encurta o texto de uma dica pra caber numa linha de log, sem cortar no meio de uma
-        // palavra de forma feia demais nem deixar o log gigante.
+        // Encurta o texto de uma dica pra caber numa linha de log.
         private static string TruncarTexto(string texto, int max = 60)
         {
             return texto.Length <= max ? texto : texto[..max].TrimEnd() + "...";
         }
 
-        // [POST] Forçar atualização de preços (manual pelo painel)
         [HttpPost("scraper/forcar")]
         public async Task<IActionResult> ForcarScraping()
         {
             try
             {
-                // O scraping em si roda com seu próprio escopo/DbContext (via _scopeFactory),
-                // já que continua executando depois desta requisição terminar. O log de
-                // auditoria, por outro lado, é aguardado normalmente antes de responder,
-                // usando o DbContext desta própria requisição.
+                // Roda com seu próprio escopo/DbContext (via _scopeFactory) já que continua
+                // executando depois desta requisição terminar; o log de auditoria abaixo usa
+                // o DbContext da requisição normalmente.
                 _ = Task.Run(async () =>
                 {
                     try
@@ -960,8 +926,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Dispara manualmente o workflow de backup do banco (GitHub Actions), sem
-        // precisar abrir o GitHub e clicar em "Run workflow".
+        // Dispara o workflow de backup (GitHub Actions) sem precisar abrir o GitHub.
         [HttpPost("monitor/backup/forcar")]
         public async Task<IActionResult> ForcarBackup()
         {
@@ -976,7 +941,8 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = "Backup disparado. Pode levar alguns minutos até aparecer como concluído aqui." });
         }
 
-        // [GET] Endpoint para serviços externos (cron-job.org, UptimeRobot) manterem a API acordada e forçarem scraping
+        // Público (AllowAnonymous) para serviços externos (cron-job.org, UptimeRobot) manterem a
+        // API acordada e disparar o scraping; protegido pela CRON_SECRET_KEY abaixo em vez de auth normal.
         [AllowAnonymous]
         [EnableRateLimiting("cron")]
         [HttpGet("/api/cron/scrape")]

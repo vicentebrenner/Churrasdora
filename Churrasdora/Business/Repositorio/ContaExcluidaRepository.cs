@@ -9,9 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Churrasdora.Business.Repositorio
 {
-    /// <summary>
-    /// Repositório EF Core para a auditoria de contas autoexcluídas.
-    /// </summary>
     public class ContaExcluidaRepository : IContaExcluidaRepository
     {
         private readonly ApplicationDbContext _context;

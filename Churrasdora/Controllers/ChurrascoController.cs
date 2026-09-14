@@ -16,7 +16,7 @@ namespace Churrasdora.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize] // Exige que o usuário esteja logado
+    [Authorize]
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
@@ -32,7 +32,7 @@ namespace Churrasdora.Controllers
             _logger = logger;
         }
 
-        // [GET] Lista de textos das dicas de churrasco (o app sorteia uma aleatoriamente no cliente)
+        // O cliente sorteia uma dica aleatória dessa lista.
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -48,7 +48,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [POST] Criar novo churrasco
         [HttpPost]
         public async Task<ActionResult<Resultado>> CriarChurrasco([FromBody] RequisicaoChurrasco request)
         {
@@ -56,10 +55,8 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                // 1. Calcula os dados do churrasco
                 var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
-                // 2. Associa os dados extras para histórico
                 resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
@@ -76,7 +73,6 @@ namespace Churrasdora.Controllers
                 resultado.ConvidadosId = Guid.NewGuid();
                 resultado.Convidados.Id = resultado.ConvidadosId;
 
-                // 3. Salva no banco de dados
                 await _resultadoRepository.AdicionarResultadoAsync(resultado);
 
                 return Ok(resultado);
@@ -97,7 +93,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Listar todos os churrascos do usuário
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Resultado>>> ListarChurrascos()
         {
@@ -116,7 +111,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [GET] Obter churrasco específico
         [HttpGet("{id}")]
         public async Task<ActionResult<Resultado>> ObterChurrasco(Guid id)
         {
@@ -140,7 +134,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [PUT] Atualizar churrasco (ex: alterou convidados)
         [HttpPut("{id}")]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
@@ -155,13 +148,12 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                // Remove o registro existente e suas dependências (cascade delete) para evitar conflitos de relacionamento do EF Core
+                // Remove e recria (em vez de atualizar in-place) para evitar conflitos de
+                // relacionamento do EF Core com as entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                // Calcula o novo resultado com as informações atualizadas
                 var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
-                // Associa os dados extras recebidos
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
                 novoResultado.Convidados = request.Convidados;
@@ -170,14 +162,14 @@ namespace Churrasdora.Controllers
                 novoResultado.IsNoite = request.IsNoite;
                 novoResultado.HorarioEvento = request.HorarioEvento;
 
-                // Garante que o mesmo ID seja preservado
+                // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;
                 novoResultado.ConfiguracaoId = Guid.NewGuid();
                 novoResultado.Configuracao.Id = novoResultado.ConfiguracaoId;
                 novoResultado.ConvidadosId = Guid.NewGuid();
                 novoResultado.Convidados.Id = novoResultado.ConvidadosId;
 
-                // Garante que todas as datas usem o formato UTC antes de enviar ao PostgreSQL
+                // Postgres exige DateTime com Kind Utc para colunas timestamptz
                 novoResultado.DataCriacao = DateTime.UtcNow;
                 novoResultado.Configuracao.DataCriacao = DateTime.UtcNow;
                 novoResultado.Convidados.DataCriacao = DateTime.UtcNow;
@@ -186,7 +178,6 @@ namespace Churrasdora.Controllers
                     item.DataCriacao = DateTime.UtcNow;
                 }
 
-                // Adiciona o novo resultado recalculado
                 await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
 
                 return Ok(novoResultado);
@@ -198,7 +189,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // [DELETE] Deletar churrasco
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {

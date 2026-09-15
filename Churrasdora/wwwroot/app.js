@@ -160,6 +160,23 @@ function formatarQuantidade(quantidade, unidadeMedida) {
     return quantidade.toFixed(casasDecimais);
 }
 
+// O backend manda a unidade no singular ("pacote", "pote", "saco de 5kg") -- pluraliza aqui na
+// exibição conforme a quantidade (1 pote / 2 potes), já que só a tela sabe o número. "kg" nunca
+// pluraliza. Pra unidades compostas ("saco de 5kg") só a primeira palavra pluraliza (vira "sacos
+// de 5kg", nunca "saco de 5kgs"). Normaliza pro singular antes de decidir (em vez de só acrescentar
+// "s" sempre que quantidade > 1) porque churrascos salvos antes desse fix guardaram a unidade já no
+// plural ("potes", "unidades") -- sem essa normalização virava "potess" pra quantidade > 1.
+function formatarUnidade(quantidade, unidadeMedida) {
+    if (unidadeMedida === 'kg') return unidadeMedida;
+    const partes = unidadeMedida.split(' ');
+    let primeira = partes[0];
+    const jaEstaPlural = primeira.toLowerCase().endsWith('s');
+    if (quantidade === 1 && jaEstaPlural) primeira = primeira.slice(0, -1);
+    else if (quantidade !== 1 && !jaEstaPlural) primeira += 's';
+    partes[0] = primeira;
+    return partes.join(' ');
+}
+
 function obterSelecionados(prefixo) {
     const checkboxes = document.querySelectorAll(`input[name="chk_${prefixo}"]:checked`);
     return Array.from(checkboxes).map(cb => parseInt(cb.value));
@@ -686,7 +703,7 @@ function abrirDetalhes(churras) {
     churras.listaDeCompras.forEach(item => {
         html += `
             <div class="item-row">
-                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${item.unidadeMedida})</b></span>
+                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                 <span>R$ ${item.valorAproximado.toFixed(2)}</span>
             </div>
         `;
@@ -1357,10 +1374,7 @@ function abrirExportacaoWhatsApp() {
     
     let itensStr = '';
     c.listaDeCompras.forEach(item => {
-        let uni = item.unidadeMedida;
-        if (uni === 'Pacotes') uni = 'pacotes';
-        if (uni === 'Sacos') uni = 'sacos 5kg';
-        if (uni === 'Saco') uni = 'saco 5kg';
+        const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
         itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
     });
     

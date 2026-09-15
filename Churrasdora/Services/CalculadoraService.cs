@@ -119,42 +119,42 @@ namespace Churrasdora.Business.Services
                                   (convidados.Mulheres * PaoPorMulher) +
                                   (convidados.Criancas * PaoPorCrianca)) * fatorMargem;
                     double valor = qtd * 1.00;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "AbacaxiAssado")
                 {
                     // 1 unidade serve 10 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidades", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "PaoDeAlho")
                 {
                     // 1 pacote serve 4 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "QueijoCoalho")
                 {
                     // 1 pacote serve 4 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Maionese")
                 {
                     // 1 pote (500g) serve 10 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "potes", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
                 }
                 else if (nome == "Farofa")
                 {
                     // 1 pacote (500g) serve 15 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "SalGrosso")
                 {
@@ -175,13 +175,13 @@ namespace Churrasdora.Business.Services
                     {
                         qtd = fatorMargem;
                         valor = qtd * ObterPrecoMedio("Arroz1kg");
-                        unidade = "pacotes de 1kg";
+                        unidade = "pacote de 1kg";
                     }
                     else
                     {
                         qtd = Math.Ceiling(totalArrozKg / PesoPacoteArroz) * fatorMargem;
                         valor = qtd * precoMedio; // precoMedio = preço do pacote de 5kg (nome == "Arroz")
-                        unidade = "pacotes de 5kg";
+                        unidade = "pacote de 5kg";
                     }
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, unidade, valor);
                 }
@@ -206,13 +206,13 @@ namespace Churrasdora.Business.Services
                 if (totalCarvaoKg <= PesoSacoCarvaoPequeno)
                 {
                     resultado.SacosCarvao = 1;
-                    unidadeCarvao = "Saco 3kg";
+                    unidadeCarvao = "saco de 3kg";
                     precoCarvao = ObterPrecoMedio("Carvao3kg");
                 }
                 else
                 {
                     resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
-                    unidadeCarvao = "Saco 5kg";
+                    unidadeCarvao = "saco de 5kg";
                     precoCarvao = ObterPrecoMedio("Carvão");
                 }
 

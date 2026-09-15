@@ -1085,7 +1085,7 @@ function renderizarSentryCard(sentry) {
 
     aplicarStatusCard('Sentry', 'aviso', `${issues.length} issue${issues.length > 1 ? 's' : ''}`);
     const botaoLimparTodos = `
-        <button class="btn-secondary" style="margin-bottom:12px;" onclick="resolverTodasIssuesSentry()">
+        <button class="btn btn-secondary" style="display:flex; align-items:center; gap:8px; margin-bottom:12px;" onclick="resolverTodasIssuesSentry()">
             <span class="material-symbols-outlined" style="font-size:18px; vertical-align:middle;">clear_all</span>
             Limpar todos
         </button>

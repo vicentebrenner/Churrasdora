@@ -57,6 +57,7 @@ namespace Churrasdora.Business.Services
             ("BatataAssada",  "Petisco", 10.00m),
             ("AbacaxiAssado", "Petisco", 10.00m),
             ("SalGrosso",     "Petisco", 5.00m),
+            ("Arroz",         "Petisco", 7.00m),
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),

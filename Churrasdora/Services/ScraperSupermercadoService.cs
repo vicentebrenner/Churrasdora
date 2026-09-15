@@ -77,6 +77,7 @@ namespace Churrasdora.Business.Services
             ["SalGrosso"]    = ("sal grosso kg", "Petisco"),
             ["BatataAssada"] = ("batata kg", "Petisco"),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco"),
+            ["Arroz"]        = ("arroz kg", "Petisco"),
 
             ["Carvão"] = ("carvao churrasco 5kg", "Outros"),
         };

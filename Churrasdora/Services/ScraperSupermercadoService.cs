@@ -218,6 +218,7 @@ namespace Churrasdora.Business.Services
         {
             var precos = new List<decimal>();
             var termoCodificado = Uri.EscapeDataString(termoBusca);
+            var palavrasChave = ObterPalavrasChave(termoBusca);
 
             var fontes = new (string Nome, string Url)[]
             {
@@ -234,7 +235,7 @@ namespace Churrasdora.Business.Services
                     if (response.IsSuccessStatusCode)
                     {
                         var json = await response.Content.ReadAsStringAsync();
-                        ExtrairPrecosDaRespostaVtex(json, precos, vendidoPorKg);
+                        ExtrairPrecosDaRespostaVtex(json, precos, vendidoPorKg, palavrasChave);
                     }
                 }
                 catch (Exception ex)
@@ -244,6 +245,46 @@ namespace Churrasdora.Business.Services
             }
 
             return precos;
+        }
+
+        // Palavras genéricas (categoria/unidade/finalidade) removidas do termo de busca pra sobrar só
+        // a palavra-chave central do produto — ver ObterPalavrasChave logo abaixo.
+        private static readonly HashSet<string> PalavrasGenericasBusca = new()
+        {
+            "bovino", "bovina", "suino", "suina", "frango", "kg", "g", "unidade", "pacote", "pote",
+            "pronto", "pronta", "churrasco", "vegetal", "branco", "de", "da", "do", "5kg", "3kg", "1kg",
+        };
+
+        // Tira acentos comuns do português — os termos de busca já são escritos sem acento no
+        // código, mas os nomes reais dos produtos na loja vêm acentuados ("Filé", "Coração").
+        private static string RemoverAcentos(string texto)
+        {
+            var comAcento = "áàãâäéèêëíìîïóòõôöúùûüçÁÀÃÂÄÉÈÊËÍÌÎÏÓÒÕÔÖÚÙÛÜÇ";
+            var semAcento = "aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC";
+            var chars = texto.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                int idx = comAcento.IndexOf(chars[i]);
+                if (idx >= 0) chars[i] = semAcento[idx];
+            }
+            return new string(chars);
+        }
+
+        // Reduz o termo de busca à(s) palavra(s) que realmente identificam o produto (ex: "cupim
+        // bovino kg" → ["cupim"]), removendo qualificadores genéricos. Usado como um filtro de
+        // EXIGÊNCIA (produto tem que conter todas essas palavras), complementar ao PalavrasExcluidas
+        // (que é um filtro de EXCLUSÃO) — pega casos que a lista de exclusão não previu, como uma
+        // fonte devolvendo um "cardápio genérico" de produtos não relacionados quando a busca não
+        // acha nada específico (visto ao vivo: Super Muffato devolvia o MESMO combo de Contra Filé/
+        // Rabo/Patinho/Fígado/Coxão Mole tanto pra "cupim bovino kg" quanto pra "matambre bovino kg"
+        // — nenhum dos dois resultados era o corte pedido).
+        private static string[] ObterPalavrasChave(string termoBusca)
+        {
+            return termoBusca
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(p => !PalavrasGenericasBusca.Contains(p.ToLowerInvariant()))
+                .Select(p => p.ToLowerInvariant())
+                .ToArray();
         }
 
         // Palavras que sinalizam um produto de categoria/unidade diferente da pretendida, vistas
@@ -287,13 +328,18 @@ namespace Churrasdora.Business.Services
         /// <summary>
         /// Extrai preços do JSON padrão VTEX (múltiplas lojas usam o mesmo formato).
         ///
+        /// palavrasChave (ver ObterPalavrasChave) exige que o nome do produto contenha TODAS as
+        /// palavras centrais do termo de busca — descarta o produto senão. Pega casos que a lista de
+        /// exclusão (PalavrasExcluidas) não cobre, como uma fonte devolvendo produtos genéricos sem
+        /// relação nenhuma com a busca em vez de lista vazia.
+        ///
         /// vendidoPorKg controla se o preço bruto passa por normalização de peso antes de entrar na
         /// amostra — ver comentário de ProdutosParaBuscar. Quando true e o nome do produto tem um
         /// peso de pacote (ex: "2,5kg"), divide o preço por esse peso: a VTEX mistura, na mesma
         /// busca, item vendido a granel (Price já por kg) com pacote fechado multi-kg (Price é do
         /// pacote inteiro) — sem isso, um pacote de 2,5kg vira "preço de 1kg" na média.
         /// </summary>
-        private void ExtrairPrecosDaRespostaVtex(string json, List<decimal> precos, bool vendidoPorKg)
+        private void ExtrairPrecosDaRespostaVtex(string json, List<decimal> precos, bool vendidoPorKg, string[] palavrasChave)
         {
             try
             {
@@ -315,6 +361,13 @@ namespace Churrasdora.Business.Services
                         var nomeLower = nomeProduto.ToLowerInvariant();
                         if (PalavrasExcluidas.Any(p => nomeLower.Contains(p)))
                             continue;
+
+                        if (palavrasChave.Length > 0)
+                        {
+                            var nomeSemAcento = RemoverAcentos(nomeLower);
+                            if (!palavrasChave.All(p => nomeSemAcento.Contains(p)))
+                                continue;
+                        }
 
                         decimal? pesoKg = vendidoPorKg ? ExtrairPesoEmKgDoNome(nomeProduto) : null;
 

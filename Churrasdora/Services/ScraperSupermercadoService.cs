@@ -247,11 +247,15 @@ namespace Churrasdora.Business.Services
             return precos;
         }
 
-        // Palavras genéricas (categoria/unidade/finalidade) removidas do termo de busca pra sobrar só
-        // a palavra-chave central do produto — ver ObterPalavrasChave logo abaixo.
+        // Palavras genéricas (unidade/finalidade) removidas do termo de busca pra sobrar só a
+        // palavra-chave central do produto — ver ObterPalavrasChave logo abaixo. NÃO inclui a espécie
+        // (bovino/bovina/suino/suina/frango) de propósito: testado ao vivo que "Picanha" tem versão
+        // bovina E suína com nomes reais parecidos — removendo a espécie da exigência, "picanha suina
+        // kg" passava a aceitar "Picanha Bovina a Vácuo" (R$82/kg) no Super Muffato, quase dobrando o
+        // preço calculado. Mantendo a espécie como obrigatória, esse cruzamento fica bloqueado.
         private static readonly HashSet<string> PalavrasGenericasBusca = new()
         {
-            "bovino", "bovina", "suino", "suina", "frango", "kg", "g", "unidade", "pacote", "pote",
+            "kg", "g", "unidade", "pacote", "pote",
             "pronto", "pronta", "churrasco", "vegetal", "branco", "de", "da", "do", "5kg", "3kg", "1kg",
         };
 

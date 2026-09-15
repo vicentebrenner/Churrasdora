@@ -67,6 +67,13 @@ namespace Churrasdora.Business.Services
             ["FileMignon"]  = ("file mignon bovino kg", "Bovino", true),
             ["Vazio"]       = ("vazio bovino kg", "Bovino", true),
             ["Matambre"]    = ("matambre bovino kg", "Bovino", true),
+            ["CoxaoMole"]   = ("coxao mole bovino kg", "Bovino", true),
+            // Sem "bovino": testado ao vivo que o Atacadão vende como "Carne Bovina Coxão Duro"
+            // (concorda com "carne", não com "coxão") — exigir "bovino" no nome zerava o único
+            // resultado bom. "coxao duro kg" sozinho ainda pega "Jerked Beef ... Coxão Duro"
+            // (carne seca, produto errado) — coberto pela exclusão "jerked" abaixo.
+            ["CoxaoDuro"]   = ("coxao duro kg", "Bovino", true),
+            ["Patinho"]     = ("patinho bovino kg", "Bovino", true),
 
             ["Costelinha"]      = ("costelinha suina kg", "Suino", true),
             ["Lombo"]           = ("lombo suino kg", "Suino", true),
@@ -79,6 +86,9 @@ namespace Churrasdora.Business.Services
             ["Pernil"]          = ("pernil suino kg", "Suino", true),
             ["Barriga"]         = ("barriga suina kg", "Suino", true),
             ["CopaLombo"]       = ("copa lombo suino kg", "Suino", true),
+            ["BistecaSuina"]    = ("bisteca suina kg", "Suino", true),
+            ["Panceta"]         = ("panceta suina kg", "Suino", true),
+            ["JoelhoSuino"]     = ("joelho suino kg", "Suino", true),
 
             ["Coxa"]         = ("coxa frango kg", "Frango", true),
             ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango", true),
@@ -87,6 +97,8 @@ namespace Churrasdora.Business.Services
             ["Asa"]          = ("asa de frango kg", "Frango", true),
             ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango", true),
             ["FileDePeito"]  = ("file de peito de frango kg", "Frango", true),
+            ["FrangoInteiro"] = ("frango inteiro kg", "Frango", true),
+            ["Sassami"]       = ("sassami de frango kg", "Frango", true),
 
             ["Coracaozinho"] = ("coracao frango kg", "Petisco", true),
             ["Linguica"]     = ("linguica churrasco kg", "Petisco", true),
@@ -99,6 +111,24 @@ namespace Churrasdora.Business.Services
             ["SalGrosso"]    = ("sal grosso kg", "Petisco", true),
             ["BatataAssada"] = ("batata kg", "Petisco", true),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco", false),
+            // Linguiça dividida por tipo (card #33) — "Linguica" genérica acima continua existindo
+            // pra quem não quer especificar. Testado ao vivo: "linguica suina artesanal kg" zerava
+            // (nenhum produto de verdade usa a palavra "artesanal"), trocado por "linguica suina kg".
+            ["LinguicaCalabresa"] = ("linguica calabresa kg", "Petisco", true),
+            ["LinguicaToscana"]   = ("linguica toscana kg", "Petisco", true),
+            ["LinguicaSuina"]     = ("linguica suina kg", "Petisco", true),
+            ["LinguicaCuiabana"]  = ("linguica cuiabana kg", "Petisco", true),
+            ["PaoDeQueijo"]       = ("pao de queijo kg", "Petisco", true),
+            // "milho assado" não é como o produto é vendido no mercado (mesma lógica de
+            // "BatataAssada"/"AbacaxiAssado" acima: o scraper busca o ingrediente cru, não o prato
+            // pronto). "milho verde espiga" (testado) só existe em 1 das 3 fontes — "milho verde kg"
+            // sozinho traz mais amostra (latas/congelados), aceitável pelo mesmo padrão dos outros.
+            ["MilhoAssado"] = ("milho verde kg", "Petisco", true),
+            ["Torresmo"]    = ("torresmo", "Petisco", true),
+            // "mandioca kg" sozinho casava farinha/goma/mistura de bolo de mandioca (produto bem
+            // diferente) — "congelada" filtra isso nas 3 fontes (testado), com o efeito colateral de
+            // perder alguma amostra legítima vendida fresca sem essa palavra (aceitável).
+            ["Mandioca"] = ("mandioca congelada kg", "Petisco", true),
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
@@ -305,6 +335,16 @@ namespace Churrasdora.Business.Services
             "parrilla",       // linha de sal temperado diferente do sal grosso comum
             "molho",          // ex: molho barbecue poluindo busca de maionese
             "preço por quilo", // sinaliza produto vendido por kg na peça, não pacote fechado
+            // Adicionadas testando os itens novos do card #33:
+            "jerked",         // carne seca, poluía busca de Coxão Duro
+            "charque",        // idem, carne seca
+            "salgadinho",     // chips com sabor de torresmo, não torresmo de verdade
+            "farinha",        // poluía busca de mandioca (farinha de mandioca) e milho
+            "amido",          // amido de milho poluindo busca de milho
+            "goma",           // goma de mandioca (polvilho) poluindo busca de mandioca
+            "bolo",           // mistura pra bolo de milho/mandioca/pão de queijo
+            "pizza",          // "pizza de pão de queijo" poluindo busca de pão de queijo
+            "bebida",         // "bebida láctea sabor milho" poluindo busca de milho
         };
 
         // Acha um peso de pacote no NOME do produto (ex: "2,5kg", "500g") pra normalizar o preço dos

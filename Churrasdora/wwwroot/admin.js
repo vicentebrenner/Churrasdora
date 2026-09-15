@@ -1267,6 +1267,17 @@ function renderizarLinhasPrecos() {
     const nomeBaseExibicao = {
         'Arroz1kg':  'Arroz',
         'Carvao3kg': 'Carvão',
+        'CoxaoMole': 'Coxão Mole',
+        'CoxaoDuro': 'Coxão Duro',
+        'BistecaSuina': 'Bisteca Suína',
+        'JoelhoSuino': 'Joelho Suíno',
+        'FrangoInteiro': 'Frango Inteiro',
+        'LinguicaCalabresa': 'Linguiça Calabresa',
+        'LinguicaToscana': 'Linguiça Toscana',
+        'LinguicaSuina': 'Linguiça Suína',
+        'LinguicaCuiabana': 'Linguiça Cuiabana',
+        'PaoDeQueijo': 'Pão de Queijo',
+        'MilhoAssado': 'Milho Assado',
     };
 
     tbody.innerHTML = precos.map(p => {

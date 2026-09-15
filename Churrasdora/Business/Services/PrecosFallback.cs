@@ -25,6 +25,9 @@ namespace Churrasdora.Business.Services
             ("Cupim",       "Bovino", 40.00m),
             ("FileMignon",  "Bovino", 95.00m),
             ("Matambre",    "Bovino", 38.00m),
+            ("CoxaoMole",   "Bovino", 32.00m),
+            ("CoxaoDuro",   "Bovino", 30.00m),
+            ("Patinho",     "Bovino", 30.00m),
 
             // Cortes Suínos
             ("Costelinha",      "Suino", 32.00m),
@@ -34,6 +37,9 @@ namespace Churrasdora.Business.Services
             ("PicanhaSuina",    "Suino", 38.00m),
             ("CopaLombo",       "Suino", 26.00m),
             ("FileMignonSuino", "Suino", 34.00m),
+            ("BistecaSuina",    "Suino", 20.00m),
+            ("Panceta",         "Suino", 28.00m),
+            ("JoelhoSuino",     "Suino", 18.00m),
 
             // Cortes de Frango
             ("Coxa",         "Frango", 14.00m),
@@ -43,6 +49,8 @@ namespace Churrasdora.Business.Services
             ("Tulipa",       "Frango", 24.00m),
             ("CoxinhaDaAsa", "Frango", 19.00m),
             ("FileDePeito",  "Frango", 23.00m),
+            ("FrangoInteiro", "Frango", 12.00m),
+            ("Sassami",       "Frango", 26.00m),
 
             // Petiscos e Outros
             ("PaoDeAlho",     "Petisco", 15.00m),
@@ -59,6 +67,14 @@ namespace Churrasdora.Business.Services
             ("SalGrosso",     "Petisco", 5.00m),
             ("Arroz",         "Petisco", 19.00m), // preço de 1 PACOTE de 5kg, não por kg (ver CalculadoraService)
             ("Arroz1kg",      "Petisco", 4.50m),   // preço de 1 pacote de 1kg (churrascos pequenos)
+            ("LinguicaCalabresa", "Petisco", 20.00m),
+            ("LinguicaToscana",   "Petisco", 22.00m),
+            ("LinguicaSuina",     "Petisco", 24.00m),
+            ("LinguicaCuiabana",  "Petisco", 26.00m),
+            ("PaoDeQueijo",       "Petisco", 28.00m),
+            ("MilhoAssado",       "Petisco", 8.00m),
+            ("Torresmo",          "Petisco", 35.00m),
+            ("Mandioca",          "Petisco", 7.00m),
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),

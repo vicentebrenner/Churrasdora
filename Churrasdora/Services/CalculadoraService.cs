@@ -294,6 +294,17 @@ namespace Churrasdora.Business.Services
                 "BatataAssada"  => "Batata Assada",
                 "AbacaxiAssado" => "Abacaxi Assado",
                 "SalGrosso"     => "Sal Grosso",
+                "CoxaoMole"     => "Coxão Mole",
+                "CoxaoDuro"     => "Coxão Duro",
+                "BistecaSuina"  => "Bisteca Suína",
+                "JoelhoSuino"   => "Joelho Suíno",
+                "FrangoInteiro" => "Frango Inteiro",
+                "LinguicaCalabresa" => "Linguiça Calabresa",
+                "LinguicaToscana"   => "Linguiça Toscana",
+                "LinguicaSuina"     => "Linguiça Suína",
+                "LinguicaCuiabana"  => "Linguiça Cuiabana",
+                "PaoDeQueijo"       => "Pão de Queijo",
+                "MilhoAssado"       => "Milho Assado",
                 _               => nomeEnum
             };
         }

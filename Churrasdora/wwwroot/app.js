@@ -151,6 +151,15 @@ function renderizarOpcoes(containerId, opcoesArray, prefixo) {
     `).join('');
 }
 
+// "kg" é a única unidade fracionária de verdade (1,5kg de picanha faz sentido). O resto
+// (pacotes, sacos, potes, unidades) é sempre contado em número inteiro -- "4,0 pacotes" ou
+// "2,0 sacos" não faz sentido pra quem vai comprar. Não mexe no separador decimal (ponto/vírgula)
+// -- cada tela já formata isso do jeito dela, só a quantidade de casas decimais muda aqui.
+function formatarQuantidade(quantidade, unidadeMedida) {
+    const casasDecimais = unidadeMedida === 'kg' ? 1 : 0;
+    return quantidade.toFixed(casasDecimais);
+}
+
 function obterSelecionados(prefixo) {
     const checkboxes = document.querySelectorAll(`input[name="chk_${prefixo}"]:checked`);
     return Array.from(checkboxes).map(cb => parseInt(cb.value));
@@ -677,7 +686,7 @@ function abrirDetalhes(churras) {
     churras.listaDeCompras.forEach(item => {
         html += `
             <div class="item-row">
-                <span>${item.nome} <b>(${item.quantidade.toFixed(1)} ${item.unidadeMedida})</b></span>
+                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${item.unidadeMedida})</b></span>
                 <span>R$ ${item.valorAproximado.toFixed(2)}</span>
             </div>
         `;
@@ -1352,7 +1361,7 @@ function abrirExportacaoWhatsApp() {
         if (uni === 'Pacotes') uni = 'pacotes';
         if (uni === 'Sacos') uni = 'sacos 5kg';
         if (uni === 'Saco') uni = 'saco 5kg';
-        itensStr += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
+        itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
     });
     
     const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.idosos || 0);

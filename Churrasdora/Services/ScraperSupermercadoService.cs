@@ -55,7 +55,11 @@ namespace Churrasdora.Business.Services
             ["Costela"]     = ("costela bovina kg", "Bovino", true),
             ["Fraldinha"]   = ("fraldinha bovina kg", "Bovino", true),
             ["Alcatra"]     = ("alcatra bovina kg", "Bovino", true),
-            ["ContraFile"]  = ("contra file bovino kg", "Bovino", true),
+            // "contra file bovino kg" (com espaço) casava majoritariamente com Filé Mignon
+            // (R$129-169/kg, produto bem mais caro) e até peixe/frango — a palavra "file" sozinha
+            // pesa mais que "contra" pra VTEX. "contrafile" (junto, sem espaço) trava no produto
+            // certo (testado: 10/10 resultados genuínos em Contrafilé no Zaffari).
+            ["ContraFile"]  = ("contrafile bovino kg", "Bovino", true),
             ["Maminha"]     = ("maminha bovina kg", "Bovino", true),
             ["Entrecot"]    = ("entrecot bovino kg", "Bovino", true),
             ["Chuleta"]     = ("chuleta bovina kg", "Bovino", true),
@@ -67,7 +71,11 @@ namespace Churrasdora.Business.Services
             ["Costelinha"]      = ("costelinha suina kg", "Suino", true),
             ["Lombo"]           = ("lombo suino kg", "Suino", true),
             ["PicanhaSuina"]    = ("picanha suina kg", "Suino", true),
-            ["FileMignonSuino"] = ("file mignon suino kg", "Suino", true),
+            // "file mignon suino kg" casava com "Presunto de Filé Mignon Suíno Fatiado" (presunto
+            // fatiado de charcutaria, 180g, produto bem diferente) e Filé Mignon BOVINO (mais caro).
+            // "filezinho suino" é o nome real do produto vendido nessas redes — testado limpo
+            // (6/6 no Zaffari, todos genuínos, R$24-40/kg).
+            ["FileMignonSuino"] = ("filezinho suino", "Suino", true),
             ["Pernil"]          = ("pernil suino kg", "Suino", true),
             ["Barriga"]         = ("barriga suina kg", "Suino", true),
             ["CopaLombo"]       = ("copa lombo suino kg", "Suino", true),

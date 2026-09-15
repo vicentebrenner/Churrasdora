@@ -65,6 +65,7 @@ namespace Churrasdora.Business.Services
                     Configurado = true,
                     Issues = issues.ConvertAll(i => new SentryIssueResumo
                     {
+                        Id = i.Id ?? string.Empty,
                         Titulo = i.Title ?? "(sem título)",
                         Culprit = i.Culprit,
                         Nivel = i.Level ?? "error",
@@ -81,8 +82,57 @@ namespace Churrasdora.Business.Services
             }
         }
 
+        /// <summary>
+        /// Marca uma issue do Sentry como resolvida (some da lista, já que ObterIssuesRecentesAsync
+        /// só busca "is:unresolved"). Exige que Sentry:AuthToken tenha escopo "event:admin" (ou
+        /// "project:write") — o token original documentado como só "project:read" NÃO basta pra
+        /// isso; se faltar escopo, o Sentry devolve 403 e propagamos como SentryAcaoResultado.Erro
+        /// em vez de estourar exceção, pra dar uma mensagem clara no admin em vez de 500 genérico.
+        /// </summary>
+        public async Task<SentryAcaoResultado> ResolverIssueAsync(string issueId)
+        {
+            var token = _configuration["Sentry:AuthToken"];
+            var organizacao = _configuration["Sentry:Organization"];
+
+            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(organizacao))
+                return new SentryAcaoResultado { Sucesso = false, Erro = "Sentry não configurado." };
+
+            try
+            {
+                var url = $"https://{organizacao}.sentry.io/api/0/issues/{issueId}/";
+                using var request = new HttpRequestMessage(HttpMethod.Put, url)
+                {
+                    Content = JsonContent.Create(new { status = "resolved" })
+                };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var response = await _httpClient.SendAsync(request);
+                if (response.IsSuccessStatusCode)
+                    return new SentryAcaoResultado { Sucesso = true };
+
+                if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    return new SentryAcaoResultado
+                    {
+                        Sucesso = false,
+                        Erro = "O token do Sentry (Sentry:AuthToken) não tem permissão pra resolver issues — precisa recriar com escopo \"event:admin\" em sentry.io/settings/account/api/auth-tokens/."
+                    };
+                }
+
+                var corpo = await response.Content.ReadAsStringAsync();
+                _logger.LogWarning("Sentry API retornou {Status} ao resolver issue {Id}: {Corpo}", response.StatusCode, issueId, corpo);
+                return new SentryAcaoResultado { Sucesso = false, Erro = $"Sentry retornou HTTP {(int)response.StatusCode}." };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao resolver issue {Id} no Sentry", issueId);
+                return new SentryAcaoResultado { Sucesso = false, Erro = "Não foi possível falar com o Sentry (ver logs)." };
+            }
+        }
+
         private class SentryIssueDto
         {
+            public string? Id { get; set; }
             public string? Title { get; set; }
             public string? Culprit { get; set; }
             public string? Level { get; set; }
@@ -101,11 +151,18 @@ namespace Churrasdora.Business.Services
 
     public class SentryIssueResumo
     {
+        public string Id { get; set; } = string.Empty;
         public string Titulo { get; set; } = string.Empty;
         public string? Culprit { get; set; }
         public string Nivel { get; set; } = string.Empty;
         public int Ocorrencias { get; set; }
         public DateTime? UltimaOcorrencia { get; set; }
         public string? Link { get; set; }
+    }
+
+    public class SentryAcaoResultado
+    {
+        public bool Sucesso { get; set; }
+        public string? Erro { get; set; }
     }
 }

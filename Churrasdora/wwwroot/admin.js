@@ -1084,7 +1084,13 @@ function renderizarSentryCard(sentry) {
     }
 
     aplicarStatusCard('Sentry', 'aviso', `${issues.length} issue${issues.length > 1 ? 's' : ''}`);
-    container.innerHTML = issues.map(i => {
+    const botaoLimparTodos = `
+        <button class="btn-secondary" style="margin-bottom:12px;" onclick="resolverTodasIssuesSentry()">
+            <span class="material-symbols-outlined" style="font-size:18px; vertical-align:middle;">clear_all</span>
+            Limpar todos
+        </button>
+    `;
+    container.innerHTML = botaoLimparTodos + issues.map(i => {
         const tituloHtml = escapeHtml(i.titulo);
         const tituloEl = i.link
             ? `<a href="${escapeAttr(i.link)}" target="_blank" rel="noopener noreferrer" class="sentry-issue-titulo">${tituloHtml}</a>`
@@ -1094,6 +1100,11 @@ function renderizarSentryCard(sentry) {
                 <div class="sentry-issue-header">
                     <span class="sentry-issue-nivel nivel-${escapeAttr(i.nivel || 'error')}">${escapeHtml(i.nivel || 'error')}</span>
                     <span class="sentry-issue-count">${i.ocorrencias}x</span>
+                    ${i.id ? `
+                    <button class="btn-icon" title="Marcar como resolvido (remove da lista)" style="margin-left:auto;" onclick="resolverIssueSentry('${escapeAttr(i.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                    ` : ''}
                 </div>
                 ${tituloEl}
                 ${i.culprit ? `<div class="sentry-issue-culprit">${escapeHtml(i.culprit)}</div>` : ''}
@@ -1101,6 +1112,45 @@ function renderizarSentryCard(sentry) {
             </div>
         `;
     }).join('');
+}
+
+async function resolverIssueSentry(issueId) {
+    try {
+        await fetchAdmin(`/monitor/sentry/${encodeURIComponent(issueId)}/resolver`, { method: 'PUT' });
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Erro marcado como resolvido.',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true
+        });
+        carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function resolverTodasIssuesSentry() {
+    const resultado = await Swal.fire({
+        title: 'Limpar todos os erros do Sentry?',
+        text: 'Marca todos como resolvidos — eles somem da lista até acontecerem de novo.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, limpar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)'
+    });
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin('/monitor/sentry/resolver-todos', { method: 'POST' });
+        Swal.fire('Pronto!', 'Erros marcados como resolvidos.', 'success');
+        carregarMonitor();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
 }
 
 /**
@@ -1142,14 +1192,47 @@ function renderizarBackupCard(backup) {
  * @param {Array} precos
  */
 function renderizarTabelaPrecos(precos) {
+    // Guarda a lista COMPLETA (sem filtro) — editar/travar/excluir precisam achar qualquer
+    // item por nome, mesmo um escondido pelo filtro de categoria no momento.
+    precosAtuais = precos || [];
+    renderizarLinhasPrecos();
+}
+
+let categoriaFiltroAtual = 'Todos';
+
+function filtrarPrecosPorCategoria(categoria) {
+    categoriaFiltroAtual = categoria;
+
+    document.querySelectorAll('#filtroCategoriaPrecos .filtro-chip').forEach(btn => {
+        btn.classList.toggle('ativo', btn.dataset.categoria === categoria);
+    });
+
+    renderizarLinhasPrecos();
+}
+
+/** Desenha as linhas da tabela de preços a partir de precosAtuais, aplicando categoriaFiltroAtual. */
+function renderizarLinhasPrecos() {
     const tbody = document.getElementById('listaPrecos');
     if (!tbody) return;
 
-    if (!precos || precos.length === 0) {
+    const precos = categoriaFiltroAtual === 'Todos'
+        ? precosAtuais
+        : precosAtuais.filter(p => p.categoria === categoriaFiltroAtual);
+
+    if (!precosAtuais || precosAtuais.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="5" class="table-empty-state">
+            <tr><td colspan="6" class="table-empty-state">
                 <span class="material-symbols-outlined">price_change</span>
                 Nenhum preço no banco ainda. O scraper ainda não rodou.
+            </td></tr>`;
+        return;
+    }
+
+    if (precos.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="6" class="table-empty-state">
+                <span class="material-symbols-outlined">filter_list</span>
+                Nenhum item na categoria "${escapeHtml(categoriaFiltroAtual)}".
             </td></tr>`;
         return;
     }
@@ -1185,9 +1268,6 @@ function renderizarTabelaPrecos(precos) {
         'Arroz1kg':  'Arroz',
         'Carvao3kg': 'Carvão',
     };
-
-    // Guarda os preços atuais para reaproveitar (categoria/valor) ao abrir o editor
-    precosAtuais = precos;
 
     tbody.innerHTML = precos.map(p => {
         const classe = catClasse[p.categoria] || 'outros';

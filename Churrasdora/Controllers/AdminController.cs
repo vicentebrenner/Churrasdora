@@ -663,6 +663,7 @@ namespace Churrasdora.Controllers
                         erro = sentry.Erro,
                         issues = sentry.Issues.Select(i => new
                         {
+                            id = i.Id,
                             titulo = i.Titulo,
                             culprit = i.Culprit,
                             nivel = i.Nivel,
@@ -686,6 +687,43 @@ namespace Churrasdora.Controllers
                 _logger.LogError(ex, "Erro ao carregar monitor");
                 return StatusCode(500, new { mensagem = "Erro ao carregar monitor." });
             }
+        }
+
+        // "Resolver" no Sentry (não dá pra apagar de verdade via API pública) — some da lista do
+        // Monitor porque ObterIssuesRecentesAsync só busca "is:unresolved".
+        [HttpPut("monitor/sentry/{issueId}/resolver")]
+        public async Task<IActionResult> ResolverIssueSentry(string issueId)
+        {
+            var resultado = await _sentryMonitorService.ResolverIssueAsync(issueId);
+            if (!resultado.Sucesso)
+                return StatusCode(502, new { mensagem = resultado.Erro });
+
+            await _auditLogService.RegistrarAsync(HttpContext, "Sistema", $"Marcou o erro do Sentry {issueId} como resolvido");
+            return Ok(new { mensagem = "Erro marcado como resolvido no Sentry." });
+        }
+
+        [HttpPost("monitor/sentry/resolver-todos")]
+        public async Task<IActionResult> ResolverTodasIssuesSentry()
+        {
+            var atual = await _sentryMonitorService.ObterIssuesRecentesAsync();
+            if (!atual.Configurado)
+                return StatusCode(502, new { mensagem = "Sentry não configurado." });
+
+            var resolvidos = 0;
+            var falhas = 0;
+            string? ultimoErro = null;
+            foreach (var issue in atual.Issues)
+            {
+                var resultado = await _sentryMonitorService.ResolverIssueAsync(issue.Id);
+                if (resultado.Sucesso) resolvidos++;
+                else { falhas++; ultimoErro = resultado.Erro; }
+            }
+
+            if (resolvidos == 0 && falhas > 0)
+                return StatusCode(502, new { mensagem = ultimoErro ?? "Não foi possível resolver os erros no Sentry." });
+
+            await _auditLogService.RegistrarAsync(HttpContext, "Sistema", $"Marcou {resolvidos} erro(s) do Sentry como resolvidos");
+            return Ok(new { mensagem = $"{resolvidos} erro(s) marcados como resolvidos.", resolvidos, falhas });
         }
 
         // Caixa de teste do desenvolvedor — "SuperAdmin:Email" é só o login do painel, não uma

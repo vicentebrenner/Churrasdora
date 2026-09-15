@@ -1466,6 +1466,44 @@ a.sentry-issue-titulo:hover {
 .cat-badge.petisco { background: rgba(33,150,243,0.15); color: #90caf9; }
 .cat-badge.outros  { background: rgba(158,158,158,0.15); color: #e0e0e0; }
 
+/* Filtro por categoria na tabela de Preços dos Itens — reaproveita as cores do cat-badge
+   pra cada chip já indicar visualmente a categoria que filtra. */
+.filtro-categoria {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filtro-chip {
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.6;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.filtro-chip .material-symbols-outlined {
+    font-size: 16px;
+}
+
+.filtro-chip:not(.cat-badge) {
+    background: var(--admin-border);
+    color: var(--admin-text-secondary);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.filtro-chip.ativo {
+    opacity: 1;
+    border-color: currentColor;
+}
+
 @keyframes spin {
     from { transform: rotate(0deg); }
     to   { transform: rotate(360deg); }

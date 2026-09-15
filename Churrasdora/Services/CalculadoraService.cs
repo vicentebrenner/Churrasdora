@@ -25,6 +25,11 @@ namespace Churrasdora.Business.Services
         private const double FatorCarvaoGrande = 1.2;
         private const double PesoSacoCarvao = 5.0;
 
+        // Estimativa de consumo de arroz como acompanhamento (não é o prato principal) — ajustar
+        // se não bater com a realidade. Vendido só em pacotes fechados de 5kg (nunca a granel).
+        private const double ConsumoArrozPorPessoa = 0.08;
+        private const double PesoPacoteArroz = 5.0;
+
         private const double PaoPorHomem = 3;
         private const double PaoPorIdoso = 2;
         private const double PaoPorMulher = 2;
@@ -151,6 +156,17 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
+                }
+                else if (nome == "Arroz")
+                {
+                    // Vendido só em pacote fechado de 5kg (nunca a granel) — precoMedio é o preço
+                    // do PACOTE inteiro, não por kg (ver termo de busca no scraper). Calcula o
+                    // total de arroz necessário e converte pra número de pacotes, arredondando
+                    // pra cima (mesmo padrão do cálculo de sacos de carvão).
+                    double totalArrozKg = totalPessoas * ConsumoArrozPorPessoa;
+                    double qtd = Math.Ceiling(totalArrozKg / PesoPacoteArroz) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes de 5kg", valor);
                 }
                 else
                 {

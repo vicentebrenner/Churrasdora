@@ -77,7 +77,12 @@ namespace Churrasdora.Business.Services
             ["SalGrosso"]    = ("sal grosso kg", "Petisco"),
             ["BatataAssada"] = ("batata kg", "Petisco"),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco"),
-            ["Arroz"]        = ("arroz kg", "Petisco"),
+            // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
+            // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
+            // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
+            // (~R$19,50 tratado como se fosse preço por kg). "arroz 5kg" trava no tamanho de pacote
+            // mais comum, com preço consistente entre as fontes (~R$17-20/pacote).
+            ["Arroz"]        = ("arroz 5kg", "Petisco"),
 
             ["Carvão"] = ("carvao churrasco 5kg", "Outros"),
         };

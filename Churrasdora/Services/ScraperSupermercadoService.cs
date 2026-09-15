@@ -85,13 +85,19 @@ namespace Churrasdora.Business.Services
             ["Arroz"]        = ("arroz 5kg", "Petisco"),
             // Preço à parte pro pacote pequeno, usado pra churrascos menores (evita recomendar um
             // pacote de 5kg pra 3 pessoas). "arroz 3kg" não é um tamanho real vendido no mercado
-            // (testado: só casa ração de gato) — 1kg é o tamanho pequeno de verdade.
-            ["Arroz1kg"]     = ("arroz 1kg", "Petisco"),
+            // (testado: só casa ração de gato) — 1kg é o tamanho pequeno de verdade. "arroz 1kg"
+            // sozinho casava ração de cachorro ("Frango e Arroz 1kg", ~R$35 - 7x o preço real);
+            // "arroz branco 1kg" evita a maior parte disso (ainda casa algum pacote de 5kg por
+            // relevância nas 3 fontes, resíduo aceitável perto do problema que resolveu).
+            ["Arroz1kg"]     = ("arroz branco 1kg", "Petisco"),
 
-            ["Carvão"] = ("carvao churrasco 5kg", "Outros"),
+            // "carvao churrasco Xkg" casava com "Churrasqueira" (grelha, R$150-300) por causa da
+            // palavra "churrasco" — inflava a média pra ~R$99 num saco que custa ~R$20-24 de
+            // verdade (visto em produção). "carvao vegetal Xkg" evita esse casamento errado.
+            ["Carvão"] = ("carvao vegetal 5kg", "Outros"),
             // Mesma ideia do arroz: pacote pequeno pra churrascos menores. Diferente do arroz,
             // carvão de 3kg é um tamanho real e comum (testado, preços consistentes ~R$20-24).
-            ["Carvao3kg"] = ("carvao churrasco 3kg", "Outros"),
+            ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros"),
         };
 
         public ScraperSupermercadoService(

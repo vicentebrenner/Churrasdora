@@ -1179,6 +1179,13 @@ function renderizarTabelaPrecos(precos) {
         'Carvao3kg':    ' (saco 3kg)',
     };
 
+    // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
+    // não nomes de exibição — sem isso aparecia "Arroz1kg (pacote 1kg)" pro admin, redundante e feio.
+    const nomeBaseExibicao = {
+        'Arroz1kg':  'Arroz',
+        'Carvao3kg': 'Carvão',
+    };
+
     // Guarda os preços atuais para reaproveitar (categoria/valor) ao abrir o editor
     precosAtuais = precos;
 
@@ -1186,7 +1193,8 @@ function renderizarTabelaPrecos(precos) {
         const classe = catClasse[p.categoria] || 'outros';
         const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
         const data   = formatarDataHora(p.dataAtualizacao);
-        const nomeExibido = escapeHtml(p.nomeProduto) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
+        const nomeBase = nomeBaseExibicao[p.nomeProduto] ?? p.nomeProduto;
+        const nomeExibido = escapeHtml(nomeBase) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
         const manualBadge = p.ajustadoManualmente
             ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço definido manualmente — o scraper não sobrescreve">Manual</span>`
             : '';

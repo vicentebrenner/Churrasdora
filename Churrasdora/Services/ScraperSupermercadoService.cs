@@ -224,6 +224,22 @@ namespace Churrasdora.Business.Services
             return precos;
         }
 
+        // Palavras que sinalizam um produto de categoria/unidade diferente da pretendida, vistas
+        // poluindo buscas de verdade (ft= da VTEX é por relevância, não por frase exata — ex:
+        // "sal grosso kg" também retornava "Salame..." e "Sal Rosa do Himalaia"). Genéricas o
+        // bastante pra não arriscar excluir um match legítimo de outro item.
+        private static readonly string[] PalavrasExcluidas = new[]
+        {
+            "ração",          // ex: "Ração para Cães...Arroz 1kg" poluindo busca de arroz
+            "churrasqueira",  // grelha/equipamento, não o carvão em si
+            "salame",         // embutido diferente, poluía busca de sal grosso
+            "provolone",      // queijo diferente, poluía busca de queijo coalho
+            "himalaia",       // sal gourmet, poluía busca de sal grosso comum
+            "parrilla",       // linha de sal temperado diferente do sal grosso comum
+            "molho",          // ex: molho barbecue poluindo busca de maionese
+            "preço por quilo", // sinaliza produto vendido por kg na peça, não pacote fechado
+        };
+
         /// <summary>Extrai preços do JSON padrão VTEX (múltiplas lojas usam o mesmo formato).</summary>
         private void ExtrairPrecosDaRespostaVtex(string json, List<decimal> precos)
         {
@@ -243,6 +259,11 @@ namespace Churrasdora.Business.Services
                 {
                     try
                     {
+                        var nomeProduto = item.TryGetProperty("productName", out var nomeEl) ? nomeEl.GetString() ?? "" : "";
+                        var nomeLower = nomeProduto.ToLowerInvariant();
+                        if (PalavrasExcluidas.Any(p => nomeLower.Contains(p)))
+                            continue;
+
                         if (item.TryGetProperty("items", out var itens))
                         {
                             foreach (var sku in itens.EnumerateArray())
@@ -270,9 +291,18 @@ namespace Churrasdora.Business.Services
         }
 
         /// <summary>
-        /// Calcula a média dos preços após remover outliers usando o método IQR
-        /// (Interquartile Range). Remove valores abaixo de Q1 - 1.5*IQR e acima de Q3 + 1.5*IQR.
-        /// Com menos de 4 amostras, usa média simples.
+        /// Remove outliers extremos com IQR (Interquartile Range: valores abaixo de Q1 - 1.5*IQR
+        /// ou acima de Q3 + 1.5*IQR) e retorna a MEDIANA do que sobrar (não a média).
+        ///
+        /// Por quê mediana: a busca da VTEX é por relevância, não frase exata, e frequentemente
+        /// devolve um produto de categoria/tamanho diferente do pretendido MISTURADO com os
+        /// produtos certos (ex: "queijo coalho kg" traz tanto pacotes pequenos de ~R$20 quanto
+        /// peças inteiras de ~R$80-100 vendidas por kg — visto direto na API, não é um caso
+        /// isolado). Esses matches errados quase sempre ficam OK a média-alta pra virar outlier
+        /// do IQR (que só pega valores muito distantes do grosso da distribuição), mas continuam
+        /// puxando a MÉDIA pra cima. A mediana ignora esse puxão desde que os matches errados
+        /// sejam menos da metade da amostra. Com menos de 4 amostras, usa média simples (mediana
+        /// de poucos pontos não é confiável).
         /// </summary>
         private static decimal CalcularMediaFiltrada(List<decimal> precos)
         {
@@ -290,8 +320,13 @@ namespace Churrasdora.Business.Services
             decimal limiteSuperior = q3 + 1.5m * iqr;
 
             var filtrados = ordenados.Where(p => p >= limiteInferior && p <= limiteSuperior).ToList();
+            if (filtrados.Count == 0)
+                filtrados = ordenados;
 
-            return filtrados.Count > 0 ? filtrados.Average() : precos.Average();
+            int meio = filtrados.Count / 2;
+            return filtrados.Count % 2 == 0
+                ? (filtrados[meio - 1] + filtrados[meio]) / 2m
+                : filtrados[meio];
         }
     }
 }

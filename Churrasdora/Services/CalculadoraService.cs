@@ -23,12 +23,18 @@ namespace Churrasdora.Business.Services
         private const double PesoRelativoSuino = 0.85;
         private const double RedutorPetisco = 0.9;
         private const double FatorCarvaoGrande = 1.2;
+        // Dois tamanhos de saco pra não recomendar sempre o pacote grande em churrascos pequenos
+        // (desperdício). Até PesoSacoCarvaoPequeno, usa 1 saco pequeno; acima disso, sacos de 5kg.
         private const double PesoSacoCarvao = 5.0;
+        private const double PesoSacoCarvaoPequeno = 3.0;
 
         // Estimativa de consumo de arroz como acompanhamento (não é o prato principal) — ajustar
-        // se não bater com a realidade. Vendido só em pacotes fechados de 5kg (nunca a granel).
+        // se não bater com a realidade. Vendido só em pacotes fechados (nunca a granel). Dois
+        // tamanhos pelo mesmo motivo do carvão acima; "3kg" não existe como produto real no
+        // mercado (testado), por isso o tamanho pequeno é 1kg.
         private const double ConsumoArrozPorPessoa = 0.08;
         private const double PesoPacoteArroz = 5.0;
+        private const double PesoPacoteArrozPequeno = 1.0;
 
         private const double PaoPorHomem = 3;
         private const double PaoPorIdoso = 2;
@@ -159,14 +165,25 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nome == "Arroz")
                 {
-                    // Vendido só em pacote fechado de 5kg (nunca a granel) — precoMedio é o preço
-                    // do PACOTE inteiro, não por kg (ver termo de busca no scraper). Calcula o
-                    // total de arroz necessário e converte pra número de pacotes, arredondando
-                    // pra cima (mesmo padrão do cálculo de sacos de carvão).
+                    // Vendido só em pacote fechado (nunca a granel). Dois tamanhos pra não
+                    // recomendar sempre o pacote de 5kg num churrasco pequeno: usa 1kg quando o
+                    // total necessário cabe nele, senão pacotes de 5kg arredondando pra cima
+                    // (mesmo padrão do cálculo de sacos de carvão logo abaixo).
                     double totalArrozKg = totalPessoas * ConsumoArrozPorPessoa;
-                    double qtd = Math.Ceiling(totalArrozKg / PesoPacoteArroz) * fatorMargem;
-                    double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacotes de 5kg", valor);
+                    double qtd; double valor; string unidade;
+                    if (totalArrozKg <= PesoPacoteArrozPequeno)
+                    {
+                        qtd = fatorMargem;
+                        valor = qtd * ObterPrecoMedio("Arroz1kg");
+                        unidade = "pacotes de 1kg";
+                    }
+                    else
+                    {
+                        qtd = Math.Ceiling(totalArrozKg / PesoPacoteArroz) * fatorMargem;
+                        valor = qtd * precoMedio; // precoMedio = preço do pacote de 5kg (nome == "Arroz")
+                        unidade = "pacotes de 5kg";
+                    }
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, unidade, valor);
                 }
                 else
                 {
@@ -182,10 +199,24 @@ namespace Churrasdora.Business.Services
                 double fatorCarvao = pesoTotalCarne >= 10.0 ? FatorCarvaoGrande : 1.0;
                 double totalCarvaoKg = pesoTotalCarne * fatorCarvao;
 
-                // Arredonda pra cima: não se vende saco fracionado (ex: precisa de 6kg = leva 2 sacos de 5kg).
-                resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
+                // Dois tamanhos de saco pra não recomendar sempre o de 5kg num churrasco pequeno:
+                // usa 1 saco de 3kg quando o total cabe nele, senão sacos de 5kg arredondando pra
+                // cima (não se vende saco fracionado, ex: precisa de 6kg = leva 2 sacos de 5kg).
+                string unidadeCarvao; decimal precoCarvao;
+                if (totalCarvaoKg <= PesoSacoCarvaoPequeno)
+                {
+                    resultado.SacosCarvao = 1;
+                    unidadeCarvao = "Saco 3kg";
+                    precoCarvao = ObterPrecoMedio("Carvao3kg");
+                }
+                else
+                {
+                    resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
+                    unidadeCarvao = "Saco 5kg";
+                    precoCarvao = ObterPrecoMedio("Carvão");
+                }
 
-                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, "Saco 5kg", resultado.SacosCarvao * ObterPrecoMedio("Carvão"));
+                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, unidadeCarvao, resultado.SacosCarvao * precoCarvao);
             }
 
             // Divide o custo total só entre as pessoas que pagam (não todos os convidados).

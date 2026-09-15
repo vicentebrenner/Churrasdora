@@ -1161,10 +1161,22 @@ function renderizarTabelaPrecos(precos) {
         'Petisco': 'petisco',
     };
 
-    // Itens cujo preço não é "por kg" (a maioria é) ganham um sufixo no nome
-    // deixando clara a referência usada no cálculo (ex: "Carvão (5kg)").
+    // Sufixo mostrando a unidade real usada no cálculo (pedido do dono: deixar claro se o preço
+    // é por kg, por unidade, ou por pacote/saco fechado de um tamanho específico). A maioria das
+    // carnes e alguns petiscos são vendidos a granel por kg (padrão); os que só existem em
+    // embalagem fechada (não dá pra comprar "meio pacote") têm o tamanho exato do pacote.
+    const sufixoUnidadePadrao = ' (kg)';
     const sufixoUnidade = {
-        'Carvão': ' (5kg)',
+        'PaoDeAlho':    ' (pacote)',
+        'QueijoCoalho': ' (pacote)',
+        'Farofa':       ' (pacote 500g)',
+        'Maionese':     ' (pote 500g)',
+        'AbacaxiAssado': ' (unidade)',
+        'Pao':          ' (unidade)',
+        'Arroz':        ' (pacote 5kg)',
+        'Arroz1kg':     ' (pacote 1kg)',
+        'Carvão':       ' (saco 5kg)',
+        'Carvao3kg':    ' (saco 3kg)',
     };
 
     // Guarda os preços atuais para reaproveitar (categoria/valor) ao abrir o editor
@@ -1174,7 +1186,7 @@ function renderizarTabelaPrecos(precos) {
         const classe = catClasse[p.categoria] || 'outros';
         const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
         const data   = formatarDataHora(p.dataAtualizacao);
-        const nomeExibido = escapeHtml(p.nomeProduto) + escapeHtml(sufixoUnidade[p.nomeProduto] || '');
+        const nomeExibido = escapeHtml(p.nomeProduto) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
         const manualBadge = p.ajustadoManualmente
             ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço definido manualmente — o scraper não sobrescreve">Manual</span>`
             : '';

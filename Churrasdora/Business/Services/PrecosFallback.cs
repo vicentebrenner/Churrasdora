@@ -58,9 +58,11 @@ namespace Churrasdora.Business.Services
             ("AbacaxiAssado", "Petisco", 10.00m),
             ("SalGrosso",     "Petisco", 5.00m),
             ("Arroz",         "Petisco", 19.00m), // preço de 1 PACOTE de 5kg, não por kg (ver CalculadoraService)
+            ("Arroz1kg",      "Petisco", 4.50m),   // preço de 1 pacote de 1kg (churrascos pequenos)
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),
+            ("Carvao3kg", "Outros", 21.00m), // preço de 1 saco de 3kg (churrascos pequenos)
         };
     }
 }

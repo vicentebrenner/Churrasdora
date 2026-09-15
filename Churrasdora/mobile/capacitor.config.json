@@ -5,7 +5,7 @@
   "server": {
     "androidScheme": "https",
     "cleartext": false,
-    "url": "https://vicentebrenner.com",
+    "url": "https://vicentebrenner.com/churrasdora",
     "allowNavigation": ["vicentebrenner.com", "churrasdora-cigf.onrender.com"]
   },
   "plugins": {

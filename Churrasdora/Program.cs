@@ -278,6 +278,43 @@ app.UseForwardedHeaders(forwardedHeadersOptions);
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
 app.UseResponseCompression();
 
+// Card #35: o site passou a viver em /churrasdora, liberando a raiz do domínio (vicentebrenner.com)
+// pra outros projetos no futuro. UsePathBase faz tudo que já existia (arquivos estáticos,
+// controllers) continuar funcionando normalmente, só que também respondendo com esse prefixo na
+// frente -- nenhuma outra rota/asset precisou mudar porque o front já usa só caminhos relativos
+// (nunca "/app.js", sempre "app.js").
+app.UsePathBase("/churrasdora");
+
+var paginasMovidasParaChurrasdora = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "/", "/index.html", "/admin.html", "/privacidade.html",
+    "/redefinir-senha.html", "/excluir-conta.html"
+};
+app.Use(async (context, next) =>
+{
+    var semPrefixo = string.IsNullOrEmpty(context.Request.PathBase.Value);
+
+    // "/churrasdora" sem barra final vira Path vazio depois do UsePathBase acima (em vez de
+    // "/") -- sem isso o UseDefaultFiles logo abaixo não reconhece como pedido da home.
+    if (!semPrefixo && !context.Request.Path.HasValue)
+    {
+        context.Response.Redirect(context.Request.PathBase + "/" + context.Request.QueryString, permanent: false);
+        return;
+    }
+
+    // URLs antigas (raiz, sem o prefixo) continuam vivas em e-mail já enviado (link de
+    // redefinir senha) e em favoritos do dono -- redireciona pro novo caminho em vez de
+    // quebrar. Só entra aqui quando a requisição NÃO veio com o prefixo (senão duplicaria).
+    if (semPrefixo && paginasMovidasParaChurrasdora.Contains(context.Request.Path.Value ?? string.Empty))
+    {
+        var caminhoNovo = context.Request.Path == "/" ? "/churrasdora/" : "/churrasdora" + context.Request.Path;
+        context.Response.Redirect(caminhoNovo + context.Request.QueryString, permanent: false);
+        return;
+    }
+
+    await next();
+});
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

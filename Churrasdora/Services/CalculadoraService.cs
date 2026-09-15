@@ -202,7 +202,7 @@ namespace Churrasdora.Business.Services
                 // Dois tamanhos de saco pra não recomendar sempre o de 5kg num churrasco pequeno:
                 // usa 1 saco de 3kg quando o total cabe nele, senão sacos de 5kg arredondando pra
                 // cima (não se vende saco fracionado, ex: precisa de 6kg = leva 2 sacos de 5kg).
-                string unidadeCarvao; decimal precoCarvao;
+                string unidadeCarvao; double precoCarvao;
                 if (totalCarvaoKg <= PesoSacoCarvaoPequeno)
                 {
                     resultado.SacosCarvao = 1;

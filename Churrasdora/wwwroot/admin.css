@@ -693,6 +693,56 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     white-space: nowrap;
 }
 
+/* Trava de preço na tabela de Preços dos Itens: liga = scraper para de mexer no valor. */
+.preco-lock-switch {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 22px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.preco-lock-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.preco-lock-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background-color: var(--admin-border);
+    border-radius: 22px;
+    transition: background-color 0.15s ease;
+}
+
+.preco-lock-slider::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    bottom: 3px;
+    width: 16px;
+    height: 16px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+}
+
+.preco-lock-switch input:checked + .preco-lock-slider {
+    background-color: var(--admin-accent);
+}
+
+.preco-lock-switch input:checked + .preco-lock-slider::before {
+    transform: translateX(16px);
+}
+
+.preco-lock-switch input:focus-visible + .preco-lock-slider {
+    outline: 2px solid var(--admin-accent);
+    outline-offset: 2px;
+}
+
 .badge.primary {
     background-color: rgba(255, 180, 161, 0.2);
     color: var(--admin-accent);

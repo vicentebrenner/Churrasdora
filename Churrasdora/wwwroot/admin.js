@@ -1196,7 +1196,7 @@ function renderizarTabelaPrecos(precos) {
         const nomeBase = nomeBaseExibicao[p.nomeProduto] ?? p.nomeProduto;
         const nomeExibido = escapeHtml(nomeBase) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
         const manualBadge = p.ajustadoManualmente
-            ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço definido manualmente — o scraper não sobrescreve">Manual</span>`
+            ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço travado — o scraper não sobrescreve">Manual</span>`
             : '';
         return `
             <tr>
@@ -1204,16 +1204,17 @@ function renderizarTabelaPrecos(precos) {
                 <td data-label="Categoria"><span class="cat-badge ${classe}">${escapeHtml(p.categoria)}</span></td>
                 <td data-label="Valor / kg" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
                 <td data-label="Atualizado em" style="color:var(--admin-text-secondary); font-size:13px;">${data}</td>
+                <td data-label="Travar">
+                    <label class="preco-lock-switch" title="${p.ajustadoManualmente ? 'Travado no valor atual — clique pra deixar o scraper atualizar de novo' : 'Clique pra travar o preço no valor atual (o scraper para de mexer nele)'}">
+                        <input type="checkbox" ${p.ajustadoManualmente ? 'checked' : ''} onchange="alternarTravaPreco('${escapeAttr(p.nomeProduto)}', this.checked)">
+                        <span class="preco-lock-slider"></span>
+                    </label>
+                </td>
                 <td data-label="Ações">
                     <div class="action-buttons">
                         <button class="btn-icon" title="Editar preço" onclick="editarPrecoManual('${escapeAttr(p.nomeProduto)}')">
                             <span class="material-symbols-outlined">edit</span>
                         </button>
-                        ${p.ajustadoManualmente ? `
-                        <button class="btn-icon" title="Voltar a atualizar automaticamente" onclick="restaurarPrecoAutomatico('${escapeAttr(p.nomeProduto)}')">
-                            <span class="material-symbols-outlined">sync</span>
-                        </button>
-                        ` : ''}
                         <button class="btn-icon" title="Excluir registro" onclick="excluirPreco('${escapeAttr(p.nomeProduto)}')">
                             <span class="material-symbols-outlined">delete</span>
                         </button>
@@ -1258,25 +1259,34 @@ async function editarPrecoManual(nomeProduto) {
     }
 }
 
-async function restaurarPrecoAutomatico(nomeProduto) {
-    const resultado = await Swal.fire({
-        title: 'Voltar a atualizar automaticamente?',
-        text: `O preço de "${nomeProduto}" voltará a ser definido pelo scraper na próxima execução, substituindo o valor manual.`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Sim, restaurar',
-        cancelButtonText: 'Cancelar',
-        confirmButtonColor: 'var(--admin-accent)'
-    });
-
-    if (!resultado.isConfirmed) return;
+// Liga = trava o preço no valor JÁ exibido (sem abrir modal, sem mudar o valor).
+// Desliga = volta a deixar o scraper atualizar esse item na próxima rodada.
+async function alternarTravaPreco(nomeProduto, travar) {
+    const preco = precosAtuais.find(p => p.nomeProduto === nomeProduto);
+    if (!preco) return;
 
     try {
-        await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}/automatico`, { method: 'PUT' });
-        Swal.fire('Pronto!', 'O produto voltará a ser atualizado automaticamente.', 'success');
+        if (travar) {
+            await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}`, {
+                method: 'PUT',
+                body: JSON.stringify({ novoValor: preco.valorPorKg, categoria: preco.categoria })
+            });
+        } else {
+            await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}/automatico`, { method: 'PUT' });
+        }
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: travar ? 'Preço travado no valor atual.' : 'Scraper vai voltar a atualizar esse item.',
+            showConfirmButton: false,
+            timer: 2200,
+            timerProgressBar: true
+        });
         carregarMonitor();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');
+        carregarMonitor(); // recarrega pra desfazer visualmente o switch se a chamada falhou
     }
 }
 

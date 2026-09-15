@@ -34,70 +34,84 @@ namespace Churrasdora.Business.Services
         // chamadas próximas duplicariam requisições e poderiam salvar preços fora de ordem.
         private static int _execucaoEmAndamento = 0;
 
-        // Mapeamento: NomeProduto (chave do sistema) → (termo de busca, categoria)
-        private static readonly Dictionary<string, (string TermoBusca, string Categoria)> ProdutosParaBuscar = new()
+        // Mapeamento: NomeProduto (chave do sistema) → (termo de busca, categoria, vendidoPorKg).
+        //
+        // vendidoPorKg = true pros itens que o CalculadoraService trata como preço POR KG (cortes de
+        // carne a granel, Linguiça, Coraçãozinho, Salsichão, SalGrosso, BatataAssada, Vinagrete) —
+        // nesses, ExtrairPrecosDaRespostaVtex tenta achar um peso de pacote no NOME do produto (ex:
+        // "2,5kg") e divide o preço por esse peso antes de somar na amostra, porque a VTEX mistura
+        // produto vendido a granel de verdade (Price já é por kg) com pacote fechado multi-kg (Price
+        // é do pacote INTEIRO — visto ao vivo: "Linguiça Paio Aurora 2,5kg" tem measurementUnit=PCT e
+        // Price=86,90 pro pacote todo, não por kg). Sem isso, um pacote de 2,5kg custando R$86,90
+        // entra na média como se R$86,90 fosse o preço de 1kg.
+        //
+        // vendidoPorKg = false pros itens que o CalculadoraService trata como preço por PACOTE/UNIDADE
+        // fechada (Arroz, Carvão, QueijoCoalho, PaoDeAlho, Farofa, Maionese, AbacaxiAssado) — aqui
+        // NUNCA normalizar por peso, o cálculo já multiplica "número de pacotes" × precoMedio
+        // esperando o preço do pacote inteiro; dividir por peso quebraria isso silenciosamente.
+        private static readonly Dictionary<string, (string TermoBusca, string Categoria, bool VendidoPorKg)> ProdutosParaBuscar = new()
         {
-            ["Picanha"]     = ("picanha bovina kg", "Bovino"),
-            ["Costela"]     = ("costela bovina kg", "Bovino"),
-            ["Fraldinha"]   = ("fraldinha bovina kg", "Bovino"),
-            ["Alcatra"]     = ("alcatra bovina kg", "Bovino"),
-            ["ContraFile"]  = ("contra file bovino kg", "Bovino"),
-            ["Maminha"]     = ("maminha bovina kg", "Bovino"),
-            ["Entrecot"]    = ("entrecot bovino kg", "Bovino"),
-            ["Chuleta"]     = ("chuleta bovina kg", "Bovino"),
-            ["Cupim"]       = ("cupim bovino kg", "Bovino"),
-            ["FileMignon"]  = ("file mignon bovino kg", "Bovino"),
-            ["Vazio"]       = ("vazio bovino kg", "Bovino"),
-            ["Matambre"]    = ("matambre bovino kg", "Bovino"),
+            ["Picanha"]     = ("picanha bovina kg", "Bovino", true),
+            ["Costela"]     = ("costela bovina kg", "Bovino", true),
+            ["Fraldinha"]   = ("fraldinha bovina kg", "Bovino", true),
+            ["Alcatra"]     = ("alcatra bovina kg", "Bovino", true),
+            ["ContraFile"]  = ("contra file bovino kg", "Bovino", true),
+            ["Maminha"]     = ("maminha bovina kg", "Bovino", true),
+            ["Entrecot"]    = ("entrecot bovino kg", "Bovino", true),
+            ["Chuleta"]     = ("chuleta bovina kg", "Bovino", true),
+            ["Cupim"]       = ("cupim bovino kg", "Bovino", true),
+            ["FileMignon"]  = ("file mignon bovino kg", "Bovino", true),
+            ["Vazio"]       = ("vazio bovino kg", "Bovino", true),
+            ["Matambre"]    = ("matambre bovino kg", "Bovino", true),
 
-            ["Costelinha"]      = ("costelinha suina kg", "Suino"),
-            ["Lombo"]           = ("lombo suino kg", "Suino"),
-            ["PicanhaSuina"]    = ("picanha suina kg", "Suino"),
-            ["FileMignonSuino"] = ("file mignon suino kg", "Suino"),
-            ["Pernil"]          = ("pernil suino kg", "Suino"),
-            ["Barriga"]         = ("barriga suina kg", "Suino"),
-            ["CopaLombo"]       = ("copa lombo suino kg", "Suino"),
+            ["Costelinha"]      = ("costelinha suina kg", "Suino", true),
+            ["Lombo"]           = ("lombo suino kg", "Suino", true),
+            ["PicanhaSuina"]    = ("picanha suina kg", "Suino", true),
+            ["FileMignonSuino"] = ("file mignon suino kg", "Suino", true),
+            ["Pernil"]          = ("pernil suino kg", "Suino", true),
+            ["Barriga"]         = ("barriga suina kg", "Suino", true),
+            ["CopaLombo"]       = ("copa lombo suino kg", "Suino", true),
 
-            ["Coxa"]         = ("coxa frango kg", "Frango"),
-            ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango"),
-            ["Peito"]        = ("peito frango kg", "Frango"),
-            ["Tulipa"]       = ("tulipa frango kg", "Frango"),
-            ["Asa"]          = ("asa de frango kg", "Frango"),
-            ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango"),
-            ["FileDePeito"]  = ("file de peito de frango kg", "Frango"),
+            ["Coxa"]         = ("coxa frango kg", "Frango", true),
+            ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango", true),
+            ["Peito"]        = ("peito frango kg", "Frango", true),
+            ["Tulipa"]       = ("tulipa frango kg", "Frango", true),
+            ["Asa"]          = ("asa de frango kg", "Frango", true),
+            ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango", true),
+            ["FileDePeito"]  = ("file de peito de frango kg", "Frango", true),
 
-            ["Coracaozinho"] = ("coracao frango kg", "Petisco"),
-            ["Linguica"]     = ("linguica churrasco kg", "Petisco"),
-            ["Salsichao"]    = ("salsichao kg", "Petisco"),
-            ["QueijoCoalho"] = ("queijo coalho kg", "Petisco"),
-            ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco"),
-            ["Farofa"]       = ("farofa pronta pacote", "Petisco"),
-            ["Maionese"]     = ("maionese pote", "Petisco"),
-            ["Vinagrete"]    = ("vinagrete pronto", "Petisco"),
-            ["SalGrosso"]    = ("sal grosso kg", "Petisco"),
-            ["BatataAssada"] = ("batata kg", "Petisco"),
-            ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco"),
+            ["Coracaozinho"] = ("coracao frango kg", "Petisco", true),
+            ["Linguica"]     = ("linguica churrasco kg", "Petisco", true),
+            ["Salsichao"]    = ("salsichao kg", "Petisco", true),
+            ["QueijoCoalho"] = ("queijo coalho kg", "Petisco", false),
+            ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco", false),
+            ["Farofa"]       = ("farofa pronta pacote", "Petisco", false),
+            ["Maionese"]     = ("maionese pote", "Petisco", false),
+            ["Vinagrete"]    = ("vinagrete pronto", "Petisco", true),
+            ["SalGrosso"]    = ("sal grosso kg", "Petisco", true),
+            ["BatataAssada"] = ("batata kg", "Petisco", true),
+            ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco", false),
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
             // (~R$19,50 tratado como se fosse preço por kg). "arroz 5kg" trava no tamanho de pacote
             // mais comum, com preço consistente entre as fontes (~R$17-20/pacote).
-            ["Arroz"]        = ("arroz 5kg", "Petisco"),
+            ["Arroz"]        = ("arroz 5kg", "Petisco", false),
             // Preço à parte pro pacote pequeno, usado pra churrascos menores (evita recomendar um
             // pacote de 5kg pra 3 pessoas). "arroz 3kg" não é um tamanho real vendido no mercado
             // (testado: só casa ração de gato) — 1kg é o tamanho pequeno de verdade. "arroz 1kg"
             // sozinho casava ração de cachorro ("Frango e Arroz 1kg", ~R$35 - 7x o preço real);
             // "arroz branco 1kg" evita a maior parte disso (ainda casa algum pacote de 5kg por
             // relevância nas 3 fontes, resíduo aceitável perto do problema que resolveu).
-            ["Arroz1kg"]     = ("arroz branco 1kg", "Petisco"),
+            ["Arroz1kg"]     = ("arroz branco 1kg", "Petisco", false),
 
             // "carvao churrasco Xkg" casava com "Churrasqueira" (grelha, R$150-300) por causa da
             // palavra "churrasco" — inflava a média pra ~R$99 num saco que custa ~R$20-24 de
             // verdade (visto em produção). "carvao vegetal Xkg" evita esse casamento errado.
-            ["Carvão"] = ("carvao vegetal 5kg", "Outros"),
+            ["Carvão"] = ("carvao vegetal 5kg", "Outros", false),
             // Mesma ideia do arroz: pacote pequeno pra churrascos menores. Diferente do arroz,
             // carvão de 3kg é um tamanho real e comum (testado, preços consistentes ~R$20-24).
-            ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros"),
+            ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros", false),
         };
 
         public ScraperSupermercadoService(
@@ -130,11 +144,11 @@ namespace Churrasdora.Business.Services
                 var precosColetados = new List<PrecoProduto>();
                 int sucessos = 0, falhas = 0;
 
-                foreach (var (nomeProduto, (termoBusca, categoria)) in ProdutosParaBuscar)
+                foreach (var (nomeProduto, (termoBusca, categoria, vendidoPorKg)) in ProdutosParaBuscar)
                 {
                     try
                     {
-                        var precos = await BuscarPrecos(termoBusca);
+                        var precos = await BuscarPrecos(termoBusca, vendidoPorKg);
                         if (precos.Count == 0)
                         {
                             _logger.LogWarning("[Scraper] Nenhum preço encontrado para '{Produto}' (busca: '{Busca}')", nomeProduto, termoBusca);
@@ -192,7 +206,7 @@ namespace Churrasdora.Business.Services
         /// ruim tende a virar outlier e ser descartada por CalcularMediaFiltrada, em vez de
         /// definir sozinha o preço salvo.
         /// </summary>
-        private async Task<List<decimal>> BuscarPrecos(string termoBusca)
+        private async Task<List<decimal>> BuscarPrecos(string termoBusca, bool vendidoPorKg)
         {
             var precos = new List<decimal>();
             var termoCodificado = Uri.EscapeDataString(termoBusca);
@@ -212,7 +226,7 @@ namespace Churrasdora.Business.Services
                     if (response.IsSuccessStatusCode)
                     {
                         var json = await response.Content.ReadAsStringAsync();
-                        ExtrairPrecosDaRespostaVtex(json, precos);
+                        ExtrairPrecosDaRespostaVtex(json, precos, vendidoPorKg);
                     }
                 }
                 catch (Exception ex)
@@ -240,8 +254,38 @@ namespace Churrasdora.Business.Services
             "preço por quilo", // sinaliza produto vendido por kg na peça, não pacote fechado
         };
 
-        /// <summary>Extrai preços do JSON padrão VTEX (múltiplas lojas usam o mesmo formato).</summary>
-        private void ExtrairPrecosDaRespostaVtex(string json, List<decimal> precos)
+        // Acha um peso de pacote no NOME do produto (ex: "2,5kg", "500g") pra normalizar o preço dos
+        // itens vendidoPorKg=true. Pega a ÚLTIMA ocorrência (peso de pacote costuma vir no final do
+        // nome em português: "Linguiça Paio Aurora 2,5kg"), com "kg" testado antes de "g" na
+        // alternativa pra não cortar o "kg" em "kg" pela metade quando os dois cabem na posição.
+        private static readonly System.Text.RegularExpressions.Regex RegexPesoNoNome = new(
+            @"(\d+(?:[.,]\d+)?)\s*(kg|g)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static decimal? ExtrairPesoEmKgDoNome(string nomeProduto)
+        {
+            var matches = RegexPesoNoNome.Matches(nomeProduto);
+            if (matches.Count == 0) return null;
+
+            var ultimo = matches[matches.Count - 1];
+            var numeroTexto = ultimo.Groups[1].Value.Replace(',', '.');
+            if (!decimal.TryParse(numeroTexto, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var numero) || numero <= 0)
+                return null;
+
+            var unidade = ultimo.Groups[2].Value.ToLowerInvariant();
+            return unidade == "kg" ? numero : numero / 1000m;
+        }
+
+        /// <summary>
+        /// Extrai preços do JSON padrão VTEX (múltiplas lojas usam o mesmo formato).
+        ///
+        /// vendidoPorKg controla se o preço bruto passa por normalização de peso antes de entrar na
+        /// amostra — ver comentário de ProdutosParaBuscar. Quando true e o nome do produto tem um
+        /// peso de pacote (ex: "2,5kg"), divide o preço por esse peso: a VTEX mistura, na mesma
+        /// busca, item vendido a granel (Price já por kg) com pacote fechado multi-kg (Price é do
+        /// pacote inteiro) — sem isso, um pacote de 2,5kg vira "preço de 1kg" na média.
+        /// </summary>
+        private void ExtrairPrecosDaRespostaVtex(string json, List<decimal> precos, bool vendidoPorKg)
         {
             try
             {
@@ -264,6 +308,8 @@ namespace Churrasdora.Business.Services
                         if (PalavrasExcluidas.Any(p => nomeLower.Contains(p)))
                             continue;
 
+                        decimal? pesoKg = vendidoPorKg ? ExtrairPesoEmKgDoNome(nomeProduto) : null;
+
                         if (item.TryGetProperty("items", out var itens))
                         {
                             foreach (var sku in itens.EnumerateArray())
@@ -276,6 +322,8 @@ namespace Churrasdora.Business.Services
                                             oferta.TryGetProperty("Price", out var priceEl))
                                         {
                                             decimal price = priceEl.GetDecimal();
+                                            if (pesoKg.HasValue)
+                                                price /= pesoKg.Value;
                                             if (price > 0.5m && price < 2000m)
                                                 precos.Add(price);
                                         }

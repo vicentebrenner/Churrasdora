@@ -382,7 +382,19 @@ app.Use(async (context, next) =>
 // Card #42: qualquer 404 "cru" (rota/arquivo que não existe) vira essa página em vez da
 // mensagem padrão do navegador. Só entra em ação quando a resposta ainda está vazia -- os 404
 // da API (ex: "Churrasco não encontrado") já escrevem um corpo JSON antes, então não são afetados.
-app.UseStatusCodePagesWithReExecute("/404.html");
+// UseStatusCodePages (sem "WithReExecute") de propósito: a variante ReExecute reaplica a página
+// pra QUALQUER status 400-599 com corpo vazio, o que pegava até 401 de token inválido (testado e
+// visto quebrando a resposta da API) -- aqui o corpo do 404.html é lido uma vez e filtrado pra só
+// entrar em ação quando o status for exatamente 404.
+var pagina404Html = File.ReadAllText(Path.Combine(app.Environment.WebRootPath, "404.html"));
+app.UseStatusCodePages(async statusCodeContext =>
+{
+    var response = statusCodeContext.HttpContext.Response;
+    if (response.StatusCode != StatusCodes.Status404NotFound) return;
+
+    response.ContentType = "text/html; charset=utf-8";
+    await response.WriteAsync(pagina404Html);
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions

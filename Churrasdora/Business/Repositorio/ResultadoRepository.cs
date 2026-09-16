@@ -97,5 +97,18 @@ namespace Churrasdora.Business.Repositorio
 
             return linhasAfetadas > 0;
         }
+
+        // Remoção definitiva de um item da lista de compras (checklist, card #25) -- usada quando
+        // a pessoa desiste de comprar algo (viu muito caro no mercado, por exemplo). Resultado.ValorTotal
+        // é uma propriedade calculada a partir de ListaDeCompras, então recalcula sozinho sem
+        // precisar atualizar nenhum total guardado à parte.
+        public async Task<bool> RemoverItemCompraAsync(Guid itemId, string userId)
+        {
+            var linhasAfetadas = await _context.ItensCompra
+                .Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId)
+                .ExecuteDeleteAsync();
+
+            return linhasAfetadas > 0;
+        }
     }
 }

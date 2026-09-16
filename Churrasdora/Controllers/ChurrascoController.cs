@@ -214,6 +214,32 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Checklist de compras (card #25): remove um item de vez da lista, pra quando a pessoa
+        // desiste de comprar algo (viu muito caro no mercado, por exemplo). Diferente de marcar
+        // como comprado -- esse item some da lista e do Total Estimado, não fica só riscado.
+        [HttpDelete("item/{itemId}")]
+        public async Task<IActionResult> RemoverItemCompra(Guid itemId)
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var removido = await _resultadoRepository.RemoverItemCompraAsync(itemId, userId);
+
+                if (!removido)
+                {
+                    return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { mensagem = "Item removido." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover item {ItemId}", itemId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {

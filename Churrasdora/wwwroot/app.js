@@ -91,6 +91,7 @@ const FECHAR_MODAL_POR_ID = {
     'details-modal': () => closeModal(),
     'export-modal': () => fecharExportacao(),
     'confirm-modal': () => fecharConfirmacao(),
+    'confirm-remover-item-modal': () => fecharRemoverItem(),
     'forgot-password-modal': () => fecharEsqueciSenha(),
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
@@ -740,7 +741,13 @@ function abrirDetalhes(churras) {
 // Tela própria (não mais dentro do modal de detalhes -- ficava poluído), aberta pelo botão
 // "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
 // progresso se a pessoa fechar o app no meio das compras no mercado.
-const CHECKLIST_CATEGORIA_LABELS = ['Carnes Bovinas', 'Carnes de Frango', 'Carnes Suínas', 'Petiscos', 'Outros'];
+const CHECKLIST_CATEGORIAS = [
+    { label: 'Carnes Bovinas', classe: 'bovino' },
+    { label: 'Carnes de Frango', classe: 'frango' },
+    { label: 'Carnes Suínas', classe: 'suino' },
+    { label: 'Petiscos', classe: 'petisco' },
+    { label: 'Outros', classe: 'outros' },
+];
 
 function abrirChecklist(churras) {
     churrascoChecklistAtual = churras;
@@ -756,16 +763,22 @@ function renderizarChecklist() {
 
     const grupos = {};
     (churras.listaDeCompras || []).forEach(item => {
-        const label = CHECKLIST_CATEGORIA_LABELS[item.categoria] ?? 'Outros';
-        (grupos[label] = grupos[label] || []).push(item);
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
     });
 
     let html = '';
-    CHECKLIST_CATEGORIA_LABELS.forEach(label => {
-        const itensGrupo = grupos[label];
+    CHECKLIST_CATEGORIAS.forEach(categoria => {
+        const itensGrupo = grupos[categoria.label];
         if (!itensGrupo || itensGrupo.length === 0) return;
 
-        html += `<h4 class="checklist-grupo-titulo">${label}</h4>`;
+        const compradosGrupo = itensGrupo.filter(i => i.comprado).length;
+        html += `
+            <h4 class="checklist-grupo-titulo checklist-grupo-${categoria.classe}">
+                ${categoria.label}
+                <span class="checklist-grupo-progresso">${compradosGrupo} de ${itensGrupo.length}</span>
+            </h4>
+        `;
         itensGrupo.forEach(item => {
             html += `
                 <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
@@ -773,6 +786,10 @@ function renderizarChecklist() {
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                     <span>R$ ${item.valorAproximado.toFixed(2)}</span>
+                    <button type="button" class="icon-btn checklist-remover-btn" title="Remover item"
+                        onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
                 </div>
             `;
         });
@@ -807,12 +824,98 @@ async function alternarItemComprado(itemId, comprado) {
     }
 }
 
+// Botão único que marca ou desmarca TODOS os itens de uma vez -- alterna baseado no estado atual
+// (se já estiver tudo marcado, desmarca tudo; senão, marca tudo). Reverte só os itens cujo PATCH
+// falhou de verdade, mantendo os que salvaram certo.
+async function alternarTodosItens() {
+    const churras = churrascoChecklistAtual;
+    const itens = churras?.listaDeCompras || [];
+    if (itens.length === 0) return;
+
+    const novoEstado = !itens.every(i => i.comprado);
+    const estadoAnterior = itens.map(i => i.comprado);
+
+    itens.forEach(i => { i.comprado = novoEstado; });
+    renderizarChecklist();
+
+    const resultados = await Promise.all(itens.map(item =>
+        fetch(`/api/churrasco/item/${item.id}/comprado`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ comprado: novoEstado })
+        }).then(res => res.ok).catch(() => false)
+    ));
+
+    const falhas = resultados.filter(ok => !ok).length;
+    if (falhas > 0) {
+        itens.forEach((item, indice) => {
+            if (!resultados[indice]) item.comprado = estadoAnterior[indice];
+        });
+        renderizarChecklist();
+        showToast(
+            falhas === 1 ? '1 item não foi salvo. Tente marcar de novo.' : `${falhas} itens não foram salvos. Tente marcar de novo.`,
+            'error'
+        );
+    }
+}
+
 function aplicarEstiloItemComprado(itemId, comprado) {
     const row = document.querySelector(`.item-row[data-item-id="${itemId}"]`);
     if (row) row.classList.toggle('item-comprado', comprado);
 
     const checkbox = document.getElementById(`item-comprado-${itemId}`);
     if (checkbox) checkbox.checked = comprado;
+}
+
+// ---- REMOVER ITEM DA CHECKLIST ----
+// Diferente de marcar como comprado: aqui o item é excluído de vez (a pessoa desistiu de
+// comprar), some da lista e do Total Estimado. Sempre pede confirmação antes.
+let itemParaRemoverId = null;
+
+function abrirRemoverItem(itemId, nomeItem) {
+    itemParaRemoverId = itemId;
+    document.getElementById('confirm-remover-item-nome').innerText = nomeItem;
+    document.getElementById('confirm-remover-item-modal').classList.add('active');
+}
+
+function fecharRemoverItem() {
+    itemParaRemoverId = null;
+    document.getElementById('confirm-remover-item-modal').classList.remove('active');
+}
+
+async function confirmarRemoverItem() {
+    if (!itemParaRemoverId) return;
+    const itemId = itemParaRemoverId;
+
+    const btn = document.getElementById('btn-confirmar-remover-item');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Removendo...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`/api/churrasco/item/${itemId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+
+        if (!res.ok) {
+            const erroApi = await res.json().catch(() => null);
+            showToast(erroApi?.mensagem || 'Não consegui remover o item. Tente de novo.', 'error');
+            return;
+        }
+
+        const churras = churrascoChecklistAtual;
+        if (churras) {
+            churras.listaDeCompras = (churras.listaDeCompras || []).filter(i => i.id !== itemId);
+            renderizarChecklist();
+        }
+        fecharRemoverItem();
+    } catch (e) {
+        showToast('Não consegui remover o item. Tente de novo.', 'error');
+    } finally {
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
 }
 
 function atualizarChecklistResumo() {
@@ -835,6 +938,14 @@ function atualizarChecklistResumo() {
 
     const compradoEl = document.getElementById('checklist-total-comprado');
     if (compradoEl) compradoEl.textContent = `R$ ${totalComprado.toFixed(2)}`;
+
+    const restanteEl = document.getElementById('checklist-total-restante');
+    if (restanteEl) restanteEl.textContent = `R$ ${(totalEstimado - totalComprado).toFixed(2)}`;
+
+    const btnMarcarTodos = document.getElementById('btn-marcar-todos');
+    if (btnMarcarTodos) {
+        btnMarcarTodos.textContent = itens.length > 0 && comprados.length === itens.length ? 'Desmarcar tudo' : 'Marcar tudo';
+    }
 }
 
 function toggleChildrenInSplit() {

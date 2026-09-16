@@ -27,5 +27,8 @@ namespace Churrasdora.Interfaces.Repositorio
         /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
         /// </summary>
         Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
+
+        /// <summary>Remove definitivamente um item da lista de compras (checklist, card #25).</summary>
+        Task<bool> RemoverItemCompraAsync(Guid itemId, string userId);
     }
 }

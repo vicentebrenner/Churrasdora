@@ -1204,10 +1204,85 @@ body.light-theme .input-field textarea::placeholder {
     text-decoration: line-through;
 }
 
-.lista-compras-contador {
+/* Tela de checklist de compras (card #25) */
+.checklist-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.checklist-header h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: var(--md-sys-color-primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.checklist-header .subtitle {
+    color: var(--md-sys-color-secondary-text);
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+.checklist-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.checklist-progress-bar {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+
+.checklist-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--md-sys-color-primary-gradient);
+    transition: width 0.3s ease;
+}
+
+.checklist-progress span {
     font-size: 13px;
     font-weight: 600;
     color: var(--md-sys-color-secondary-text);
+    white-space: nowrap;
+}
+
+.checklist-grupo-titulo {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--md-sys-color-primary);
+    margin: 24px 0 4px 0;
+}
+
+.checklist-grupo-titulo:first-child {
+    margin-top: 0;
+}
+
+.checklist-resumo {
+    margin-top: 16px;
+}
+
+.checklist-resumo-linha {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+body.light-theme .checklist-progress-bar {
+    background: rgba(0, 0, 0, 0.08);
 }
 
 .total-row {

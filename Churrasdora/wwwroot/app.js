@@ -71,6 +71,7 @@ if (savedTheme === 'light') {
 let churrascosCarregados = [];
 let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
+let churrascoChecklistAtual = null;
 let incluirCriancasDivisao = false;
 
 let currentToken = localStorage.getItem('churras_token') || null;
@@ -697,18 +698,13 @@ function abrirDetalhes(churras) {
                 ].filter(Boolean).join(', ')}
             </div>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h3 style="margin: 0;">Lista de Compras</h3>
-            <span class="lista-compras-contador" id="lista-compras-contador"></span>
-        </div>
+        <h3 style="margin-bottom: 16px;">Lista de Compras</h3>
     `;
 
     churras.listaDeCompras.forEach(item => {
         html += `
-            <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
-                <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
-                    ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
-                <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+            <div class="item-row">
+                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                 <span>R$ ${item.valorAproximado.toFixed(2)}</span>
             </div>
         `;
@@ -738,19 +734,61 @@ function abrirDetalhes(churras) {
     document.getElementById('details-modal').classList.add('active');
 
     atualizarValorDivisaoPessoa();
-    atualizarContadorComprados();
 }
 
 // ---- CHECKLIST DE COMPRAS (card #25) ----
-// Marca/desmarca fica salvo no banco (não só na tela) pra não perder o progresso se a pessoa
-// fechar o app no meio das compras no mercado.
+// Tela própria (não mais dentro do modal de detalhes -- ficava poluído), aberta pelo botão
+// "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
+// progresso se a pessoa fechar o app no meio das compras no mercado.
+const CHECKLIST_CATEGORIA_LABELS = ['Carnes Bovinas', 'Carnes de Frango', 'Carnes Suínas', 'Petiscos', 'Outros'];
+
+function abrirChecklist(churras) {
+    churrascoChecklistAtual = churras;
+    document.getElementById('checklist-titulo').innerText = churras.nomeEvento;
+    renderizarChecklist();
+    navigate('checklist-section');
+}
+
+function renderizarChecklist() {
+    const churras = churrascoChecklistAtual;
+    const container = document.getElementById('checklist-grupos');
+    if (!churras || !container) return;
+
+    const grupos = {};
+    (churras.listaDeCompras || []).forEach(item => {
+        const label = CHECKLIST_CATEGORIA_LABELS[item.categoria] ?? 'Outros';
+        (grupos[label] = grupos[label] || []).push(item);
+    });
+
+    let html = '';
+    CHECKLIST_CATEGORIA_LABELS.forEach(label => {
+        const itensGrupo = grupos[label];
+        if (!itensGrupo || itensGrupo.length === 0) return;
+
+        html += `<h4 class="checklist-grupo-titulo">${label}</h4>`;
+        itensGrupo.forEach(item => {
+            html += `
+                <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
+                    <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
+                        ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
+                    <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+                    <span>R$ ${item.valorAproximado.toFixed(2)}</span>
+                </div>
+            `;
+        });
+    });
+
+    container.innerHTML = html;
+    atualizarChecklistResumo();
+}
+
 async function alternarItemComprado(itemId, comprado) {
-    const item = churrascoExibindoModal?.listaDeCompras?.find(i => i.id === itemId);
+    const item = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
     if (!item) return;
 
     item.comprado = comprado;
     aplicarEstiloItemComprado(itemId, comprado);
-    atualizarContadorComprados();
+    atualizarChecklistResumo();
 
     try {
         const res = await fetch(`/api/churrasco/item/${itemId}/comprado`, {
@@ -764,7 +802,7 @@ async function alternarItemComprado(itemId, comprado) {
         // e a pessoa perderia esse progresso ao fechar o app.
         item.comprado = !comprado;
         aplicarEstiloItemComprado(itemId, !comprado);
-        atualizarContadorComprados();
+        atualizarChecklistResumo();
         showToast('Não consegui salvar. Tente marcar de novo.', 'error');
     }
 }
@@ -777,13 +815,26 @@ function aplicarEstiloItemComprado(itemId, comprado) {
     if (checkbox) checkbox.checked = comprado;
 }
 
-function atualizarContadorComprados() {
-    const contador = document.getElementById('lista-compras-contador');
-    if (!contador || !churrascoExibindoModal) return;
+function atualizarChecklistResumo() {
+    const churras = churrascoChecklistAtual;
+    if (!churras) return;
 
-    const itens = churrascoExibindoModal.listaDeCompras || [];
-    const comprados = itens.filter(i => i.comprado).length;
-    contador.textContent = itens.length > 0 ? `${comprados} de ${itens.length} comprados` : '';
+    const itens = churras.listaDeCompras || [];
+    const comprados = itens.filter(i => i.comprado);
+    const totalEstimado = itens.reduce((soma, i) => soma + i.valorAproximado, 0);
+    const totalComprado = comprados.reduce((soma, i) => soma + i.valorAproximado, 0);
+
+    const contador = document.getElementById('checklist-contador');
+    if (contador) contador.textContent = itens.length > 0 ? `${comprados.length} de ${itens.length} comprados` : '';
+
+    const barra = document.getElementById('checklist-progress-fill');
+    if (barra) barra.style.width = itens.length > 0 ? `${(comprados.length / itens.length) * 100}%` : '0%';
+
+    const estimadoEl = document.getElementById('checklist-total-estimado');
+    if (estimadoEl) estimadoEl.textContent = `R$ ${totalEstimado.toFixed(2)}`;
+
+    const compradoEl = document.getElementById('checklist-total-comprado');
+    if (compradoEl) compradoEl.textContent = `R$ ${totalComprado.toFixed(2)}`;
 }
 
 function toggleChildrenInSplit() {

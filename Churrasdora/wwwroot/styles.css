@@ -1170,6 +1170,7 @@ body.light-theme .input-field textarea::placeholder {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     padding: 12px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     font-size: 14px;
@@ -1179,6 +1180,34 @@ body.light-theme .input-field textarea::placeholder {
 
 .item-row b {
     color: var(--md-sys-color-primary);
+}
+
+/* Checklist de compras (card #25) */
+.item-row-checkbox {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--md-sys-color-primary);
+    cursor: pointer;
+}
+
+.item-row-nome {
+    flex: 1;
+    min-width: 0;
+}
+
+.item-row.item-comprado {
+    opacity: 0.5;
+}
+
+.item-row.item-comprado .item-row-nome {
+    text-decoration: line-through;
+}
+
+.lista-compras-contador {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-sys-color-secondary-text);
 }
 
 .total-row {

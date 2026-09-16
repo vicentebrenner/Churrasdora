@@ -189,6 +189,31 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Checklist de compras (card #25): marca/desmarca um item da lista já salva, sem precisar
+        // recalcular o churrasco inteiro. Só afeta o campo Comprado, nada mais do item muda.
+        [HttpPatch("item/{itemId}/comprado")]
+        public async Task<IActionResult> AlternarItemComprado(Guid itemId, [FromBody] AlternarCompradoRequest request)
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var atualizado = await _resultadoRepository.AtualizarItemCompradoAsync(itemId, userId, request.Comprado);
+
+                if (!atualizado)
+                {
+                    return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { mensagem = "Atualizado." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao marcar item {ItemId} como comprado", itemId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {
@@ -224,5 +249,10 @@ namespace Churrasdora.Controllers
         public string? HorarioEvento { get; set; }
         public Convidados Convidados { get; set; } = new();
         public Configuracao Configuracao { get; set; } = new();
+    }
+
+    public class AlternarCompradoRequest
+    {
+        public bool Comprado { get; set; }
     }
 }

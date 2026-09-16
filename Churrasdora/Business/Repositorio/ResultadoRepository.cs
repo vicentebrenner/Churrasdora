@@ -88,5 +88,14 @@ namespace Churrasdora.Business.Repositorio
         {
             return await _context.Database.CanConnectAsync();
         }
+
+        public async Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado)
+        {
+            var linhasAfetadas = await _context.ItensCompra
+                .Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Comprado, comprado));
+
+            return linhasAfetadas > 0;
+        }
     }
 }

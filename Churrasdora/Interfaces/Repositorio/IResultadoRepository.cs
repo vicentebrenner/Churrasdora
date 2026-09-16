@@ -20,5 +20,12 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<Resultado?> ObterResultadoPorIdAsync(Guid id);
 
         Task<bool> CheckDatabaseConnectionAsync();
+
+        /// <summary>
+        /// Marca/desmarca um item da lista de compras (checklist do mercado, card #25). Retorna
+        /// false se o item não existe ou não pertence a um Resultado desse usuário — o join com
+        /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
+        /// </summary>
+        Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
     }
 }

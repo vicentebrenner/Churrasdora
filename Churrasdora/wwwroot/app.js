@@ -697,13 +697,18 @@ function abrirDetalhes(churras) {
                 ].filter(Boolean).join(', ')}
             </div>
         </div>
-        <h3 style="margin-bottom: 16px;">Lista de Compras</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="margin: 0;">Lista de Compras</h3>
+            <span class="lista-compras-contador" id="lista-compras-contador"></span>
+        </div>
     `;
 
     churras.listaDeCompras.forEach(item => {
         html += `
-            <div class="item-row">
-                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+            <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
+                <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
+                    ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
+                <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                 <span>R$ ${item.valorAproximado.toFixed(2)}</span>
             </div>
         `;
@@ -731,8 +736,54 @@ function abrirDetalhes(churras) {
 
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('details-modal').classList.add('active');
-    
+
     atualizarValorDivisaoPessoa();
+    atualizarContadorComprados();
+}
+
+// ---- CHECKLIST DE COMPRAS (card #25) ----
+// Marca/desmarca fica salvo no banco (não só na tela) pra não perder o progresso se a pessoa
+// fechar o app no meio das compras no mercado.
+async function alternarItemComprado(itemId, comprado) {
+    const item = churrascoExibindoModal?.listaDeCompras?.find(i => i.id === itemId);
+    if (!item) return;
+
+    item.comprado = comprado;
+    aplicarEstiloItemComprado(itemId, comprado);
+    atualizarContadorComprados();
+
+    try {
+        const res = await fetch(`/api/churrasco/item/${itemId}/comprado`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ comprado })
+        });
+        if (!res.ok) throw new Error('Falha ao salvar');
+    } catch (e) {
+        // Reverte visual -- sem isso o item pareceria marcado na tela mas não estaria salvo,
+        // e a pessoa perderia esse progresso ao fechar o app.
+        item.comprado = !comprado;
+        aplicarEstiloItemComprado(itemId, !comprado);
+        atualizarContadorComprados();
+        showToast('Não consegui salvar. Tente marcar de novo.', 'error');
+    }
+}
+
+function aplicarEstiloItemComprado(itemId, comprado) {
+    const row = document.querySelector(`.item-row[data-item-id="${itemId}"]`);
+    if (row) row.classList.toggle('item-comprado', comprado);
+
+    const checkbox = document.getElementById(`item-comprado-${itemId}`);
+    if (checkbox) checkbox.checked = comprado;
+}
+
+function atualizarContadorComprados() {
+    const contador = document.getElementById('lista-compras-contador');
+    if (!contador || !churrascoExibindoModal) return;
+
+    const itens = churrascoExibindoModal.listaDeCompras || [];
+    const comprados = itens.filter(i => i.comprado).length;
+    contador.textContent = itens.length > 0 ? `${comprados} de ${itens.length} comprados` : '';
 }
 
 function toggleChildrenInSplit() {

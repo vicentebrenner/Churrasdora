@@ -379,6 +379,11 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Card #42: qualquer 404 "cru" (rota/arquivo que não existe) vira essa página em vez da
+// mensagem padrão do navegador. Só entra em ação quando a resposta ainda está vazia -- os 404
+// da API (ex: "Churrasco não encontrado") já escrevem um corpo JSON antes, então não são afetados.
+app.UseStatusCodePagesWithReExecute("/404.html");
+
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {

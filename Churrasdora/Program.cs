@@ -48,6 +48,17 @@ builder.WebHost.UseSentry(options =>
 {
     options.Dsn = builder.Configuration["Sentry:Dsn"];
     options.Debug = builder.Environment.IsDevelopment();
+
+    // Por padrão o SDK intercepta toda chamada HTTP de saída (via HttpClientFactory) e cria uma
+    // issue sozinho pra qualquer 5xx -- ANTES até do nosso próprio try/catch rodar. Isso ignora a
+    // decisão deliberada do código (ex: ScraperSupermercadoService.BuscarPrecos já trata falha de
+    // rede de cada loja com LogDebug de propósito, porque Zaffari/Atacadão/Muffato instáveis são
+    // esperados e não é bug nosso -- ver comentário no topo do arquivo sobre 403/503/404 vindos do
+    // IP do Render). Sem isso, um 500 passageiro de qualquer uma das 3 lojas virava alerta no
+    // Sentry sem nenhuma ação possível da nossa parte. Lugares que realmente querem Sentry avisado
+    // de uma falha HTTP (ex: EmailSender quando o Resend falha) já fazem isso com LogError manual,
+    // que continua indo pro Sentry normalmente através do logging.
+    options.CaptureFailedRequests = false;
 });
 
 var jwtKey = builder.Configuration["Jwt:Key"];

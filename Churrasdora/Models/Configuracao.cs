@@ -10,9 +10,11 @@ namespace Churrasdora.Business.Models
         public List<CorteSuino> CortesSuinos { get; set; } = new List<CorteSuino>();
         public List<CorteFrango> CortesFrango { get; set; } = new List<CorteFrango>();
         public List<Petisco> Petiscos { get; set; } = new List<Petisco>();
+        // Substituiu o antigo bool CalcularBebidas (card #13) -- o dono pediu escolha
+        // individual de bebida (mesmo padrão do checkbox de Petiscos), não um "tudo ou nada".
+        public List<Bebida> Bebidas { get; set; } = new List<Bebida>();
 
         public bool CalcularCarvao { get; set; } = true;
-        public bool CalcularBebidas { get; set; } = true;
         public double MargemExtra { get; set; } = 0;
 
         public int CalcularTotalDeCortesSelecionados()

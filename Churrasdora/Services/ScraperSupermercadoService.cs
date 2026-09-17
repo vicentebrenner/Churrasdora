@@ -151,17 +151,20 @@ namespace Churrasdora.Business.Services
             // carvão de 3kg é um tamanho real e comum (testado, preços consistentes ~R$20-24).
             ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros", false),
 
-            // Bebidas (card #13) -- cada termo pina um tamanho de embalagem específico, mesmo
-            // padrão do arroz/carvão acima. Ainda não testado ao vivo contra as 3 fontes (só
-            // fallback por enquanto) -- se algum termo casar produto errado, ajustar igual foi
-            // feito pros itens acima (ver histórico de fixes de termo de busca no CLAUDE.md).
-            ["Cerveja"] = ("cerveja lata 350ml", "Outros", false),
-            ["Água"] = ("agua mineral 500ml", "Outros", false),
+            // Bebidas (card #13) -- categoria própria (Bebida). Cada termo pina um tamanho de
+            // embalagem específico, mesmo padrão do arroz/carvão acima. Testado ao vivo em
+            // 2026-09-17 contra as 3 fontes: preços vieram plausíveis de cara (Cerveja ~R$5,59/
+            // lata, Água ~R$1,69/garrafa, Refrigerante ~R$6,20/2L, Suco ~R$7,90/1L) -- sem sinal
+            // de ter casado produto de tamanho errado. Se algum dia vier preço estranho, ajustar
+            // o termo igual já foi feito pros itens acima (ver histórico de fixes no CLAUDE.md).
+            // Chave "Agua" sem acento de propósito -- tem que bater com Bebida.Agua.ToString().
+            ["Cerveja"] = ("cerveja lata 350ml", "Bebida", false),
+            ["Agua"] = ("agua mineral 500ml", "Bebida", false),
             // "2l"/"1l" (junto, sem espaço) de propósito -- mesmo padrão de "5kg"/"3kg" acima:
             // produto real geralmente escreve o tamanho junto ("Refrigerante Cola 2L"), então um
             // termo "2 litros" separado por espaço arriscava não bater com o nome real do produto.
-            ["Refrigerante"] = ("refrigerante 2l", "Outros", false),
-            ["Suco"] = ("suco 1l", "Outros", false),
+            ["Refrigerante"] = ("refrigerante 2l", "Bebida", false),
+            ["Suco"] = ("suco 1l", "Bebida", false),
         };
 
         public ScraperSupermercadoService(

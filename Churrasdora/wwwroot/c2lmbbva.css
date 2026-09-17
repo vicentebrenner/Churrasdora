@@ -1464,6 +1464,7 @@ a.sentry-issue-titulo:hover {
 .cat-badge.suino   { background: rgba(255,152,0,0.15);  color: #ffcc80; }
 .cat-badge.frango  { background: rgba(255,235,59,0.15); color: #fff176; }
 .cat-badge.petisco { background: rgba(33,150,243,0.15); color: #90caf9; }
+.cat-badge.bebida  { background: rgba(0,188,212,0.15);  color: #4dd0e1; }
 .cat-badge.outros  { background: rgba(158,158,158,0.15); color: #e0e0e0; }
 
 /* Filtro por categoria na tabela de Preços dos Itens — reaproveita as cores do cat-badge

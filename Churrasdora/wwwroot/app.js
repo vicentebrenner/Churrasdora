@@ -82,6 +82,7 @@ const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé"
 const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno"];
 const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami"];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca"];
+const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco"];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -111,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-suino', EnumSuino, 'suino');
     renderizarOpcoes('grid-frango', EnumFrango, 'frango');
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
+    renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
@@ -470,7 +472,7 @@ async function criarChurrasco(e) {
             cortesFrango: obterSelecionados('frango'),
             petiscos: obterSelecionados('petisco'),
             calcularCarvao: document.getElementById('calcCarvao').checked,
-            calcularBebidas: document.getElementById('calcBebidas').checked,
+            bebidas: obterSelecionados('bebida'),
             margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
@@ -592,9 +594,12 @@ function editarChurrasco(id) {
         const cb = document.querySelector(`input[name="chk_petisco"][value="${v}"]`);
         if (cb) cb.checked = true;
     });
+    (churras.configuracao.bebidas || []).forEach(v => {
+        const cb = document.querySelector(`input[name="chk_bebida"][value="${v}"]`);
+        if (cb) cb.checked = true;
+    });
 
     document.getElementById('calcCarvao').checked = churras.configuracao.calcularCarvao;
-    document.getElementById('calcBebidas').checked = churras.configuracao.calcularBebidas;
     const margemInput = document.getElementById('margemExtra');
     margemInput.value = churras.configuracao.margemExtra || 0;
     atualizarMargemExtra(margemInput);
@@ -746,12 +751,16 @@ function abrirDetalhes(churras) {
 // Tela própria (não mais dentro do modal de detalhes -- ficava poluído), aberta pelo botão
 // "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
 // progresso se a pessoa fechar o app no meio das compras no mercado.
+// Ordem tem que bater EXATAMENTE com o ordinal do enum CategoriaItem (C#) -- item.categoria
+// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida) e indexa esse array
+// direto. Nunca reordenar, só adicionar no final se um dia entrar categoria nova.
 const CHECKLIST_CATEGORIAS = [
     { label: 'Carnes Bovinas', classe: 'bovino' },
     { label: 'Carnes de Frango', classe: 'frango' },
     { label: 'Carnes Suínas', classe: 'suino' },
     { label: 'Petiscos', classe: 'petisco' },
     { label: 'Outros', classe: 'outros' },
+    { label: 'Bebidas', classe: 'bebida' },
 ];
 
 function abrirChecklist(churras) {
@@ -768,7 +777,7 @@ function renderizarChecklist() {
 
     const grupos = {};
     (churras.listaDeCompras || []).forEach(item => {
-        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
         (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
     });
 
@@ -885,7 +894,7 @@ function abrirExportacaoChecklist() {
     // em que aparecem na tela dentro de cada lista.
     const grupos = {};
     itens.forEach(item => {
-        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
         (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
     });
     const itensOrdenados = [];
@@ -936,7 +945,7 @@ function abrirExportacaoChecklist() {
 async function alternarGrupoInteiro(categoriaClasse, marcar) {
     const churras = churrascoChecklistAtual;
     const itens = (churras?.listaDeCompras || []).filter(item => {
-        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
         return categoria.classe === categoriaClasse;
     });
     if (itens.length === 0) return;
@@ -1059,7 +1068,7 @@ function atualizarChecklistResumo() {
     // usado pra marcar a categoria toda de uma vez).
     const grupos = {};
     itens.forEach(item => {
-        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
         (grupos[categoria.classe] = grupos[categoria.classe] || []).push(item);
     });
     CHECKLIST_CATEGORIAS.forEach(categoria => {

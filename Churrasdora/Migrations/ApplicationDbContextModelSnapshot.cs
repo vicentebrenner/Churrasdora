@@ -28,8 +28,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("CalcularBebidas")
-                        .HasColumnType("boolean");
+                    b.PrimitiveCollection<int[]>("Bebidas")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.Property<bool>("CalcularCarvao")
                         .HasColumnType("boolean");

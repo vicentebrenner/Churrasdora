@@ -80,11 +80,13 @@ namespace Churrasdora.Business.Services
             ("Carvão", "Outros", 25.00m),
             ("Carvao3kg", "Outros", 21.00m), // preço de 1 saco de 3kg (churrascos pequenos)
 
-            // Bebidas (card #13) -- preço por unidade de compra real (lata/garrafa), não por ml.
-            ("Cerveja", "Outros", 3.50m),      // preço de 1 lata de 350ml
-            ("Água", "Outros", 2.50m),         // preço de 1 garrafa de 500ml
-            ("Refrigerante", "Outros", 9.00m), // preço de 1 garrafa de 2L
-            ("Suco", "Outros", 8.00m),         // preço de 1 garrafa de 1L
+            // Bebidas (card #13) -- categoria própria (Bebida), preço por unidade de compra real
+            // (lata/garrafa), não por ml. Chave "Agua" sem acento de propósito -- tem que bater
+            // com Bebida.Agua.ToString() (enum C# não aceita acento no nome do membro).
+            ("Cerveja", "Bebida", 3.50m),      // preço de 1 lata de 350ml
+            ("Agua", "Bebida", 2.50m),         // preço de 1 garrafa de 500ml
+            ("Refrigerante", "Bebida", 9.00m), // preço de 1 garrafa de 2L
+            ("Suco", "Bebida", 8.00m),         // preço de 1 garrafa de 1L
         };
     }
 }

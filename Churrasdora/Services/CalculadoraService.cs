@@ -242,40 +242,57 @@ namespace Churrasdora.Business.Services
                 AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, unidadeCarvao, resultado.SacosCarvao * precoCarvao);
             }
 
-            if (config.CalcularBebidas)
+            // Card #13. Cada bebida só entra se o dono escolheu ela (checkbox tipo Petiscos, não
+            // é mais um "tudo ou nada"). O "público-alvo" de cada uma é só a hipótese mais comum
+            // de quem bebe aquilo (ex: cerveja = quem bebe álcool) -- mas se esse grupo específico
+            // vier vazio (ex: churrasco só de Homens/Mulheres e a pessoa marca Suco mesmo sem
+            // nenhuma criança), cai pra todo mundo em vez de sumir sem explicação. Escolher a
+            // bebida e ela não aparecer na lista seria muito mais confuso do que ela aparecer
+            // calculada de forma mais genérica.
+            foreach (var bebida in config.Bebidas)
             {
-                // Cerveja só pra quem bebe álcool -- Crianças e AdultosSemAlcool ficam de fora
-                // de propósito (é exatamente o que o campo AdultosSemAlcool existe pra resolver).
-                int adultosQueBebem = convidados.Homens + convidados.Mulheres;
-                if (adultosQueBebem > 0)
-                {
-                    double totalCervejaMl = adultosQueBebem * ConsumoCervejaPorAdultoMl * fatorMargem;
-                    double qtdCerveja = Math.Ceiling(totalCervejaMl / TamanhoLataCervejaMl);
-                    AdicionarItemCompra(resultado, "Cerveja", CategoriaItem.Outros, qtdCerveja, "lata de 350ml", qtdCerveja * ObterPrecoMedio("Cerveja"));
-                }
+                string nomeBebida = bebida.ToString();
 
-                // Água é pra todo mundo, independente de beber álcool ou não.
-                if (totalPessoas > 0)
+                if (nomeBebida == "Cerveja")
                 {
-                    double totalAguaMl = totalPessoas * ConsumoAguaPorPessoaMl * fatorMargem;
-                    double qtdAgua = Math.Ceiling(totalAguaMl / TamanhoGarrafaAguaMl);
-                    AdicionarItemCompra(resultado, "Água", CategoriaItem.Outros, qtdAgua, "garrafa de 500ml", qtdAgua * ObterPrecoMedio("Água"));
-                }
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
 
-                // Refrigerante é a alternativa não-alcoólica de quem não bebe cerveja.
-                int naoBebemAlcool = convidados.Criancas + convidados.AdultosSemAlcool;
-                if (naoBebemAlcool > 0)
-                {
-                    double totalRefrigeranteMl = naoBebemAlcool * ConsumoRefrigerantePorPessoaMl * fatorMargem;
-                    double qtdRefrigerante = Math.Ceiling(totalRefrigeranteMl / TamanhoGarrafaRefrigeranteMl);
-                    AdicionarItemCompra(resultado, "Refrigerante", CategoriaItem.Outros, qtdRefrigerante, "garrafa de 2L", qtdRefrigerante * ObterPrecoMedio("Refrigerante"));
+                    double totalMl = publico * ConsumoCervejaPorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoLataCervejaMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 350ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
-
-                if (convidados.Criancas > 0)
+                else if (nomeBebida == "Agua")
                 {
-                    double totalSucoMl = convidados.Criancas * ConsumoSucoPorCriancaMl * fatorMargem;
-                    double qtdSuco = Math.Ceiling(totalSucoMl / TamanhoGarrafaSucoMl);
-                    AdicionarItemCompra(resultado, "Suco", CategoriaItem.Outros, qtdSuco, "garrafa de 1L", qtdSuco * ObterPrecoMedio("Suco"));
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoAguaPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Refrigerante")
+                {
+                    int publico = convidados.Criancas + convidados.AdultosSemAlcool;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoRefrigerantePorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaRefrigeranteMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 2L", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Suco")
+                {
+                    // Motivo do fallback: sem ele, marcar "Suco" num churrasco sem nenhuma
+                    // criança cadastrada resultava num item que nunca aparecia -- confuso pra
+                    // quem marcou o checkbox esperando ver o item na lista.
+                    int publico = convidados.Criancas;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoSucoPorCriancaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaSucoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1L", qtd * ObterPrecoMedio(nomeBebida));
                 }
             }
 
@@ -365,6 +382,7 @@ namespace Churrasdora.Business.Services
                 "LinguicaCuiabana"  => "Linguiça Cuiabana",
                 "PaoDeQueijo"       => "Pão de Queijo",
                 "MilhoAssado"       => "Milho Assado",
+                "Agua"              => "Água",
                 _               => nomeEnum
             };
         }

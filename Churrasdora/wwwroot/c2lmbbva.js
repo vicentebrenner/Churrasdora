@@ -1242,6 +1242,7 @@ function renderizarLinhasPrecos() {
         'Suino':   'suino',
         'Frango':  'frango',
         'Petisco': 'petisco',
+        'Bebida':  'bebida',
     };
 
     // Sufixo mostrando a unidade real usada no cálculo (pedido do dono: deixar claro se o preço
@@ -1260,6 +1261,10 @@ function renderizarLinhasPrecos() {
         'Arroz1kg':     ' (pacote 1kg)',
         'Carvão':       ' (saco 5kg)',
         'Carvao3kg':    ' (saco 3kg)',
+        'Cerveja':      ' (lata 350ml)',
+        'Agua':         ' (garrafa 500ml)',
+        'Refrigerante': ' (garrafa 2L)',
+        'Suco':         ' (garrafa 1L)',
     };
 
     // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
@@ -1278,6 +1283,7 @@ function renderizarLinhasPrecos() {
         'LinguicaCuiabana': 'Linguiça Cuiabana',
         'PaoDeQueijo': 'Pão de Queijo',
         'MilhoAssado': 'Milho Assado',
+        'Agua': 'Água',
     };
 
     tbody.innerHTML = precos.map(p => {

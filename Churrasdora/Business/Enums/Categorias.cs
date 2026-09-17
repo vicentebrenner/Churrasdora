@@ -6,6 +6,7 @@ namespace Churrasdora.Business.Enums
         CarneFrango,
         CarneSuina,
         Petisco,
-        Outros
+        Outros,
+        Bebida
     }
 }

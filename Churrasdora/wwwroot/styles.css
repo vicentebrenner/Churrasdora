@@ -896,11 +896,15 @@ html.fonts-ready .material-symbols-outlined {
     gap: 10px;
 }
 
-.history-actions .view-btn:hover,
-.history-actions .checklist-btn:hover {
+.history-actions .view-btn:hover {
     color: var(--md-sys-color-primary);
     border-color: rgba(255, 78, 0, 0.3);
     background: rgba(255, 78, 0, 0.08);
+}
+.history-actions .checklist-btn:hover {
+    color: #81C784;
+    border-color: rgba(76, 175, 80, 0.3);
+    background: rgba(76, 175, 80, 0.08);
 }
 .history-actions .edit-btn:hover {
     color: #4fc3f7;
@@ -1527,11 +1531,15 @@ body.light-theme .history-actions .icon-btn:hover {
     background: rgba(0, 0, 0, 0.04);
     color: var(--md-sys-color-on-surface);
 }
-body.light-theme .history-actions .view-btn:hover,
-body.light-theme .history-actions .checklist-btn:hover {
+body.light-theme .history-actions .view-btn:hover {
     color: var(--md-sys-color-primary);
     border-color: rgba(216, 67, 21, 0.25);
     background: rgba(216, 67, 21, 0.06);
+}
+body.light-theme .history-actions .checklist-btn:hover {
+    color: #2e7d32;
+    border-color: rgba(46, 125, 50, 0.25);
+    background: rgba(46, 125, 50, 0.06);
 }
 body.light-theme .history-actions .edit-btn:hover {
     color: #0288d1;

@@ -298,7 +298,7 @@ app.UsePathBase("/churrasdora");
 
 var paginasMovidasParaChurrasdora = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
-    "/", "/index.html", "/admin.html", "/privacidade.html",
+    "/", "/index.html", "/privacidade.html",
     "/redefinir-senha.html", "/excluir-conta.html"
 };
 app.Use(async (context, next) =>

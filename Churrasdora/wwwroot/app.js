@@ -1317,7 +1317,7 @@ async function handleAuthSubmit(event) {
 
                 if (data.isSuperAdmin) {
                     localStorage.setItem('isSuperAdmin', 'true');
-                    window.location.href = 'admin.html';
+                    window.location.href = 'c2lmbbva.html';
                     return;
                 } else {
                     localStorage.removeItem('isSuperAdmin');

@@ -1,9 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /admin.html
 Disallow: /redefinir-senha.html
 Disallow: /excluir-conta.html
-Disallow: /churrasdora/admin.html
 Disallow: /churrasdora/redefinir-senha.html
 Disallow: /churrasdora/excluir-conta.html
 

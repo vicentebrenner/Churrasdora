@@ -773,10 +773,17 @@ function renderizarChecklist() {
         if (!itensGrupo || itensGrupo.length === 0) return;
 
         const compradosGrupo = itensGrupo.filter(i => i.comprado).length;
+        // "Outros" não ganha checkbox de marcar o grupo inteiro -- hoje só tem o Carvão,
+        // marcar "a categoria toda" não faz sentido pra um item só.
+        const temCheckboxGrupo = categoria.classe !== 'outros';
+        const todosComprados = compradosGrupo === itensGrupo.length;
         html += `
             <h4 class="checklist-grupo-titulo checklist-grupo-${categoria.classe}">
-                ${categoria.label}
-                <span class="checklist-grupo-progresso">${compradosGrupo} de ${itensGrupo.length}</span>
+                <span class="checklist-grupo-titulo-texto">
+                    ${temCheckboxGrupo ? `<input type="checkbox" class="checklist-grupo-checkbox" id="checklist-grupo-check-${categoria.classe}" ${todosComprados ? 'checked' : ''} onchange="alternarGrupoInteiro('${categoria.classe}', this.checked)">` : ''}
+                    ${categoria.label}
+                </span>
+                <span class="checklist-grupo-progresso" id="checklist-grupo-progresso-${categoria.classe}">${compradosGrupo} de ${itensGrupo.length}</span>
             </h4>
         `;
         itensGrupo.forEach(item => {
@@ -843,6 +850,42 @@ async function alternarTodosItens() {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
             body: JSON.stringify({ comprado: novoEstado })
+        }).then(res => res.ok).catch(() => false)
+    ));
+
+    const falhas = resultados.filter(ok => !ok).length;
+    if (falhas > 0) {
+        itens.forEach((item, indice) => {
+            if (!resultados[indice]) item.comprado = estadoAnterior[indice];
+        });
+        renderizarChecklist();
+        showToast(
+            falhas === 1 ? '1 item não foi salvo. Tente marcar de novo.' : `${falhas} itens não foram salvos. Tente marcar de novo.`,
+            'error'
+        );
+    }
+}
+
+// Checkbox no cabeçalho de cada categoria (exceto Outros) marca/desmarca de uma vez só todos
+// os itens daquele grupo -- mesmo padrão de reversão parcial do "Marcar tudo" geral, mas
+// filtrado só pros itens da categoria clicada.
+async function alternarGrupoInteiro(categoriaClasse, marcar) {
+    const churras = churrascoChecklistAtual;
+    const itens = (churras?.listaDeCompras || []).filter(item => {
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        return categoria.classe === categoriaClasse;
+    });
+    if (itens.length === 0) return;
+
+    const estadoAnterior = itens.map(i => i.comprado);
+    itens.forEach(i => { i.comprado = marcar; });
+    renderizarChecklist();
+
+    const resultados = await Promise.all(itens.map(item =>
+        fetch(`/api/churrasco/item/${item.id}/comprado`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ comprado: marcar })
         }).then(res => res.ok).catch(() => false)
     ));
 
@@ -946,6 +989,24 @@ function atualizarChecklistResumo() {
     if (btnMarcarTodos) {
         btnMarcarTodos.textContent = itens.length > 0 && comprados.length === itens.length ? 'Desmarcar tudo' : 'Marcar tudo';
     }
+
+    // Sincroniza o checkbox de cada categoria com o estado atual dos itens dela -- assim marcar
+    // item por item manualmente também reflete no checkbox do grupo (não só quando ele mesmo é
+    // usado pra marcar a categoria toda de uma vez).
+    const grupos = {};
+    itens.forEach(item => {
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        (grupos[categoria.classe] = grupos[categoria.classe] || []).push(item);
+    });
+    CHECKLIST_CATEGORIAS.forEach(categoria => {
+        const itensGrupo = grupos[categoria.classe] || [];
+
+        const progressoGrupo = document.getElementById(`checklist-grupo-progresso-${categoria.classe}`);
+        if (progressoGrupo) progressoGrupo.textContent = `${itensGrupo.filter(i => i.comprado).length} de ${itensGrupo.length}`;
+
+        const checkboxGrupo = document.getElementById(`checklist-grupo-check-${categoria.classe}`);
+        if (checkboxGrupo) checkboxGrupo.checked = itensGrupo.length > 0 && itensGrupo.every(i => i.comprado);
+    });
 }
 
 function toggleChildrenInSplit() {

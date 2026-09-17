@@ -514,6 +514,9 @@
                             <h2 id="checklist-titulo">Checklist de Compras</h2>
                             <p class="subtitle">Marque os itens conforme for comprando no mercado.</p>
                         </div>
+                        <button class="icon-btn" style="margin-left: auto;" onclick="abrirExportacaoChecklist()" aria-label="Exportar checklist">
+                            <span class="material-symbols-outlined">share</span>
+                        </button>
                     </div>
 
                     <div class="checklist-progress">
@@ -575,13 +578,13 @@
     <div id="export-modal" class="modal">
         <div class="modal-surface material-card" style="max-width: 560px;">
             <div class="modal-header">
-                <h2>Exportar Evento</h2>
+                <h2 id="export-modal-titulo">Exportar Evento</h2>
                 <button class="icon-btn" onclick="fecharExportacao()" aria-label="Fechar exportação">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
             <div class="modal-body">
-                <p style="font-size: 14px; margin-bottom: 12px; color: var(--md-sys-color-secondary-text);">
+                <p id="export-modal-descricao" style="font-size: 14px; margin-bottom: 12px; color: var(--md-sys-color-secondary-text);">
                     Copie o texto abaixo para enviar aos seus convidados:
                 </p>
                 <textarea id="export-textarea" rows="16"
@@ -789,7 +792,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.56"></script>
+    <script src="app.js?v=1.1.57"></script>
     <script src="capacitor-bridge.js?v=7"></script>
 </body>
 

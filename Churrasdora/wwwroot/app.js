@@ -866,6 +866,65 @@ async function alternarTodosItens() {
     }
 }
 
+// Exportar checklist (separa o que já foi comprado do que ainda falta, pra colar no grupo do
+// WhatsApp e todo mundo saber de relance o que falta comprar) -- reaproveita o mesmo
+// #export-modal/#export-textarea do "Exportar" do modal de detalhes (Copiar/Whatsapp/Imagem/PDF
+// já funcionam sozinhos, sem mudar nada, porque só leem o texto que a gente põe na textarea).
+function abrirExportacaoChecklist() {
+    const churras = churrascoChecklistAtual;
+    const itens = churras?.listaDeCompras || [];
+    if (!churras || itens.length === 0) return;
+
+    // Mesmo agrupamento por categoria da tela (CHECKLIST_CATEGORIAS), só que achatado numa
+    // única ordem antes de separar em comprado/faltando -- assim os itens saem na mesma ordem
+    // em que aparecem na tela dentro de cada lista.
+    const grupos = {};
+    itens.forEach(item => {
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS[CHECKLIST_CATEGORIAS.length - 1];
+        (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
+    });
+    const itensOrdenados = [];
+    CHECKLIST_CATEGORIAS.forEach(categoria => {
+        (grupos[categoria.label] || []).forEach(item => itensOrdenados.push(item));
+    });
+
+    const comprados = itensOrdenados.filter(i => i.comprado);
+    const faltando = itensOrdenados.filter(i => !i.comprado);
+
+    const formatarLinhaItem = item => {
+        const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
+        const qtd = formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.', ',');
+        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.', ',')}`;
+    };
+
+    const totalEstimado = itens.reduce((soma, i) => soma + i.valorAproximado, 0);
+    const totalComprado = comprados.reduce((soma, i) => soma + i.valorAproximado, 0);
+    const totalFalta = totalEstimado - totalComprado;
+
+    let texto = `🛒 ${churras.nomeEvento} — Lista de Compras 🛒\n\n`;
+
+    if (faltando.length > 0) {
+        texto += `🔲 FALTA COMPRAR (${faltando.length}):\n`;
+        texto += faltando.map(formatarLinhaItem).join('\n') + '\n\n';
+    } else {
+        texto += `🎉 Já foi comprado tudo! 🎉\n\n`;
+    }
+
+    if (comprados.length > 0) {
+        texto += `✅ JÁ COMPRADO (${comprados.length}):\n`;
+        texto += comprados.map(formatarLinhaItem).join('\n') + '\n\n';
+    }
+
+    texto += `💰 Total estimado: R$ ${totalEstimado.toFixed(2).replace('.', ',')}\n`;
+    texto += `✅ Já gasto: R$ ${totalComprado.toFixed(2).replace('.', ',')}\n`;
+    texto += `🔲 Falta gastar: R$ ${totalFalta.toFixed(2).replace('.', ',')}`;
+
+    document.getElementById('export-modal-titulo').textContent = 'Exportar Checklist';
+    document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
+    document.getElementById('export-textarea').value = texto;
+    document.getElementById('export-modal').classList.add('active');
+}
+
 // Checkbox no cabeçalho de cada categoria (exceto Outros) marca/desmarca de uma vez só todos
 // os itens daquele grupo -- mesmo padrão de reversão parcial do "Marcar tudo" geral, mas
 // filtrado só pros itens da categoria clicada.
@@ -1673,6 +1732,8 @@ function abrirExportacaoWhatsApp() {
         texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${valorPessoaTodos.toFixed(2).replace('.',',')}\n`;
     }
 
+    document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';
+    document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para enviar aos seus convidados:';
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
 }
@@ -1704,7 +1765,10 @@ function compartilharWhatsAppDireto() {
 }
 
 function nomeArquivoExportacao(extensao) {
-    const semAcentos = Array.from((churrascoExibindoModal?.nomeEvento || 'evento').normalize('NFD'))
+    // Exportação tanto do modal de detalhes (churrascoExibindoModal) quanto da tela de
+    // checklist (churrascoChecklistAtual) reaproveitam o mesmo #export-modal -- tenta os dois.
+    const nomeEvento = churrascoExibindoModal?.nomeEvento || churrascoChecklistAtual?.nomeEvento || 'evento';
+    const semAcentos = Array.from(nomeEvento.normalize('NFD'))
         .filter(ch => ch.codePointAt(0) < 0x0300 || ch.codePointAt(0) > 0x036f)
         .join('');
     const base = semAcentos

@@ -150,6 +150,18 @@ namespace Churrasdora.Business.Services
             // Mesma ideia do arroz: pacote pequeno pra churrascos menores. Diferente do arroz,
             // carvão de 3kg é um tamanho real e comum (testado, preços consistentes ~R$20-24).
             ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros", false),
+
+            // Bebidas (card #13) -- cada termo pina um tamanho de embalagem específico, mesmo
+            // padrão do arroz/carvão acima. Ainda não testado ao vivo contra as 3 fontes (só
+            // fallback por enquanto) -- se algum termo casar produto errado, ajustar igual foi
+            // feito pros itens acima (ver histórico de fixes de termo de busca no CLAUDE.md).
+            ["Cerveja"] = ("cerveja lata 350ml", "Outros", false),
+            ["Água"] = ("agua mineral 500ml", "Outros", false),
+            // "2l"/"1l" (junto, sem espaço) de propósito -- mesmo padrão de "5kg"/"3kg" acima:
+            // produto real geralmente escreve o tamanho junto ("Refrigerante Cola 2L"), então um
+            // termo "2 litros" separado por espaço arriscava não bater com o nome real do produto.
+            ["Refrigerante"] = ("refrigerante 2l", "Outros", false),
+            ["Suco"] = ("suco 1l", "Outros", false),
         };
 
         public ScraperSupermercadoService(

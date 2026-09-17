@@ -28,6 +28,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CalcularBebidas")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("CalcularCarvao")
                         .HasColumnType("boolean");
 
@@ -86,6 +89,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AdultosSemAlcool")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Criancas")
                         .HasColumnType("integer");
 
@@ -93,9 +99,6 @@ namespace Churrasdora.Migrations
                         .HasColumnType("timestamp without time zone");
 
                     b.Property<int>("Homens")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Idosos")
                         .HasColumnType("integer");
 
                     b.Property<int>("Mulheres")

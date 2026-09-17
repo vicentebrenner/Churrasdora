@@ -508,6 +508,18 @@ html.fonts-ready .material-symbols-outlined {
     margin: 0;
     margin-right: auto;
 }
+/* Dois checkboxes (Carvão + Bebidas) agrupados num wrapper próprio, que recebe o
+   margin-right:auto no lugar de cada checkbox individual -- senão dois filhos com
+   margin-right:auto cada um brigam pelo espaço extra do flex em vez de ficarem juntos. */
+.form-actions .form-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-right: auto;
+}
+.form-actions .form-checks .md-checkbox {
+    margin: 0;
+}
 @media (max-width: 600px) {
     .form-actions {
         flex-direction: column;
@@ -518,6 +530,11 @@ html.fonts-ready .material-symbols-outlined {
         margin-right: 0;
         justify-content: center;
         width: 100%;
+    }
+    .form-actions .form-checks {
+        flex-direction: column;
+        width: 100%;
+        margin-right: 0;
     }
 }
 

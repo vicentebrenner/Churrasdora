@@ -655,14 +655,14 @@ function visualizarChurrasco(id) {
         cardapio = 'Nenhum item registrado.\n';
     }
 
-    const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.idosos;
+    const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.adultosSemAlcool;
     const valorPorPessoa = totalAdultos > 0 ? (c.valorTotal / totalAdultos).toFixed(2).replace('.', ',') : '0,00';
 
     const pessoasArr = [];
     if (c.convidados.homens > 0) pessoasArr.push(`${c.convidados.homens} Homens`);
     if (c.convidados.mulheres > 0) pessoasArr.push(`${c.convidados.mulheres} Mulheres`);
     if (c.convidados.criancas > 0) pessoasArr.push(`${c.convidados.criancas} Crianças`);
-    if (c.convidados.idosos > 0) pessoasArr.push(`${c.convidados.idosos} Idosos`);
+    if (c.convidados.adultosSemAlcool > 0) pessoasArr.push(`${c.convidados.adultosSemAlcool} não bebem álcool`);
 
     let texto = `🔥 ${escapeHtml(c.nomeEvento)} 🔥\n
 📅 Data: ${dataFormatada}

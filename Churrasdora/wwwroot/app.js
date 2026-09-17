@@ -462,7 +462,7 @@ async function criarChurrasco(e) {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
             criancas: parseInt(document.getElementById('qtdCriancas').value) || 0,
-            idosos: parseInt(document.getElementById('qtdIdosos').value) || 0
+            adultosSemAlcool: parseInt(document.getElementById('qtdAdultosSemAlcool').value) || 0
         },
         configuracao: {
             cortesBovinos: obterSelecionados('bovino'),
@@ -470,13 +470,14 @@ async function criarChurrasco(e) {
             cortesFrango: obterSelecionados('frango'),
             petiscos: obterSelecionados('petisco'),
             calcularCarvao: document.getElementById('calcCarvao').checked,
+            calcularBebidas: document.getElementById('calcBebidas').checked,
             margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
 
     const btn = document.getElementById('btn-submit-churras');
 
-    const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.idosos;
+    const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.adultosSemAlcool;
     if (totalPessoas === 0) {
         showToast("Por favor, informe a quantidade de convidados.", "error");
         return;
@@ -571,7 +572,7 @@ function editarChurrasco(id) {
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
     document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
-    document.getElementById('qtdIdosos').value = churras.convidados.idosos || '';
+    document.getElementById('qtdAdultosSemAlcool').value = churras.convidados.adultosSemAlcool || '';
 
     document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);
 
@@ -593,6 +594,7 @@ function editarChurrasco(id) {
     });
 
     document.getElementById('calcCarvao').checked = churras.configuracao.calcularCarvao;
+    document.getElementById('calcBebidas').checked = churras.configuracao.calcularBebidas;
     const margemInput = document.getElementById('margemExtra');
     margemInput.value = churras.configuracao.margemExtra || 0;
     atualizarMargemExtra(margemInput);
@@ -698,7 +700,7 @@ function abrirDetalhes(churras) {
                     churras.convidados.homens > 0 ? `${churras.convidados.homens} Homens` : null,
                     churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
                     churras.convidados.criancas > 0 ? `${churras.convidados.criancas} Crianças` : null,
-                    churras.convidados.idosos > 0 ? `${churras.convidados.idosos} Idosos` : null
+                    churras.convidados.adultosSemAlcool > 0 ? `${churras.convidados.adultosSemAlcool} não bebem álcool` : null
                 ].filter(Boolean).join(', ')}
             </div>
         </div>
@@ -1090,10 +1092,10 @@ function atualizarValorDivisaoPessoa() {
     
     const homens = c.convidados.homens || 0;
     const mulheres = c.convidados.mulheres || 0;
-    const idosos = c.convidados.idosos || 0;
+    const adultosSemAlcool = c.convidados.adultosSemAlcool || 0;
     const criancas = c.convidados.criancas || 0;
-    
-    const pagantes = (homens + mulheres + idosos) + (incluirCriancasDivisao ? criancas : 0);
+
+    const pagantes = (homens + mulheres + adultosSemAlcool) + (incluirCriancasDivisao ? criancas : 0);
     
     const valueEl = document.getElementById('modal-per-person-value');
     if (valueEl) {
@@ -1706,7 +1708,7 @@ function abrirExportacaoWhatsApp() {
     if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);
     if (c.convidados.mulheres > 0) convidados.push(`${c.convidados.mulheres} Mulheres`);
     if (c.convidados.criancas > 0) convidados.push(`${c.convidados.criancas} Crianças`);
-    if (c.convidados.idosos > 0) convidados.push(`${c.convidados.idosos} Idosos`);
+    if (c.convidados.adultosSemAlcool > 0) convidados.push(`${c.convidados.adultosSemAlcool} não bebem álcool`);
     
     let itensStr = '';
     c.listaDeCompras.forEach(item => {
@@ -1714,7 +1716,7 @@ function abrirExportacaoWhatsApp() {
         itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
     });
     
-    const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.idosos || 0);
+    const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0);
     const totalComCriancas = totalAdultos + (c.convidados.criancas || 0);
     
     let valorPessoaAdultos = 0;

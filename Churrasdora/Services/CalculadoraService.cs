@@ -12,7 +12,11 @@ namespace Churrasdora.Business.Services
     public class CalculadoraService : ICalculadoraService
     {
         private const double ConsumoHomem = 0.5;
-        private const double ConsumoIdoso = 0.4;
+        // Antes era "ConsumoIdoso" (card #19) -- essa pessoa não é mais "idosa", é um adulto que
+        // não bebe álcool (afeta o cálculo de BEBIDA, ver card #13 abaixo). Pra carne continua
+        // sendo tratado como um adulto qualquer -- como o formulário não pergunta o gênero dessa
+        // pessoa, usa a média entre Homem (0.5) e Mulher (0.3) em vez de presumir um dos dois.
+        private const double ConsumoAdultoSemAlcool = 0.4;
         private const double ConsumoMulher = 0.3;
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
@@ -37,10 +41,29 @@ namespace Churrasdora.Business.Services
         private const double PesoPacoteArrozPequeno = 1.0;
 
         private const double PaoPorHomem = 3;
-        private const double PaoPorIdoso = 2;
+        private const double PaoPorAdultoSemAlcool = 2;
         private const double PaoPorMulher = 2;
         private const double PaoPorCrianca = 1;
         private const double PrecoPadrao = 30.00;
+
+        // Card #13 (cálculo de bebidas). Consumo base fixo por pessoa pro evento inteiro -- SEM
+        // fator de duração ainda (isso é o card #27, que vai escalar carne E bebida juntos pela
+        // duração do evento quando esse campo existir no formulário). Cerveja só entra pra quem
+        // bebe álcool (Homens+Mulheres); Refrigerante é a alternativa não-alcoólica de quem não
+        // bebe (Crianças+AdultosSemAlcool); Água é pra todo mundo; Suco só pras crianças. Cada
+        // bebida vira uma unidade de compra real (lata/garrafa) de tamanho fixo, arredondando pra
+        // cima -- mesmo padrão de conversão kg-total→pacotes já usado pro Arroz/Carvão acima.
+        private const double ConsumoCervejaPorAdultoMl = 1000;
+        private const double TamanhoLataCervejaMl = 350;
+
+        private const double ConsumoAguaPorPessoaMl = 500;
+        private const double TamanhoGarrafaAguaMl = 500;
+
+        private const double ConsumoRefrigerantePorPessoaMl = 600;
+        private const double TamanhoGarrafaRefrigeranteMl = 2000;
+
+        private const double ConsumoSucoPorCriancaMl = 300;
+        private const double TamanhoGarrafaSucoMl = 1000;
 
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
 
@@ -115,7 +138,7 @@ namespace Churrasdora.Business.Services
                 {
                     // Preço fixo de R$ 1,00 (pão francês de padaria) — não vem do scraper.
                     double qtd = ((convidados.Homens * PaoPorHomem) +
-                                  (convidados.Idosos * PaoPorIdoso) +
+                                  (convidados.AdultosSemAlcool * PaoPorAdultoSemAlcool) +
                                   (convidados.Mulheres * PaoPorMulher) +
                                   (convidados.Criancas * PaoPorCrianca)) * fatorMargem;
                     double valor = qtd * 1.00;
@@ -219,6 +242,43 @@ namespace Churrasdora.Business.Services
                 AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, unidadeCarvao, resultado.SacosCarvao * precoCarvao);
             }
 
+            if (config.CalcularBebidas)
+            {
+                // Cerveja só pra quem bebe álcool -- Crianças e AdultosSemAlcool ficam de fora
+                // de propósito (é exatamente o que o campo AdultosSemAlcool existe pra resolver).
+                int adultosQueBebem = convidados.Homens + convidados.Mulheres;
+                if (adultosQueBebem > 0)
+                {
+                    double totalCervejaMl = adultosQueBebem * ConsumoCervejaPorAdultoMl * fatorMargem;
+                    double qtdCerveja = Math.Ceiling(totalCervejaMl / TamanhoLataCervejaMl);
+                    AdicionarItemCompra(resultado, "Cerveja", CategoriaItem.Outros, qtdCerveja, "lata de 350ml", qtdCerveja * ObterPrecoMedio("Cerveja"));
+                }
+
+                // Água é pra todo mundo, independente de beber álcool ou não.
+                if (totalPessoas > 0)
+                {
+                    double totalAguaMl = totalPessoas * ConsumoAguaPorPessoaMl * fatorMargem;
+                    double qtdAgua = Math.Ceiling(totalAguaMl / TamanhoGarrafaAguaMl);
+                    AdicionarItemCompra(resultado, "Água", CategoriaItem.Outros, qtdAgua, "garrafa de 500ml", qtdAgua * ObterPrecoMedio("Água"));
+                }
+
+                // Refrigerante é a alternativa não-alcoólica de quem não bebe cerveja.
+                int naoBebemAlcool = convidados.Criancas + convidados.AdultosSemAlcool;
+                if (naoBebemAlcool > 0)
+                {
+                    double totalRefrigeranteMl = naoBebemAlcool * ConsumoRefrigerantePorPessoaMl * fatorMargem;
+                    double qtdRefrigerante = Math.Ceiling(totalRefrigeranteMl / TamanhoGarrafaRefrigeranteMl);
+                    AdicionarItemCompra(resultado, "Refrigerante", CategoriaItem.Outros, qtdRefrigerante, "garrafa de 2L", qtdRefrigerante * ObterPrecoMedio("Refrigerante"));
+                }
+
+                if (convidados.Criancas > 0)
+                {
+                    double totalSucoMl = convidados.Criancas * ConsumoSucoPorCriancaMl * fatorMargem;
+                    double qtdSuco = Math.Ceiling(totalSucoMl / TamanhoGarrafaSucoMl);
+                    AdicionarItemCompra(resultado, "Suco", CategoriaItem.Outros, qtdSuco, "garrafa de 1L", qtdSuco * ObterPrecoMedio("Suco"));
+                }
+            }
+
             // Divide o custo total só entre as pessoas que pagam (não todos os convidados).
             resultado.CalcularDivisaoPorPagante(convidados);
 
@@ -254,7 +314,7 @@ namespace Churrasdora.Business.Services
         private double CalcularPesoTotal(Convidados c)
         {
             return ((c.Homens * ConsumoHomem) +
-                    (c.Idosos * ConsumoIdoso) +
+                    (c.AdultosSemAlcool * ConsumoAdultoSemAlcool) +
                     (c.Mulheres * ConsumoMulher) +
                     (c.Criancas * ConsumoCrianca));
         }

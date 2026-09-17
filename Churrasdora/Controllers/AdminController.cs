@@ -116,7 +116,7 @@ namespace Churrasdora.Controllers
                 var churrascosPassados = totalChurrascos - churrascosFuturos;
 
                 var totalCarneKg = churrascos.Sum(r => r.TotalCarneKg);
-                var totalPessoas = churrascos.Sum(r => r.Convidados != null ? (r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas + r.Convidados.Idosos) : 0);
+                var totalPessoas = churrascos.Sum(r => r.Convidados != null ? (r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas + r.Convidados.AdultosSemAlcool) : 0);
                 var valorTotalEstimado = churrascos.Sum(r => r.ListaDeCompras != null ? r.ListaDeCompras.Sum(c => c.ValorAproximado) : 0);
 
                 return Ok(new
@@ -469,13 +469,13 @@ namespace Churrasdora.Controllers
                         dataCriacao = r.DataCriacao,
                         totalCarneKg = r.TotalCarneKg,
                         valorTotal = r.ListaDeCompras.Sum(i => i.ValorAproximado),
-                        totalPessoas = r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas + r.Convidados.Idosos,
+                        totalPessoas = r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas + r.Convidados.AdultosSemAlcool,
                         convidados = new
                         {
                             homens = r.Convidados.Homens,
                             mulheres = r.Convidados.Mulheres,
                             criancas = r.Convidados.Criancas,
-                            idosos = r.Convidados.Idosos
+                            adultosSemAlcool = r.Convidados.AdultosSemAlcool
                         },
                         usuarioNome = r.Usuario != null ? r.Usuario.Nome : "Desconhecido",
                         usuarioEmail = r.Usuario != null ? r.Usuario.Email : "N/D",

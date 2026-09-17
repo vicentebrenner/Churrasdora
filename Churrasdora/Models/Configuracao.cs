@@ -12,6 +12,7 @@ namespace Churrasdora.Business.Models
         public List<Petisco> Petiscos { get; set; } = new List<Petisco>();
 
         public bool CalcularCarvao { get; set; } = true;
+        public bool CalcularBebidas { get; set; } = true;
         public double MargemExtra { get; set; } = 0;
 
         public int CalcularTotalDeCortesSelecionados()

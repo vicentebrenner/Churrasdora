@@ -79,6 +79,12 @@ namespace Churrasdora.Business.Services
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),
             ("Carvao3kg", "Outros", 21.00m), // preço de 1 saco de 3kg (churrascos pequenos)
+
+            // Bebidas (card #13) -- preço por unidade de compra real (lata/garrafa), não por ml.
+            ("Cerveja", "Outros", 3.50m),      // preço de 1 lata de 350ml
+            ("Água", "Outros", 2.50m),         // preço de 1 garrafa de 500ml
+            ("Refrigerante", "Outros", 9.00m), // preço de 1 garrafa de 2L
+            ("Suco", "Outros", 8.00m),         // preço de 1 garrafa de 1L
         };
     }
 }

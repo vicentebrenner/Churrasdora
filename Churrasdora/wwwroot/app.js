@@ -296,6 +296,9 @@ async function carregarHistorico() {
                         <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
                             <span class="material-symbols-outlined">visibility</span>
                         </button>
+                        <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Checklist de Compras">
+                            <span class="material-symbols-outlined">check_circle</span>
+                        </button>
                         <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
                             <span class="material-symbols-outlined">edit</span>
                         </button>

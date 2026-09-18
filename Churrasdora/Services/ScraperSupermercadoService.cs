@@ -443,6 +443,25 @@ namespace Churrasdora.Business.Services
             "wagyu",
             "guidara",
             "las piedras",
+            // Achadas fazendo a auditoria geral de preços do card #51 (2026-09-18), comparando
+            // com médias de mercado (pesquisa Procon/sites de preço): Maminha, Vazio e Coxão Mole
+            // vinham 40-90% acima da mediana nacional por causa de linhas de origem/marca
+            // importada específicas misturadas com o corte normal -- mesmo padrão do Wagyu/Las
+            // Piedras acima, produtos de verdade mas não o que a calculadora deveria precificar
+            // pra um churrasco comum. Ex: "Vazio Bovino Uruguaio" R$94,80 e "Maminha Bovina
+            // Resfriada Hereford" R$99,90 ao lado do produto normal (R$65-80). "gran selezione"
+            // e "estâncias" são nomes de linha boutique específicos (não descrição genérica).
+            // Não excluí "angus" (mesmo motivo de antes: aparece também em preço normal) nem
+            // "novilho" (isso é normal/mainstream, não é marcador de premium).
+            "uruguai",
+            "hereford",
+            "gran selezione",
+            "estâncias",
+            // "Strogonoff"/"Brochete" são pratos prontos ou espetinhos montados, não o corte cru
+            // pra assar -- poluíam a busca de Coxão Mole (visto ao vivo: "Coxão Mole Bovino
+            // Brochete" e "...para Strogonoff" custando mais que o corte em peça).
+            "strogonoff",
+            "brochete",
         };
 
         // Removido daqui em 2026-09-18 (card #51): "provolone" estava nessa lista pra proteger a

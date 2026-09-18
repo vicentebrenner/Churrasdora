@@ -50,12 +50,18 @@ namespace Churrasdora.Business.Services
         // fator de duração ainda (isso é o card #27, que vai escalar carne E bebida juntos pela
         // duração do evento quando esse campo existir no formulário). Cerveja só entra pra quem
         // bebe álcool (Homens+Mulheres); Refrigerante é a alternativa não-alcoólica de quem não
-        // bebe (Crianças+AdultosSemAlcool); Água é pra todo mundo; Suco só pras crianças. Cada
-        // bebida vira uma unidade de compra real (lata/garrafa) de tamanho fixo, arredondando pra
-        // cima -- mesmo padrão de conversão kg-total→pacotes já usado pro Arroz/Carvão acima.
+        // bebe (Crianças+AdultosSemAlcool); Suco só pras crianças. Cada bebida vira uma unidade de
+        // compra real (lata/garrafa) de tamanho fixo, arredondando pra cima -- mesmo padrão de
+        // conversão kg-total→pacotes já usado pro Arroz/Carvão acima.
         private const double ConsumoCervejaPorAdultoMl = 1000;
         private const double TamanhoLataCervejaMl = 350;
 
+        // Água é pra todo mundo, mas não na mesma taxa: quem bebe álcool (Homens+Mulheres) já
+        // mata boa parte da sede/bebida com a cerveja, então consome bem menos água pura --
+        // dar a taxa cheia pra esse grupo também inflava a compra à toa (feedback do dono).
+        // "AdultosSemAlcool" só significa isso mesmo -- não bebe álcool -- não é "bebe menos de
+        // tudo", então continua na taxa cheia igual às Crianças.
+        private const double ConsumoAguaReduzidoPorPessoaMl = 250;
         private const double ConsumoAguaPorPessoaMl = 500;
         private const double TamanhoGarrafaAguaMl = 500;
 
@@ -267,7 +273,12 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoAguaPorPessoaMl * fatorMargem;
+                    // Taxa reduzida pra quem bebe álcool (já hidrata/bebe boa parte com a
+                    // cerveja), taxa cheia pro resto (Crianças + AdultosSemAlcool).
+                    int adultosQueBebem = convidados.Homens + convidados.Mulheres;
+                    int restante = totalPessoas - adultosQueBebem;
+                    double totalMl = ((adultosQueBebem * ConsumoAguaReduzidoPorPessoaMl) +
+                                       (restante * ConsumoAguaPorPessoaMl)) * fatorMargem;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
                 }

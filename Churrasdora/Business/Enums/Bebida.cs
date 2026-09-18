@@ -5,6 +5,10 @@ namespace Churrasdora.Business.Enums
         Cerveja,
         Agua,
         Refrigerante,
-        Suco
+        Suco,
+        Vinho,
+        AguaDeCoco,
+        Isotonico,
+        Energetico
     }
 }

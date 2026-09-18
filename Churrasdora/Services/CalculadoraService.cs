@@ -40,6 +40,17 @@ namespace Churrasdora.Business.Services
         private const double PesoPacoteArroz = 5.0;
         private const double PesoPacoteArrozPequeno = 1.0;
 
+        // Peso médio de uma ave inteira resfriada/congelada vendida em supermercado (achado
+        // pedindo pra revisar Frango Inteiro: preço é por kg, mas a ave é uma unidade indivisível
+        // -- ajustar se não bater com a realidade, é só uma média).
+        private const double PesoMedioFrangoInteiroKg = 1.8;
+
+        // Mesmo motivo do Frango Inteiro acima -- Leitão também é comprado como animal inteiro
+        // pra assar, nunca por fração de peso (achado ao revisar todos os cortes depois do
+        // feedback do dono sobre o Frango Inteiro, card #51). Peso médio de leitão assado
+        // (carcaça, já sem parte dos órgãos) -- ajustar se não bater com a realidade.
+        private const double PesoMedioLeitaoKg = 7.0;
+
         private const double PaoPorHomem = 3;
         private const double PaoPorAdultoSemAlcool = 2;
         private const double PaoPorMulher = 2;
@@ -70,6 +81,28 @@ namespace Churrasdora.Business.Services
 
         private const double ConsumoSucoPorCriancaMl = 300;
         private const double TamanhoGarrafaSucoMl = 1000;
+
+        // Vinho é uma bebida extra/opcional pra quem já bebe álcool (não substitui a cerveja,
+        // então consumo bem menor por pessoa). Água de Coco é opcional pra todo mundo, também em
+        // quantidade pequena (não é a hidratação principal do evento, é um extra).
+        private const double ConsumoVinhoPorAdultoMl = 150;
+        private const double TamanhoGarrafaVinhoMl = 750;
+
+        private const double ConsumoAguaDeCocoPorPessoaMl = 300;
+        private const double TamanhoGarrafaAguaDeCocoMl = 1000;
+
+        // Isotônico e Energético (card #51) -- extras opcionais pra todo mundo, mesmo padrão da
+        // Água de Coco. Energético em quantidade bem menor (bebida forte, ninguém toma litros).
+        private const double ConsumoIsotonicoPorPessoaMl = 250;
+        private const double TamanhoGarrafaIsotonicoMl = 500;
+        private const double ConsumoEnergeticoPorPessoaMl = 100;
+        private const double TamanhoLataEnergeticoMl = 250;
+
+        // Gelo (card #51) -- pra resfriar bebidas na caixa térmica/isopor, não é gelo de consumo
+        // direto. Estimativa de ~0,7kg por pessoa pro evento inteiro -- ajustar se não bater com
+        // a realidade.
+        private const double ConsumoGeloPorPessoaKg = 0.7;
+        private const double PesoSacoGeloKg = 5.0;
 
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
 
@@ -131,8 +164,42 @@ namespace Churrasdora.Business.Services
             }
 
             ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoBovino, config.CortesBovinos.Count, resultado);
-            ProcessarCategoria(config.CortesFrango, CategoriaItem.CarneFrango, pesoFrango, config.CortesFrango.Count, resultado);
-            ProcessarCategoria(config.CortesSuinos, CategoriaItem.CarneSuina, pesoSuino, config.CortesSuinos.Count, resultado);
+
+            // Leitão sai do ProcessarCategoria genérico pelo mesmo motivo do Frango Inteiro
+            // abaixo -- conversão pra número de animais inteiros, não fração de peso em kg.
+            bool temLeitao = config.CortesSuinos.Contains(CorteSuino.Leitao);
+            var cortesSuinosPorPeso = temLeitao
+                ? config.CortesSuinos.Where(c => c != CorteSuino.Leitao).ToList()
+                : config.CortesSuinos;
+            ProcessarCategoria(cortesSuinosPorPeso, CategoriaItem.CarneSuina, pesoSuino, config.CortesSuinos.Count, resultado);
+
+            if (temLeitao)
+            {
+                double pesoDestinadoSuino = pesoSuino / config.CortesSuinos.Count;
+                double qtdLeitoes = Math.Ceiling(pesoDestinadoSuino / PesoMedioLeitaoKg);
+                double valorLeitao = qtdLeitoes * PesoMedioLeitaoKg * ObterPrecoMedio("Leitao");
+                AdicionarItemCompra(resultado, "Leitao", CategoriaItem.CarneSuina, qtdLeitoes, "unidade", valorLeitao);
+            }
+
+            // Frango Inteiro é o único corte vendido como unidade indivisível (a ave inteira),
+            // não em qualquer fração de peso -- ninguém compra "1,8kg de frango inteiro", compra
+            // aves inteiras (o preço É por kg no caixa, mas cada ave pesa uma quantidade diferente
+            // e variável). Por isso sai do ProcessarCategoria genérico (que sempre deixa em "kg",
+            // certo pra cortes soltos tipo Coxa/Peito) e recebe conversão pra número de aves,
+            // arredondando pra cima -- mesmo espírito do Abacaxi Assado/Pão já serem por "unidade".
+            bool temFrangoInteiro = config.CortesFrango.Contains(CorteFrango.FrangoInteiro);
+            var cortesFrangoPorPeso = temFrangoInteiro
+                ? config.CortesFrango.Where(c => c != CorteFrango.FrangoInteiro).ToList()
+                : config.CortesFrango;
+            ProcessarCategoria(cortesFrangoPorPeso, CategoriaItem.CarneFrango, pesoFrango, config.CortesFrango.Count, resultado);
+
+            if (temFrangoInteiro)
+            {
+                double pesoDestinado = pesoFrango / config.CortesFrango.Count;
+                double qtdAves = Math.Ceiling(pesoDestinado / PesoMedioFrangoInteiroKg);
+                double valorFrangoInteiro = qtdAves * PesoMedioFrangoInteiroKg * ObterPrecoMedio("FrangoInteiro");
+                AdicionarItemCompra(resultado, "FrangoInteiro", CategoriaItem.CarneFrango, qtdAves, "unidade", valorFrangoInteiro);
+            }
 
             int totalPessoas = convidados.CalcularTotalPessoas();
             foreach (var petisco in config.Petiscos)
@@ -185,12 +252,43 @@ namespace Churrasdora.Business.Services
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
+                else if (nome == "Coxinha")
+                {
+                    // Vendida em pacote fechado (congelado), não a granel -- 1 pacote serve 5
+                    // pessoas (porção de festa, unidades pequenas).
+                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
+                }
                 else if (nome == "SalGrosso")
                 {
                     // 1kg serve 10 pessoas
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
+                }
+                else if (nome == "Kibe")
+                {
+                    // Vendido em pacote fechado (congelado), não a granel -- mesmo padrão da
+                    // Coxinha: 1 pacote serve 5 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
+                }
+                else if (nome == "PimentaBiquinho")
+                {
+                    // Condimento/guarnição em pote de conserva, consumido em pouca quantidade --
+                    // 1 pote serve 15 pessoas (mesma taxa do Sal Grosso).
+                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
+                }
+                else if (nome == "AlhoFrito")
+                {
+                    // Guarnição consumida em pouca quantidade -- 1 pacote pequeno serve 15 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Arroz")
                 {
@@ -305,6 +403,105 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaSucoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1L", qtd * ObterPrecoMedio(nomeBebida));
                 }
+                else if (nomeBebida == "Vinho")
+                {
+                    // Bebida extra pra quem já bebe álcool, não substitui a cerveja.
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoVinhoPorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaVinhoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 750ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "AguaDeCoco")
+                {
+                    // Extra opcional pra todo mundo, quantidade pequena (não é a hidratação
+                    // principal do evento -- essa continua sendo a Água normal).
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoAguaDeCocoPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaDeCocoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1L", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Isotonico")
+                {
+                    // Extra opcional pra todo mundo, mesmo padrão da Água de Coco.
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoIsotonicoPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaIsotonicoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Energetico")
+                {
+                    // Extra opcional pra todo mundo, quantidade pequena (bebida forte, não é
+                    // pra tomar litros dela no evento).
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoEnergeticoPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoLataEnergeticoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 250ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+            }
+
+            // Itens Extras (card #51) -- categoria própria (Outros), seleção individual igual
+            // Petiscos/Bebidas. Cada item tem sua própria lógica de consumo, bem diferente entre
+            // si (peso/duração pro gelo, por pessoa pros descartáveis, quantidade fixa pequena
+            // pros itens que "sempre esquece" tipo papel alumínio/acendedor).
+            foreach (var itemExtra in config.ItensExtras)
+            {
+                string nomeExtra = itemExtra.ToString();
+                double precoMedioExtra = ObterPrecoMedio(nomeExtra);
+
+                if (nomeExtra == "Gelo")
+                {
+                    if (totalPessoas == 0) continue;
+
+                    double totalKg = totalPessoas * ConsumoGeloPorPessoaKg * fatorMargem;
+                    double qtd = Math.Ceiling(totalKg / PesoSacoGeloKg);
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "saco de 5kg", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "CopoDescartavel")
+                {
+                    // 1 pacote (~50 unidades) serve 10 pessoas (2 copos/pessoa em média).
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "PratoDescartavel")
+                {
+                    // 1 pacote (~10 unidades) serve 7 pessoas (considera repetir prato).
+                    double qtd = Math.Ceiling(totalPessoas / 7.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "Guardanapo")
+                {
+                    // 1 pacote (~50 unidades) serve 12 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 12.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "PapelAluminio")
+                {
+                    // Quantidade fixa pequena -- 1 rolo já dá pra maioria dos churrascos, só
+                    // dobra em eventos bem grandes.
+                    double qtd = Math.Ceiling(totalPessoas / 20.0) * fatorMargem;
+                    if (qtd < 1) qtd = 1;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "rolo", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "PalitoDeChurrasco")
+                {
+                    // 1 pacote (~50 unidades) serve 10 pessoas (espetinhos/petiscos no palito).
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "AcendedorChurrasqueira")
+                {
+                    // Quantidade fixa -- 1 unidade sempre basta pra um evento (dura várias
+                    // acendidas), só usuário muito grande levaria 2.
+                    double qtd = Math.Ceiling(totalPessoas / 40.0) * fatorMargem;
+                    if (qtd < 1) qtd = 1;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "unidade", qtd * precoMedioExtra);
+                }
             }
 
             // Divide o custo total só entre as pessoas que pagam (não todos os convidados).
@@ -394,6 +591,30 @@ namespace Churrasdora.Business.Services
                 "PaoDeQueijo"       => "Pão de Queijo",
                 "MilhoAssado"       => "Milho Assado",
                 "Agua"              => "Água",
+                "BifeAncho"         => "Bife Ancho",
+                "BifeChorizo"       => "Bife Chorizo",
+                "FrangoPassarinho"  => "Frango a Passarinho",
+                "AguaDeCoco"        => "Água de Coco",
+                "LinguaBovina"      => "Língua Bovina",
+                "MioloDePaleta"     => "Miolo de Paleta",
+                "SuaSuina"          => "Suã Suína",
+                "Leitao"            => "Leitão",
+                "PapadaSuina"       => "Papada Suína",
+                "FileDeCoxa"        => "Filé de Coxa",
+                "MeioDaAsa"         => "Meio da Asa",
+                "PontaDaAsa"        => "Ponta da Asa",
+                "PeitoComOsso"      => "Peito com Osso",
+                "BananaAssada"      => "Banana Assada",
+                "BolinhoDeAipim"    => "Bolinho de Aipim",
+                "PimentaBiquinho"   => "Pimenta Biquinho",
+                "AlhoFrito"         => "Alho Frito",
+                "Isotonico"         => "Isotônico",
+                "Energetico"        => "Energético",
+                "CopoDescartavel"   => "Copo Descartável",
+                "PratoDescartavel"  => "Prato Descartável",
+                "PapelAluminio"     => "Papel Alumínio",
+                "PalitoDeChurrasco" => "Palito de Churrasco",
+                "AcendedorChurrasqueira" => "Acendedor de Churrasqueira",
                 _               => nomeEnum
             };
         }

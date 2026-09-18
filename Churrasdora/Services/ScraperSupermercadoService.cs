@@ -74,6 +74,19 @@ namespace Churrasdora.Business.Services
             // (carne seca, produto errado) — coberto pela exclusão "jerked" abaixo.
             ["CoxaoDuro"]   = ("coxao duro kg", "Bovino", true),
             ["Patinho"]     = ("patinho bovino kg", "Bovino", true),
+            // Cortes "argentinos" que viraram comuns nas churrascarias -- testado ao vivo em
+            // 2026-09-18: "bife ancho" sozinho também casa com "Bife de Ancho SUÍNO" (existe de
+            // verdade), por isso "bovino" obrigatório no termo pra travar só na versão bovina.
+            ["BifeAncho"]   = ("bife ancho bovino kg", "Bovino", true),
+            ["BifeChorizo"] = ("bife chorizo bovino kg", "Bovino", true),
+            // Novos itens (card #51), testados ao vivo em 2026-09-18. "Lagarto" e "Miolo de
+            // Paleta" NÃO entram aqui de propósito -- testados exaustivamente (várias variações
+            // de termo) e nenhuma fonte tem produto real com esses nomes; ficam só com preço
+            // manual em PrecosFallback (sem entrada no dicionário, o scraper nunca tenta e o
+            // preço nunca é sobrescrito).
+            ["Peixinho"] = ("peixinho bovino kg", "Bovino", true),
+            ["Rabada"]   = ("rabada bovina kg", "Bovino", true),
+            ["LinguaBovina"] = ("lingua bovina kg", "Bovino", true),
 
             ["Costelinha"]      = ("costelinha suina kg", "Suino", true),
             ["Lombo"]           = ("lombo suino kg", "Suino", true),
@@ -89,6 +102,9 @@ namespace Churrasdora.Business.Services
             ["BistecaSuina"]    = ("bisteca suina kg", "Suino", true),
             ["Panceta"]         = ("panceta suina kg", "Suino", true),
             ["JoelhoSuino"]     = ("joelho suino kg", "Suino", true),
+            // SuaSuina, Toucinho, Leitao, PapadaSuina: testados ao vivo em 2026-09-18, nenhuma
+            // das 3 fontes tem produto real com preço disponível pra nenhum desses -- só preço
+            // manual em PrecosFallback, sem entrada aqui.
 
             ["Coxa"]         = ("coxa frango kg", "Frango", true),
             ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango", true),
@@ -99,6 +115,17 @@ namespace Churrasdora.Business.Services
             ["FileDePeito"]  = ("file de peito de frango kg", "Frango", true),
             ["FrangoInteiro"] = ("frango inteiro kg", "Frango", true),
             ["Sassami"]       = ("sassami de frango kg", "Frango", true),
+            ["FrangoPassarinho"] = ("frango a passarinho kg", "Frango", true),
+            // "Filé de Coxa" sozinho quase não existe como produto -- o mercado real vende
+            // "Filé de Coxa e Sobrecoxa" combinado (testado ao vivo em 2026-09-18, 9/9 resultados
+            // nas 2 fontes eram esse produto combinado). Aceito o termo mesmo assim porque o
+            // preço reflete bem a categoria "coxa de frango desossada", mesma lógica de aceitar
+            // imprecisão de pacote já documentada nos itens anteriores.
+            ["FileDeCoxa"] = ("file de coxa de frango kg", "Frango", true),
+            ["MeioDaAsa"]  = ("meio da asa de frango kg", "Frango", true),
+            // PontaDaAsa e PeitoComOsso: sem entrada aqui, ver comentário em PrecosFallback.cs
+            // (motivo diferente pra cada um -- "Ponta da Asa" não existe separado, "Peito com
+            // Osso" esbarra na exclusão "preço por quilo" já usada por outros itens).
 
             ["Coracaozinho"] = ("coracao frango kg", "Petisco", true),
             ["Linguica"]     = ("linguica churrasco kg", "Petisco", true),
@@ -129,6 +156,24 @@ namespace Churrasdora.Business.Services
             // diferente) — "congelada" filtra isso nas 3 fontes (testado), com o efeito colateral de
             // perder alguma amostra legítima vendida fresca sem essa palavra (aceitável).
             ["Mandioca"] = ("mandioca congelada kg", "Petisco", true),
+            ["Provolone"] = ("queijo provolone kg", "Petisco", true),
+            // Vendida em pacote congelado fechado (mistura tamanhos de 300g a 1kg entre lojas --
+            // resíduo aceitável, mesmo padrão de imprecisão já documentado pra outros pacotes).
+            ["Coxinha"] = ("coxinha de frango congelada", "Petisco", false),
+            // Novos petiscos (card #51), testados ao vivo em 2026-09-18:
+            // "banana prata kg" segue o mesmo padrão de BatataAssada/AbacaxiAssado (busca a fruta
+            // crua, não o prato pronto) -- resultado limpo, o filtro de palavra-chave já exclui
+            // sozinho a poluição de iogurte de banana que aparecia na busca bruta.
+            ["BananaAssada"] = ("banana prata kg", "Petisco", true),
+            ["Kibe"] = ("kibe congelado", "Petisco", false),
+            // "bolinho de aipim" sem "congelado" de propósito -- testado ao vivo que a Zaffari
+            // não usa essa palavra no nome do produto (chama só "Bolinho de Aipim Zaffari"),
+            // então exigir "congelado" no termo zerava o único resultado bom.
+            ["BolinhoDeAipim"] = ("bolinho de aipim", "Petisco", true),
+            // "conserva" no termo filtra a linguiça/geleia com pimenta biquinho que poluíam a
+            // busca sem essa palavra (testado ao vivo) -- fica só o pote de conserva de verdade.
+            ["PimentaBiquinho"] = ("pimenta biquinho conserva", "Petisco", false),
+            ["AlhoFrito"] = ("alho frito", "Petisco", false),
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
@@ -165,6 +210,33 @@ namespace Churrasdora.Business.Services
             // termo "2 litros" separado por espaço arriscava não bater com o nome real do produto.
             ["Refrigerante"] = ("refrigerante 2l", "Bebida", false),
             ["Suco"] = ("suco 1l", "Bebida", false),
+            // Bebidas extras (testado ao vivo em 2026-09-18, resultados limpos nas 2 fontes
+            // conferidas): Vinho e Água de Coco.
+            ["Vinho"] = ("vinho tinto seco 750ml", "Bebida", false),
+            ["AguaDeCoco"] = ("agua de coco 1l", "Bebida", false),
+            // Isotônico e Energético (card #51) -- testado ao vivo em 2026-09-18, resultados
+            // limpos nas 2 fontes conferidas, sem pegar produto de categoria errada.
+            ["Isotonico"] = ("isotonico 500ml", "Bebida", false),
+            ["Energetico"] = ("energetico 250ml", "Bebida", false),
+
+            // Itens Extras (card #51) -- categoria própria (Outros), igual Carvão/Bebidas. Cada
+            // termo pina um formato/tamanho específico, mesmo padrão usado acima.
+            ["Gelo"] = ("gelo em cubo 5kg", "Outros", false),
+            ["CopoDescartavel"] = ("copo descartavel 200ml pacote", "Outros", false),
+            ["PratoDescartavel"] = ("prato descartavel pacote", "Outros", false),
+            ["Guardanapo"] = ("guardanapo pacote", "Outros", false),
+            // "papel aluminio rolo" só dá amostra limpa na Zaffari (Atacadão chama o produto de
+            // "Folha de Alumínio", nome diferente -- testado ao vivo, aceitável ter 1 fonte só,
+            // mesmo padrão já usado pra outros itens nichados).
+            ["PapelAluminio"] = ("papel aluminio rolo", "Outros", false),
+            // "espeto de bambu churrasco" (sem "descartavel") -- testado ao vivo que os produtos
+            // reais não usam essa palavra no nome; "churrasco" no termo já filtra os espetos de
+            // metal reutilizáveis (que não têm "bambu" no nome).
+            ["PalitoDeChurrasco"] = ("espeto de bambu churrasco", "Outros", false),
+            // "acendedor alcool gel" (sem "churrasqueira") -- testado ao vivo que exigir
+            // "churrasqueira" no termo só casava um acendedor ELÉTRICO de R$179 (produto errado);
+            // sem essa palavra, o termo isola certinho os saquinhos de álcool em gel de verdade.
+            ["AcendedorChurrasqueira"] = ("acendedor alcool gel", "Outros", false),
         };
 
         public ScraperSupermercadoService(

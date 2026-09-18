@@ -3,6 +3,6 @@ namespace Churrasdora.Business.Enums
     public enum CorteFrango
     {
         Coxa, Sobrecoxa, Asa, Peito, Tulipa, CoxinhaDaAsa, FileDePeito,
-        FrangoInteiro, Sassami
+        FrangoInteiro, Sassami, FrangoPassarinho, FileDeCoxa, MeioDaAsa, PontaDaAsa, PeitoComOsso
     }
 }

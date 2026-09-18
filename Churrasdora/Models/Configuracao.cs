@@ -13,6 +13,11 @@ namespace Churrasdora.Business.Models
         // Substituiu o antigo bool CalcularBebidas (card #13) -- o dono pediu escolha
         // individual de bebida (mesmo padrão do checkbox de Petiscos), não um "tudo ou nada".
         public List<Bebida> Bebidas { get; set; } = new List<Bebida>();
+        // Categoria "Outros" (card #51) -- itens extras que sempre esquece de comprar (gelo,
+        // descartáveis etc.), seleção individual igual Petiscos/Bebidas. Carvão continua fora
+        // dessa lista, de propósito -- é automático via CalcularCarvao (bool), proporcional ao
+        // peso de carne, não uma escolha "quero ou não" independente como esses aqui.
+        public List<ItemExtra> ItensExtras { get; set; } = new List<ItemExtra>();
 
         public bool CalcularCarvao { get; set; } = true;
         public double MargemExtra { get; set; } = 0;

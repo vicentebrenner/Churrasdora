@@ -28,6 +28,17 @@ namespace Churrasdora.Business.Services
             ("CoxaoMole",   "Bovino", 32.00m),
             ("CoxaoDuro",   "Bovino", 30.00m),
             ("Patinho",     "Bovino", 30.00m),
+            ("BifeAncho",   "Bovino", 75.00m),
+            ("BifeChorizo", "Bovino", 65.00m),
+            ("Peixinho",    "Bovino", 73.00m),
+            ("Rabada",      "Bovino", 35.00m),
+            ("LinguaBovina","Bovino", 35.00m),
+            // Sem preço de scraper (busca não achou produto real com esse nome em nenhuma
+            // fonte, testado ao vivo em 2026-09-18 -- "Lagarto"/"Miolo de Paleta" não existem
+            // como item cadastrado nas lojas verificadas). Preço estimado manualmente -- ajustar
+            // se não bater com a realidade.
+            ("Lagarto",       "Bovino", 45.00m),
+            ("MioloDePaleta", "Bovino", 42.00m),
 
             // Cortes Suínos
             ("Costelinha",      "Suino", 32.00m),
@@ -40,6 +51,16 @@ namespace Churrasdora.Business.Services
             ("BistecaSuina",    "Suino", 20.00m),
             ("Panceta",         "Suino", 28.00m),
             ("JoelhoSuino",     "Suino", 18.00m),
+            // Sem preço de scraper (mesma situação do Lagarto acima -- testado ao vivo em
+            // 2026-09-18, nenhuma das 3 fontes tem "Suã"/"Toucinho"/"Papada Suína" cadastrado
+            // com preço real disponível). Preços estimados manualmente.
+            ("SuaSuina",    "Suino", 32.00m),
+            ("Toucinho",    "Suino", 22.00m),
+            ("PapadaSuina", "Suino", 30.00m),
+            // Leitão também sem preço de scraper (não encontrado). Preço estimado por kg --
+            // igual Frango Inteiro, é vendido/comprado como animal inteiro, não fração de peso
+            // (ver conversão pra "unidade" no CalculadoraService).
+            ("Leitao", "Suino", 35.00m),
 
             // Cortes de Frango
             ("Coxa",         "Frango", 14.00m),
@@ -51,6 +72,19 @@ namespace Churrasdora.Business.Services
             ("FileDePeito",  "Frango", 23.00m),
             ("FrangoInteiro", "Frango", 12.00m),
             ("Sassami",       "Frango", 26.00m),
+            ("FrangoPassarinho", "Frango", 14.00m),
+            ("FileDeCoxa", "Frango", 17.00m),
+            ("MeioDaAsa",  "Frango", 28.00m),
+            // Sem preço de scraper: "Ponta da Asa" não existe como produto separado nas 3 fontes
+            // (sempre vem embutido em "Asa"/"Meio da Asa" inteiros, testado ao vivo em
+            // 2026-09-18). "Peito com Osso" existe de verdade (Atacadão tem, R$12,90) mas o nome
+            // real do produto contém literalmente a frase "Preço por quilo", que já está na lista
+            // de exclusão do scraper (PalavrasExcluidas) por outro motivo -- mexer nessa lista
+            // compartilhada só por causa de 1 item novo arriscava afetar buscas antigas, então
+            // preferi deixar preço manual aqui a reabrir esse filtro sem revalidar tudo que já
+            // funciona.
+            ("PontaDaAsa",   "Frango", 16.00m),
+            ("PeitoComOsso", "Frango", 13.00m),
 
             // Petiscos e Outros
             ("PaoDeAlho",     "Petisco", 15.00m),
@@ -75,6 +109,13 @@ namespace Churrasdora.Business.Services
             ("MilhoAssado",       "Petisco", 8.00m),
             ("Torresmo",          "Petisco", 35.00m),
             ("Mandioca",          "Petisco", 7.00m),
+            ("Provolone",         "Petisco", 45.00m),
+            ("Coxinha",           "Petisco", 18.00m), // preço de 1 pacote congelado, não por kg
+            ("BananaAssada",      "Petisco", 9.00m),   // preço por kg (banana prata/nanica crua)
+            ("Kibe",              "Petisco", 22.00m),  // preço de 1 pacote congelado
+            ("BolinhoDeAipim",    "Petisco", 41.90m),  // preço por kg
+            ("PimentaBiquinho",   "Petisco", 15.00m),  // preço de 1 pote em conserva
+            ("AlhoFrito",         "Petisco", 9.00m),   // preço de 1 pacote pequeno
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),
@@ -87,6 +128,21 @@ namespace Churrasdora.Business.Services
             ("Agua", "Bebida", 2.50m),         // preço de 1 garrafa de 500ml
             ("Refrigerante", "Bebida", 9.00m), // preço de 1 garrafa de 2L
             ("Suco", "Bebida", 8.00m),         // preço de 1 garrafa de 1L
+            ("Vinho", "Bebida", 25.00m),       // preço de 1 garrafa de 750ml
+            ("AguaDeCoco", "Bebida", 6.00m),   // preço de 1 garrafa de 1L
+            ("Isotonico", "Bebida", 5.00m),    // preço de 1 garrafa de 500ml
+            ("Energetico", "Bebida", 6.50m),   // preço de 1 lata de 250ml
+
+            // Itens Extras (card #51) -- categoria própria (Outros), seleção individual igual
+            // Petiscos/Bebidas. Carvão continua separado (calculado automaticamente via
+            // CalcularCarvao, não faz parte dessa lista).
+            ("Gelo", "Outros", 13.00m),                 // preço de 1 saco de 5kg
+            ("CopoDescartavel", "Outros", 8.00m),       // preço de 1 pacote (~50un)
+            ("PratoDescartavel", "Outros", 13.00m),     // preço de 1 pacote (~10un)
+            ("Guardanapo", "Outros", 2.50m),            // preço de 1 pacote (~50un)
+            ("PapelAluminio", "Outros", 10.00m),        // preço de 1 rolo
+            ("PalitoDeChurrasco", "Outros", 8.00m),     // preço de 1 pacote (~50un, bambu)
+            ("AcendedorChurrasqueira", "Outros", 13.00m), // preço de 1 unidade (álcool gel/acendedor)
         };
     }
 }

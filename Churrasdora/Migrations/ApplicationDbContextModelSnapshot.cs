@@ -50,6 +50,10 @@ namespace Churrasdora.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
+                    b.PrimitiveCollection<int[]>("ItensExtras")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.Property<double>("MargemExtra")
                         .HasColumnType("double precision");
 

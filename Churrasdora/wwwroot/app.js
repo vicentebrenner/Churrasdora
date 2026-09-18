@@ -78,11 +78,12 @@ let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho"];
-const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno"];
-const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami"];
-const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca"];
-const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco"];
+const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Rabada", "Língua Bovina", "Miolo de Paleta"];
+const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Suã Suína", "Toucinho", "Leitão", "Papada Suína"];
+const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Ponta da Asa", "Peito com Osso"];
+const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito"];
+const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético"];
+const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Acendedor de Churrasqueira"];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -113,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-frango', EnumFrango, 'frango');
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
     renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
+    renderizarOpcoes('grid-outros', EnumOutros, 'outros');
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
@@ -473,6 +475,7 @@ async function criarChurrasco(e) {
             petiscos: obterSelecionados('petisco'),
             calcularCarvao: document.getElementById('calcCarvao').checked,
             bebidas: obterSelecionados('bebida'),
+            itensExtras: obterSelecionados('outros'),
             margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
@@ -596,6 +599,10 @@ function editarChurrasco(id) {
     });
     (churras.configuracao.bebidas || []).forEach(v => {
         const cb = document.querySelector(`input[name="chk_bebida"][value="${v}"]`);
+        if (cb) cb.checked = true;
+    });
+    (churras.configuracao.itensExtras || []).forEach(v => {
+        const cb = document.querySelector(`input[name="chk_outros"][value="${v}"]`);
         if (cb) cb.checked = true;
     });
 
@@ -787,14 +794,11 @@ function renderizarChecklist() {
         if (!itensGrupo || itensGrupo.length === 0) return;
 
         const compradosGrupo = itensGrupo.filter(i => i.comprado).length;
-        // "Outros" não ganha checkbox de marcar o grupo inteiro -- hoje só tem o Carvão,
-        // marcar "a categoria toda" não faz sentido pra um item só.
-        const temCheckboxGrupo = categoria.classe !== 'outros';
         const todosComprados = compradosGrupo === itensGrupo.length;
         html += `
             <h4 class="checklist-grupo-titulo checklist-grupo-${categoria.classe}">
                 <span class="checklist-grupo-titulo-texto">
-                    ${temCheckboxGrupo ? `<input type="checkbox" class="checklist-grupo-checkbox" id="checklist-grupo-check-${categoria.classe}" ${todosComprados ? 'checked' : ''} onchange="alternarGrupoInteiro('${categoria.classe}', this.checked)">` : ''}
+                    <input type="checkbox" class="checklist-grupo-checkbox" id="checklist-grupo-check-${categoria.classe}" ${todosComprados ? 'checked' : ''} onchange="alternarGrupoInteiro('${categoria.classe}', this.checked)">
                     ${categoria.label}
                 </span>
                 <span class="checklist-grupo-progresso" id="checklist-grupo-progresso-${categoria.classe}">${compradosGrupo} de ${itensGrupo.length}</span>

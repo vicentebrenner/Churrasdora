@@ -142,7 +142,6 @@ namespace Churrasdora.Business.Services
             ("Guardanapo", "Outros", 2.50m),            // preço de 1 pacote (~50un)
             ("PapelAluminio", "Outros", 10.00m),        // preço de 1 rolo
             ("PalitoDeChurrasco", "Outros", 8.00m),     // preço de 1 pacote (~50un, bambu)
-            ("AcendedorChurrasqueira", "Outros", 13.00m), // preço de 1 unidade (álcool gel/acendedor)
         };
     }
 }

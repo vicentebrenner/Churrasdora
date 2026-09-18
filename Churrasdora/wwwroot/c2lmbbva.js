@@ -1279,7 +1279,6 @@ function renderizarLinhasPrecos() {
         'Guardanapo':             ' (pacote)',
         'PapelAluminio':          ' (rolo)',
         'PalitoDeChurrasco':      ' (pacote)',
-        'AcendedorChurrasqueira': ' (unidade)',
     };
 
     // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
@@ -1322,7 +1321,6 @@ function renderizarLinhasPrecos() {
         'PratoDescartavel': 'Prato Descartável',
         'PapelAluminio': 'Papel Alumínio',
         'PalitoDeChurrasco': 'Palito de Churrasco',
-        'AcendedorChurrasqueira': 'Acendedor de Churrasqueira',
     };
 
     tbody.innerHTML = precos.map(p => {

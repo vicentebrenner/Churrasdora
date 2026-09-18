@@ -494,14 +494,6 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
-                else if (nomeExtra == "AcendedorChurrasqueira")
-                {
-                    // Quantidade fixa -- 1 unidade sempre basta pra um evento (dura várias
-                    // acendidas), só usuário muito grande levaria 2.
-                    double qtd = Math.Ceiling(totalPessoas / 40.0) * fatorMargem;
-                    if (qtd < 1) qtd = 1;
-                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "unidade", qtd * precoMedioExtra);
-                }
             }
 
             // Divide o custo total só entre as pessoas que pagam (não todos os convidados).
@@ -614,7 +606,6 @@ namespace Churrasdora.Business.Services
                 "PratoDescartavel"  => "Prato Descartável",
                 "PapelAluminio"     => "Papel Alumínio",
                 "PalitoDeChurrasco" => "Palito de Churrasco",
-                "AcendedorChurrasqueira" => "Acendedor de Churrasqueira",
                 _               => nomeEnum
             };
         }

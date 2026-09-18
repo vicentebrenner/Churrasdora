@@ -233,10 +233,6 @@ namespace Churrasdora.Business.Services
             // reais não usam essa palavra no nome; "churrasco" no termo já filtra os espetos de
             // metal reutilizáveis (que não têm "bambu" no nome).
             ["PalitoDeChurrasco"] = ("espeto de bambu churrasco", "Outros", false),
-            // "acendedor alcool gel" (sem "churrasqueira") -- testado ao vivo que exigir
-            // "churrasqueira" no termo só casava um acendedor ELÉTRICO de R$179 (produto errado);
-            // sem essa palavra, o termo isola certinho os saquinhos de álcool em gel de verdade.
-            ["AcendedorChurrasqueira"] = ("acendedor alcool gel", "Outros", false),
         };
 
         public ScraperSupermercadoService(

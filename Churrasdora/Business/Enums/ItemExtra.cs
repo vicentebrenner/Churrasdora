@@ -7,7 +7,6 @@ namespace Churrasdora.Business.Enums
         PratoDescartavel,
         Guardanapo,
         PapelAluminio,
-        PalitoDeChurrasco,
-        AcendedorChurrasqueira
+        PalitoDeChurrasco
     }
 }

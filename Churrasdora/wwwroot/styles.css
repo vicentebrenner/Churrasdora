@@ -569,6 +569,45 @@ html.fonts-ready .material-symbols-outlined {
     padding-right: 8px;
 }
 
+.data-horario-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.data-horario-row .input-field {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.campo-data-evento {
+    min-width: 130px;
+}
+
+.campo-horario-evento {
+    min-width: 110px;
+}
+
+/* Depois que uma data é escolhida, o campo <input type="date"> some com o placeholder
+   "DD/MM/AAAA" e passa a mostrar o texto formatado pelo NAVEGADOR (ex: "18 de set. de
+   2026" no iOS) -- bem mais largo que o placeholder, e o campo nunca mais volta pra
+   type="text" enquanto tiver valor (ver onblur no index.html). Lado a lado, isso
+   sobrepõe/aperta demais os dois campos numa tela estreita (achado pelo dono via print).
+   Empilhar verticalmente resolve porque dá a largura inteira do card pro texto formatado. */
+@media (max-width: 400px) {
+    .data-horario-row {
+        flex-direction: column;
+    }
+
+    .campo-data-evento,
+    .campo-horario-evento {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
 .input-field input[type="range"] {
     -webkit-appearance: none;
     appearance: none;

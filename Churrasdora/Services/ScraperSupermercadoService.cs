@@ -417,7 +417,6 @@ namespace Churrasdora.Business.Services
             "ração",          // ex: "Ração para Cães...Arroz 1kg" poluindo busca de arroz
             "churrasqueira",  // grelha/equipamento, não o carvão em si
             "salame",         // embutido diferente, poluía busca de sal grosso
-            "provolone",      // queijo diferente, poluía busca de queijo coalho
             "himalaia",       // sal gourmet, poluía busca de sal grosso comum
             "parrilla",       // linha de sal temperado diferente do sal grosso comum
             "molho",          // ex: molho barbecue poluindo busca de maionese
@@ -432,7 +431,32 @@ namespace Churrasdora.Business.Services
             "bolo",           // mistura pra bolo de milho/mandioca/pão de queijo
             "pizza",          // "pizza de pão de queijo" poluindo busca de pão de queijo
             "bebida",         // "bebida láctea sabor milho" poluindo busca de milho
+            // Achadas validando os preços dos itens novos do card #51 (2026-09-18): "bife ancho
+            // bovino kg" e "bife chorizo bovino kg" tem poucas amostras no total (só a Zaffari
+            // devolve produto de verdade), então 1 item de linha premium/importada sozinho já
+            // dobra ou triplica a média/mediana -- visto ao vivo: "Bife de Ancho Bovino Wagyu
+            // Congelado Guidara" R$239,80 e "Bife Ancho Bovino Angus Congelado Las Piedras"
+            // R$199,90 ao lado do produto normal (Bassi, R$78,80) inflavam o preço salvo pra
+            // R$172,83/kg. "guidara" e "las piedras" são marcas de linha importada/boutique
+            // específicas (não descrição genérica de corte), seguro excluir sem arriscar cortes
+            // normais de outras buscas. "wagyu" também global -- é sempre um marcador de linha
+            // ultra-premium, nunca o produto "padrão" que a calculadora deveria precificar.
+            // Não excluí "angus" sozinho (testado: aparece também em produtos de preço normal,
+            // ex: "Costela Bovina Selecionada Resfriada Angus" R$59,90 -- excluir teria descartado
+            // amostra legítima em outras buscas).
+            "wagyu",
+            "guidara",
+            "las piedras",
         };
+
+        // Removido daqui em 2026-09-18 (card #51): "provolone" estava nessa lista pra proteger a
+        // busca de QueijoCoalho de poluição, mas isso também bloqueava o item Provolone NOVO
+        // buscar a si mesmo (a palavra exigida do próprio termo de busca batia na exclusão
+        // global, então o preço nunca era atualizado -- ficava preso no valor de fallback).
+        // Testado ao vivo que o filtro de palavra-chave obrigatória (ObterPalavrasChave, ver
+        // abaixo) já protege QueijoCoalho sozinho (exige "queijo" E "coalho" no nome, um produto
+        // de Provolone não tem "coalho") -- a exclusão explícita virou redundante depois que esse
+        // filtro foi adicionado (card #30), só continuava aqui por inércia.
 
         // Acha um peso de pacote no NOME do produto (ex: "2,5kg", "500g") pra normalizar o preço dos
         // itens vendidoPorKg=true. Pega a ÚLTIMA ocorrência (peso de pacote costuma vir no final do

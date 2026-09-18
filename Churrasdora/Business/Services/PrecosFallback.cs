@@ -132,6 +132,12 @@ namespace Churrasdora.Business.Services
             ("AguaDeCoco", "Bebida", 6.00m),   // preço de 1 garrafa de 1L
             ("Isotonico", "Bebida", 5.00m),    // preço de 1 garrafa de 500ml
             ("Energetico", "Bebida", 6.50m),   // preço de 1 lata de 250ml
+            // Card #53 (2026-09-18): formatos grandes mais em conta por litro, pra churrasco
+            // grande. Chaves internas separadas (não são valor de enum, mesmo padrão de
+            // Arroz1kg/Carvao3kg) -- o item continua se chamando "Energetico"/"Agua" na tela,
+            // só muda o preço/unidade usados conforme a quantidade necessária.
+            ("Energetico2L", "Bebida", 10.00m), // preço de 1 garrafa de 2L
+            ("AguaGalao", "Bebida", 12.00m),    // preço de 1 galão de 5L
 
             // Itens Extras (card #51) -- categoria própria (Outros), seleção individual igual
             // Petiscos/Bebidas. Carvão continua separado (calculado automaticamente via

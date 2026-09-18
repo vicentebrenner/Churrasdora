@@ -218,6 +218,13 @@ namespace Churrasdora.Business.Services
             // limpos nas 2 fontes conferidas, sem pegar produto de categoria errada.
             ["Isotonico"] = ("isotonico 500ml", "Bebida", false),
             ["Energetico"] = ("energetico 250ml", "Bebida", false),
+            // Card #53 (2026-09-18, achado do dono): garrafas de 2L de energético (Baly, Elev...)
+            // e galão de água de 5L, bem mais em conta por litro -- testado ao vivo, resultados
+            // limpos. "2l"/"5l" junto (sem espaço) de propósito, mesmo padrão já usado pro
+            // Refrigerante/Arroz/Carvão acima -- perde a amostra da Zaffari que escreve "2 Litros"
+            // com espaço, mas Atacadão/Muffato já dão amostra suficiente sozinhos.
+            ["Energetico2L"] = ("energetico 2l", "Bebida", false),
+            ["AguaGalao"] = ("agua mineral 5l", "Bebida", false),
 
             // Itens Extras (card #51) -- categoria própria (Outros), igual Carvão/Bebidas. Cada
             // termo pina um formato/tamanho específico, mesmo padrão usado acima.

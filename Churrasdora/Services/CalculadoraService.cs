@@ -98,11 +98,27 @@ namespace Churrasdora.Business.Services
         private const double ConsumoEnergeticoPorPessoaMl = 100;
         private const double TamanhoLataEnergeticoMl = 250;
 
+        // Achado do dono (card #53, 2026-09-18): existem garrafas de 2L de energético (Baly,
+        // Elev...) por ~R$8-12, MUITO mais em conta por litro que a lata de 250ml (uma lata
+        // sozinha já custa quase o preço de uma garrafa de 2L inteira). Troca pra garrafa assim
+        // que passar de 1 lata -- diferente do padrão Arroz/Carvão (que só troca pro tamanho
+        // grande quando o pequeno não é mais suficiente), aqui até uma necessidade pequena já
+        // compensa comprar a garrafa por causa da desproporção de preço por ml.
+        private const double TamanhoGarrafaEnergeticoGrandeMl = 2000;
+
         // Gelo (card #51) -- pra resfriar bebidas na caixa térmica/isopor, não é gelo de consumo
         // direto. Estimativa de ~0,7kg por pessoa pro evento inteiro -- ajustar se não bater com
         // a realidade.
         private const double ConsumoGeloPorPessoaKg = 0.7;
         private const double PesoSacoGeloKg = 5.0;
+
+        // Água em galão de 5L (card #53, 2026-09-18) -- ~R$7-13 o galão contra R$1,69 a garrafa
+        // de 500ml, bem mais em conta por litro pra churrasco grande. Diferente do Energético: o
+        // preço por ml da garrafinha de água não é tão desproporcional (a diferença só compensa
+        // de verdade quando a necessidade já é grande), por isso o limite pra trocar é o tamanho
+        // do PRÓPRIO galão (5L) -- abaixo disso continua em garrafinhas avulsas pra não recomendar
+        // um galão de 5L quase inteiro sobrando pra um churrasco pequeno.
+        private const double TamanhoGalaoAguaMl = 5000;
 
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
 
@@ -377,8 +393,20 @@ namespace Churrasdora.Business.Services
                     int restante = totalPessoas - adultosQueBebem;
                     double totalMl = ((adultosQueBebem * ConsumoAguaReduzidoPorPessoaMl) +
                                        (restante * ConsumoAguaPorPessoaMl)) * fatorMargem;
-                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaMl);
-                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+
+                    // Card #53: churrasco grande sai bem mais barato em galão de 5L do que em
+                    // garrafinhas de 500ml -- só troca quando a necessidade já bate o galão
+                    // inteiro, senão fica em garrafinhas (ver comentário de TamanhoGalaoAguaMl).
+                    if (totalMl > TamanhoGalaoAguaMl)
+                    {
+                        double qtdGalao = Math.Ceiling(totalMl / TamanhoGalaoAguaMl);
+                        AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtdGalao, "galão de 5L", qtdGalao * ObterPrecoMedio("AguaGalao"));
+                    }
+                    else
+                    {
+                        double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaMl);
+                        AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+                    }
                 }
                 else if (nomeBebida == "Refrigerante")
                 {
@@ -440,8 +468,21 @@ namespace Churrasdora.Business.Services
                     if (totalPessoas == 0) continue;
 
                     double totalMl = totalPessoas * ConsumoEnergeticoPorPessoaMl * fatorMargem;
-                    double qtd = Math.Ceiling(totalMl / TamanhoLataEnergeticoMl);
-                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 250ml", qtd * ObterPrecoMedio(nomeBebida));
+
+                    // Card #53: a lata de 250ml já custa quase o preço de uma garrafa de 2L
+                    // inteira -- troca pra garrafa assim que passar de 1 lata (ver comentário de
+                    // TamanhoGarrafaEnergeticoGrandeMl pra entender por que o limite é tão baixo
+                    // aqui, diferente da Água).
+                    if (totalMl > TamanhoLataEnergeticoMl)
+                    {
+                        double qtdGarrafa = Math.Ceiling(totalMl / TamanhoGarrafaEnergeticoGrandeMl);
+                        AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtdGarrafa, "garrafa de 2L", qtdGarrafa * ObterPrecoMedio("Energetico2L"));
+                    }
+                    else
+                    {
+                        double qtd = Math.Ceiling(totalMl / TamanhoLataEnergeticoMl);
+                        AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 250ml", qtd * ObterPrecoMedio(nomeBebida));
+                    }
                 }
             }
 

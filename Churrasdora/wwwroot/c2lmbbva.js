@@ -1279,6 +1279,8 @@ function renderizarLinhasPrecos() {
         'Guardanapo':             ' (pacote)',
         'PapelAluminio':          ' (rolo)',
         'PalitoDeChurrasco':      ' (pacote)',
+        'Energetico2L': ' (garrafa 2L)',
+        'AguaGalao':    ' (galão 5L)',
     };
 
     // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
@@ -1321,6 +1323,8 @@ function renderizarLinhasPrecos() {
         'PratoDescartavel': 'Prato Descartável',
         'PapelAluminio': 'Papel Alumínio',
         'PalitoDeChurrasco': 'Palito de Churrasco',
+        'Energetico2L': 'Energético',
+        'AguaGalao': 'Água',
     };
 
     tbody.innerHTML = precos.map(p => {

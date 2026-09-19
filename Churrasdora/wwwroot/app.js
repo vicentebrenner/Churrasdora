@@ -1312,7 +1312,7 @@ async function enviarEsqueciSenha() {
 // front -- é assim que o Google Identity Services sempre funciona). O Client Secret,
 // esse sim sensível, nunca aparece aqui -- fica só na env var Google:ClientId no Render,
 // usada pelo backend pra validar o token (AuthController.LoginGoogle).
-const GOOGLE_CLIENT_ID = '';
+const GOOGLE_CLIENT_ID = '869056646769-predukbi8n05t6dh002puairu8nl2b42.apps.googleusercontent.com';
 
 function initGoogleSignIn() {
     if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;

@@ -280,7 +280,7 @@ async function carregarHistorico() {
         listEl.innerHTML = data.map(churras => {
             const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
             return `
-                <div class="history-item">
+                <div class="history-item" data-churrasco-id="${churras.id}">
                     <div class="history-left">
                         <div class="history-icon-badge">
                             <span class="material-symbols-outlined">restaurant</span>
@@ -656,40 +656,53 @@ function fecharConfirmacao() {
     document.getElementById('confirm-modal').classList.remove('active');
 }
 
-async function confirmarDeletar() {
+// Excluir um churrasco inteiro é uma das 2 ações consideradas importantes o bastante pra ter
+// "Desfazer" (pedido do dono) -- perder todo o histórico/cálculo de um evento por engano dói
+// mais que perder um item avulso. A exclusão de verdade no servidor só acontece se a pessoa
+// deixar o toast expirar sem clicar em "Desfazer" (ver showUndoToast).
+function confirmarDeletar() {
     if (!churrascoParaDeletarId) return;
-    
-    const btn = document.getElementById('btn-confirmar-excluir');
-    const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Excluindo...';
-    btn.disabled = true;
+    const id = churrascoParaDeletarId;
+    const nomeEvento = document.getElementById('confirm-event-name').innerText;
 
-    try {
-        const res = await fetch(`${API_URL}/churrasco/${churrascoParaDeletarId}`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${currentToken}`
+    fecharConfirmacao();
+
+    const card = document.querySelector(`.history-item[data-churrasco-id="${id}"]`);
+    if (card) card.style.display = 'none';
+
+    showUndoToast(
+        `"${nomeEvento}" excluído.`,
+        () => {
+            // Desfazer -- nunca chegou a chamar a API, só reexibe o card escondido.
+            if (card) card.style.display = '';
+        },
+        async () => {
+            try {
+                const res = await fetch(`${API_URL}/churrasco/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+
+                if (res.status === 401) {
+                    logout('Sua sessão expirou. Faça login novamente.');
+                    return;
+                }
+
+                if (res.ok) {
+                    carregarHistorico();
+                } else {
+                    if (card) card.style.display = '';
+                    const erroApi = await res.json().catch(() => null);
+                    showToast(erroApi?.mensagem || 'Não foi possível excluir o churrasco. Tente novamente.', 'error');
+                }
+            } catch (err) {
+                if (card) card.style.display = '';
+                showToast('Sem conexão com o servidor. Verifique sua internet e tente novamente.', 'error');
             }
-        });
-
-        if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
-            return;
         }
-
-        if (res.ok) {
-            fecharConfirmacao();
-            carregarHistorico();
-        } else {
-            const erroApi = await res.json().catch(() => null);
-            showToast(erroApi?.mensagem || 'Não foi possível excluir o churrasco. Tente novamente.', 'error');
-        }
-    } catch (err) {
-        showToast('Sem conexão com o servidor. Verifique sua internet e tente novamente.', 'error');
-    } finally {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-    }
+    );
 }
 
 // ---- MODAL DETALHES ----
@@ -1179,40 +1192,54 @@ function fecharRemoverItem() {
     document.getElementById('confirm-remover-item-modal').classList.remove('active');
 }
 
-async function confirmarRemoverItem() {
+// Segunda (e última) ação com "Desfazer" (pedido do dono) -- item some da tela na hora, mas o
+// DELETE de verdade no servidor só é chamado se o toast expirar sem clicar em "Desfazer" (ver
+// showUndoToast). Diferente de excluir churrasco, aqui dá pra restaurar o item em memória direto
+// (não precisou nem esconder um elemento do DOM -- é só remontar a lista com o item de volta).
+function confirmarRemoverItem() {
     if (!itemParaRemoverId) return;
     const itemId = itemParaRemoverId;
+    const nomeItem = document.getElementById('confirm-remover-item-nome').innerText;
 
-    const btn = document.getElementById('btn-confirmar-remover-item');
-    const textoOriginal = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Removendo...';
-    btn.disabled = true;
+    const churras = churrascoChecklistAtual;
+    if (!churras) { fecharRemoverItem(); return; }
+    const indiceOriginal = (churras.listaDeCompras || []).findIndex(i => i.id === itemId);
+    if (indiceOriginal === -1) { fecharRemoverItem(); return; }
+    const [item] = churras.listaDeCompras.splice(indiceOriginal, 1);
+    renderizarChecklist();
 
-    try {
-        const res = await fetch(`/api/churrasco/item/${itemId}`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
+    fecharRemoverItem();
 
-        if (!res.ok) {
-            const erroApi = await res.json().catch(() => null);
-            showToast(erroApi?.mensagem || 'Não consegui remover o item. Tente de novo.', 'error');
-            return;
-        }
-
-        const churras = churrascoChecklistAtual;
-        if (churras) {
-            churras.listaDeCompras = (churras.listaDeCompras || []).filter(i => i.id !== itemId);
+    showUndoToast(
+        `"${nomeItem}" removido.`,
+        () => {
+            // Desfazer -- nunca chegou a chamar a API, só recoloca o item de volta na posição
+            // original (pra não embaralhar a ordem da lista).
+            churras.listaDeCompras.splice(indiceOriginal, 0, item);
             renderizarChecklist();
+        },
+        async () => {
+            try {
+                const res = await fetch(`/api/churrasco/item/${itemId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+
+                if (!res.ok) {
+                    const erroApi = await res.json().catch(() => null);
+                    showToast(erroApi?.mensagem || 'Não consegui remover o item. Tente de novo.', 'error');
+                    churras.listaDeCompras.splice(indiceOriginal, 0, item);
+                    renderizarChecklist();
+                    return;
+                }
+                carregarHistorico();
+            } catch (e) {
+                showToast('Não consegui remover o item. Tente de novo.', 'error');
+                churras.listaDeCompras.splice(indiceOriginal, 0, item);
+                renderizarChecklist();
+            }
         }
-        carregarHistorico();
-        fecharRemoverItem();
-    } catch (e) {
-        showToast('Não consegui remover o item. Tente de novo.', 'error');
-    } finally {
-        btn.innerHTML = textoOriginal;
-        btn.disabled = false;
-    }
+    );
 }
 
 function atualizarChecklistResumo() {
@@ -1983,6 +2010,53 @@ function showToast(message, type = 'success') {
             toast.remove();
         });
     }, 4000);
+}
+
+// Toast com "Desfazer" (pedido do dono) -- só usado nas 2 ações consideradas realmente
+// importantes o bastante pra valer a pena (excluir churrasco inteiro, remover item do
+// checklist): a ação NÃO acontece na hora -- só fica marcada visualmente como concluída (item/
+// card some da tela) e só é confirmada de verdade no servidor (aoConfirmar) se a pessoa deixar
+// os `duracaoMs` passarem sem clicar em "Desfazer" (aoDesfazer). Evita ter que "reverter" uma
+// exclusão que já aconteceu de verdade no banco.
+function showUndoToast(message, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
+    const container = document.getElementById('toast-container');
+    if (!container) { aoConfirmar(); return; }
+
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-undo';
+    toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
+    toast.innerHTML = `
+        <span class="material-symbols-outlined toast-icon">delete</span>
+        <div class="toast-message">${escapeHtml(message)}</div>
+        <button type="button" class="toast-undo-btn">Desfazer</button>
+        <div class="toast-undo-progress"></div>
+    `;
+
+    container.appendChild(toast);
+    toast.offsetHeight;
+    toast.classList.add('show');
+
+    let jaResolvido = false;
+
+    function fecharToast() {
+        toast.classList.remove('show');
+        toast.addEventListener('transitionend', () => toast.remove());
+    }
+
+    const timer = setTimeout(() => {
+        if (jaResolvido) return;
+        jaResolvido = true;
+        fecharToast();
+        aoConfirmar();
+    }, duracaoMs);
+
+    toast.querySelector('.toast-undo-btn').addEventListener('click', () => {
+        if (jaResolvido) return;
+        jaResolvido = true;
+        clearTimeout(timer);
+        fecharToast();
+        aoDesfazer();
+    });
 }
 
 // --- EXPORTAR WHATSAPP ---

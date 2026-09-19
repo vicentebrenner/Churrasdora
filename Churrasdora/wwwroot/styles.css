@@ -596,6 +596,21 @@ body.arrastando-scroll-ativo * {
     padding-right: 8px;
 }
 
+/* Setinhas nativas de +/- do input[type="number"] (achado do dono: "esse negócio feio")
+   destoam completamente do resto do design (sem cantos arredondados, sem cor do tema) --
+   removidas em todos os campos numéricos do app (convidados, ajustar preço). Digitar o valor
+   direto continua funcionando normal, teclado numérico no celular também (isso não muda com
+   type="number"), só perde o clique de incrementar/decrementar de 1 em 1 -- pouco útil aqui
+   (campos vão até 1000, ou aceitam centavos). */
+.input-field input[type="number"]::-webkit-outer-spin-button,
+.input-field input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.input-field input[type="number"] {
+    -moz-appearance: textfield;
+}
+
 .data-horario-row {
     display: flex;
     gap: 12px;
@@ -2836,6 +2851,49 @@ body.light-theme .recent-empty-state {
 }
 .light-theme .toast.error {
     border-color: rgba(207, 102, 121, 0.2);
+}
+
+/* Toast de "desfazer" (excluir churrasco, remover item do checklist) -- pedido do dono, só pra
+   ações que considerou realmente importantes (perder um churrasco inteiro ou um item já
+   calculado), não em toda ação pra não ficar repetitivo. A barra fina embaixo é o cronômetro
+   visual dos 5s -- a duração real vem de JS (showUndoToast), setada como --toast-undo-duracao. */
+.toast-undo {
+    position: relative;
+    overflow: hidden;
+    flex-wrap: wrap;
+    padding-bottom: 20px;
+}
+.toast-undo-btn {
+    margin-left: auto;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.toast-undo-btn:hover {
+    background: rgba(255, 78, 0, 0.12);
+}
+.toast-undo-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--md-sys-color-primary);
+    opacity: 0.6;
+    animation: toastUndoProgress linear forwards;
+    animation-duration: var(--toast-undo-duracao, 5000ms);
+}
+@keyframes toastUndoProgress {
+    from { width: 100%; }
+    to { width: 0%; }
 }
 
 .cookie-consent-banner {

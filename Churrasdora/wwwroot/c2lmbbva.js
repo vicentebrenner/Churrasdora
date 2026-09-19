@@ -1003,7 +1003,10 @@ async function carregarMonitor() {
         document.getElementById('monUltimaColeta').textContent    = data.scraper.ultimaAtualizacao
             ? formatarDataHora(data.scraper.ultimaAtualizacao)
             : 'Nunca (aguardando)';
-        document.getElementById('monProximaExecucao').textContent = formatarDataHora(data.scraper.proximaExecucaoAgendada) + ' UTC';
+        // formatarDataHora já converte pro horário local do navegador (toLocaleString) -- o " UTC"
+        // que tinha aqui antes era rótulo errado sobrando de quando o valor cru (sem conversão) era
+        // mostrado direto. Achado junto do bug de "Última atualização" adiantada 3h (fuso).
+        document.getElementById('monProximaExecucao').textContent = formatarDataHora(data.scraper.proximaExecucaoAgendada);
 
         // --- Tabela de preços ---
         renderizarTabelaPrecos(data.precos);

@@ -544,8 +544,14 @@ namespace Churrasdora.Controllers
 
                 var todosOsPrecos = (await _precoProdutoRepository.ObterTodos()).ToList();
                 var totalPrecos = todosOsPrecos.Count;
+                // SpecifyKind(Utc) -- coluna é "timestamp without time zone" no Postgres, o Npgsql
+                // devolve DateTimeKind.Unspecified mesmo o valor sendo sempre gravado com
+                // DateTime.UtcNow. Sem isso, o JSON sai sem o "Z" no fim e o front (formatarDataHora,
+                // que faz `new Date(iso)`) interpreta como horário LOCAL do navegador em vez de UTC,
+                // mostrando um horário 3h adiantado (Brasília) e às vezes o dia errado. Mesmo padrão
+                // já usado pro Feedback (ver dataAtualizacao mais abaixo nesse controller).
                 DateTime? ultimaAtualizacao = totalPrecos > 0
-                    ? todosOsPrecos.Max(p => p.DataAtualizacao)
+                    ? DateTime.SpecifyKind(todosOsPrecos.Max(p => p.DataAtualizacao), DateTimeKind.Utc)
                     : null;
 
                 string statusScraper;
@@ -592,7 +598,9 @@ namespace Churrasdora.Controllers
                     nomeProduto = p.NomeProduto,
                     categoria = p.Categoria,
                     valorPorKg = p.ValorPorKg,
-                    dataAtualizacao = p.DataAtualizacao,
+                    // Mesmo SpecifyKind(Utc) de ultimaAtualizacao acima -- cada linha da tabela de
+                    // Preços dos Itens no admin tinha o mesmo horário adiantado/dia errado.
+                    dataAtualizacao = DateTime.SpecifyKind(p.DataAtualizacao, DateTimeKind.Utc),
                     ajustadoManualmente = p.AjustadoManualmente
                 }).ToList();
 

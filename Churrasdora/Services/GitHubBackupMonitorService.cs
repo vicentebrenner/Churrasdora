@@ -25,7 +25,7 @@ namespace Churrasdora.Business.Services
         private readonly ILogger<GitHubBackupMonitorService> _logger;
 
         private const string Owner = "vicentebrenner";
-        private const string Repo = "Projeto-Calculadora-de-Churrasco";
+        private const string Repo = "Churrasdora";
         private const string WorkflowFile = "backup-supabase.yml";
         private const string Branch = "main";
 

@@ -972,6 +972,19 @@ function renderizarChecklist() {
     atualizarChecklistResumo();
 }
 
+// Mesmo problema do card #22 (ver comentário em confirmarAjustarPreco) vale pra marcar
+// comprado/remover item também: o botão "Ver Lista"/"Checklist" de cada card do Histórico tem o
+// churrasco inteiro "gravado" no onclick no momento em que a lista foi renderizada -- sem
+// recarregar de novo, reabrir o mesmo churrasco por lá mostraria itens já removidos, ou
+// desmarcaria itens que a pessoa já tinha marcado como comprado. Com debounce (1,5s) só pra
+// marcar/desmarcar -- é a ação que mais se repete rápido (marcando vários itens seguidos no
+// mercado), as outras (remover, marcar tudo, ajustar preço) já são cliques isolados.
+let timerRecarregarHistorico = null;
+function agendarRecarregarHistorico() {
+    clearTimeout(timerRecarregarHistorico);
+    timerRecarregarHistorico = setTimeout(() => carregarHistorico(), 1500);
+}
+
 async function alternarItemComprado(itemId, comprado) {
     const item = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
     if (!item) return;
@@ -987,6 +1000,7 @@ async function alternarItemComprado(itemId, comprado) {
             body: JSON.stringify({ comprado })
         });
         if (!res.ok) throw new Error('Falha ao salvar');
+        agendarRecarregarHistorico();
     } catch (e) {
         // Reverte visual -- sem isso o item pareceria marcado na tela mas não estaria salvo,
         // e a pessoa perderia esse progresso ao fechar o app.
@@ -1030,6 +1044,7 @@ async function alternarTodosItens() {
             'error'
         );
     }
+    agendarRecarregarHistorico();
 }
 
 // Exportar checklist (separa o que já foi comprado do que ainda falta, pra colar no grupo do
@@ -1117,6 +1132,7 @@ async function alternarGrupoInteiro(categoriaClasse, marcar) {
             'error'
         );
     }
+    agendarRecarregarHistorico();
 }
 
 function aplicarEstiloItemComprado(itemId, comprado) {
@@ -1189,6 +1205,7 @@ async function confirmarRemoverItem() {
             churras.listaDeCompras = (churras.listaDeCompras || []).filter(i => i.id !== itemId);
             renderizarChecklist();
         }
+        carregarHistorico();
         fecharRemoverItem();
     } catch (e) {
         showToast('Não consegui remover o item. Tente de novo.', 'error');

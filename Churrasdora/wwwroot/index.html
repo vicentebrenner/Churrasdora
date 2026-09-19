@@ -150,11 +150,6 @@
                     <button type="submit" class="btn primary-btn btn-full" id="auth-submit-btn">
                         Entrar
                     </button>
-                    <div id="esqueci-senha-link" style="text-align: center; margin-top: 14px;">
-                        <a href="#" onclick="abrirEsqueciSenha(event)"
-                            style="font-size: 12px; font-weight: 600; color: var(--md-sys-color-primary); text-decoration: none;">Esqueci
-                            minha senha</a>
-                    </div>
                 </form>
 
                 <!-- Começam ocultos: só aparecem quando renderGoogleButton() confirma que o
@@ -178,10 +173,19 @@
                                 <path fill="#FBBC05" d="M3.97 10.7c-.18-.54-.28-1.11-.28-1.7s.1-1.16.28-1.7V4.97H.96A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.96 4.03l3.01-2.33z"/>
                                 <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.97l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/>
                             </svg>
-                            Continuar com o Google
+                            <span id="google-btn-text">Continuar com o Google</span>
                         </button>
                         <div id="google-signin-container" class="google-signin-overlay"></div>
                     </div>
+                </div>
+
+                <!-- Movido pra fora do form, embaixo do bloco do Google (pedido do dono -- ficava
+                     estranho entre o botão "Entrar" e o "ou"). Continua só na aba Entrar (JS em
+                     switchAuthTab alterna o display), não faz sentido na aba Registrar. -->
+                <div id="esqueci-senha-link" style="text-align: center; margin-top: 16px;">
+                    <a href="#" onclick="abrirEsqueciSenha(event)"
+                        style="font-size: 12px; font-weight: 600; color: var(--md-sys-color-primary); text-decoration: none;">Esqueci
+                        minha senha</a>
                 </div>
 
                 <p style="text-align: center; margin-top: 16px; font-size: 12px; line-height: 1.6; color: var(--md-sys-color-secondary-text);">
@@ -851,7 +855,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.68"></script>
+    <script src="app.js?v=1.1.69"></script>
     <script src="capacitor-bridge.js?v=7"></script>
 </body>
 

@@ -1208,6 +1208,10 @@ function switchAuthTab(mode) {
     }
 
     const esqueciSenhaLink = document.getElementById('esqueci-senha-link');
+    // "Continuar" só faz sentido pra quem já tem conta -- na aba Registrar ninguém tem conta
+    // ainda, então o texto muda pra deixar claro que o Google também serve pra criar a conta
+    // (é o mesmo botão/fluxo nos dois casos, só o texto reflete a intenção de quem clica).
+    const googleBtnText = document.getElementById('google-btn-text');
 
     if (mode === 'login') {
         tabLogin.classList.add('active');
@@ -1216,6 +1220,7 @@ function switchAuthTab(mode) {
         document.getElementById('auth-name').required = false;
         submitBtn.textContent = 'Entrar';
         if (esqueciSenhaLink) esqueciSenhaLink.style.display = 'block';
+        if (googleBtnText) googleBtnText.textContent = 'Continuar com o Google';
     } else {
         tabLogin.classList.remove('active');
         tabRegister.classList.add('active');
@@ -1223,6 +1228,7 @@ function switchAuthTab(mode) {
         document.getElementById('auth-name').required = true;
         submitBtn.textContent = 'Registrar';
         if (esqueciSenhaLink) esqueciSenhaLink.style.display = 'none';
+        if (googleBtnText) googleBtnText.textContent = 'Cadastrar com o Google';
     }
 }
 

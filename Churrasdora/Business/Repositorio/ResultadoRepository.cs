@@ -110,5 +110,20 @@ namespace Churrasdora.Business.Repositorio
 
             return linhasAfetadas > 0;
         }
+
+        // Ajuste de preço por churrasco (card #22) -- só sobrescreve ValorAproximado e marca
+        // AjustadoPeloUsuario nesse item específico. Resultado.ValorTotal é calculado a partir de
+        // ListaDeCompras (mesmo comentário de RemoverItemCompraAsync acima), então não precisa
+        // atualizar nenhum total guardado à parte aqui.
+        public async Task<bool> AjustarPrecoItemAsync(Guid itemId, string userId, double novoValor)
+        {
+            var linhasAfetadas = await _context.ItensCompra
+                .Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.ValorAproximado, novoValor)
+                    .SetProperty(i => i.AjustadoPeloUsuario, true));
+
+            return linhasAfetadas > 0;
+        }
     }
 }

@@ -721,22 +721,11 @@ function abrirDetalhes(churras) {
             </div>
         </div>
         <h3 style="margin-bottom: 16px;">Lista de Compras</h3>
-    `;
-
-    churras.listaDeCompras.forEach(item => {
-        html += `
-            <div class="item-row">
-                <span>${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                <span>R$ ${item.valorAproximado.toFixed(2)}</span>
-            </div>
-        `;
-    });
-
-    html += `
+        <div id="modal-itens-lista"></div>
         <div class="modal-totais-fixos">
             <div class="total-row">
                 <span>Total Estimado</span>
-                <span>R$ ${churras.valorTotal.toFixed(2)}</span>
+                <span id="modal-total-estimado">R$ 0,00</span>
             </div>
             <div class="per-person-row">
                 <div class="per-person-left">
@@ -755,7 +744,124 @@ function abrirDetalhes(churras) {
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('details-modal').classList.add('active');
 
+    renderizarListaComprasDetalhes();
+}
+
+// Reaproveitada pela renderização inicial (abrirDetalhes) e depois de ajustar o preço de um item
+// (confirmarAjustarPreco) -- recalcula Total Estimado e Total por Pessoa a partir de
+// churrascoExibindoModal.listaDeCompras, sem precisar buscar o churrasco de novo na API. Não
+// chama abrirDetalhes() de novo pra não resetar o toggle "incluir crianças na divisão".
+function renderizarListaComprasDetalhes() {
+    const churras = churrascoExibindoModal;
+    if (!churras) return;
+
+    const container = document.getElementById('modal-itens-lista');
+    if (container) {
+        container.innerHTML = churras.listaDeCompras.map(item => `
+            <div class="item-row">
+                <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+                <span>R$ ${item.valorAproximado.toFixed(2)}</span>
+                <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
+                    title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
+                    onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
+                    <span class="material-symbols-outlined">edit</span>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    // Resultado.ValorTotal no backend é uma propriedade calculada a partir da lista -- espelha
+    // isso aqui no cliente pra não precisar buscar o churrasco de novo só pra atualizar o total.
+    churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
+    const totalEl = document.getElementById('modal-total-estimado');
+    if (totalEl) totalEl.textContent = `R$ ${churras.valorTotal.toFixed(2)}`;
+
     atualizarValorDivisaoPessoa();
+}
+
+// ---- AJUSTAR PREÇO DE UM ITEM (card #22) ----
+// Por churrasco, só pro dono do evento -- não mexe no preço de referência do sistema (isso é o
+// ajuste manual do admin, PrecoProduto.AjustadoManualmente). Ao salvar, Total Estimado e Total
+// por Pessoa recalculam na hora (renderizarListaComprasDetalhes), sem precisar salvar/recarregar
+// a tela -- pedido explícito do dono.
+let itemParaAjustarPrecoId = null;
+
+function abrirAjustarPreco(itemId, nomeItem, valorAtual) {
+    itemParaAjustarPrecoId = itemId;
+    document.getElementById('ajustar-preco-nome').innerText = nomeItem;
+    document.getElementById('ajustar-preco-valor').value = valorAtual.toFixed(2);
+    document.getElementById('ajustar-preco-error-msg').textContent = '';
+    document.getElementById('ajustar-preco-modal').classList.add('active');
+}
+
+function fecharAjustarPreco() {
+    itemParaAjustarPrecoId = null;
+    document.getElementById('ajustar-preco-modal').classList.remove('active');
+}
+
+async function confirmarAjustarPreco() {
+    if (!itemParaAjustarPrecoId) return;
+    const itemId = itemParaAjustarPrecoId;
+
+    const valorInput = document.getElementById('ajustar-preco-valor');
+    const errorMsg = document.getElementById('ajustar-preco-error-msg');
+    errorMsg.textContent = '';
+
+    const novoValor = parseFloat(valorInput.value);
+    if (!novoValor || novoValor <= 0) {
+        errorMsg.textContent = 'Digite um valor maior que zero.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-ajustar-preco');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/churrasco/item/${itemId}/preco`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ novoValor })
+        });
+
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        if (!res.ok) {
+            const erroApi = await res.json().catch(() => null);
+            errorMsg.textContent = erroApi?.mensagem || 'Não consegui salvar. Tente de novo.';
+            return;
+        }
+
+        const item = churrascoExibindoModal?.listaDeCompras?.find(i => i.id === itemId);
+        if (item) {
+            item.valorAproximado = novoValor;
+            item.ajustadoPeloUsuario = true;
+        }
+        renderizarListaComprasDetalhes();
+
+        // Mantém o histórico (carregarHistorico) em sintonia -- sem isso, reabrir o modal de
+        // detalhes sem recarregar a página mostraria o valor antigo de novo.
+        const churrascoNaLista = churrascosCarregados.find(c => c.id === churrascoExibindoModal?.id);
+        if (churrascoNaLista) {
+            const itemNaLista = churrascoNaLista.listaDeCompras?.find(i => i.id === itemId);
+            if (itemNaLista) {
+                itemNaLista.valorAproximado = novoValor;
+                itemNaLista.ajustadoPeloUsuario = true;
+            }
+        }
+
+        fecharAjustarPreco();
+        showToast('Preço ajustado com sucesso.', 'success');
+    } catch (err) {
+        errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    } finally {
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
 }
 
 // ---- CHECKLIST DE COMPRAS (card #25) ----

@@ -30,5 +30,12 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Remove definitivamente um item da lista de compras (checklist, card #25).</summary>
         Task<bool> RemoverItemCompraAsync(Guid itemId, string userId);
+
+        /// <summary>
+        /// Ajusta o preço de um item da lista de compras SÓ NESSE churrasco (card #22) -- não
+        /// mexe no preço de referência global do sistema. Retorna false se o item não existe ou
+        /// não pertence a um Resultado desse usuário.
+        /// </summary>
+        Task<bool> AjustarPrecoItemAsync(Guid itemId, string userId, double novoValor);
     }
 }

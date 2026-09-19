@@ -1436,6 +1436,21 @@ body.light-theme .checklist-grupo-bebida  { color: #00838f; }
     flex-shrink: 0;
 }
 
+/* Ajustar preço por item na Lista de Compras final (card #22) -- mesmo tamanho reduzido do
+   botão de remover do checklist, pra caber ao lado do valor sem esticar a linha no mobile. */
+.item-preco-editar-btn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+}
+/* Indica visualmente que esse item já teve o preço ajustado pelo usuário nesse churrasco
+   (ver ItemCompra.AjustadoPeloUsuario) -- mesma cor primária usada pro nome/quantidade em
+   negrito no item-row, pra não introduzir uma cor nova só pra isso. */
+.item-preco-editar-btn-ajustado {
+    color: var(--md-sys-color-primary);
+    border-color: rgba(216, 67, 21, 0.25);
+}
+
 .checklist-resumo {
     margin-top: 16px;
 }

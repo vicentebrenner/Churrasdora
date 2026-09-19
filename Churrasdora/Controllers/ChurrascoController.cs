@@ -214,6 +214,39 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Ajustar preço de um item da lista de compras SÓ NESSE churrasco (card #22) -- ex: pagou
+        // mais barato numa promoção, ou o preço automático tá desatualizado pro mercado que a
+        // pessoa usa. Diferente do ajuste manual do admin (PrecoProduto.AjustadoManualmente), que
+        // muda o preço de referência pra TODO MUNDO -- esse aqui só sobrescreve o item, sem afetar
+        // o preço padrão do sistema nem outros churrascos.
+        [HttpPatch("item/{itemId}/preco")]
+        public async Task<IActionResult> AjustarPrecoItem(Guid itemId, [FromBody] AjustarPrecoRequest request)
+        {
+            try
+            {
+                if (request.NovoValor <= 0)
+                {
+                    return BadRequest(new { mensagem = "O preço deve ser maior que zero." });
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var atualizado = await _resultadoRepository.AjustarPrecoItemAsync(itemId, userId, request.NovoValor);
+
+                if (!atualizado)
+                {
+                    return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { mensagem = "Preço ajustado." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao ajustar preço do item {ItemId}", itemId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         // Checklist de compras (card #25): remove um item de vez da lista, pra quando a pessoa
         // desiste de comprar algo (viu muito caro no mercado, por exemplo). Diferente de marcar
         // como comprado -- esse item some da lista e do Total Estimado, não fica só riscado.
@@ -280,5 +313,10 @@ namespace Churrasdora.Controllers
     public class AlternarCompradoRequest
     {
         public bool Comprado { get; set; }
+    }
+
+    public class AjustarPrecoRequest
+    {
+        public double NovoValor { get; set; }
     }
 }

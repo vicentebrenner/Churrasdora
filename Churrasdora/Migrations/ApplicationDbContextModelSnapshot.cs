@@ -204,6 +204,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AjustadoPeloUsuario")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Categoria")
                         .HasColumnType("integer");
 

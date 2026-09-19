@@ -753,7 +753,7 @@ html.fonts-ready .material-symbols-outlined {
     justify-content: center;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 24px 0;
+    padding: 16px 0;
     box-sizing: border-box;
 }
 #auth-view.active {
@@ -763,11 +763,16 @@ html.fonts-ready .material-symbols-outlined {
 .auth-card {
     width: 90%;
     max-width: 400px;
-    padding: 20px 24px;
+    padding: 16px 24px;
 }
 
+/* Card #11: depois de adicionar o botão do Google + "ou" + "Esqueci minha senha" embaixo, a
+   tela (principalmente a aba Registrar, que já tinha um campo a mais) passou a exigir rolagem
+   em celulares mais baixos (ex: 375x667) -- achado pelo dono. Reduzido o espaçamento entre os
+   elementos (aqui e nas regras de auth-header/auth-tabs/auth-divider abaixo) pra caber sem
+   cortar nada, sem precisar esconder ou remover nenhum campo. */
 .auth-card .input-field {
-    margin-bottom: 14px;
+    margin-bottom: 10px;
 }
 
 .auth-card .error-msg {
@@ -780,7 +785,7 @@ html.fonts-ready .material-symbols-outlined {
     display: flex;
     align-items: center;
     text-align: center;
-    margin: 18px 0 14px 0;
+    margin: 12px 0 10px 0;
     color: var(--md-sys-color-secondary-text);
     font-size: 12px;
     font-weight: 600;
@@ -825,15 +830,15 @@ html.fonts-ready .material-symbols-outlined {
 
 .auth-header {
     text-align: center;
-    margin-bottom: 16px;
+    margin-bottom: 10px;
 }
 .auth-header .logo-icon {
-    font-size: 38px;
+    font-size: 30px;
     color: var(--md-sys-color-primary);
 }
 .auth-header h1 {
-    font-size: 21px;
-    margin-top: 4px;
+    font-size: 19px;
+    margin-top: 2px;
 }
 .auth-header p {
     color: var(--md-sys-color-secondary-text);
@@ -843,7 +848,7 @@ html.fonts-ready .material-symbols-outlined {
 .auth-tabs {
     display: flex;
     border-bottom: 1px solid rgba(0,0,0,0.12);
-    margin-bottom: 18px;
+    margin-bottom: 12px;
 }
 
 .auth-tabs .tab-btn {

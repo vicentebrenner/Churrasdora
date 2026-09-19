@@ -807,9 +807,11 @@ async function confirmarAjustarPreco() {
     const errorMsg = document.getElementById('ajustar-preco-error-msg');
     errorMsg.textContent = '';
 
+    // 0 é um valor válido de propósito (a pessoa já tem o item em casa, não precisa comprar) --
+    // só bloqueia vazio/não-numérico/negativo, nunca zero.
     const novoValor = parseFloat(valorInput.value);
-    if (!novoValor || novoValor <= 0) {
-        errorMsg.textContent = 'Digite um valor maior que zero.';
+    if (isNaN(novoValor) || novoValor < 0) {
+        errorMsg.textContent = 'Digite um valor válido (0 ou mais).';
         return;
     }
 
@@ -843,9 +845,21 @@ async function confirmarAjustarPreco() {
         }
         renderizarListaComprasDetalhes();
 
+        // Ajustar preço também pode ser aberto a partir do Checklist (pedido do dono -- é lá que
+        // a pessoa realmente está no mercado conferindo preço) -- é uma tela diferente com sua
+        // própria cópia do churrasco (churrascoChecklistAtual), então precisa atualizar ela
+        // também. Atualização pontual da linha (não a lista inteira), mesmo cuidado de
+        // aplicarEstiloItemComprado, pra não perder o scroll/estado da tela.
+        const itemChecklist = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
+        if (itemChecklist) {
+            itemChecklist.valorAproximado = novoValor;
+            itemChecklist.ajustadoPeloUsuario = true;
+            atualizarLinhaChecklistPreco(itemId, novoValor, true);
+        }
+
         // Mantém o histórico (carregarHistorico) em sintonia -- sem isso, reabrir o modal de
         // detalhes sem recarregar a página mostraria o valor antigo de novo.
-        const churrascoNaLista = churrascosCarregados.find(c => c.id === churrascoExibindoModal?.id);
+        const churrascoNaLista = churrascosCarregados.find(c => c.id === churrascoExibindoModal?.id || c.id === churrascoChecklistAtual?.id);
         if (churrascoNaLista) {
             const itemNaLista = churrascoNaLista.listaDeCompras?.find(i => i.id === itemId);
             if (itemNaLista) {
@@ -940,7 +954,13 @@ function renderizarChecklist() {
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                    <span>R$ ${item.valorAproximado.toFixed(2)}</span>
+                    <span id="checklist-item-preco-${item.id}">R$ ${item.valorAproximado.toFixed(2)}</span>
+                    <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
+                        id="checklist-item-editar-btn-${item.id}"
+                        title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
+                        onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
                     <button type="button" class="icon-btn checklist-remover-btn" title="Remover item"
                         onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
                         <span class="material-symbols-outlined">delete</span>
@@ -1107,6 +1127,26 @@ function aplicarEstiloItemComprado(itemId, comprado) {
 
     const checkbox = document.getElementById(`item-comprado-${itemId}`);
     if (checkbox) checkbox.checked = comprado;
+}
+
+// Atualização pontual da linha do checklist depois de ajustar o preço (card #22) -- mesmo
+// cuidado de aplicarEstiloItemComprado logo acima, não re-renderiza a lista inteira. Reescreve o
+// onclick do botão com o valor novo -- sem isso, clicar em "ajustar" de novo sem recarregar a
+// tela reabriria o modal pré-preenchido com o valor ANTIGO (o onclick foi montado na renderização
+// original, com o valorAtual daquele momento).
+function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
+    const precoEl = document.getElementById(`checklist-item-preco-${itemId}`);
+    if (precoEl) precoEl.textContent = `R$ ${novoValor.toFixed(2)}`;
+
+    const btnEl = document.getElementById(`checklist-item-editar-btn-${itemId}`);
+    if (btnEl) {
+        const nome = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId)?.nome || '';
+        btnEl.classList.toggle('item-preco-editar-btn-ajustado', ajustado);
+        btnEl.title = ajustado ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço';
+        btnEl.setAttribute('onclick', `abrirAjustarPreco('${itemId}', '${escapeAttr(nome)}', ${novoValor})`);
+    }
+
+    atualizarChecklistResumo();
 }
 
 // ---- REMOVER ITEM DA CHECKLIST ----

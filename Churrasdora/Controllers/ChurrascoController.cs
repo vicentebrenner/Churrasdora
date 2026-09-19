@@ -224,9 +224,9 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                if (request.NovoValor <= 0)
+                if (request.NovoValor < 0)
                 {
-                    return BadRequest(new { mensagem = "O preço deve ser maior que zero." });
+                    return BadRequest(new { mensagem = "O preço não pode ser negativo." });
                 }
 
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

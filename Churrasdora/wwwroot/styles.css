@@ -774,6 +774,37 @@ html.fonts-ready .material-symbols-outlined {
     margin-bottom: 8px;
 }
 
+/* Divisor "ou" entre o formulário de e-mail/senha e o botão do Google (card #11) --
+   mesma cor/estilo da borda já usada em .auth-tabs, só deitada. */
+.auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 18px 0 14px 0;
+    color: var(--md-sys-color-secondary-text);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+}
+.auth-divider span {
+    padding: 0 12px;
+}
+
+/* O botão em si é um iframe do próprio Google (renderButton em app.js) -- só centraliza o
+   container aqui, o tema (claro/escuro) e a largura são passados na hora de renderizar. */
+.google-signin-container {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+}
+
 .auth-header {
     text-align: center;
     margin-bottom: 16px;

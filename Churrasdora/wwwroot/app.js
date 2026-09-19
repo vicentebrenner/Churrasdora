@@ -51,6 +51,10 @@ function toggleTheme() {
     const isLight = document.body.classList.toggle('light-theme');
     localStorage.setItem('churras_theme', isLight ? 'light' : 'dark');
     atualizarCheckboxTema(isLight);
+    // O botão do Google é um iframe do próprio Google (não segue nosso CSS) -- recria com o
+    // tema certo (claro/escuro) toda vez que a pessoa alterna. Sem efeito se o botão ainda não
+    // tiver sido inicializado (ex: GOOGLE_CLIENT_ID vazio).
+    if (typeof renderGoogleButton === 'function') renderGoogleButton();
 }
 
 function atualizarCheckboxTema(isLight) {
@@ -1304,6 +1308,104 @@ async function enviarEsqueciSenha() {
     }
 }
 
+// Card #11 -- Client ID do OAuth do Google (NÃO é segredo, é seguro deixar exposto no
+// front -- é assim que o Google Identity Services sempre funciona). O Client Secret,
+// esse sim sensível, nunca aparece aqui -- fica só na env var Google:ClientId no Render,
+// usada pelo backend pra validar o token (AuthController.LoginGoogle).
+const GOOGLE_CLIENT_ID = '';
+
+function initGoogleSignIn() {
+    if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
+    google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse,
+    });
+    renderGoogleButton();
+
+    // Reflow do botão quando a tela muda de tamanho (o GIS exige largura em pixel fixo, não
+    // aceita "100%") -- debounce simples pra não recriar o botão a cada pixel de resize.
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderGoogleButton, 200);
+    });
+}
+
+// Reaproveitado também no toggleTheme() -- o botão do Google não segue nosso CSS (é um
+// iframe do próprio Google), então pra combinar com o tema claro/escuro do resto do app
+// precisa recriar o botão com o parâmetro "theme" certo toda vez que o tema mudar.
+function renderGoogleButton() {
+    const container = document.getElementById('google-signin-container');
+    const bloco = document.getElementById('auth-google-block');
+    if (!container || !window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
+    if (bloco) bloco.style.display = '';
+
+    const isLight = document.body.classList.contains('light-theme');
+    container.innerHTML = '';
+    google.accounts.id.renderButton(container, {
+        type: 'standard',
+        theme: isLight ? 'outline' : 'filled_black',
+        size: 'large',
+        shape: 'pill',
+        text: 'continue_with',
+        logo_alignment: 'center',
+        width: Math.min(container.clientWidth || 320, 400),
+    });
+}
+
+async function handleGoogleCredentialResponse(response) {
+    try {
+        const res = await fetch(`${API_URL}/auth/google`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credential: response.credential })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+            processarLoginBemSucedido(data, data.email || '');
+        } else {
+            showToast(data.mensagem || 'Não foi possível entrar com o Google.', 'error');
+        }
+    } catch (err) {
+        showToast('Erro de conexão com o servidor.', 'error');
+    }
+}
+
+// Compartilhado entre o login por e-mail/senha (handleAuthSubmit) e o login com Google
+// (handleGoogleCredentialResponse) -- os dois terminam com o mesmo token/nome/temSenha
+// vindos da API, então o "guardar sessão e entrar no app" é idêntico pros dois.
+function processarLoginBemSucedido(data, email) {
+    localStorage.setItem('churras_token', data.token);
+    localStorage.setItem('churras_email', email);
+    localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
+    localStorage.setItem('churras_tem_senha', data.temSenha === false ? 'false' : 'true');
+    limparRascunhoAuth();
+
+    if (data.isSuperAdmin) {
+        localStorage.setItem('isSuperAdmin', 'true');
+        window.location.href = 'c2lmbbva.html';
+        return;
+    } else {
+        localStorage.removeItem('isSuperAdmin');
+    }
+
+    const authForm = document.getElementById('auth-form');
+    if (authForm) authForm.reset();
+
+    const passwordInput = document.getElementById('auth-password');
+    if (passwordInput) {
+        passwordInput.type = 'password';
+    }
+    const toggleIcon = document.getElementById('password-toggle-icon');
+    if (toggleIcon) {
+        toggleIcon.textContent = 'visibility';
+    }
+
+    showToast('Login realizado com sucesso! Bem-vindo.', 'success');
+    checkAuth();
+}
+
 async function handleAuthSubmit(event) {
     event.preventDefault();
     const email = document.getElementById('auth-email').value;
@@ -1337,32 +1439,7 @@ async function handleAuthSubmit(event) {
         if (res.ok) {
             const data = await res.json();
             if (currentAuthMode === 'login') {
-                localStorage.setItem('churras_token', data.token);
-                localStorage.setItem('churras_email', email);
-                localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
-                limparRascunhoAuth();
-
-                if (data.isSuperAdmin) {
-                    localStorage.setItem('isSuperAdmin', 'true');
-                    window.location.href = 'c2lmbbva.html';
-                    return;
-                } else {
-                    localStorage.removeItem('isSuperAdmin');
-                }
-
-                document.getElementById('auth-form').reset();
-                
-                const passwordInput = document.getElementById('auth-password');
-                if (passwordInput) {
-                    passwordInput.type = 'password';
-                }
-                const toggleIcon = document.getElementById('password-toggle-icon');
-                if (toggleIcon) {
-                    toggleIcon.textContent = 'visibility';
-                }
-                
-                showToast('Login realizado com sucesso! Bem-vindo.', 'success');
-                checkAuth();
+                processarLoginBemSucedido(data, email);
             } else {
                 showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
@@ -1401,6 +1478,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
     localStorage.removeItem('churras_name');
+    localStorage.removeItem('churras_tem_senha');
 
     churrascosCarregados = [];
     churrascoEditandoId = null;
@@ -1440,6 +1518,13 @@ function confirmarLogout() {
 function abrirExclusaoConta() {
     document.getElementById('delete-account-password').value = '';
     document.getElementById('delete-account-error-msg').textContent = '';
+
+    // Conta cadastrada via Google (card #11) não tem senha -- esconde o campo e mostra o
+    // aviso substituto em vez dele (ver mesma checagem em confirmarExclusaoConta).
+    const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
+    document.getElementById('delete-account-password-field').style.display = temSenha ? '' : 'none';
+    document.getElementById('delete-account-sem-senha-aviso').style.display = temSenha ? 'none' : '';
+
     document.getElementById('delete-account-modal').classList.add('active');
 
     const drawer = document.getElementById('nav-drawer');
@@ -1453,11 +1538,12 @@ function fecharExclusaoConta() {
 }
 
 async function confirmarExclusaoConta() {
+    const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     const senha = document.getElementById('delete-account-password').value;
     const errorMsg = document.getElementById('delete-account-error-msg');
     errorMsg.textContent = '';
 
-    if (!senha) {
+    if (temSenha && !senha) {
         errorMsg.textContent = 'Digite sua senha para confirmar.';
         return;
     }

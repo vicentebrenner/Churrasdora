@@ -1,3 +1,4 @@
+using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -209,11 +210,80 @@ namespace Churrasdora.Controllers
                 if (user != null)
                 {
                     var token = GerarJwt(user);
-                    return Ok(new { token, nome = user.Nome });
+                    var temSenhaLogin = await _userManager.HasPasswordAsync(user);
+                    return Ok(new { token, nome = user.Nome, temSenha = temSenhaLogin });
                 }
             }
 
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
+        }
+
+        // Login/cadastro via Google (card #11). O front usa o Google Identity Services (GIS) --
+        // o próprio Google autentica a pessoa no navegador e devolve um ID token JÁ ASSINADO por
+        // ele; aqui só validamos a assinatura + o "audience" (Client ID) e seguimos o mesmo fluxo
+        // de sempre (achar/criar Usuario, emitir NOSSO JWT). Sem redirect/callback -- mais simples
+        // de encaixar num app SPA que já fala com a API só via fetch()/JSON.
+        [HttpPost("google")]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> LoginGoogle([FromBody] GoogleLoginModel model)
+        {
+            var clientId = _configuration["Google:ClientId"];
+            if (string.IsNullOrEmpty(clientId))
+            {
+                _logger.LogError("[LoginGoogle] Google:ClientId não configurado no servidor.");
+                return StatusCode(500, new { mensagem = "Login com Google não está configurado no momento." });
+            }
+
+            GoogleJsonWebSignature.Payload payload;
+            try
+            {
+                payload = await GoogleJsonWebSignature.ValidateAsync(model.Credential, new GoogleJsonWebSignature.ValidationSettings
+                {
+                    Audience = new[] { clientId }
+                });
+            }
+            catch (InvalidJwtException)
+            {
+                return Unauthorized(new { mensagem = "Token do Google inválido ou expirado. Tente novamente." });
+            }
+
+            // E-mail não verificado pelo próprio Google (raro, mas existe pra contas recém-criadas)
+            // -- não confia pra login/cadastro automático.
+            if (!payload.EmailVerified)
+            {
+                return Unauthorized(new { mensagem = "Seu e-mail do Google ainda não foi verificado." });
+            }
+
+            var user = await _userManager.FindByEmailAsync(payload.Email);
+
+            if (user == null)
+            {
+                // Sem senha de propósito -- o Identity aceita usuário sem PasswordHash. O login
+                // dessa conta sempre passa por aqui (Google já provou o e-mail), nunca por
+                // email/senha, a não ser que a pessoa defina uma senha depois (fora de escopo
+                // por enquanto -- ver nota em ExcluirMinhaConta sobre conta sem senha).
+                user = new Usuario
+                {
+                    UserName = payload.Email,
+                    Email = payload.Email,
+                    EmailConfirmed = true,
+                    Nome = string.IsNullOrWhiteSpace(payload.Name) ? payload.Email : payload.Name
+                };
+                var result = await _userManager.CreateAsync(user);
+                if (!result.Succeeded)
+                {
+                    return BadRequest(result.Errors);
+                }
+                NotificarNovoCadastro(user);
+            }
+            // E-mail já cadastrado (com senha, de um registro normal anterior): entra direto
+            // nessa conta -- o Google já verificou que a pessoa é dona desse e-mail, então não
+            // precisa pedir a senha antiga de novo. Mesmo comportamento de "vincular conta por
+            // e-mail verificado" que a maioria dos apps com login social usa.
+
+            var token = GerarJwt(user);
+            var temSenha = await _userManager.HasPasswordAsync(user);
+            return Ok(new { token, nome = user.Nome, temSenha });
         }
 
         // Exige a senha atual como confirmação (ação irreversível). Requisito do Google Play para
@@ -233,16 +303,28 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
                 }
 
-                // CheckPasswordSignInAsync (não CheckPasswordAsync) aplica o mesmo Lockout do Identity
-                // usado no login — sem isso, um token roubado permitiria adivinhar a senha sem bloqueio.
-                var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
-                if (!checkSenha.Succeeded)
+                // Conta sem senha (cadastrada via Google, card #11) não tem o que conferir aqui --
+                // o [Authorize] acima já exige um JWT válido, o que já prova quem é a pessoa.
+                // Conta com senha continua exigindo ela de novo, mesmo com token válido: protege
+                // contra um token roubado sendo usado pra excluir a conta sem saber a senha.
+                if (await _userManager.HasPasswordAsync(user))
                 {
-                    if (checkSenha.IsLockedOut)
+                    if (string.IsNullOrEmpty(model.Password))
                     {
-                        return BadRequest(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+                        return BadRequest(new { mensagem = "Informe sua senha para confirmar." });
                     }
-                    return BadRequest(new { mensagem = "Senha incorreta." });
+
+                    // CheckPasswordSignInAsync (não CheckPasswordAsync) aplica o mesmo Lockout do Identity
+                    // usado no login — sem isso, um token roubado permitiria adivinhar a senha sem bloqueio.
+                    var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+                    if (!checkSenha.Succeeded)
+                    {
+                        if (checkSenha.IsLockedOut)
+                        {
+                            return BadRequest(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+                        }
+                        return BadRequest(new { mensagem = "Senha incorreta." });
+                    }
                 }
 
                 await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
@@ -424,8 +506,16 @@ namespace Churrasdora.Controllers
 
     public class ExcluirContaModel
     {
-        [Required(ErrorMessage = "Informe a senha.")]
+        // Sem [Required] de propósito -- contas cadastradas via Google (card #11) não têm senha,
+        // então o front manda vazio pra elas. A validação de "precisa de senha" acontece dentro
+        // do endpoint, condicionada a UserManager.HasPasswordAsync.
         public string Password { get; set; } = string.Empty;
+    }
+
+    public class GoogleLoginModel
+    {
+        [Required(ErrorMessage = "Token do Google ausente.")]
+        public string Credential { get; set; } = string.Empty;
     }
 
     public class EsqueciSenhaModel

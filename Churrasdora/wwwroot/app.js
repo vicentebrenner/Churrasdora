@@ -1484,7 +1484,21 @@ async function enviarEsqueciSenha() {
 // usada pelo backend pra validar o token (AuthController.LoginGoogle).
 const GOOGLE_CLIENT_ID = '869056646769-predukbi8n05t6dh002puairu8nl2b42.apps.googleusercontent.com';
 
+// O Google BLOQUEIA de propósito login OAuth dentro de WebView (política deles, não é bug nosso
+// -- é a mesma razão de apps assim mostrarem "This browser or app may not be secure"). O app
+// nativo (Capacitor) carrega o site inteiro dentro de uma WebView, então o botão nunca
+// funcionaria ali -- funciona normal no navegador do celular (Chrome de verdade) e no PC.
+// Achado ao vivo pelo dono (18/09/2026): botão aparecia mas não fazia nada dentro do app baixado
+// pelo teste interno. Mesma checagem que capacitor-bridge.js já usa pra saber se está no app
+// nativo. Login de verdade dentro do app nativo exige o SDK nativo do Google (plugin Capacitor +
+// credencial OAuth tipo "Android" no Cloud Console, com o SHA-1 do keystore de release) -- fora
+// de escopo por enquanto, ver Trello.
+function estaNoAppNativo() {
+    return typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+}
+
 function initGoogleSignIn() {
+    if (estaNoAppNativo()) return;
     if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
     google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
@@ -1505,6 +1519,7 @@ function initGoogleSignIn() {
 // iframe do próprio Google), então pra combinar com o tema claro/escuro do resto do app
 // precisa recriar o botão com o parâmetro "theme" certo toda vez que o tema mudar.
 function renderGoogleButton() {
+    if (estaNoAppNativo()) return;
     const container = document.getElementById('google-signin-container');
     const wrapper = document.querySelector('.google-signin-wrapper');
     const bloco = document.getElementById('auth-google-block');

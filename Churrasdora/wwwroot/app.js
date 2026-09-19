@@ -2148,3 +2148,85 @@ function salvarPdfExportacao() {
 if (window.__googleGisReady) {
     initGoogleSignIn();
 }
+
+// ---- ARRASTAR PRA ROLAR NO MOUSE (PC) ----
+// Pedido do dono: no mobile, listas grandes (Lista de Compras, Checklist, Histórico) rolam só de
+// arrastar com o dedo; no PC precisava usar a rodinha ou a barra lateral. Delegado no document
+// (Pointer Events, não mousedown/mousemove) -- assim funciona em QUALQUER container com scroll
+// do app, atual ou futuro, sem precisar listar cada um na mão.
+(function habilitarArrastarParaRolar() {
+    // Só ativa pra ponteiro tipo mouse -- touch/caneta já rolam nativamente (do jeito certo, com
+    // inércia), e tentar aplicar esse mesmo código neles ia só atrapalhar/duplicar o gesto.
+    let elementoArrastando = null;
+    let inicioX = 0, inicioY = 0, scrollInicialX = 0, scrollInicialY = 0;
+    let houveArrasto = false;
+
+    // Em cima desses elementos, "clicar e arrastar" já tem outro significado (digitar, marcar
+    // texto, mexer num controle) -- não intercepta o pointerdown neles, deixa o comportamento
+    // nativo de cada um funcionar normalmente.
+    const SELETOR_IGNORAR = 'input, textarea, select, button, a, .icon-btn, .btn, .child-toggle-btn, [contenteditable="true"]';
+
+    function encontrarContainerRolavel(el) {
+        let atual = el;
+        while (atual && atual !== document.body && atual !== document.documentElement) {
+            const style = getComputedStyle(atual);
+            const rolavelY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && atual.scrollHeight > atual.clientHeight;
+            const rolavelX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && atual.scrollWidth > atual.clientWidth;
+            if (rolavelY || rolavelX) return atual;
+            atual = atual.parentElement;
+        }
+        return null;
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        if (e.target.closest(SELETOR_IGNORAR)) return;
+
+        const container = encontrarContainerRolavel(e.target);
+        if (!container) return;
+
+        elementoArrastando = container;
+        inicioX = e.clientX;
+        inicioY = e.clientY;
+        scrollInicialX = container.scrollLeft;
+        scrollInicialY = container.scrollTop;
+        houveArrasto = false;
+    });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!elementoArrastando || e.pointerType !== 'mouse') return;
+
+        const deltaX = e.clientX - inicioX;
+        const deltaY = e.clientY - inicioY;
+        // Limiar de alguns pixels antes de considerar "arrasto" de verdade -- sem isso, um
+        // clique parado (sem nenhuma intenção de rolar) já dispararia o cancelamento de click
+        // logo abaixo.
+        if (!houveArrasto && Math.abs(deltaX) < 4 && Math.abs(deltaY) < 4) return;
+
+        if (!houveArrasto) document.body.classList.add('arrastando-scroll-ativo');
+        houveArrasto = true;
+
+        elementoArrastando.scrollLeft = scrollInicialX - deltaX;
+        elementoArrastando.scrollTop = scrollInicialY - deltaY;
+        e.preventDefault();
+    });
+
+    function pararArrasto() {
+        elementoArrastando = null;
+        document.body.classList.remove('arrastando-scroll-ativo');
+    }
+    document.addEventListener('pointerup', pararArrasto);
+    document.addEventListener('pointercancel', pararArrasto);
+    window.addEventListener('blur', pararArrasto);
+
+    // Se rolou de verdade (não foi só um clique parado), cancela o click que seguiria o
+    // pointerup -- sem isso, arrastar por cima de um botão/checkbox no meio do caminho acabaria
+    // "clicando" nele sem querer, mesmo tendo começado o arrasto numa área vazia da linha.
+    document.addEventListener('click', (e) => {
+        if (houveArrasto) {
+            e.preventDefault();
+            e.stopPropagation();
+            houveArrasto = false;
+        }
+    }, true);
+})();

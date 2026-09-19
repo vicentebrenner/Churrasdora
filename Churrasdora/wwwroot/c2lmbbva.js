@@ -1808,3 +1808,73 @@ function formatarDataHora(isoStr) {
         return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     } catch { return isoStr; }
 }
+
+// ---- ARRASTAR PRA ROLAR NO MOUSE (PC) ----
+// Mesma função de wwwroot/app.js (pedido do dono, "faz isso em todos os scroll que tem no PC") --
+// cobre as tabelas de Preços/Usuários/Logs do painel, que também tinham só scroll de rodinha.
+// Ver comentários completos na versão do app.js.
+(function habilitarArrastarParaRolar() {
+    let elementoArrastando = null;
+    let inicioX = 0, inicioY = 0, scrollInicialX = 0, scrollInicialY = 0;
+    let houveArrasto = false;
+
+    const SELETOR_IGNORAR = 'input, textarea, select, button, a, .icon-btn, .btn, [contenteditable="true"]';
+
+    function encontrarContainerRolavel(el) {
+        let atual = el;
+        while (atual && atual !== document.body && atual !== document.documentElement) {
+            const style = getComputedStyle(atual);
+            const rolavelY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && atual.scrollHeight > atual.clientHeight;
+            const rolavelX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && atual.scrollWidth > atual.clientWidth;
+            if (rolavelY || rolavelX) return atual;
+            atual = atual.parentElement;
+        }
+        return null;
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        if (e.target.closest(SELETOR_IGNORAR)) return;
+
+        const container = encontrarContainerRolavel(e.target);
+        if (!container) return;
+
+        elementoArrastando = container;
+        inicioX = e.clientX;
+        inicioY = e.clientY;
+        scrollInicialX = container.scrollLeft;
+        scrollInicialY = container.scrollTop;
+        houveArrasto = false;
+    });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!elementoArrastando || e.pointerType !== 'mouse') return;
+
+        const deltaX = e.clientX - inicioX;
+        const deltaY = e.clientY - inicioY;
+        if (!houveArrasto && Math.abs(deltaX) < 4 && Math.abs(deltaY) < 4) return;
+
+        if (!houveArrasto) document.body.classList.add('arrastando-scroll-ativo');
+        houveArrasto = true;
+
+        elementoArrastando.scrollLeft = scrollInicialX - deltaX;
+        elementoArrastando.scrollTop = scrollInicialY - deltaY;
+        e.preventDefault();
+    });
+
+    function pararArrasto() {
+        elementoArrastando = null;
+        document.body.classList.remove('arrastando-scroll-ativo');
+    }
+    document.addEventListener('pointerup', pararArrasto);
+    document.addEventListener('pointercancel', pararArrasto);
+    window.addEventListener('blur', pararArrasto);
+
+    document.addEventListener('click', (e) => {
+        if (houveArrasto) {
+            e.preventDefault();
+            e.stopPropagation();
+            houveArrasto = false;
+        }
+    }, true);
+})();

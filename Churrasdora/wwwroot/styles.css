@@ -26,6 +26,11 @@
     --md-sys-elevation-3: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.1) inset;
 
     --md-sys-typescale-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Cor da barrinha de scroll no PC (variável pra herdar tema claro/escuro, ver body.light-theme
+       abaixo) -- usada globalmente logo mais nesse arquivo, não só no .main-content. */
+    --scrollbar-thumb: rgba(255, 78, 0, 0.35);
+    --scrollbar-thumb-hover: rgba(255, 78, 0, 0.55);
 }
 
 * {
@@ -168,19 +173,41 @@ html.fonts-ready .material-symbols-outlined {
     overscroll-behavior-y: contain; /* impede que o scroll "vaze" para o pull-to-refresh do app nativo */
     -webkit-overflow-scrolling: touch;
     background-color: var(--md-sys-color-surface-container);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 78, 0, 0.2) transparent;
 }
 
-.main-content::-webkit-scrollbar {
-    width: 6px;
+/* Barrinha de scroll customizada (achado do dono: a padrão do navegador não combinava com o
+   tema, principalmente no escuro) -- regra GLOBAL (`*`) pra cobrir de uma vez .main-content,
+   .modal-body, .modal, .drawer-scroll-area, #auth-view e qualquer scroll futuro, sem precisar
+   repetir em cada seletor. Cor vem de --scrollbar-thumb (:root / body.light-theme), já ajustada
+   nos dois temas. Fina (8px) e discreta (opacidade baixa) de propósito, pra não competir
+   visualmente com o conteúdo. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
 }
-.main-content::-webkit-scrollbar-track {
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+*::-webkit-scrollbar-track {
     background: transparent;
 }
-.main-content::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 78, 0, 0.2);
-    border-radius: 3px;
+*::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Arrastar pra rolar no mouse (PC), imitando o toque no mobile (pedido do dono) -- classe
+   aplicada no <body> pelo app.js/c2lmbbva.js enquanto o botão esquerdo está segurado e a pessoa
+   arrasta um container com scroll. Cursor de "mão fechada" em tudo (não só no container sendo
+   arrastado) e seleção de texto desligada, pra não selecionar tudo sem querer no meio do arraste. */
+body.arrastando-scroll-ativo,
+body.arrastando-scroll-ativo * {
+    cursor: grabbing !important;
+    user-select: none !important;
 }
 
 .navigation-drawer {
@@ -1503,6 +1530,12 @@ body.light-theme {
     --md-sys-color-secondary-text: rgba(31, 27, 26, 0.6);
     --md-sys-color-error: #BA1A1A;
     --slider-track-bg: rgba(0, 0, 0, 0.1);
+
+    /* Tom mais escuro que no dark -- rgba(255,78,0,...) do :root ficava claro/lavado demais em
+       cima do fundo branco do tema claro (achado do dono: "a barrinha não combina no dark",
+       conferido nos dois temas -- essa é a correção pro claro, a de cima já servia pro escuro). */
+    --scrollbar-thumb: rgba(216, 67, 21, 0.3);
+    --scrollbar-thumb-hover: rgba(216, 67, 21, 0.5);
 
     --md-sys-elevation-1: 0 2px 8px rgba(0, 0, 0, 0.06);
     --md-sys-elevation-2: 0 4px 16px rgba(0, 0, 0, 0.1);

@@ -2860,8 +2860,18 @@ body.light-theme .recent-empty-state {
 .toast-undo {
     position: relative;
     overflow: hidden;
-    flex-wrap: wrap;
     padding-bottom: 20px;
+    /* NUNCA flex-wrap aqui (achado do dono: nome de churrasco/item grande jogava o botão
+       "Desfazer" pra uma segunda linha, feio e inconsistente) -- ícone, texto e botão sempre
+       numa linha só; quem cede espaço é o texto (ver .toast-undo .toast-message), truncado com
+       reticências no fim em vez de quebrar. */
+}
+.toast-undo .toast-message {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .toast-undo-btn {
     margin-left: auto;

@@ -797,12 +797,30 @@ html.fonts-ready .material-symbols-outlined {
     padding: 0 12px;
 }
 
-/* O botão em si é um iframe do próprio Google (renderButton em app.js) -- só centraliza o
-   container aqui, o tema (claro/escuro) e a largura são passados na hora de renderizar. */
-.google-signin-container {
+/* Botão do Google customizado (card #11, ajustado depois do dono achar o padrão do Google feio
+   perto do resto do app): o VISÍVEL é nosso (.secondary-btn, mesmo estilo de outros botões
+   secundários do app), o de verdade (iframe do Google, renderButton em app.js) fica por cima,
+   quase invisível, só pra capturar o clique -- técnica oficial do próprio Google pra isso, ver
+   comentário em index.html. */
+.google-signin-wrapper {
+    position: relative;
+}
+.google-btn-visual {
+    /* pointer-events:none porque quem recebe o clique de verdade é o overlay do Google por cima
+       -- sem isso o clique pararia aqui e nunca chegaria no botão real. */
+    pointer-events: none;
+}
+.google-btn-visual svg {
+    flex-shrink: 0;
+}
+.google-signin-overlay {
+    position: absolute;
+    inset: 0;
+    opacity: 0.001;
+    overflow: hidden;
     display: flex;
+    align-items: center;
     justify-content: center;
-    min-height: 44px;
 }
 
 .auth-header {

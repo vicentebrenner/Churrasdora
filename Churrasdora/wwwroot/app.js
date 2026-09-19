@@ -1336,20 +1336,21 @@ function initGoogleSignIn() {
 // precisa recriar o botão com o parâmetro "theme" certo toda vez que o tema mudar.
 function renderGoogleButton() {
     const container = document.getElementById('google-signin-container');
+    const wrapper = document.querySelector('.google-signin-wrapper');
     const bloco = document.getElementById('auth-google-block');
-    if (!container || !window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
+    if (!container || !wrapper || !window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
     if (bloco) bloco.style.display = '';
 
-    const isLight = document.body.classList.contains('light-theme');
+    // O tema/formato passados aqui não aparecem pra ninguém (o botão de verdade do Google fica
+    // quase invisível, ver .google-signin-overlay em styles.css) -- só precisam gerar um iframe
+    // do tamanho certo pra cobrir exatamente o botão visual (.google-btn-visual) por cima.
     container.innerHTML = '';
     google.accounts.id.renderButton(container, {
         type: 'standard',
-        theme: isLight ? 'outline' : 'filled_black',
+        theme: 'outline',
         size: 'large',
-        shape: 'pill',
-        text: 'continue_with',
-        logo_alignment: 'center',
-        width: Math.min(container.clientWidth || 320, 400),
+        shape: 'rectangular',
+        width: Math.min(wrapper.clientWidth || 320, 400),
     });
 }
 

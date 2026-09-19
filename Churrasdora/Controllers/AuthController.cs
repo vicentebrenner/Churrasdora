@@ -283,7 +283,12 @@ namespace Churrasdora.Controllers
 
             var token = GerarJwt(user);
             var temSenha = await _userManager.HasPasswordAsync(user);
-            return Ok(new { token, nome = user.Nome, temSenha });
+            // "email" precisa vir na resposta (diferente do login por senha, onde o front já
+            // sabe o e-mail porque a pessoa digitou ele no campo) -- sem isso, achado ao vivo:
+            // handleGoogleCredentialResponse guardava string vazia em churras_email, e o menu
+            // lateral ficava mostrando o e-mail de uma sessão anterior (cache antigo no
+            // localStorage) em vez do e-mail da conta Google que acabou de logar.
+            return Ok(new { token, nome = user.Nome, temSenha, email = user.Email });
         }
 
         // Exige a senha atual como confirmação (ação irreversível). Requisito do Google Play para

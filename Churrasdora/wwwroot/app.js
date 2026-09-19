@@ -1155,9 +1155,12 @@ function checkAuth() {
         showView('auth-view');
     } else {
         showView('main-view');
+        // Sempre atualiza (mesmo quando currentEmail vier vazio) -- achado ao vivo: um login
+        // que não mandasse e-mail de volta (aconteceu com o Google antes desse fix) deixava o
+        // texto de uma sessão ANTERIOR parado na tela, parecendo login na conta errada.
         const drawerUserEmail = document.getElementById('drawer-user-email');
-        if (drawerUserEmail && currentEmail) {
-            drawerUserEmail.textContent = currentEmail;
+        if (drawerUserEmail) {
+            drawerUserEmail.textContent = currentEmail || '';
             ajustarFonteEmail(drawerUserEmail);
         }
         const greetingEl = document.getElementById('home-greeting');

@@ -857,16 +857,14 @@ async function confirmarAjustarPreco() {
             atualizarLinhaChecklistPreco(itemId, novoValor, true);
         }
 
-        // Mantém o histórico (carregarHistorico) em sintonia -- sem isso, reabrir o modal de
-        // detalhes sem recarregar a página mostraria o valor antigo de novo.
-        const churrascoNaLista = churrascosCarregados.find(c => c.id === churrascoExibindoModal?.id || c.id === churrascoChecklistAtual?.id);
-        if (churrascoNaLista) {
-            const itemNaLista = churrascoNaLista.listaDeCompras?.find(i => i.id === itemId);
-            if (itemNaLista) {
-                itemNaLista.valorAproximado = novoValor;
-                itemNaLista.ajustadoPeloUsuario = true;
-            }
-        }
+        // Recarrega a tela de Meu Histórico em segundo plano (achado pelo dono: ajustar o preço
+        // e depois abrir o mesmo churrasco de novo por lá mostrava o valor ANTIGO). O motivo é
+        // que o botão "Ver Lista" de cada card carrega o churrasco inteiro num JSON.stringify já
+        // "gravado" no atributo onclick no momento em que a lista foi renderizada -- só mutar o
+        // objeto em memória (como fazíamos antes aqui) não muda esse texto já impresso no HTML,
+        // só recarregar a lista de verdade resolve. Não precisa esperar (nem travar o toast de
+        // sucesso por causa disso) -- roda por trás enquanto a pessoa ainda está no modal/checklist.
+        carregarHistorico();
 
         fecharAjustarPreco();
         showToast('Preço ajustado com sucesso.', 'success');

@@ -770,6 +770,26 @@ const CHECKLIST_CATEGORIAS = [
     { label: 'Bebidas', classe: 'bebida' },
 ];
 
+// Reaproveitada tanto no texto do checklist quanto na exportação da lista de compras do
+// evento (pedido do dono: a lista vinha numa ordem "crua" do banco, sem nenhum critério --
+// confuso pra usar no mercado). Agrupa pela mesma ordem de categoria do checklist (bate com a
+// organização típica de supermercado: seção de carne, depois petiscos, depois bebida...) e
+// ordena por nome dentro de cada grupo, pra ficar fácil de escanear a lista rápido.
+function ordenarItensPorCategoria(itens) {
+    const grupos = {};
+    itens.forEach(item => {
+        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
+        (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
+    });
+    const ordenados = [];
+    CHECKLIST_CATEGORIAS.forEach(categoria => {
+        (grupos[categoria.label] || [])
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+            .forEach(item => ordenados.push(item));
+    });
+    return ordenados;
+}
+
 function abrirChecklist(churras) {
     churrascoChecklistAtual = churras;
     document.getElementById('checklist-titulo').innerText = churras.nomeEvento;
@@ -893,18 +913,10 @@ function abrirExportacaoChecklist() {
     const itens = churras?.listaDeCompras || [];
     if (!churras || itens.length === 0) return;
 
-    // Mesmo agrupamento por categoria da tela (CHECKLIST_CATEGORIAS), só que achatado numa
-    // única ordem antes de separar em comprado/faltando -- assim os itens saem na mesma ordem
-    // em que aparecem na tela dentro de cada lista.
-    const grupos = {};
-    itens.forEach(item => {
-        const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
-        (grupos[categoria.label] = grupos[categoria.label] || []).push(item);
-    });
-    const itensOrdenados = [];
-    CHECKLIST_CATEGORIAS.forEach(categoria => {
-        (grupos[categoria.label] || []).forEach(item => itensOrdenados.push(item));
-    });
+    // Mesmo agrupamento por categoria + ordem alfabética usado na exportação da lista do
+    // evento (ordenarItensPorCategoria) -- achatado numa única ordem antes de separar em
+    // comprado/faltando.
+    const itensOrdenados = ordenarItensPorCategoria(itens);
 
     const comprados = itensOrdenados.filter(i => i.comprado);
     const faltando = itensOrdenados.filter(i => !i.comprado);
@@ -1724,7 +1736,7 @@ function abrirExportacaoWhatsApp() {
     if (c.convidados.adultosSemAlcool > 0) convidados.push(`${c.convidados.adultosSemAlcool} não bebem álcool`);
     
     let itensStr = '';
-    c.listaDeCompras.forEach(item => {
+    ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
         itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
     });

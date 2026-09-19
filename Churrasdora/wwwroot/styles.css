@@ -1942,6 +1942,16 @@ body.light-theme .slider::before {
         flex-direction: column;
         gap: 12px;
     }
+
+    /* column-reverse só nos modais do padrão "Cancelar + 1 ação" (Sair, Excluir Conta,
+       Esqueci a Senha, Feedback etc.) -- o HTML sempre tem "Cancelar" primeiro no DOM, então
+       empilhar sem reverter deixava "Cancelar" em cima da ação principal no mobile (achado
+       pelo dono no modal de Esqueci a Senha, mesmo problema nos outros desse padrão). Não
+       aplica no modal de exportar (3 botões: Imagem/WhatsApp/Copiar, sem "Cancelar") pra não
+       inverter uma ordem que não tem esse problema. */
+    .modal-footer-confirm {
+        flex-direction: column-reverse;
+    }
     
     .modal-footer .btn {
         width: 100%;

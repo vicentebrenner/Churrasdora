@@ -9,10 +9,14 @@
     <script defer src="consent.js?v=1.1"></script>
 
     <!-- Login com Google (card #11) -- Google Identity Services, renderiza o próprio botão
-         oficial do Google (tema ajustado em app.js conforme claro/escuro). Sem isso carregado,
-         initGoogleSignIn() em app.js simplesmente não encontra window.google e não faz nada
-         (o resto do login por e-mail/senha continua funcionando normal). -->
-    <script src="https://accounts.google.com/gsi/client" async defer onload="initGoogleSignIn()"></script>
+         oficial do Google (tema ajustado em app.js conforme claro/escuro). "Handshake" abaixo
+         resolve a corrida entre os dois scripts: o GIS (async, aqui no <head>) quase sempre
+         termina de carregar ANTES do app.js (script comum, sem defer, lá no fim do <body>)
+         existir -- chamar initGoogleSignIn() direto no onload já deu ReferenceError em produção
+         (testado ao vivo). Com a flag, funciona não importa qual dos dois carrega primeiro. -->
+    <script>window.__googleGisReady = false;</script>
+    <script src="https://accounts.google.com/gsi/client" async defer
+        onload="window.__googleGisReady = true; if (window.initGoogleSignIn) window.initGoogleSignIn();"></script>
 
     <title>Churrasdora — Calculadora de Churrasco</title>
     <meta name="description"
@@ -828,7 +832,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.65"></script>
+    <script src="app.js?v=1.1.66"></script>
     <script src="capacitor-bridge.js?v=7"></script>
 </body>
 

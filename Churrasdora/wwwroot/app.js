@@ -1986,3 +1986,11 @@ function salvarPdfExportacao() {
     printEl.textContent = texto;
     window.print();
 }
+
+// Outro lado do "handshake" contra a corrida de carregamento com o script do Google (ver
+// comentário em index.html) -- se o GIS já tiver terminado de carregar ANTES desse ponto
+// (o mais comum, já que app.js é um script comum sem defer lá embaixo da página), a flag já
+// está true e a gente inicializa direto, sem precisar esperar o onload dele (que já passou).
+if (window.__googleGisReady) {
+    initGoogleSignIn();
+}

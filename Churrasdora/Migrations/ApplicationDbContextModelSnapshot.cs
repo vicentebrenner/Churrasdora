@@ -352,7 +352,8 @@ namespace Churrasdora.Migrations
                         .HasColumnType("integer");
 
                     b.Property<double>("TotalCarneKg")
-                        .HasColumnType("double precision");
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(0.0);
 
                     b.Property<double>("TotalPetiscosKg")
                         .HasColumnType("double precision");

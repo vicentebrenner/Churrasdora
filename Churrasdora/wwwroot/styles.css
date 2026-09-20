@@ -2866,12 +2866,27 @@ body.light-theme .recent-empty-state {
        numa linha só; quem cede espaço é o texto (ver .toast-undo .toast-message), truncado com
        reticências no fim em vez de quebrar. */
 }
+/* .toast-message vira um mini flex row: só o NOME (tamanho variável, pode ser bem grande)
+   trunca com reticências -- o sufixo fixo ("excluído.", "removido.") nunca encolhe, sempre
+   continua legível por inteiro (achado do dono: truncar a frase toda cortava no meio da
+   palavra do sufixo, ex: "festa do vicente remov..." em vez de "festa do vi... removido!"). */
 .toast-undo .toast-message {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
     flex: 1 1 auto;
+    min-width: 0;
+}
+.toast-undo .toast-message-nome {
+    flex-shrink: 1;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+.toast-undo .toast-message-sufixo {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 .toast-undo-btn {
     margin-left: auto;

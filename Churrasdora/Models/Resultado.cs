@@ -11,7 +11,19 @@ namespace Churrasdora.Business.Models
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }
-        public double TotalCarneKg { get; set; } = 0.0;
+        // Antes era um campo salvo (setado uma vez em CalculadoraService.Calcular, no momento da
+        // criação) e nunca mais recalculado -- achado do dono: remover um item de carne do
+        // Checklist deixava esse número "errado" (mostrando o total de antes da remoção),
+        // enquanto ValorTotal (preço, linha de baixo) já recalculava certinho por já ser
+        // propriedade calculada -- uma inconsistência visível entre os dois números do mesmo
+        // card. Virou propriedade calculada, mesmo padrão de ValorTotal, somando só os itens de
+        // carne que CONTINUAM na lista.
+        public double TotalCarneKg => ListaDeCompras?
+            .Where(item => item.Categoria == CategoriaItem.CarneBovina
+                || item.Categoria == CategoriaItem.CarneFrango
+                || item.Categoria == CategoriaItem.CarneSuina)
+            .Sum(ConverterParaKg) ?? 0;
+
         public double TotalPetiscosKg { get; set; } = 0.0;
         public int SacosCarvao { get; set; } = 0;
         public double GramasPorPessoa { get; set; } = 0.0;

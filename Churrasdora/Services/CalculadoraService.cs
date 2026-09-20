@@ -151,8 +151,10 @@ namespace Churrasdora.Business.Services
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
 
             // Carvão herda a margem extra automaticamente, pois seu cálculo abaixo é proporcional a pesoTotalCarne.
+            // Resultado.TotalCarneKg agora é propriedade calculada a partir de ListaDeCompras (ver
+            // Resultado.cs) -- pesoTotalCarne continua sendo só o ORÇAMENTO usado pra distribuir
+            // entre bovino/frango/suíno abaixo, não precisa mais ser atribuído a lugar nenhum.
             double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
-            resultado.TotalCarneKg = pesoTotalCarne;
 
             // Com bovina selecionada: ela recebe o total, frango/suíno (se também escolhidos) entram
             // como um extra de 30% cada, por cima do total.

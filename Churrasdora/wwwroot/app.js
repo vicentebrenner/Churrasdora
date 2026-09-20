@@ -671,7 +671,7 @@ function confirmarDeletar() {
     if (card) card.style.display = 'none';
 
     showUndoToast(
-        `"${nomeEvento}" excluído.`,
+        nomeEvento, 'excluído.',
         () => {
             // Desfazer -- nunca chegou a chamar a API, só reexibe o card escondido.
             if (card) card.style.display = '';
@@ -1211,7 +1211,7 @@ function confirmarRemoverItem() {
     fecharRemoverItem();
 
     showUndoToast(
-        `"${nomeItem}" removido.`,
+        nomeItem, 'removido.',
         () => {
             // Desfazer -- nunca chegou a chamar a API, só recoloca o item de volta na posição
             // original (pra não embaralhar a ordem da lista).
@@ -2018,7 +2018,12 @@ function showToast(message, type = 'success') {
 // card some da tela) e só é confirmada de verdade no servidor (aoConfirmar) se a pessoa deixar
 // os `duracaoMs` passarem sem clicar em "Desfazer" (aoDesfazer). Evita ter que "reverter" uma
 // exclusão que já aconteceu de verdade no banco.
-function showUndoToast(message, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
+// "nome" é a parte de tamanho variável (nome do churrasco/item, pode ser bem grande) -- só ELE
+// trunca com reticências. "sufixo" (ex: "excluído.", "removido.") é texto fixo, curto, e tem
+// que continuar sempre visível por inteiro -- achado do dono: truncar a MENSAGEM inteira de uma
+// vez cortava no meio da palavra "removido" ("festa do vicente remov..." em vez de "festa do
+// vi... removido!").
+function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
     const container = document.getElementById('toast-container');
     if (!container) { aoConfirmar(); return; }
 
@@ -2027,7 +2032,10 @@ function showUndoToast(message, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
     toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
     toast.innerHTML = `
         <span class="material-symbols-outlined toast-icon">delete</span>
-        <div class="toast-message">${escapeHtml(message)}</div>
+        <div class="toast-message">
+            <span class="toast-message-nome">"${escapeHtml(nome)}"</span>
+            <span class="toast-message-sufixo">${escapeHtml(sufixo)}</span>
+        </div>
         <button type="button" class="toast-undo-btn">Desfazer</button>
         <div class="toast-undo-progress"></div>
     `;

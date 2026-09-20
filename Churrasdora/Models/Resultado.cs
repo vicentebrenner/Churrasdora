@@ -59,5 +59,21 @@ namespace Churrasdora.Business.Models
         {
             return ListaDeCompras.GroupBy(item => item.Categoria);
         }
+
+        // Frango Inteiro/Leitão são vendidos em "unidade" (card #51), não em "kg" -- converte de
+        // volta usando o mesmo peso médio usado no cálculo original (CalculadoraService.
+        // PesoMedioFrangoInteiroKg/PesoMedioLeitaoKg). Duplicado aqui de propósito (o Model não
+        // deveria depender do Service) -- se ajustar um desses pesos médios lá, ajustar aqui
+        // também. Usado por TotalCarneKg acima.
+        private const double PesoMedioFrangoInteiroKg = 1.8;
+        private const double PesoMedioLeitaoKg = 7.0;
+
+        private static double ConverterParaKg(ItemCompra item)
+        {
+            if (item.UnidadeMedida == "kg") return item.Quantidade;
+            if (item.Nome == "FrangoInteiro") return item.Quantidade * PesoMedioFrangoInteiroKg;
+            if (item.Nome == "Leitao") return item.Quantidade * PesoMedioLeitaoKg;
+            return 0;
+        }
     }
 }

@@ -746,10 +746,10 @@ function abrirDetalhes(churras) {
             </div>
             <div class="per-person-row">
                 <div class="per-person-left">
-                    <span>Total por Pessoa</span>
+                    <span>Por Pessoa</span>
                     ${churras.convidados.criancas > 0 ? `
                     <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
-                        <span class="material-symbols-outlined">child_care</span>
+                        <span class="material-symbols-outlined">family_restroom</span>
                     </button>
                     ` : ''}
                 </div>

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.RateLimiting;
 using Sentry;
-using Npgsql;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Globalization;
@@ -60,30 +59,6 @@ builder.WebHost.UseSentry(options =>
     // de uma falha HTTP (ex: EmailSender quando o Resend falha) já fazem isso com LogError manual,
     // que continua indo pro Sentry normalmente através do logging.
     options.CaptureFailedRequests = false;
-
-    // Ruído conhecido (achado em 2026-09-21, issue "Failed executing DbCommand" recorrente desde
-    // 09/09): criar churrasco com um JWT de conta já excluída (outro dispositivo, ou Super Admin)
-    // falha o INSERT em "Resultados" por violação de foreign key em UsuarioId -- já tratado
-    // graciosamente pelo ChurrascoController.CriarChurrasco (commit 70ef6ac, retorna 401 "Sua conta
-    // não existe mais"), mas o EF Core loga esse DbCommand como Error ANTES do nosso catch rodar,
-    // e o Sentry cria uma issue mesmo o usuário já recebendo a resposta certa.
-    //
-    // Filtro EXIGE que seja especificamente violação de foreign key (SqlState 23503), não só
-    // "qualquer falha de INSERT em Resultados" -- já aconteceu de um INSERT em Resultados falhar
-    // por outro motivo bem diferente (violação de NOT NULL no TotalCarneKg, 2026-09-20, ver
-    // CLAUDE.md) que precisava continuar alertando no Sentry. Checar o SqlState específico garante
-    // que só o ruído conhecido é descartado, sem esconder uma regressão futura na mesma tabela.
-    options.SetBeforeSend((sentryEvent, _) =>
-    {
-        if (sentryEvent.Logger == "Microsoft.EntityFrameworkCore.Database.Command" &&
-            sentryEvent.Message?.Formatted?.Contains("INSERT INTO \"Resultados\"") == true &&
-            sentryEvent.Exception is PostgresException pgEx &&
-            pgEx.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-        {
-            return null;
-        }
-        return sentryEvent;
-    });
 });
 
 var jwtKey = builder.Configuration["Jwt:Key"];

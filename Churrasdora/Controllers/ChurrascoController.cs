@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Security.Claims;
@@ -22,13 +23,15 @@ namespace Churrasdora.Controllers
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IDicaRepository _dicaRepository;
+        private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
             _dicaRepository = dicaRepository;
+            _userManager = userManager;
             _logger = logger;
         }
 
@@ -55,6 +58,19 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+                // O JWT ainda pode ser válido (assinatura ok, 30 dias de validade) mas a conta já
+                // não existir mais no banco -- ex: exclusão feita em outro dispositivo, ou pelo
+                // Super Admin, enquanto esse token continuava salvo aqui. Checar isso ANTES de
+                // calcular/tentar salvar evita a violação de foreign key em Resultados.UsuarioId
+                // (achado em 2026-09-21: o INSERT fadado ao erro gerava um log de Error do EF Core
+                // que virava ruído no Sentry mesmo com o 401 sendo tratado corretamente -- tentar
+                // filtrar isso via Sentry BeforeSend não funcionou de forma confiável, resolver na
+                // raiz evitando o INSERT é mais simples e também poupa um round-trip fadado a falhar).
+                if (await _userManager.FindByIdAsync(userId!) == null)
+                {
+                    return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
+                }
+
                 var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
 
                 resultado.UsuarioId = userId;
@@ -79,10 +95,9 @@ namespace Churrasdora.Controllers
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == PostgresErrorCodes.ForeignKeyViolation)
             {
-                // O JWT ainda é válido (assinatura ok, 30 dias de validade), mas a conta do
-                // usuário já não existe mais no banco — ex: exclusão feita em outro dispositivo,
-                // ou pelo Super Admin, enquanto esse token continuava salvo aqui. Sem isso, o
-                // usuário via só um "Erro interno no servidor" sem entender o motivo real.
+                // Fallback defensivo pra uma janela de corrida bem pequena (conta excluída entre a
+                // checagem acima e este INSERT) -- na prática a checagem de FindByIdAsync acima já
+                // cobre quase todos os casos reais, isso aqui é só rede de segurança.
                 _logger.LogWarning(ex, "Tentativa de criar churrasco com UsuarioId que não existe mais (conta excluída)");
                 return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
             }

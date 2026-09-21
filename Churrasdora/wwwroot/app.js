@@ -751,7 +751,7 @@ function abrirDetalhes(churras) {
                     </button>
                     ` : ''}
                 </div>
-                <span id="modal-per-person-value">R$ 0,00</span>
+                <div id="modal-per-person-value">R$ 0,00</div>
             </div>
         </div>
     `;
@@ -1305,22 +1305,62 @@ function toggleChildrenInSplit() {
     atualizarValorDivisaoPessoa();
 }
 
+// Cerveja/Vinho são as únicas bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- se um novo
+// tipo alcoólico for adicionado no futuro, incluir o nome aqui também.
+const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho'];
+
+// Card #52: quem não bebe não deveria pagar parte do álcool. Premissa simplificada (decisão do
+// dono, 2026-09-21): todo Homem+Mulher é considerado "quem bebe", mesma premissa já usada pra
+// calcular a QUANTIDADE de Cerveja/Vinho em CalculadoraService.cs -- sem campo novo no
+// formulário. `temSeparacao` só fica true quando faz diferença mostrar dois valores (tem álcool
+// comprado E existe pelo menos 1 não-bebedor entre os pagantes); nos outros casos os dois valores
+// dariam igual, então não faz sentido complicar a UI.
+function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
+    const homens = churras.convidados.homens || 0;
+    const mulheres = churras.convidados.mulheres || 0;
+    const adultosSemAlcool = churras.convidados.adultosSemAlcool || 0;
+    const criancas = churras.convidados.criancas || 0;
+
+    const totalBebedores = homens + mulheres;
+    const totalPagantes = (homens + mulheres + adultosSemAlcool) + (incluirCriancas ? criancas : 0);
+
+    const valorBebidaAlcoolica = (churras.listaDeCompras || [])
+        .filter(item => NOMES_BEBIDA_ALCOOLICA.includes(item.nome))
+        .reduce((soma, item) => soma + item.valorAproximado, 0);
+
+    const valorRestante = churras.valorTotal - valorBebidaAlcoolica;
+    const valorBaseGeral = totalPagantes > 0 ? valorRestante / totalPagantes : 0;
+    const valorUnico = totalPagantes > 0 ? churras.valorTotal / totalPagantes : 0;
+
+    const temSeparacao = valorBebidaAlcoolica > 0 && totalBebedores > 0 && totalBebedores < totalPagantes;
+    const valorExtraBebedor = temSeparacao ? valorBebidaAlcoolica / totalBebedores : 0;
+
+    return {
+        temSeparacao,
+        valorUnico,
+        valorQuemBebe: valorBaseGeral + valorExtraBebedor,
+        valorQuemNaoBebe: valorBaseGeral
+    };
+}
+
 function atualizarValorDivisaoPessoa() {
     if (!churrascoExibindoModal) return;
     const c = churrascoExibindoModal;
-    
-    const homens = c.convidados.homens || 0;
-    const mulheres = c.convidados.mulheres || 0;
-    const adultosSemAlcool = c.convidados.adultosSemAlcool || 0;
-    const criancas = c.convidados.criancas || 0;
 
-    const pagantes = (homens + mulheres + adultosSemAlcool) + (incluirCriancasDivisao ? criancas : 0);
-    
+    const divisao = calcularDivisaoComBebidaAlcoolica(c, incluirCriancasDivisao);
+    const totalPagantes = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0) + (incluirCriancasDivisao ? (c.convidados.criancas || 0) : 0);
+
     const valueEl = document.getElementById('modal-per-person-value');
     if (valueEl) {
-        if (pagantes > 0) {
-            const valorPorPessoa = c.valorTotal / pagantes;
-            valueEl.innerText = `R$ ${valorPorPessoa.toFixed(2)}`;
+        if (totalPagantes > 0 && divisao.temSeparacao) {
+            valueEl.innerHTML = `
+                <div class="per-person-split">
+                    <div>🍺 Quem bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</div>
+                    <div>Quem não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</div>
+                </div>
+            `;
+        } else if (totalPagantes > 0) {
+            valueEl.innerText = `R$ ${divisao.valorUnico.toFixed(2)}`;
         } else {
             valueEl.innerText = `R$ 0,00`;
         }
@@ -2179,10 +2219,9 @@ function abrirExportacaoWhatsApp() {
     
     const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0);
     const totalComCriancas = totalAdultos + (c.convidados.criancas || 0);
-    
-    let valorPessoaAdultos = 0;
-    if (totalAdultos > 0) valorPessoaAdultos = c.valorTotal / totalAdultos;
-    
+
+    const divisaoAdultos = calcularDivisaoComBebidaAlcoolica(c, false);
+
     let texto = `🔥 ${c.nomeEvento} 🔥\n\n`;
     texto += `📅 Data: ${dataStr}\n`;
     texto += `⏰ Horário: ${horario}\n`;
@@ -2190,12 +2229,22 @@ function abrirExportacaoWhatsApp() {
     texto += `👥 Pessoas: ${convidados.join(', ')}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
     texto += `💰 Total estimado total: R$ ${c.valorTotal.toFixed(2).replace('.',',')}\n`;
-    texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPessoaAdultos.toFixed(2).replace('.',',')}\n`;
-    
+    if (divisaoAdultos.temSeparacao) {
+        texto += `🍺 Valor por pessoa (${totalAdultos} adultos) quem bebe: R$ ${divisaoAdultos.valorQuemBebe.toFixed(2).replace('.',',')}\n`;
+        texto += `🧾 Valor por pessoa (${totalAdultos} adultos) quem não bebe: R$ ${divisaoAdultos.valorQuemNaoBebe.toFixed(2).replace('.',',')}\n`;
+    } else {
+        texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${divisaoAdultos.valorUnico.toFixed(2).replace('.',',')}\n`;
+    }
+
     if (c.convidados.criancas > 0) {
-        let valorPessoaTodos = c.valorTotal / totalComCriancas;
+        const divisaoComCriancas = calcularDivisaoComBebidaAlcoolica(c, true);
         texto += `se incluir Crianças:\n`;
-        texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${valorPessoaTodos.toFixed(2).replace('.',',')}\n`;
+        if (divisaoComCriancas.temSeparacao) {
+            texto += `🍺 Valor por pessoa (${totalComCriancas} no total) quem bebe: R$ ${divisaoComCriancas.valorQuemBebe.toFixed(2).replace('.',',')}\n`;
+            texto += `🧾 Valor por pessoa (${totalComCriancas} no total) quem não bebe: R$ ${divisaoComCriancas.valorQuemNaoBebe.toFixed(2).replace('.',',')}\n`;
+        } else {
+            texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${divisaoComCriancas.valorUnico.toFixed(2).replace('.',',')}\n`;
+        }
     }
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';

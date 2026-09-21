@@ -3039,6 +3039,18 @@ body.light-theme .recent-empty-state {
     gap: 8px;
 }
 
+/* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, mostra as
+   duas linhas em vez de um valor só -- fonte menor que o padrão de 16px do .per-person-row
+   (herdado) pra não deixar a linha alta demais no mobile com duas informações. */
+.per-person-split {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 13px;
+    text-align: right;
+}
+
 .child-toggle-btn {
     background: rgba(255, 78, 0, 0.05);
     border: 2px solid var(--md-sys-color-outline);

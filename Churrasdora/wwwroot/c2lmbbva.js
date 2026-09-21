@@ -1394,6 +1394,7 @@ function renderizarLinhasPrecos() {
         'CervejaSemAlcool': 'Cerveja Sem Álcool',
         'ChaGelado': 'Chá Gelado',
         'AguaComGas': 'Água com Gás',
+        'MaioneseDeBatata': 'Maionese de Batata',
     };
 
     tbody.innerHTML = precos.map(p => {

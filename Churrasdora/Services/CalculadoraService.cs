@@ -912,6 +912,7 @@ namespace Churrasdora.Business.Services
                 "CervejaSemAlcool"  => "Cerveja Sem Álcool",
                 "ChaGelado"         => "Chá Gelado",
                 "AguaComGas"        => "Água com Gás",
+                "MaioneseDeBatata"  => "Maionese de Batata",
                 _               => nomeEnum
             };
         }

@@ -14,5 +14,9 @@ namespace Churrasdora.Business.Enums
         // permanecem no enum (mesma regra de nunca remover/reordenar), mas migraram pra
         // Molho/Tempero -- ver OrdemExibicaoPetisco em app.js.
         CebolaAssada, PimentaoAssado, Croquete, BolinhoDeQueijo, BolinhoDeBacalhau,
+        // MaioneseDeBatata (2026-09-21) -- reaberto depois de descartado na fase 2: mesmo caso do
+        // Vinagrete (achado do dono), prato específico e reconhecível sem produto único vendido
+        // no mercado -- preço manual, sem entrada no scraper (ver PrecosFallback.cs).
+        MaioneseDeBatata,
     }
 }

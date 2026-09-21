@@ -95,7 +95,7 @@ const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da A
 const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
 const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10, 12];
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12, 8];
-const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau"];
+const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel"];
 const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde"];
@@ -109,7 +109,7 @@ const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho
 // Frito (índices 26/27, migraram pra Tempero). Reordenação por popularidade (card #60) ainda
 // pendente, ver CLAUDE.md -- por enquanto só remove esses índices da ordem de exibição, mantendo
 // o resto na ordem original.
-const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36];
+const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada

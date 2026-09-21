@@ -37,7 +37,7 @@ namespace Churrasdora.Business.Services
         // Mapeamento: NomeProduto (chave do sistema) → (termo de busca, categoria, vendidoPorKg).
         //
         // vendidoPorKg = true pros itens que o CalculadoraService trata como preço POR KG (cortes de
-        // carne a granel, Linguiça, Coraçãozinho, Salsichão, SalGrosso, BatataAssada, Vinagrete) —
+        // carne a granel, Linguiça, Coraçãozinho, Salsichão, SalGrosso, BatataAssada) —
         // nesses, ExtrairPrecosDaRespostaVtex tenta achar um peso de pacote no NOME do produto (ex:
         // "2,5kg") e divide o preço por esse peso antes de somar na amostra, porque a VTEX mistura
         // produto vendido a granel de verdade (Price já é por kg) com pacote fechado multi-kg (Price
@@ -132,10 +132,15 @@ namespace Churrasdora.Business.Services
             ["QueijoCoalho"] = ("queijo coalho kg", "Petisco", false),
             ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco", false),
             ["Farofa"]       = ("farofa pronta pacote", "Petisco", false),
-            // Card #59 fase 2 (2026-09-21): categoria mudou de "Petisco" pra "Molho" (deixaram de
-            // ser exibidos em Petisco, ver Business/Enums/Molho.cs) -- termo de busca/chave iguais.
+            // Card #59 fase 2 (2026-09-21): categoria mudou de "Petisco" pra "Molho" (deixou de
+            // ser exibido em Petisco, ver Business/Enums/Molho.cs) -- termo de busca/chave iguais.
             ["Maionese"]     = ("maionese pote", "Molho", false),
-            ["Vinagrete"]    = ("vinagrete pronto", "Molho", true),
+            // Vinagrete: removido daqui em 2026-09-21 (achado do dono) -- "vinagrete pronto" e
+            // variações testadas ao vivo retornam ZERO produtos reais nas 3 fontes. O que existe
+            // no mercado com esse nome é TEMPERO SECO pra fazer vinagrete em casa ("Tempero para
+            // Vinagrete", "Tempero Kitano Vinagrete"), não o prato pronto -- mesmo problema
+            // estrutural da "Maionese de Batata" (card #59 fase 2, cancelada por esse motivo).
+            // Fica só com preço manual em PrecosFallback.cs, igual Lagarto/Toucinho/Peito com Osso.
             // Card #59 (2026-09-21): categoria mudou de "Petisco" pra "Tempero" (deixou de ser
             // exibido em Petisco, ver Business/Enums/Tempero.cs) -- termo de busca/chave iguais.
             ["SalGrosso"]    = ("sal grosso kg", "Tempero", true),

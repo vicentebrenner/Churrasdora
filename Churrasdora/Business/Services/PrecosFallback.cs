@@ -89,8 +89,13 @@ namespace Churrasdora.Business.Services
             ("Pao",           "Petisco", 8.00m),
             ("QueijoCoalho",  "Petisco", 35.00m),
             // Card #59 fase 2 (2026-09-21): Maionese e Vinagrete passaram a ser exibidos/vendidos
-            // via categoria Molho (não mais Petisco) -- chave/preço continuam os mesmos.
+            // via categoria Molho (não mais Petisco) -- chave continua a mesma.
             ("Maionese",      "Molho", 15.00m),
+            // Vinagrete sem preço de scraper (achado do dono, 2026-09-21): "vinagrete pronto" e
+            // variações testadas ao vivo não acham produto real em nenhuma das 3 fontes -- o que
+            // existe é tempero seco pra fazer em casa, não o prato pronto (mesmo problema
+            // estrutural da "Maionese de Batata" cancelada). Preço manual, mesmo padrão de
+            // Lagarto/Toucinho -- sem entrada em ScraperSupermercadoService.cs.
             ("Vinagrete",     "Molho", 12.00m),
             ("BatataAssada",  "Petisco", 10.00m),
             ("AbacaxiAssado", "Petisco", 10.00m),
@@ -129,6 +134,10 @@ namespace Churrasdora.Business.Services
             ("Croquete",          "Petisco", 41.00m),   // preço de 1 pacote congelado (380g)
             ("BolinhoDeQueijo",   "Petisco", 20.00m),   // preço estimado manualmente -- sem produto real encontrado
             ("BolinhoDeBacalhau", "Petisco", 34.00m),   // preço de 1 pacote congelado (270-320g)
+            // MaioneseDeBatata (2026-09-21) -- mesmo caso do Vinagrete: prato específico sem
+            // produto único vendido no mercado (testado ao vivo, só existe lata de salada de atum
+            // ou maionese pura) -- preço estimado manualmente, sem entrada no scraper.
+            ("MaioneseDeBatata", "Petisco", 18.00m),    // preço por kg (salada pronta, estimado)
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),

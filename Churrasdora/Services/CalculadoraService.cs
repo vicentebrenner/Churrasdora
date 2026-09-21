@@ -112,6 +112,15 @@ namespace Churrasdora.Business.Services
         private const double ConsumoGeloPorPessoaKg = 0.7;
         private const double PesoSacoGeloKg = 5.0;
 
+        // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, mesmo espírito de
+        // condimento consumido em pouca quantidade já usado pro Sal Grosso/Pimenta Biquinho em
+        // Petisco. Molho (garrafa 280-400g): 1 garrafa serve 12 pessoas. Pimenta do Reino (pote
+        // pequeno, 30-60g): consumida em quantidade minúscula, 1 pote serve 20 pessoas. Sal
+        // Grosso mantém a mesma regra que já tinha quando ainda era exibido em Petisco.
+        private const double PessoasPorGarrafaMolho = 12.0;
+        private const double PessoasPorKgSalGrosso = 10.0;
+        private const double PessoasPorPotePimentaDoReino = 20.0;
+
         // Água em galão de 5L (card #53, 2026-09-18) -- ~R$7-13 o galão contra R$1,69 a garrafa
         // de 500ml, bem mais em conta por litro pra churrasco grande. Diferente do Energético: o
         // preço por ml da garrafinha de água não é tão desproporcional (a diferença só compensa
@@ -280,8 +289,10 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nome == "SalGrosso")
                 {
-                    // 1kg serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    // Mantido aqui só pra churrascos ANTIGOS que já tinham esse índice salvo em
+                    // Petiscos -- a partir do card #59 (2026-09-21), a tela só oferece esse item
+                    // via Temperos (ver loop de config.Temperos abaixo, mesma regra de 1kg/10 pessoas).
+                    double qtd = Math.Ceiling(totalPessoas / PessoasPorKgSalGrosso) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
@@ -539,6 +550,42 @@ namespace Churrasdora.Business.Services
                 }
             }
 
+            // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, seleção individual
+            // igual Petiscos/Bebidas/Itens Extras.
+            foreach (var molho in config.Molhos)
+            {
+                string nomeMolho = molho.ToString();
+                double precoMedioMolho = ObterPrecoMedio(nomeMolho);
+
+                // Condimento líquido/pastoso em garrafa (280-400g), consumido em pouca
+                // quantidade -- 1 garrafa serve 12 pessoas. Mesma regra pros dois molhos de
+                // início (Barbecue/Chimichurri); ajustar se um item futuro precisar de outra.
+                double qtd = Math.Ceiling(totalPessoas / PessoasPorGarrafaMolho) * fatorMargem;
+                double valor = qtd * precoMedioMolho;
+                AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "garrafa", valor);
+            }
+
+            foreach (var tempero in config.Temperos)
+            {
+                string nomeTempero = tempero.ToString();
+                double precoMedioTempero = ObterPrecoMedio(nomeTempero);
+
+                if (nomeTempero == "SalGrosso")
+                {
+                    // 1kg serve 10 pessoas -- mesma regra de quando esse item só existia em Petisco.
+                    double qtd = Math.Ceiling(totalPessoas / PessoasPorKgSalGrosso) * fatorMargem;
+                    double valor = qtd * precoMedioTempero;
+                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
+                }
+                else if (nomeTempero == "PimentaDoReino")
+                {
+                    // Pote pequeno (30-60g), consumido em quantidade minúscula -- 1 pote serve 20 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / PessoasPorPotePimentaDoReino) * fatorMargem;
+                    double valor = qtd * precoMedioTempero;
+                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "pote", valor);
+                }
+            }
+
             // Divide o custo total só entre as pessoas que pagam (não todos os convidados).
             resultado.CalcularDivisaoPorPagante(convidados);
 
@@ -646,6 +693,12 @@ namespace Churrasdora.Business.Services
                 "PratoDescartavel"  => "Prato Descartável",
                 "PapelAluminio"     => "Papel Alumínio",
                 "PalitoDeChurrasco" => "Palito de Churrasco",
+                "AneisDeCebola"     => "Anéis de Cebola",
+                "BatataFrita"       => "Batata Frita",
+                "PolentaFrita"      => "Polenta Frita",
+                "MolhoBarbecue"     => "Molho Barbecue",
+                "MolhoChimichurri"  => "Molho Chimichurri",
+                "PimentaDoReino"    => "Pimenta do Reino",
                 _               => nomeEnum
             };
         }

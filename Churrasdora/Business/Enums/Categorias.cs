@@ -7,6 +7,8 @@ namespace Churrasdora.Business.Enums
         CarneSuina,
         Petisco,
         Outros,
-        Bebida
+        Bebida,
+        Molho,
+        Tempero
     }
 }

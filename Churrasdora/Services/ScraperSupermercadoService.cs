@@ -134,7 +134,9 @@ namespace Churrasdora.Business.Services
             ["Farofa"]       = ("farofa pronta pacote", "Petisco", false),
             ["Maionese"]     = ("maionese pote", "Petisco", false),
             ["Vinagrete"]    = ("vinagrete pronto", "Petisco", true),
-            ["SalGrosso"]    = ("sal grosso kg", "Petisco", true),
+            // Card #59 (2026-09-21): categoria mudou de "Petisco" pra "Tempero" (deixou de ser
+            // exibido em Petisco, ver Business/Enums/Tempero.cs) -- termo de busca/chave iguais.
+            ["SalGrosso"]    = ("sal grosso kg", "Tempero", true),
             ["BatataAssada"] = ("batata kg", "Petisco", true),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco", false),
             // Linguiça dividida por tipo (card #33) — "Linguica" genérica acima continua existindo
@@ -173,6 +175,16 @@ namespace Churrasdora.Business.Services
             // busca sem essa palavra (testado ao vivo) -- fica só o pote de conserva de verdade.
             ["PimentaBiquinho"] = ("pimenta biquinho conserva", "Petisco", false),
             ["AlhoFrito"] = ("alho frito", "Petisco", false),
+            // Novos petiscos (card #59), testados ao vivo em 2026-09-21. "aneis de cebola congelado"
+            // e "polenta palito congelada" já exigem a palavra-chave certa (ObterPalavrasChave) pra
+            // não misturar salgadinho/chips de sabor parecido -- confirmado sem essa poluição nas
+            // 3 fontes. "bacon fatiado kg" mistura pacote fatiado (normaliza certo pelo peso no
+            // nome) com peça inteira por kg -- os dois são bacon de verdade, aceitável (mesmo
+            // espírito de resíduo aceitável já documentado nos itens acima).
+            ["Bacon"] = ("bacon fatiado kg", "Petisco", true),
+            ["BatataFrita"] = ("batata frita congelada kg", "Petisco", true),
+            ["AneisDeCebola"] = ("aneis de cebola congelado", "Petisco", true),
+            ["PolentaFrita"] = ("polenta palito congelada", "Petisco", true),
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
@@ -239,6 +251,16 @@ namespace Churrasdora.Business.Services
             // reais não usam essa palavra no nome; "churrasco" no termo já filtra os espetos de
             // metal reutilizáveis (que não têm "bambu" no nome).
             ["PalitoDeChurrasco"] = ("espeto de bambu churrasco", "Outros", false),
+
+            // Molhos e Temperos (card #59) -- categorias novas, testadas ao vivo em 2026-09-21.
+            // "molho barbecue"/"molho chimichurri": alguns resultados são carne pronta COM molho
+            // (ex: "Lombo Suíno com Molho Barbecue", "Costela com Molho Barbecue") em vez da
+            // garrafa de molho em si -- só 1-2 amostras entre 10+, o filtro de outlier (IQR/
+            // mediana) já descarta sozinho, sem precisar de exclusão extra (testado: valores
+            // ~R$40-75 ficam fora do IQR quando a maioria das amostras é ~R$15-33).
+            ["MolhoBarbecue"] = ("molho barbecue", "Molho", false),
+            ["MolhoChimichurri"] = ("molho chimichurri", "Molho", false),
+            ["PimentaDoReino"] = ("pimenta do reino", "Tempero", false),
         };
 
         public ScraperSupermercadoService(
@@ -421,7 +443,6 @@ namespace Churrasdora.Business.Services
             "salame",         // embutido diferente, poluía busca de sal grosso
             "himalaia",       // sal gourmet, poluía busca de sal grosso comum
             "parrilla",       // linha de sal temperado diferente do sal grosso comum
-            "molho",          // ex: molho barbecue poluindo busca de maionese
             "preço por quilo", // sinaliza produto vendido por kg na peça, não pacote fechado
             // Adicionadas testando os itens novos do card #33:
             "jerked",         // carne seca, poluía busca de Coxão Duro
@@ -478,6 +499,13 @@ namespace Churrasdora.Business.Services
         // abaixo) já protege QueijoCoalho sozinho (exige "queijo" E "coalho" no nome, um produto
         // de Provolone não tem "coalho") -- a exclusão explícita virou redundante depois que esse
         // filtro foi adicionado (card #30), só continuava aqui por inércia.
+        //
+        // Mesmo motivo pra remover "molho" em 2026-09-21 (card #59): protegia a busca de
+        // Maionese de um "Molho X" aparecer misturado, mas isso bloquearia por completo os itens
+        // NOVOS de Molho (MolhoBarbecue/MolhoChimichurri) buscarem a si mesmos. Testado ao vivo:
+        // "maionese pote" ainda não traz nenhum "Molho Barbecue" com a exclusão removida, porque
+        // o filtro de palavra-chave obrigatória já exige "maionese" no nome (um produto de molho
+        // não tem essa palavra) -- mesma proteção do Provolone acima.
 
         // Acha um peso de pacote no NOME do produto (ex: "2,5kg", "500g") pra normalizar o preço dos
         // itens vendidoPorKg=true. Pega a ÚLTIMA ocorrência (peso de pacote costuma vir no final do

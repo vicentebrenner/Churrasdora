@@ -95,9 +95,19 @@ const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da A
 const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
 const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10, 12];
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12, 8];
-const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito"];
+const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético"];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco"];
+const EnumMolho = ["Molho Barbecue", "Molho Chimichurri"];
+const EnumTempero = ["Sal Grosso", "Pimenta do Reino"];
+
+// Card #59 (2026-09-21): "Sal Grosso" (índice 11) deixou de ser exibido aqui -- passou a ser
+// escolhido via categoria Tempero (EnumTempero acima). O índice continua existindo no enum C#
+// (Business/Enums/Petisco.cs) e continua funcionando pra churrascos antigos que já tinham ele
+// selecionado -- só some da tela pra quem for criar um churrasco novo. Reordenação por
+// popularidade (card #60) ainda pendente, ver CLAUDE.md -- por enquanto só remove o índice 11
+// da ordem de exibição, mantendo o resto na ordem original.
+const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -126,9 +136,11 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
     renderizarOpcoes('grid-frango', EnumFrango, 'frango', OrdemExibicaoFrango);
-    renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
+    renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco', OrdemExibicaoPetisco);
     renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
     renderizarOpcoes('grid-outros', EnumOutros, 'outros');
+    renderizarOpcoes('grid-molho', EnumMolho, 'molho');
+    renderizarOpcoes('grid-tempero', EnumTempero, 'tempero');
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
@@ -498,6 +510,8 @@ async function criarChurrasco(e) {
             calcularCarvao: document.getElementById('calcCarvao').checked,
             bebidas: obterSelecionados('bebida'),
             itensExtras: obterSelecionados('outros'),
+            molhos: obterSelecionados('molho'),
+            temperos: obterSelecionados('tempero'),
             margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
@@ -625,6 +639,14 @@ function editarChurrasco(id) {
     });
     (churras.configuracao.itensExtras || []).forEach(v => {
         const cb = document.querySelector(`input[name="chk_outros"][value="${v}"]`);
+        if (cb) cb.checked = true;
+    });
+    (churras.configuracao.molhos || []).forEach(v => {
+        const cb = document.querySelector(`input[name="chk_molho"][value="${v}"]`);
+        if (cb) cb.checked = true;
+    });
+    (churras.configuracao.temperos || []).forEach(v => {
+        const cb = document.querySelector(`input[name="chk_tempero"][value="${v}"]`);
         if (cb) cb.checked = true;
     });
 
@@ -914,8 +936,8 @@ async function confirmarAjustarPreco() {
 // "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
 // progresso se a pessoa fechar o app no meio das compras no mercado.
 // Ordem tem que bater EXATAMENTE com o ordinal do enum CategoriaItem (C#) -- item.categoria
-// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida) e indexa esse array
-// direto. Nunca reordenar, só adicionar no final se um dia entrar categoria nova.
+// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida,6=Molho,7=Tempero) e
+// indexa esse array direto. Nunca reordenar, só adicionar no final se um dia entrar categoria nova.
 const CHECKLIST_CATEGORIAS = [
     { label: 'Carnes Bovinas', classe: 'bovino' },
     { label: 'Carnes de Frango', classe: 'frango' },
@@ -923,6 +945,8 @@ const CHECKLIST_CATEGORIAS = [
     { label: 'Petiscos', classe: 'petisco' },
     { label: 'Outros', classe: 'outros' },
     { label: 'Bebidas', classe: 'bebida' },
+    { label: 'Molhos', classe: 'molho' },
+    { label: 'Temperos', classe: 'tempero' },
 ];
 
 // Reaproveitada tanto no texto do checklist quanto na exportação da lista de compras do

@@ -63,7 +63,9 @@ namespace Churrasdora.Business.Repositorio
             ["Suino"] = 1,
             ["Frango"] = 2,
             ["Petisco"] = 3,
-            ["Outros"] = 4
+            ["Molho"] = 4,
+            ["Tempero"] = 5,
+            ["Outros"] = 6
         };
 
         /// <inheritdoc/>

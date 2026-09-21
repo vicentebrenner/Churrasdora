@@ -1246,6 +1246,8 @@ function renderizarLinhasPrecos() {
         'Frango':  'frango',
         'Petisco': 'petisco',
         'Bebida':  'bebida',
+        'Molho':   'molho',
+        'Tempero': 'tempero',
     };
 
     // Sufixo mostrando a unidade real usada no cálculo (pedido do dono: deixar claro se o preço
@@ -1284,6 +1286,14 @@ function renderizarLinhasPrecos() {
         'PalitoDeChurrasco':      ' (pacote)',
         'Energetico2L': ' (garrafa 2L)',
         'AguaGalao':    ' (galão 5L)',
+        // Card #59 (2026-09-21)
+        'BatataFrita':      ' (kg)',
+        'AneisDeCebola':    ' (kg)',
+        'PolentaFrita':     ' (kg)',
+        'MolhoBarbecue':    ' (garrafa)',
+        'MolhoChimichurri': ' (garrafa)',
+        'PimentaDoReino':   ' (pote)',
+        'SalGrosso':        ' (kg)',
     };
 
     // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
@@ -1325,6 +1335,14 @@ function renderizarLinhasPrecos() {
         'PalitoDeChurrasco': 'Palito de Churrasco',
         'Energetico2L': 'Energético',
         'AguaGalao': 'Água',
+        // Card #59 (2026-09-21)
+        'AneisDeCebola': 'Anéis de Cebola',
+        'BatataFrita': 'Batata Frita',
+        'PolentaFrita': 'Polenta Frita',
+        'MolhoBarbecue': 'Molho Barbecue',
+        'MolhoChimichurri': 'Molho Chimichurri',
+        'PimentaDoReino': 'Pimenta do Reino',
+        'SalGrosso': 'Sal Grosso',
     };
 
     tbody.innerHTML = precos.map(p => {

@@ -57,7 +57,15 @@ namespace Churrasdora.Migrations
                     b.Property<double>("MargemExtra")
                         .HasColumnType("double precision");
 
+                    b.PrimitiveCollection<int[]>("Molhos")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.PrimitiveCollection<int[]>("Petiscos")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.PrimitiveCollection<int[]>("Temperos")
                         .IsRequired()
                         .HasColumnType("integer[]");
 

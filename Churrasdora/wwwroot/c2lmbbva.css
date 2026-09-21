@@ -1466,6 +1466,8 @@ a.sentry-issue-titulo:hover {
 .cat-badge.petisco { background: rgba(33,150,243,0.15); color: #90caf9; }
 .cat-badge.bebida  { background: rgba(0,188,212,0.15);  color: #4dd0e1; }
 .cat-badge.outros  { background: rgba(158,158,158,0.15); color: #e0e0e0; }
+.cat-badge.molho   { background: rgba(156,39,176,0.15); color: #ce93d8; }
+.cat-badge.tempero { background: rgba(76,175,80,0.15);  color: #a5d6a7; }
 
 /* Filtro por categoria na tabela de Preços dos Itens — reaproveita as cores do cat-badge
    pra cada chip já indicar visualmente a categoria que filtra. */

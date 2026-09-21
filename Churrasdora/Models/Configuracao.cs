@@ -19,6 +19,10 @@ namespace Churrasdora.Business.Models
         // peso de carne, não uma escolha "quero ou não" independente como esses aqui.
         public List<ItemExtra> ItensExtras { get; set; } = new List<ItemExtra>();
 
+        // Categorias novas (card #59) -- mesmo padrão de seleção individual de Petiscos/Bebidas.
+        public List<Molho> Molhos { get; set; } = new List<Molho>();
+        public List<Tempero> Temperos { get; set; } = new List<Tempero>();
+
         public bool CalcularCarvao { get; set; } = true;
         public double MargemExtra { get; set; } = 0;
 

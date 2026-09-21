@@ -92,7 +92,9 @@ namespace Churrasdora.Business.Services
             ("Vinagrete",     "Petisco", 12.00m),
             ("BatataAssada",  "Petisco", 10.00m),
             ("AbacaxiAssado", "Petisco", 10.00m),
-            ("SalGrosso",     "Petisco", 5.00m),
+            // Card #59 (2026-09-21): passou a ser exibido/vendido via categoria Tempero (não mais
+            // Petisco) -- chave/preço continuam os mesmos, só a Categoria mudou (ver Tempero.cs).
+            ("SalGrosso",     "Tempero", 5.00m),
             ("Arroz",         "Petisco", 19.00m), // preço de 1 PACOTE de 5kg, não por kg (ver CalculadoraService)
             ("Arroz1kg",      "Petisco", 4.50m),   // preço de 1 pacote de 1kg (churrascos pequenos)
             ("LinguicaCalabresa", "Petisco", 20.00m),
@@ -110,6 +112,12 @@ namespace Churrasdora.Business.Services
             ("BolinhoDeAipim",    "Petisco", 41.90m),  // preço por kg
             ("PimentaBiquinho",   "Petisco", 15.00m),  // preço de 1 pote em conserva
             ("AlhoFrito",         "Petisco", 9.00m),   // preço de 1 pacote pequeno
+            // Card #59 (2026-09-21) -- testados ao vivo contra Zaffari/Atacadão/Muffato antes de
+            // decidir esses valores (ver ScraperSupermercadoService.cs pros termos de busca).
+            ("Bacon",         "Petisco", 45.00m),       // preço por kg (mistura fatiado/peça)
+            ("BatataFrita",   "Petisco", 14.00m),       // preço por kg (pacote congelado pré-frita)
+            ("AneisDeCebola", "Petisco", 24.00m),       // preço por kg (empanado congelado)
+            ("PolentaFrita",  "Petisco", 12.00m),       // preço por kg (palito congelado)
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),
@@ -142,6 +150,14 @@ namespace Churrasdora.Business.Services
             ("Guardanapo", "Outros", 2.50m),            // preço de 1 pacote (~50un)
             ("PapelAluminio", "Outros", 10.00m),        // preço de 1 rolo
             ("PalitoDeChurrasco", "Outros", 8.00m),     // preço de 1 pacote (~50un, bambu)
+
+            // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, testadas ao vivo
+            // contra Zaffari/Atacadão/Muffato antes de decidir esses valores. PimentaDoReino é o
+            // único Tempero novo -- SalGrosso já está listado acima (mesma chave de sempre, só
+            // trocou de Categoria).
+            ("MolhoBarbecue",    "Molho", 18.00m),    // preço de 1 garrafa (280-400g)
+            ("MolhoChimichurri", "Molho", 20.00m),    // preço de 1 garrafa (200-310g)
+            ("PimentaDoReino",   "Tempero", 11.00m),  // preço de 1 pote pequeno (30-60g)
         };
     }
 }

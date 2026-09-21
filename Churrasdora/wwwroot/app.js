@@ -1355,8 +1355,8 @@ function atualizarValorDivisaoPessoa() {
         if (totalPagantes > 0 && divisao.temSeparacao) {
             valueEl.innerHTML = `
                 <div class="per-person-split">
-                    <div>🍺 Quem bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</div>
-                    <div>Quem não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</div>
+                    <div>🍺 Bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</div>
+                    <div>Não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</div>
                 </div>
             `;
         } else if (totalPagantes > 0) {

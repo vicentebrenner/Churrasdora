@@ -14,6 +14,14 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync();
         Task<int> ContarChurrascosPorUsuarioIdAsync(string userId);
+
+        /// <summary>
+        /// Conta os churrascos de vários usuários de uma vez (1 query com GROUP BY), evitando
+        /// repetir ContarChurrascosPorUsuarioIdAsync dentro de um loop por usuário -- usado por
+        /// AdminController.ListarUsuarios, que precisa da contagem de TODOS os usuários listados.
+        /// Usuário sem nenhum churrasco simplesmente não aparece como chave no dicionário.
+        /// </summary>
+        Task<Dictionary<string, int>> ContarChurrascosPorUsuarioIdsAsync(IEnumerable<string> userIds);
         Task RemoverResultadosPorUsuarioIdAsync(string userId);
 
         /// <summary>Sem filtro de usuário — caller precisa checar posse antes de expor o resultado.</summary>

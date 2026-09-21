@@ -66,6 +66,17 @@ namespace Churrasdora.Business.Repositorio
             return await _context.Resultados.CountAsync(r => r.UsuarioId == userId);
         }
 
+        public async Task<Dictionary<string, int>> ContarChurrascosPorUsuarioIdsAsync(IEnumerable<string> userIds)
+        {
+            var ids = userIds.ToList();
+
+            return await _context.Resultados
+                .Where(r => ids.Contains(r.UsuarioId))
+                .GroupBy(r => r.UsuarioId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key!, x => x.Count);
+        }
+
         public async Task RemoverResultadosPorUsuarioIdAsync(string userId)
         {
             var resultados = await _context.Resultados

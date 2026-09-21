@@ -1286,7 +1286,7 @@ function renderizarLinhasPrecos() {
         'PalitoDeChurrasco':      ' (pacote)',
         'Energetico2L': ' (garrafa 2L)',
         'AguaGalao':    ' (galão 5L)',
-        // Card #59 (2026-09-21)
+        // Card #59 fase 1 (2026-09-21)
         'BatataFrita':      ' (kg)',
         'AneisDeCebola':    ' (kg)',
         'PolentaFrita':     ' (kg)',
@@ -1294,6 +1294,36 @@ function renderizarLinhasPrecos() {
         'MolhoChimichurri': ' (garrafa)',
         'PimentaDoReino':   ' (pote)',
         'SalGrosso':        ' (kg)',
+        // Card #59 fase 2 (2026-09-21)
+        'Vinagrete':        ' (kg)',
+        'CebolaAssada':     ' (kg)',
+        'PimentaoAssado':   ' (kg)',
+        'Croquete':         ' (pacote)',
+        'BolinhoDeQueijo':  ' (pacote)',
+        'BolinhoDeBacalhau': ' (pacote)',
+        'MolhoDeAlho':      ' (garrafa)',
+        'MolhoDePimenta':   ' (garrafa)',
+        'Ketchup':          ' (garrafa)',
+        'Mostarda':         ' (pote)',
+        'MaioneseVerde':    ' (pote)',
+        // (PimentaBiquinho/AlhoFrito já têm sufixo definido acima -- valor idêntico, só mudou de
+        // categoria pra Tempero)
+        'Paprica':          ' (pote)',
+        'Alecrim':          ' (pote)',
+        'Oregano':          ' (pote)',
+        'Cominho':          ' (pote)',
+        'AlhoPicado':       ' (kg)',
+        'TemperoProntoParaCarne': ' (pacote)',
+        'MolhoIngles':      ' (garrafa)',
+        'Limao':            ' (kg)',
+        'Alcool':           ' (frasco)',
+        'FosforoIsqueiro':  ' (unidade)',
+        'SacoDeLixo':       ' (pacote)',
+        'ToalhaDePapel':    ' (pacote)',
+        'CervejaSemAlcool': ' (lata 350ml)',
+        'ChaGelado':        ' (garrafa 1,5L)',
+        'Ice':              ' (lata 269ml)',
+        'AguaComGas':       ' (garrafa 500ml)',
     };
 
     // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
@@ -1343,6 +1373,27 @@ function renderizarLinhasPrecos() {
         'MolhoChimichurri': 'Molho Chimichurri',
         'PimentaDoReino': 'Pimenta do Reino',
         'SalGrosso': 'Sal Grosso',
+        // Card #59 fase 2 (2026-09-21)
+        'CebolaAssada': 'Cebola Assada',
+        'PimentaoAssado': 'Pimentão Assado',
+        'BolinhoDeQueijo': 'Bolinho de Queijo',
+        'BolinhoDeBacalhau': 'Bolinho de Bacalhau',
+        'MolhoDeAlho': 'Molho de Alho',
+        'MolhoDePimenta': 'Molho de Pimenta',
+        'MaioneseVerde': 'Maionese Verde',
+        'Paprica': 'Páprica',
+        'Oregano': 'Orégano',
+        'AlhoPicado': 'Alho Picado',
+        'TemperoProntoParaCarne': 'Tempero Pronto para Carne',
+        'MolhoIngles': 'Molho Inglês',
+        'Limao': 'Limão',
+        'Alcool': 'Álcool',
+        'FosforoIsqueiro': 'Fósforo/Isqueiro',
+        'SacoDeLixo': 'Saco de Lixo',
+        'ToalhaDePapel': 'Toalha de Papel',
+        'CervejaSemAlcool': 'Cerveja Sem Álcool',
+        'ChaGelado': 'Chá Gelado',
+        'AguaComGas': 'Água com Gás',
     };
 
     tbody.innerHTML = precos.map(p => {

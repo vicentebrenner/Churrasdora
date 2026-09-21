@@ -106,6 +106,28 @@ namespace Churrasdora.Business.Services
         // compensa comprar a garrafa por causa da desproporção de preço por ml.
         private const double TamanhoGarrafaEnergeticoGrandeMl = 2000;
 
+        // Bebidas novas (card #59 fase 2, 2026-09-21) -- testadas ao vivo. Cerveja Sem Álcool:
+        // mesmo público/consumo da Cerveja normal (Homens+Mulheres, quem gosta do sabor de
+        // cerveja), mas NÃO entra na divisão de custo alcoólico do card #52 (ver
+        // NOMES_BEBIDA_ALCOOLICA em app.js, só lista Cerveja/Vinho/Ice). Chá Gelado: opcional pra
+        // todo mundo, mesma taxa do Refrigerante. Ice: mesmo público da Cerveja (é bebida
+        // alcoólica de verdade, ENTRA na divisão de custo alcoólico), mas consumida em menor
+        // quantidade (bebida mais doce/forte, não uma "cerveja substituta" 1-pra-1). Água com Gás:
+        // extra opcional pra todo mundo -- NUNCA reaproveitar a lógica de galão de 5L da Água
+        // normal (AguaGalao, card #53), confirmado ao vivo que não existe formato galão pra água
+        // com gás no mercado -- fica só na garrafinha pequena, mesmo padrão da Água de Coco.
+        private const double ConsumoCervejaSemAlcoolPorAdultoMl = 1000;
+        private const double TamanhoLataCervejaSemAlcoolMl = 350;
+
+        private const double ConsumoChaGeladoPorPessoaMl = 600;
+        private const double TamanhoGarrafaChaGeladoMl = 1500;
+
+        private const double ConsumoIcePorAdultoMl = 500;
+        private const double TamanhoLataIceMl = 269;
+
+        private const double ConsumoAguaComGasPorPessoaMl = 300;
+        private const double TamanhoGarrafaAguaComGasMl = 500;
+
         // Gelo (card #51) -- pra resfriar bebidas na caixa térmica/isopor, não é gelo de consumo
         // direto. Estimativa de ~0,7kg por pessoa pro evento inteiro -- ajustar se não bater com
         // a realidade.
@@ -125,9 +147,40 @@ namespace Churrasdora.Business.Services
         // de carne (regra clássica de churrasco brasileiro, "1 colher de sopa rasa por kg"),
         // comprado em pacotes de 1kg (não existe fracionado no mercado). Pimenta do Reino: usada
         // bem mais esparsamente que sal (só uma polvilhada leve, não em toda a carne) -- 1 pote
-        // pequeno (30-60g) rende pra ~25kg de carne.
+        // pequeno (30-60g) rende pra ~25kg de carne (mesma regra usada pros outros temperos "de
+        // guarnição pequena" abaixo -- ver KgCarnePorUnidadeTemperoPequeno).
         private const double KgSalGrossoPorKgCarne = 0.015;
-        private const double KgCarnePorPotePimentaDoReino = 25.0;
+
+        // Fase 2 (card #59, 2026-09-21) -- mesmo raciocínio do Sal Grosso (escala por carne, não
+        // por pessoa), mas vendidos por PESO (não em pote/pacote fechado) -- Alho Picado usado em
+        // quantidade um pouco menor que sal (~20g/kg de carne); Limão espremido na carne
+        // (~30g/kg, ~1 limão a cada 3kg de carne).
+        private const double KgAlhoPicadoPorKgCarne = 0.02;
+        private const double KgLimaoPorKgCarne = 0.03;
+
+        // Temperos "de guarnição pequena" (pote/pacote/garrafa pequena, usados esparsamente, só
+        // uma polvilhada/borrifada) -- mesma regra pra todos: 1 unidade rende pra ~25kg de carne.
+        // Agrupados num conjunto só (em vez de uma constante por item) porque a regra é IDÊNTICA
+        // pra todos -- só a unidade de exibição (pote/pacote/garrafa) muda por item, ver
+        // UnidadeTemperoPequeno logo abaixo.
+        private const double KgCarnePorUnidadeTemperoPequeno = 25.0;
+        private static readonly HashSet<string> TemperosDeGuarnicaoPequena = new()
+        {
+            "PimentaDoReino", "PimentaBiquinho", "AlhoFrito", "Paprica", "Alecrim",
+            "Oregano", "Cominho", "TemperoProntoParaCarne", "MolhoIngles"
+        };
+        private static readonly Dictionary<string, string> UnidadeTemperoPequeno = new()
+        {
+            ["PimentaDoReino"] = "pote",
+            ["PimentaBiquinho"] = "pote",
+            ["AlhoFrito"] = "pacote",
+            ["Paprica"] = "pote",
+            ["Alecrim"] = "pote",
+            ["Oregano"] = "pote",
+            ["Cominho"] = "pote",
+            ["TemperoProntoParaCarne"] = "pacote",
+            ["MolhoIngles"] = "garrafa",
+        };
 
         // Água em galão de 5L (card #53, 2026-09-18) -- ~R$7-13 o galão contra R$1,69 a garrafa
         // de 500ml, bem mais em conta por litro pra churrasco grande. Diferente do Energético: o
@@ -312,6 +365,16 @@ namespace Churrasdora.Business.Services
                 {
                     // Vendido em pacote fechado (congelado), não a granel -- mesmo padrão da
                     // Coxinha: 1 pacote serve 5 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double valor = qtd * precoMedio;
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
+                }
+                else if (nome == "Croquete" || nome == "BolinhoDeQueijo" || nome == "BolinhoDeBacalhau")
+                {
+                    // Fase 2 (card #59, 2026-09-21) -- vendidos em pacote fechado (congelado), não
+                    // a granel, mesmo padrão da Coxinha/Kibe: 1 pacote serve 5 pessoas.
+                    // BolinhoDeQueijo não tem produto real encontrado em nenhuma das 3 fontes
+                    // (testado ao vivo) -- preço só em PrecosFallback.cs, sem entrada no scraper.
                     double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
@@ -509,6 +572,49 @@ namespace Churrasdora.Business.Services
                         AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 250ml", qtd * ObterPrecoMedio(nomeBebida));
                     }
                 }
+                else if (nomeBebida == "CervejaSemAlcool")
+                {
+                    // Mesmo público da Cerveja normal (quem gosta do sabor, sem querer o álcool).
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoCervejaSemAlcoolPorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoLataCervejaSemAlcoolMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 350ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "ChaGelado")
+                {
+                    // Opcional pra todo mundo, mesma taxa do Refrigerante.
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoChaGeladoPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaChaGeladoMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1,5L", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Ice")
+                {
+                    // Mesmo público da Cerveja (bebida alcoólica) -- consumida em menor
+                    // quantidade que cerveja (mais doce/forte, não é "cerveja substituta" 1-pra-1).
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoIcePorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoLataIceMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 269ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "AguaComGas")
+                {
+                    // Extra opcional pra todo mundo, mesmo padrão da Água de Coco -- SEM o salto
+                    // pra formato galão que a Água normal tem (card #53), confirmado ao vivo que
+                    // esse formato não existe no mercado pra água com gás.
+                    if (totalPessoas == 0) continue;
+
+                    double totalMl = totalPessoas * ConsumoAguaComGasPorPessoaMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaComGasMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
             }
 
             // Itens Extras (card #51) -- categoria própria (Outros), seleção individual igual
@@ -560,6 +666,35 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
+                else if (nomeExtra == "Alcool")
+                {
+                    // Fase 2 (card #59) -- quantidade fixa pequena, mesmo padrão do Papel
+                    // Alumínio: 1 frasco já dá pra maioria dos churrascos, só dobra em eventos
+                    // bem grandes.
+                    double qtd = Math.Ceiling(totalPessoas / 20.0) * fatorMargem;
+                    if (qtd < 1) qtd = 1;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "frasco", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "FosforoIsqueiro")
+                {
+                    // Item "sempre esquece" -- 1 caixa/isqueiro já dura o churrasco inteiro,
+                    // dificilmente precisa de mais de 1 mesmo em eventos grandes.
+                    double qtd = Math.Ceiling(totalPessoas / 30.0) * fatorMargem;
+                    if (qtd < 1) qtd = 1;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "unidade", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "SacoDeLixo")
+                {
+                    // 1 pacote (10-20 unidades) serve 15 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
+                else if (nomeExtra == "ToalhaDePapel")
+                {
+                    // Mesma taxa do Guardanapo -- 1 pacote/rolo serve 12 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 12.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
             }
 
             // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, seleção individual
@@ -569,12 +704,32 @@ namespace Churrasdora.Business.Services
                 string nomeMolho = molho.ToString();
                 double precoMedioMolho = ObterPrecoMedio(nomeMolho);
 
-                // Condimento líquido/pastoso em garrafa (280-400g), consumido em pouca
-                // quantidade -- 1 garrafa serve 12 pessoas. Mesma regra pros dois molhos de
-                // início (Barbecue/Chimichurri); ajustar se um item futuro precisar de outra.
-                double qtd = Math.Ceiling(totalPessoas / PessoasPorGarrafaMolho) * fatorMargem;
-                double valor = qtd * precoMedioMolho;
-                AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "garrafa", valor);
+                if (nomeMolho == "Vinagrete")
+                {
+                    // Reposicionado de Petisco (fase 2, card #59) -- mantém a MESMA regra
+                    // genérica de petisco a granel por kg que já usava lá (não tinha caso
+                    // especial, caía no "else" -- ver ConsumoPetiscoPorPessoa).
+                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa * fatorMargem;
+                    double valor = qtd * precoMedioMolho;
+                    AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "kg", valor);
+                }
+                else if (nomeMolho == "Maionese")
+                {
+                    // Reposicionado de Petisco (fase 2, card #59) -- mantém a MESMA regra que já
+                    // tinha lá: 1 pote (500g) serve 10 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double valor = qtd * precoMedioMolho;
+                    AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "pote", valor);
+                }
+                else
+                {
+                    // Demais molhos (Barbecue, Chimichurri, de Alho, de Pimenta, Ketchup,
+                    // Mostarda, Maionese Verde) -- condimento líquido/pastoso em garrafa
+                    // (280-400g), consumido em pouca quantidade -- 1 garrafa serve 12 pessoas.
+                    double qtd = Math.Ceiling(totalPessoas / PessoasPorGarrafaMolho) * fatorMargem;
+                    double valor = qtd * precoMedioMolho;
+                    AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "garrafa", valor);
+                }
             }
 
             foreach (var tempero in config.Temperos)
@@ -596,13 +751,31 @@ namespace Churrasdora.Business.Services
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
                 }
-                else if (nomeTempero == "PimentaDoReino")
+                else if (nomeTempero == "AlhoPicado")
                 {
-                    // Mesma lógica do Sal Grosso acima (escala por carne real, não por pessoa) --
-                    // usada bem mais esparsamente, 1 pote pequeno rende pra ~25kg de carne.
-                    double qtd = Math.Ceiling(resultado.TotalCarneKg / KgCarnePorPotePimentaDoReino) * fatorMargem;
+                    // Mesma lógica do Sal Grosso acima (escala por carne real) -- vendido por
+                    // peso, ~20g de alho por kg de carne.
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgAlhoPicadoPorKgCarne) * fatorMargem;
                     double valor = qtd * precoMedioTempero;
-                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "pote", valor);
+                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
+                }
+                else if (nomeTempero == "Limao")
+                {
+                    // Mesma lógica do Sal Grosso acima -- vendido por peso (kg), espremido na
+                    // carne, ~30g por kg de carne (~1 limão a cada 3kg de carne).
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgLimaoPorKgCarne) * fatorMargem;
+                    double valor = qtd * precoMedioTempero;
+                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
+                }
+                else if (TemperosDeGuarnicaoPequena.Contains(nomeTempero))
+                {
+                    // Pimenta do Reino, Pimenta Biquinho, Alho Frito, Páprica, Alecrim, Orégano,
+                    // Cominho, Tempero Pronto pra Carne, Molho Inglês -- todos usados bem
+                    // esparsamente (pote/pacote/garrafa pequena), mesma regra: 1 unidade rende
+                    // pra ~25kg de carne. Ver UnidadeTemperoPequeno pra unidade de cada.
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg / KgCarnePorUnidadeTemperoPequeno) * fatorMargem;
+                    double valor = qtd * precoMedioTempero;
+                    AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, UnidadeTemperoPequeno[nomeTempero], valor);
                 }
             }
 
@@ -719,6 +892,26 @@ namespace Churrasdora.Business.Services
                 "MolhoBarbecue"     => "Molho Barbecue",
                 "MolhoChimichurri"  => "Molho Chimichurri",
                 "PimentaDoReino"    => "Pimenta do Reino",
+                "CebolaAssada"      => "Cebola Assada",
+                "PimentaoAssado"    => "Pimentão Assado",
+                "BolinhoDeQueijo"   => "Bolinho de Queijo",
+                "BolinhoDeBacalhau" => "Bolinho de Bacalhau",
+                "MolhoDeAlho"       => "Molho de Alho",
+                "MolhoDePimenta"    => "Molho de Pimenta",
+                "MaioneseVerde"     => "Maionese Verde",
+                "Paprica"           => "Páprica",
+                "Oregano"           => "Orégano",
+                "AlhoPicado"        => "Alho Picado",
+                "TemperoProntoParaCarne" => "Tempero Pronto para Carne",
+                "MolhoIngles"       => "Molho Inglês",
+                "Limao"             => "Limão",
+                "Alcool"            => "Álcool",
+                "FosforoIsqueiro"   => "Fósforo/Isqueiro",
+                "SacoDeLixo"        => "Saco de Lixo",
+                "ToalhaDePapel"     => "Toalha de Papel",
+                "CervejaSemAlcool"  => "Cerveja Sem Álcool",
+                "ChaGelado"         => "Chá Gelado",
+                "AguaComGas"        => "Água com Gás",
                 _               => nomeEnum
             };
         }

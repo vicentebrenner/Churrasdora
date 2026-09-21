@@ -132,8 +132,10 @@ namespace Churrasdora.Business.Services
             ["QueijoCoalho"] = ("queijo coalho kg", "Petisco", false),
             ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco", false),
             ["Farofa"]       = ("farofa pronta pacote", "Petisco", false),
-            ["Maionese"]     = ("maionese pote", "Petisco", false),
-            ["Vinagrete"]    = ("vinagrete pronto", "Petisco", true),
+            // Card #59 fase 2 (2026-09-21): categoria mudou de "Petisco" pra "Molho" (deixaram de
+            // ser exibidos em Petisco, ver Business/Enums/Molho.cs) -- termo de busca/chave iguais.
+            ["Maionese"]     = ("maionese pote", "Molho", false),
+            ["Vinagrete"]    = ("vinagrete pronto", "Molho", true),
             // Card #59 (2026-09-21): categoria mudou de "Petisco" pra "Tempero" (deixou de ser
             // exibido em Petisco, ver Business/Enums/Tempero.cs) -- termo de busca/chave iguais.
             ["SalGrosso"]    = ("sal grosso kg", "Tempero", true),
@@ -173,8 +175,10 @@ namespace Churrasdora.Business.Services
             ["BolinhoDeAipim"] = ("bolinho de aipim", "Petisco", true),
             // "conserva" no termo filtra a linguiça/geleia com pimenta biquinho que poluíam a
             // busca sem essa palavra (testado ao vivo) -- fica só o pote de conserva de verdade.
-            ["PimentaBiquinho"] = ("pimenta biquinho conserva", "Petisco", false),
-            ["AlhoFrito"] = ("alho frito", "Petisco", false),
+            // Card #59 fase 2 (2026-09-21): categoria mudou de "Petisco" pra "Tempero" (deixaram
+            // de ser exibidos em Petisco, ver Business/Enums/Tempero.cs) -- termo/chave iguais.
+            ["PimentaBiquinho"] = ("pimenta biquinho conserva", "Tempero", false),
+            ["AlhoFrito"] = ("alho frito", "Tempero", false),
             // Novos petiscos (card #59), testados ao vivo em 2026-09-21. "aneis de cebola congelado"
             // e "polenta palito congelada" já exigem a palavra-chave certa (ObterPalavrasChave) pra
             // não misturar salgadinho/chips de sabor parecido -- confirmado sem essa poluição nas
@@ -185,6 +189,20 @@ namespace Churrasdora.Business.Services
             ["BatataFrita"] = ("batata frita congelada kg", "Petisco", true),
             ["AneisDeCebola"] = ("aneis de cebola congelado", "Petisco", true),
             ["PolentaFrita"] = ("polenta palito congelada", "Petisco", true),
+            // Fase 2 (card #59), testados ao vivo em 2026-09-21. "cebola roxa kg" trava só na
+            // cebola crua de verdade (sem "roxa" no termo, misturava com Anéis de Cebola
+            // congelados e até queijo temperado com cebola) -- resíduo de 1 amostra "em conserva"
+            // bem cara vira outlier e é descartado pelo filtro de mediana/IQR, sem precisar de
+            // exclusão manual. "croquete de carne" só tem 2 produtos reais no mercado (linha
+            // gourmet Berna), sem alternativa mais barata em nenhuma das 3 fontes -- aceito mesmo
+            // assim (produto real existe, preço reflete a realidade desse nicho).
+            ["CebolaAssada"] = ("cebola roxa kg", "Petisco", true),
+            ["PimentaoAssado"] = ("pimentao kg", "Petisco", true),
+            ["Croquete"] = ("croquete de carne", "Petisco", false),
+            // BolinhoDeQueijo: testado exaustivamente ao vivo (várias variações de termo) -- todo
+            // produto encontrado com esse nome exato está com estoque zerado (Price=0) nas 3
+            // fontes -- fica só com preço manual em PrecosFallback.cs, sem entrada aqui.
+            ["BolinhoDeBacalhau"] = ("bolinho de bacalhau congelado", "Petisco", false),
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
@@ -237,6 +255,25 @@ namespace Churrasdora.Business.Services
             ["Energetico2L"] = ("energetico 2l", "Bebida", false),
             ["AguaGalao"] = ("agua mineral 5l", "Bebida", false),
 
+            // Fase 2 (card #59), testadas ao vivo em 2026-09-21. "cerveja sem alcool lata": o
+            // filtro de palavra-chave obrigatória (ObterPalavrasChave) já exige "sem" E "alcool"
+            // no nome, o que sozinho já derruba cerveja comum (Heineken, Skol, Michelob Ultra
+            // etc) que aparecia misturada na busca bruta -- sem precisar de exclusão manual.
+            ["CervejaSemAlcool"] = ("cerveja sem alcool lata", "Bebida", false),
+            // "ice tea" sozinho traz amostra boa mas mistura tamanhos bem diferentes (450ml e
+            // 1,5L) sem normalizar (vendidoPorKg=false) -- travando em "1,5l" pega só o formato
+            // grande, evitando misturar os dois tamanhos na mesma média.
+            ["ChaGelado"] = ("ice tea 1,5l", "Bebida", false),
+            // "Ice" (Skol Beats/Smirnoff Ice) -- termo de busca usa o nome da marca dominante
+            // (Smirnoff Ice) mesmo o item aparecendo genérico "Ice" na tela, mesmo padrão já usado
+            // pro Vinho (busca "vinho tinto seco", exibe só "Vinho").
+            ["Ice"] = ("smirnoff ice", "Bebida", false),
+            // Água com Gás -- NUNCA usar termo/lógica de galão aqui (ver Business/Enums/Bebida.cs
+            // e CalculadoraService.cs) -- confirmado ao vivo que não existe formato galão de água
+            // com gás em nenhuma das 3 fontes (toda água "com gás" encontrada é garrafa pequena;
+            // os únicos resultados em formato galão/5L são todos "SEM gás").
+            ["AguaComGas"] = ("agua mineral com gas", "Bebida", false),
+
             // Itens Extras (card #51) -- categoria própria (Outros), igual Carvão/Bebidas. Cada
             // termo pina um formato/tamanho específico, mesmo padrão usado acima.
             ["Gelo"] = ("gelo em cubo 5kg", "Outros", false),
@@ -251,6 +288,18 @@ namespace Churrasdora.Business.Services
             // reais não usam essa palavra no nome; "churrasco" no termo já filtra os espetos de
             // metal reutilizáveis (que não têm "bambu" no nome).
             ["PalitoDeChurrasco"] = ("espeto de bambu churrasco", "Outros", false),
+            // Fase 2 (card #59), testadas ao vivo em 2026-09-21. "alcool gel acendedor" (não só
+            // "alcool gel") de propósito -- sem "acendedor" no termo, misturava álcool em gel
+            // higienizador de mãos e desinfetante (mesmo produto genérico, uso bem diferente).
+            ["Alcool"] = ("alcool gel acendedor", "Outros", false),
+            // "FosforoIsqueiro" busca só fósforo (mais barato/universal que isqueiro de marca) --
+            // item combinado na tela, mas só precisa de 1 termo de busca pro preço.
+            ["FosforoIsqueiro"] = ("fosforo", "Outros", false),
+            ["SacoDeLixo"] = ("saco de lixo", "Outros", false),
+            // "porta" foi adicionado à lista de exclusão global (PalavrasExcluidas) por causa
+            // desse item -- "toalha de papel" sozinho trazia um PORTA-papel-toalha (acessório,
+            // não o consumível) misturado com os rolos de verdade.
+            ["ToalhaDePapel"] = ("toalha de papel", "Outros", false),
 
             // Molhos e Temperos (card #59) -- categorias novas, testadas ao vivo em 2026-09-21.
             // "molho barbecue"/"molho chimichurri": alguns resultados são carne pronta COM molho
@@ -261,6 +310,28 @@ namespace Churrasdora.Business.Services
             ["MolhoBarbecue"] = ("molho barbecue", "Molho", false),
             ["MolhoChimichurri"] = ("molho chimichurri", "Molho", false),
             ["PimentaDoReino"] = ("pimenta do reino", "Tempero", false),
+
+            // Fase 2 (card #59), testados ao vivo em 2026-09-21.
+            ["MolhoDeAlho"] = ("molho de alho", "Molho", false),
+            ["MolhoDePimenta"] = ("molho de pimenta", "Molho", false),
+            ["Ketchup"] = ("ketchup", "Molho", false),
+            ["Mostarda"] = ("mostarda", "Molho", false),
+            ["MaioneseVerde"] = ("maionese verde", "Molho", false),
+            ["Paprica"] = ("paprica", "Tempero", false),
+            // "alecrim tempero" (não "alecrim" sozinho) de propósito -- testado ao vivo que
+            // "alecrim" puro traz majoritariamente sabonete/incenso/perfume com esse aroma (é um
+            // cheiro popular em produtos de limpeza/higiene no Brasil), não o tempero em si. Exigir
+            // "tempero" no nome filtra isso (só 2 amostras reais sobram, mas limpas).
+            ["Alecrim"] = ("alecrim tempero", "Tempero", false),
+            ["Oregano"] = ("oregano", "Tempero", false),
+            ["Cominho"] = ("cominho", "Tempero", false),
+            ["AlhoPicado"] = ("alho picado", "Tempero", true),
+            ["TemperoProntoParaCarne"] = ("tempero pronto para carne", "Tempero", false),
+            ["MolhoIngles"] = ("molho ingles", "Tempero", false),
+            // "limao taiti kg" (não "limao" sozinho) de propósito -- testado ao vivo que "limao"
+            // puro traz majoritariamente produto de limpeza, suco, refrigerante, iogurte e até
+            // espremedor de limão (utensílio) -- exigir "taiti" no nome trava só no fruto cru.
+            ["Limao"] = ("limao taiti kg", "Tempero", true),
         };
 
         public ScraperSupermercadoService(
@@ -489,6 +560,10 @@ namespace Churrasdora.Business.Services
             // Brochete" e "...para Strogonoff" custando mais que o corte em peça).
             "strogonoff",
             "brochete",
+            // Achadas testando os itens novos do card #59 fase 2 (2026-09-21):
+            "snack",     // ex: "Snack de Arroz Kalassi Páprica" poluindo busca de Páprica/Orégano
+            "amendoim",  // ex: "Amendoim Crocante Yoki Molho de Pimenta" poluindo busca de Molho de Pimenta
+            "porta",     // ex: "Porta Papel Toalha Bambu" (acessório) poluindo busca de Toalha de Papel
         };
 
         // Removido daqui em 2026-09-18 (card #51): "provolone" estava nessa lista pra proteger a

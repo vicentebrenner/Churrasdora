@@ -6,6 +6,10 @@ namespace Churrasdora.Business.Enums
     // remover/reordenar enum já salvo), só deixou de ser exibido na tela de Petisco.
     public enum Tempero
     {
-        SalGrosso, PimentaDoReino
+        SalGrosso, PimentaDoReino,
+        // Fase 2 (2026-09-21) -- PimentaBiquinho e AlhoFrito são os MESMOS itens que já existiam
+        // em Petisco, reposicionados pra Tempero (índices antigos preservados lá).
+        PimentaBiquinho, AlhoFrito,
+        Paprica, Alecrim, Oregano, Cominho, AlhoPicado, TemperoProntoParaCarne, MolhoIngles, Limao
     }
 }

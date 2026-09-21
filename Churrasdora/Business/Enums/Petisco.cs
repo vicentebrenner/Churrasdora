@@ -10,5 +10,9 @@ namespace Churrasdora.Business.Enums
         // ver regra do card #33), mas passa a ser exibido via categoria Tempero (Business/Enums/Tempero.cs)
         // em vez desta lista -- ver OrdemExibicaoPetisco em app.js, que já não inclui mais o índice dele.
         Bacon, BatataFrita, AneisDeCebola, PolentaFrita,
+        // Card #59 fase 2 (2026-09-21) -- Maionese, Vinagrete, PimentaBiquinho e AlhoFrito acima
+        // permanecem no enum (mesma regra de nunca remover/reordenar), mas migraram pra
+        // Molho/Tempero -- ver OrdemExibicaoPetisco em app.js.
+        CebolaAssada, PimentaoAssado, Croquete, BolinhoDeQueijo, BolinhoDeBacalhau,
     }
 }

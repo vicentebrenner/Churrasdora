@@ -88,8 +88,10 @@ namespace Churrasdora.Business.Services
             ("Farofa",        "Petisco", 10.00m),
             ("Pao",           "Petisco", 8.00m),
             ("QueijoCoalho",  "Petisco", 35.00m),
-            ("Maionese",      "Petisco", 15.00m),
-            ("Vinagrete",     "Petisco", 12.00m),
+            // Card #59 fase 2 (2026-09-21): Maionese e Vinagrete passaram a ser exibidos/vendidos
+            // via categoria Molho (não mais Petisco) -- chave/preço continuam os mesmos.
+            ("Maionese",      "Molho", 15.00m),
+            ("Vinagrete",     "Molho", 12.00m),
             ("BatataAssada",  "Petisco", 10.00m),
             ("AbacaxiAssado", "Petisco", 10.00m),
             // Card #59 (2026-09-21): passou a ser exibido/vendido via categoria Tempero (não mais
@@ -110,14 +112,23 @@ namespace Churrasdora.Business.Services
             ("BananaAssada",      "Petisco", 9.00m),   // preço por kg (banana prata/nanica crua)
             ("Kibe",              "Petisco", 22.00m),  // preço de 1 pacote congelado
             ("BolinhoDeAipim",    "Petisco", 41.90m),  // preço por kg
-            ("PimentaBiquinho",   "Petisco", 15.00m),  // preço de 1 pote em conserva
-            ("AlhoFrito",         "Petisco", 9.00m),   // preço de 1 pacote pequeno
+            // Card #59 fase 2 (2026-09-21): passaram a ser exibidos/vendidos via categoria
+            // Tempero (não mais Petisco) -- chave/preço continuam os mesmos.
+            ("PimentaBiquinho",   "Tempero", 15.00m),  // preço de 1 pote em conserva
+            ("AlhoFrito",         "Tempero", 9.00m),   // preço de 1 pacote pequeno
             // Card #59 (2026-09-21) -- testados ao vivo contra Zaffari/Atacadão/Muffato antes de
             // decidir esses valores (ver ScraperSupermercadoService.cs pros termos de busca).
             ("Bacon",         "Petisco", 45.00m),       // preço por kg (mistura fatiado/peça)
             ("BatataFrita",   "Petisco", 14.00m),       // preço por kg (pacote congelado pré-frita)
             ("AneisDeCebola", "Petisco", 24.00m),       // preço por kg (empanado congelado)
             ("PolentaFrita",  "Petisco", 12.00m),       // preço por kg (palito congelado)
+            // Card #59 fase 2 (2026-09-21) -- testados ao vivo. BolinhoDeQueijo sem produto real
+            // encontrado em nenhuma das 3 fontes -- preço manual, sem entrada no scraper.
+            ("CebolaAssada",      "Petisco", 9.00m),    // preço por kg (cebola roxa crua)
+            ("PimentaoAssado",    "Petisco", 15.00m),   // preço por kg (pimentão cru)
+            ("Croquete",          "Petisco", 41.00m),   // preço de 1 pacote congelado (380g)
+            ("BolinhoDeQueijo",   "Petisco", 20.00m),   // preço estimado manualmente -- sem produto real encontrado
+            ("BolinhoDeBacalhau", "Petisco", 34.00m),   // preço de 1 pacote congelado (270-320g)
 
             // Outros (não é um "corte" por kg, é um preço por saco de 5kg)
             ("Carvão", "Outros", 25.00m),
@@ -140,6 +151,12 @@ namespace Churrasdora.Business.Services
             // só muda o preço/unidade usados conforme a quantidade necessária.
             ("Energetico2L", "Bebida", 10.00m), // preço de 1 garrafa de 2L
             ("AguaGalao", "Bebida", 12.00m),    // preço de 1 galão de 5L
+            // Card #59 fase 2 (2026-09-21) -- testadas ao vivo. Água com Gás fica só em garrafa
+            // pequena (sem formato galão, ver comentário em Bebida.cs).
+            ("CervejaSemAlcool", "Bebida", 4.80m), // preço de 1 lata de 350ml
+            ("ChaGelado",        "Bebida", 8.00m), // preço de 1 garrafa de 1,5L
+            ("Ice",              "Bebida", 7.00m), // preço de 1 lata de 269ml
+            ("AguaComGas",       "Bebida", 2.30m), // preço de 1 garrafa de 500ml
 
             // Itens Extras (card #51) -- categoria própria (Outros), seleção individual igual
             // Petiscos/Bebidas. Carvão continua separado (calculado automaticamente via
@@ -150,14 +167,33 @@ namespace Churrasdora.Business.Services
             ("Guardanapo", "Outros", 2.50m),            // preço de 1 pacote (~50un)
             ("PapelAluminio", "Outros", 10.00m),        // preço de 1 rolo
             ("PalitoDeChurrasco", "Outros", 8.00m),     // preço de 1 pacote (~50un, bambu)
+            // Card #59 fase 2 (2026-09-21), testados ao vivo.
+            ("Alcool", "Outros", 13.00m),          // preço de 1 frasco de álcool gel acendedor
+            ("FosforoIsqueiro", "Outros", 6.00m),  // preço de 1 caixa de fósforo
+            ("SacoDeLixo", "Outros", 15.00m),      // preço de 1 pacote
+            ("ToalhaDePapel", "Outros", 15.00m),   // preço de 1 pacote/rolo
 
             // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, testadas ao vivo
-            // contra Zaffari/Atacadão/Muffato antes de decidir esses valores. PimentaDoReino é o
-            // único Tempero novo -- SalGrosso já está listado acima (mesma chave de sempre, só
-            // trocou de Categoria).
+            // contra Zaffari/Atacadão/Muffato antes de decidir esses valores. SalGrosso/Maionese/
+            // Vinagrete/PimentaBiquinho/AlhoFrito já estão listados acima (mesma chave de sempre,
+            // só trocaram de Categoria).
             ("MolhoBarbecue",    "Molho", 18.00m),    // preço de 1 garrafa (280-400g)
             ("MolhoChimichurri", "Molho", 20.00m),    // preço de 1 garrafa (200-310g)
             ("PimentaDoReino",   "Tempero", 11.00m),  // preço de 1 pote pequeno (30-60g)
+            // Fase 2 (2026-09-21) -- testados ao vivo.
+            ("MolhoDeAlho",    "Molho", 12.00m),    // preço de 1 garrafa (150ml-1L)
+            ("MolhoDePimenta", "Molho", 10.00m),    // preço de 1 garrafa (60-330ml)
+            ("Ketchup",        "Molho", 13.00m),    // preço de 1 garrafa (200-400g)
+            ("Mostarda",       "Molho", 10.00m),    // preço de 1 pote (180-250g)
+            ("MaioneseVerde",  "Molho", 12.00m),    // preço de 1 pote (335g)
+            ("Paprica",                "Tempero", 10.00m), // preço de 1 pote pequeno (20-60g)
+            ("Alecrim",                "Tempero", 6.00m),  // preço de 1 pote pequeno (25g)
+            ("Oregano",                "Tempero", 7.00m),  // preço de 1 pote pequeno (10-25g)
+            ("Cominho",                "Tempero", 8.00m),  // preço de 1 pote pequeno (40-50g)
+            ("AlhoPicado",             "Tempero", 9.00m),  // preço por kg (congelado/refrigerado)
+            ("TemperoProntoParaCarne", "Tempero", 6.00m),  // preço de 1 pacote (40-60g)
+            ("MolhoIngles",            "Tempero", 5.00m),  // preço de 1 garrafa (150ml)
+            ("Limao",                  "Tempero", 13.00m), // preço por kg (limão taiti)
         };
     }
 }

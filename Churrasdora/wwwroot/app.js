@@ -95,19 +95,21 @@ const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da A
 const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
 const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10, 12];
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12, 8];
-const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita"];
-const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético"];
-const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco"];
-const EnumMolho = ["Molho Barbecue", "Molho Chimichurri"];
-const EnumTempero = ["Sal Grosso", "Pimenta do Reino"];
+const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau"];
+const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
+const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel"];
+const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde"];
+const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão"];
 
 // Card #59 (2026-09-21): "Sal Grosso" (índice 11) deixou de ser exibido aqui -- passou a ser
 // escolhido via categoria Tempero (EnumTempero acima). O índice continua existindo no enum C#
 // (Business/Enums/Petisco.cs) e continua funcionando pra churrascos antigos que já tinham ele
-// selecionado -- só some da tela pra quem for criar um churrasco novo. Reordenação por
-// popularidade (card #60) ainda pendente, ver CLAUDE.md -- por enquanto só remove o índice 11
-// da ordem de exibição, mantendo o resto na ordem original.
-const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
+// selecionado -- só some da tela pra quem for criar um churrasco novo. Fase 2 (2026-09-21):
+// mesma coisa pra Maionese/Vinagrete (índices 7/8, migraram pra Molho) e Pimenta Biquinho/Alho
+// Frito (índices 26/27, migraram pra Tempero). Reordenação por popularidade (card #60) ainda
+// pendente, ver CLAUDE.md -- por enquanto só remove esses índices da ordem de exibição, mantendo
+// o resto na ordem original.
+const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -1347,9 +1349,10 @@ function toggleChildrenInSplit() {
     atualizarValorDivisaoPessoa();
 }
 
-// Cerveja/Vinho são as únicas bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- se um novo
-// tipo alcoólico for adicionado no futuro, incluir o nome aqui também.
-const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho'];
+// Cerveja/Vinho/Ice são as bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem
+// Álcool fica de FORA de propósito (não é alcoólica de verdade, apesar do nome parecido). Se um
+// novo tipo alcoólico for adicionado no futuro, incluir o nome aqui também.
+const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice'];
 
 // Card #52: quem não bebe não deveria pagar parte do álcool. Premissa simplificada (decisão do
 // dono, 2026-09-21): todo Homem+Mulher é considerado "quem bebe", mesma premissa já usada pra

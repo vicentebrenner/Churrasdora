@@ -435,6 +435,15 @@ body.arrastando-scroll-ativo * {
     letter-spacing: 0.3px;
 }
 
+/* Nenhum .btn tinha estado visual de desabilitado antes (achado ao implementar a confirmação
+   por texto de excluir conta -- o botão ficava disabled de verdade mas parecia clicável do
+   mesmo jeito). Opacidade reduzida + cursor "not-allowed" deixa claro que a ação não está
+   disponível ainda. */
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .primary-btn {
     background: var(--md-sys-color-primary-gradient);
     color: var(--md-sys-color-on-primary);

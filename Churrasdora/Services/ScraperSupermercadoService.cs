@@ -85,7 +85,6 @@ namespace Churrasdora.Business.Services
             // manual em PrecosFallback (sem entrada no dicionário, o scraper nunca tenta e o
             // preço nunca é sobrescrito).
             ["Peixinho"] = ("peixinho bovino kg", "Bovino", true),
-            ["Rabada"]   = ("rabada bovina kg", "Bovino", true),
             ["LinguaBovina"] = ("lingua bovina kg", "Bovino", true),
 
             ["Costelinha"]      = ("costelinha suina kg", "Suino", true),

@@ -83,9 +83,18 @@ let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Rabada", "Língua Bovina", "Miolo de Paleta"];
-const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Suã Suína", "Toucinho", "Leitão", "Papada Suína"];
-const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Ponta da Asa", "Peito com Osso"];
+const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina"];
+const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína"];
+const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Peito com Osso"];
+
+// Ordem de EXIBIÇÃO dos checkboxes (mais popular em churrasco -> mais nicho), separada da ordem
+// de ARMAZENAMENTO acima -- cada número aqui é o ÍNDICE ORIGINAL no array Enum* (== ordinal do
+// enum C#), só a ordem de renderização muda. Isso existe porque o valor do checkbox precisa
+// continuar sendo o ordinal certo (ver renderizarOpcoes) -- não dá pra só reordenar o array Enum*
+// direto, senão o índice de cada nome mudaria e desalinharia com o que já está salvo no banco.
+const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
+const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10, 12];
+const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12, 8];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético"];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco"];
@@ -114,9 +123,9 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    renderizarOpcoes('grid-bovino', EnumBovino, 'bovino');
-    renderizarOpcoes('grid-suino', EnumSuino, 'suino');
-    renderizarOpcoes('grid-frango', EnumFrango, 'frango');
+    renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
+    renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
+    renderizarOpcoes('grid-frango', EnumFrango, 'frango', OrdemExibicaoFrango);
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco');
     renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
     renderizarOpcoes('grid-outros', EnumOutros, 'outros');
@@ -153,13 +162,19 @@ document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
 });
 
-function renderizarOpcoes(containerId, opcoesArray, prefixo) {
+// `ordemExibicao` (opcional) é uma lista dos ÍNDICES ORIGINAIS de opcoesArray, na ordem em que
+// devem aparecer na tela -- permite reordenar a exibição (mais popular primeiro) sem mudar o
+// `value` que cada checkbox manda pro backend (que precisa continuar sendo o índice ORIGINAL,
+// já que é isso que vira o ordinal do enum C# do lado do servidor). Sem esse parâmetro, mantém o
+// comportamento de sempre (exibe na mesma ordem do array, index == posição).
+function renderizarOpcoes(containerId, opcoesArray, prefixo, ordemExibicao) {
     const container = document.getElementById(containerId);
-    container.innerHTML = opcoesArray.map((nome, index) => `
+    const indices = ordemExibicao || opcoesArray.map((_, i) => i);
+    container.innerHTML = indices.map(index => `
         <label class="md-checkbox">
             <input type="checkbox" name="chk_${prefixo}" value="${index}">
             <span class="checkmark"></span>
-            ${nome}
+            ${opcoesArray[index]}
         </label>
     `).join('');
 }

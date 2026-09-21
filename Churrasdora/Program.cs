@@ -59,6 +59,24 @@ builder.WebHost.UseSentry(options =>
     // de uma falha HTTP (ex: EmailSender quando o Resend falha) já fazem isso com LogError manual,
     // que continua indo pro Sentry normalmente através do logging.
     options.CaptureFailedRequests = false;
+
+    // Ruído conhecido (achado em 2026-09-21, issue "Failed executing DbCommand" recorrente desde
+    // 09/09): criar churrasco com um JWT de conta já excluída (outro dispositivo, ou Super Admin)
+    // falha o INSERT em "Resultados" por violação de foreign key em UsuarioId -- já tratado
+    // graciosamente pelo ChurrascoController.CriarChurrasco (commit 70ef6ac, retorna 401 "Sua conta
+    // não existe mais"), mas o EF Core loga esse DbCommand como Error ANTES do nosso catch rodar,
+    // e o Sentry cria uma issue mesmo o usuário já recebendo a resposta certa. Filtra só esse ruído
+    // específico (categoria + INSERT na tabela certa) -- outros erros de DbCommand continuam indo
+    // pro Sentry normalmente.
+    options.SetBeforeSend((sentryEvent, _) =>
+    {
+        if (sentryEvent.Logger == "Microsoft.EntityFrameworkCore.Database.Command" &&
+            sentryEvent.Message?.Formatted?.Contains("INSERT INTO \"Resultados\"") == true)
+        {
+            return null;
+        }
+        return sentryEvent;
+    });
 });
 
 var jwtKey = builder.Configuration["Jwt:Key"];

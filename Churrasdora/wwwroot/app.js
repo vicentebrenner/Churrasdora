@@ -99,28 +99,40 @@ const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 1
 // Ajuste de ingredientes (2026-09-21): Papada Suína (índice 12) e Sassami (índice 8) saíram da
 // ordem de exibição -- enum C# mantido intacto (nunca remover/reordenar), só some da tela.
 const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10];
-const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12];
+// Card #60 (2026-09-22): Frango Inteiro (índice 7) e Frango a Passarinho (índice 9) são variações
+// de "ave inteira" e precisam ficar ADJACENTES (regra de agrupar famílias de item, ver card #60) --
+// antes ficavam separados (posições 5 e 9 na exibição).
+const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 9, 4, 5, 6, 11, 10, 12];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
+// Card #60 (2026-09-22): famílias adjacentes -- Cerveja+Cerveja Sem Álcool+Ice (bebidas
+// alcoólicas/prontas), Água+Água com Gás+Água de Coco (hidratação), Refrigerante+Chá Gelado
+// (não-alcoólicos gelados) -- resto por popularidade em churrasco.
+const OrdemExibicaoBebida = [0, 8, 10, 1, 11, 5, 2, 9, 3, 4, 6, 7];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel"];
 const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde", "Mostarda e Mel"];
+// Card #60 (2026-09-22): famílias adjacentes -- Maionese+Maionese Verde, Mostarda+Mostarda e Mel,
+// Molho de Alho+Molho de Pimenta -- resto por popularidade em churrasco (Vinagrete/Barbecue/
+// Chimichurri são os mais clássicos, Ketchup mais mainstream/kids).
+const OrdemExibicaoMolho = [2, 0, 1, 3, 8, 6, 7, 9, 4, 5];
 const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão", "Tempero Verde", "Sal de Parrilla", "Azeite de Oliva"];
-// Ajuste de ingredientes (2026-09-21): Cominho (índice 7) saiu da ordem de exibição -- enum C#
-// mantido intacto (nunca remover/reordenar), só some da tela. Tempero Verde/Sal de Parrilla/Azeite
-// de Oliva são itens novos, acrescentados no final.
-const OrdemExibicaoTempero = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14];
+// Cominho (índice 7) saiu da ordem de exibição (ajuste de ingredientes, 2026-09-21) -- enum C#
+// mantido intacto (nunca remover/reordenar), só some da tela.
+//
+// Card #60 (2026-09-22): famílias adjacentes -- Sal Grosso+Sal de Parrilla (sal), Alho
+// Picado+Alho Frito, Limão+Azeite de Oliva (finalizadores líquidos), Tempero Pronto para
+// Carne+Tempero Verde (temperos prontos), Alecrim+Orégano (ervas) -- resto por popularidade.
+const OrdemExibicaoTempero = [0, 13, 8, 3, 11, 14, 1, 2, 9, 12, 10, 4, 5, 6];
 
-// Card #59 (2026-09-21): "Sal Grosso" (índice 11) deixou de ser exibido aqui -- passou a ser
-// escolhido via categoria Tempero (EnumTempero acima). O índice continua existindo no enum C#
-// (Business/Enums/Petisco.cs) e continua funcionando pra churrascos antigos que já tinham ele
-// selecionado -- só some da tela pra quem for criar um churrasco novo. Fase 2 (2026-09-21):
-// mesma coisa pra Maionese/Vinagrete (índices 7/8, migraram pra Molho) e Pimenta Biquinho/Alho
-// Frito (índices 26/27, migraram pra Tempero). Reordenação por popularidade (card #60) ainda
-// pendente, ver CLAUDE.md -- por enquanto só remove esses índices da ordem de exibição, mantendo
-// o resto na ordem original.
-// Ajuste de ingredientes (2026-09-21): Bolinho de Bacalhau (índice 36) também saiu da ordem de
-// exibição, mesma regra (enum mantido, só some da tela).
-const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 37];
+// "Sal Grosso" (índice 11), Maionese/Vinagrete (7/8) e Pimenta Biquinho/Alho Frito (26/27)
+// deixaram de ser exibidos aqui -- migraram pra Molho/Tempero (card #59). Bolinho de Bacalhau
+// (36) foi retirado da tela (ajuste de ingredientes, 2026-09-21). Todos os índices continuam
+// existindo no enum C# (Business/Enums/Petisco.cs), só somem da tela.
+//
+// Card #60 (2026-09-22): ordem final por popularidade em churrasco + famílias de item adjacentes
+// (Linguiça+variações; Batata Assada+Frita; Cebola Assada+Anéis de Cebola; Bolinho de
+// Aipim+Queijo) -- ver critério completo no card do Trello.
+const OrdemExibicaoPetisco = [0, 3, 13, 14, 16, 15, 1, 2, 6, 21, 19, 28, 4, 12, 9, 29, 20, 10, 23, 18, 32, 30, 33, 31, 22, 24, 34, 25, 35, 17, 5, 37];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -151,9 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-frango', EnumFrango, 'frango', OrdemExibicaoFrango);
     renderizarOpcoes('grid-cordeiro', EnumCordeiro, 'cordeiro');
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco', OrdemExibicaoPetisco);
-    renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
+    renderizarOpcoes('grid-bebida', EnumBebida, 'bebida', OrdemExibicaoBebida);
     renderizarOpcoes('grid-outros', EnumOutros, 'outros');
-    renderizarOpcoes('grid-molho', EnumMolho, 'molho');
+    renderizarOpcoes('grid-molho', EnumMolho, 'molho', OrdemExibicaoMolho);
     renderizarOpcoes('grid-tempero', EnumTempero, 'tempero', OrdemExibicaoTempero);
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);

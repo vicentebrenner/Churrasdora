@@ -25,11 +25,7 @@ namespace Churrasdora.Business.Models
                 || item.Categoria == CategoriaItem.CarneCordeiro)
             .Sum(ConverterParaKg) ?? 0;
 
-        public double TotalPetiscosKg { get; set; } = 0.0;
-        public int SacosCarvao { get; set; } = 0;
-        public double GramasPorPessoa { get; set; } = 0.0;
         public double ValorTotal => ListaDeCompras?.Sum(item => item.ValorAproximado) ?? 0;
-        public double ValorPorPagante { get; set; } = 0.0;
 
         public string? UsuarioId { get; set; }
         public Usuario? Usuario { get; set; }
@@ -41,15 +37,6 @@ namespace Churrasdora.Business.Models
         public Convidados Convidados { get; set; }
 
         public List<ItemCompra> ListaDeCompras { get; set; } = new List<ItemCompra>();
-
-        public void CalcularDivisaoPorPagante(Convidados convidados)
-        {
-            int pagantes = convidados.CalcularTotalPagantes();
-            if (pagantes > 0)
-            {
-                ValorPorPagante = ValorTotal / pagantes;
-            }
-        }
 
         public int CalcularItensYaComprados()
         {

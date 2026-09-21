@@ -347,9 +347,6 @@ namespace Churrasdora.Migrations
                     b.Property<string>("DataEvento")
                         .HasColumnType("text");
 
-                    b.Property<double>("GramasPorPessoa")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("HorarioEvento")
                         .HasColumnType("text");
 
@@ -363,21 +360,12 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("SacosCarvao")
-                        .HasColumnType("integer");
-
                     b.Property<double>("TotalCarneKg")
                         .HasColumnType("double precision")
                         .HasDefaultValue(0.0);
 
-                    b.Property<double>("TotalPetiscosKg")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("UsuarioId")
                         .HasColumnType("text");
-
-                    b.Property<double>("ValorPorPagante")
-                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 

@@ -461,21 +461,21 @@ namespace Churrasdora.Business.Services
                 // Dois tamanhos de saco pra não recomendar sempre o de 5kg num churrasco pequeno:
                 // usa 1 saco de 3kg quando o total cabe nele, senão sacos de 5kg arredondando pra
                 // cima (não se vende saco fracionado, ex: precisa de 6kg = leva 2 sacos de 5kg).
-                string unidadeCarvao; double precoCarvao;
+                string unidadeCarvao; double precoCarvao; int sacosCarvao;
                 if (totalCarvaoKg <= PesoSacoCarvaoPequeno)
                 {
-                    resultado.SacosCarvao = 1;
+                    sacosCarvao = 1;
                     unidadeCarvao = "saco de 3kg";
                     precoCarvao = ObterPrecoMedio("Carvao3kg");
                 }
                 else
                 {
-                    resultado.SacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
+                    sacosCarvao = (int)Math.Ceiling(totalCarvaoKg / PesoSacoCarvao);
                     unidadeCarvao = "saco de 5kg";
                     precoCarvao = ObterPrecoMedio("Carvão");
                 }
 
-                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, resultado.SacosCarvao, unidadeCarvao, resultado.SacosCarvao * precoCarvao);
+                AdicionarItemCompra(resultado, "Carvão", CategoriaItem.Outros, sacosCarvao, unidadeCarvao, sacosCarvao * precoCarvao);
             }
 
             // Card #13. Cada bebida só entra se o dono escolheu ela (checkbox tipo Petiscos, não
@@ -806,9 +806,6 @@ namespace Churrasdora.Business.Services
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, UnidadeTemperoPequeno[nomeTempero], valor);
                 }
             }
-
-            // Divide o custo total só entre as pessoas que pagam (não todos os convidados).
-            resultado.CalcularDivisaoPorPagante(convidados);
 
             return resultado;
         }

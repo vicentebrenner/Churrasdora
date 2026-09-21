@@ -86,6 +86,9 @@ let currentAuthMode = 'login';
 const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina"];
 const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína"];
 const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Peito com Osso"];
+// Categoria nova (2026-09-21) -- ver Business/Enums/CorteCordeiro.cs (Cabrito testado e
+// descartado, sem produto real em nenhuma fonte do scraper).
+const EnumCordeiro = ["Costela de Cordeiro", "Pernil de Cordeiro", "Paleta de Cordeiro", "Carré de Cordeiro"];
 
 // Ordem de EXIBIÇÃO dos checkboxes (mais popular em churrasco -> mais nicho), separada da ordem
 // de ARMAZENAMENTO acima -- cada número aqui é o ÍNDICE ORIGINAL no array Enum* (== ordinal do
@@ -138,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
     renderizarOpcoes('grid-frango', EnumFrango, 'frango', OrdemExibicaoFrango);
+    renderizarOpcoes('grid-cordeiro', EnumCordeiro, 'cordeiro');
     renderizarOpcoes('grid-petisco', EnumPetisco, 'petisco', OrdemExibicaoPetisco);
     renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
     renderizarOpcoes('grid-outros', EnumOutros, 'outros');
@@ -508,6 +512,7 @@ async function criarChurrasco(e) {
             cortesBovinos: obterSelecionados('bovino'),
             cortesSuinos: obterSelecionados('suino'),
             cortesFrango: obterSelecionados('frango'),
+            cortesCordeiro: obterSelecionados('cordeiro'),
             petiscos: obterSelecionados('petisco'),
             calcularCarvao: document.getElementById('calcCarvao').checked,
             bebidas: obterSelecionados('bebida'),
@@ -629,6 +634,10 @@ function editarChurrasco(id) {
     });
     churras.configuracao.cortesFrango.forEach(v => {
         const cb = document.querySelector(`input[name="chk_frango"][value="${v}"]`);
+        if (cb) cb.checked = true;
+    });
+    (churras.configuracao.cortesCordeiro || []).forEach(v => {
+        const cb = document.querySelector(`input[name="chk_cordeiro"][value="${v}"]`);
         if (cb) cb.checked = true;
     });
     churras.configuracao.petiscos.forEach(v => {
@@ -938,7 +947,8 @@ async function confirmarAjustarPreco() {
 // "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
 // progresso se a pessoa fechar o app no meio das compras no mercado.
 // Ordem tem que bater EXATAMENTE com o ordinal do enum CategoriaItem (C#) -- item.categoria
-// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida,6=Molho,7=Tempero) e
+// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida,6=Molho,7=Tempero,
+// 8=Cordeiro) e
 // indexa esse array direto. Nunca reordenar, só adicionar no final se um dia entrar categoria nova.
 const CHECKLIST_CATEGORIAS = [
     { label: 'Carnes Bovinas', classe: 'bovino' },
@@ -949,6 +959,7 @@ const CHECKLIST_CATEGORIAS = [
     { label: 'Bebidas', classe: 'bebida' },
     { label: 'Molhos', classe: 'molho' },
     { label: 'Temperos', classe: 'tempero' },
+    { label: 'Cordeiro', classe: 'cordeiro' },
 ];
 
 // Reaproveitada tanto no texto do checklist quanto na exportação da lista de compras do

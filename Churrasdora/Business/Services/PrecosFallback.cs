@@ -38,6 +38,12 @@ namespace Churrasdora.Business.Services
             // realidade.
             ("Lagarto",       "Bovino", 45.00m),
 
+            // Cordeiro (2026-09-21) -- categoria nova, testada ao vivo (ver ScraperSupermercadoService.cs).
+            ("CostelaDeCordeiro", "Cordeiro", 55.00m),
+            ("PernilDeCordeiro",  "Cordeiro", 65.00m),
+            ("PaletaDeCordeiro",  "Cordeiro", 72.00m),
+            ("CarreDeCordeiro",   "Cordeiro", 140.00m), // corte mais nobre, preço bem mais alto de propósito
+
             // Cortes Suínos
             ("Costelinha",      "Suino", 32.00m),
             ("Lombo",           "Suino", 28.00m),

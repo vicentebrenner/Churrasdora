@@ -1483,17 +1483,19 @@ body.light-theme .input-field textarea::placeholder {
 .checklist-grupo-petisco { color: #90caf9; }
 .checklist-grupo-outros  { color: #e0e0e0; }
 .checklist-grupo-bebida  { color: #4dd0e1; }
-.checklist-grupo-molho   { color: #ce93d8; }
-.checklist-grupo-tempero { color: #a5d6a7; }
+.checklist-grupo-molho    { color: #ce93d8; }
+.checklist-grupo-tempero  { color: #a5d6a7; }
+.checklist-grupo-cordeiro { color: #bcaaa4; }
 
-body.light-theme .checklist-grupo-bovino  { color: #c62828; }
-body.light-theme .checklist-grupo-suino   { color: #ad1457; }
-body.light-theme .checklist-grupo-frango  { color: #9e8b00; }
-body.light-theme .checklist-grupo-petisco { color: #1565c0; }
-body.light-theme .checklist-grupo-outros  { color: #616161; }
-body.light-theme .checklist-grupo-bebida  { color: #00838f; }
-body.light-theme .checklist-grupo-molho   { color: #6a1b9a; }
-body.light-theme .checklist-grupo-tempero { color: #2e7d32; }
+body.light-theme .checklist-grupo-bovino   { color: #c62828; }
+body.light-theme .checklist-grupo-suino    { color: #ad1457; }
+body.light-theme .checklist-grupo-frango   { color: #9e8b00; }
+body.light-theme .checklist-grupo-petisco  { color: #1565c0; }
+body.light-theme .checklist-grupo-outros   { color: #616161; }
+body.light-theme .checklist-grupo-bebida   { color: #00838f; }
+body.light-theme .checklist-grupo-molho    { color: #6a1b9a; }
+body.light-theme .checklist-grupo-tempero  { color: #2e7d32; }
+body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
 
 .checklist-remover-btn {
     width: 36px;

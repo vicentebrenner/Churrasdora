@@ -21,7 +21,8 @@ namespace Churrasdora.Business.Models
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango
-                || item.Categoria == CategoriaItem.CarneSuina)
+                || item.Categoria == CategoriaItem.CarneSuina
+                || item.Categoria == CategoriaItem.CarneCordeiro)
             .Sum(ConverterParaKg) ?? 0;
 
         public double TotalPetiscosKg { get; set; } = 0.0;

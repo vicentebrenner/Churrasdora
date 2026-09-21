@@ -1246,8 +1246,9 @@ function renderizarLinhasPrecos() {
         'Frango':  'frango',
         'Petisco': 'petisco',
         'Bebida':  'bebida',
-        'Molho':   'molho',
-        'Tempero': 'tempero',
+        'Molho':    'molho',
+        'Tempero':  'tempero',
+        'Cordeiro': 'cordeiro',
     };
 
     // Sufixo mostrando a unidade real usada no cálculo (pedido do dono: deixar claro se o preço
@@ -1395,6 +1396,10 @@ function renderizarLinhasPrecos() {
         'ChaGelado': 'Chá Gelado',
         'AguaComGas': 'Água com Gás',
         'MaioneseDeBatata': 'Maionese de Batata',
+        'CostelaDeCordeiro': 'Costela de Cordeiro',
+        'PernilDeCordeiro': 'Pernil de Cordeiro',
+        'PaletaDeCordeiro': 'Paleta de Cordeiro',
+        'CarreDeCordeiro': 'Carré de Cordeiro',
     };
 
     tbody.innerHTML = precos.map(p => {

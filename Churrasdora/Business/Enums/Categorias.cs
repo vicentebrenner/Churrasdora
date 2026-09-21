@@ -9,6 +9,7 @@ namespace Churrasdora.Business.Enums
         Outros,
         Bebida,
         Molho,
-        Tempero
+        Tempero,
+        CarneCordeiro
     }
 }

@@ -87,6 +87,22 @@ namespace Churrasdora.Business.Services
             ["Peixinho"] = ("peixinho bovino kg", "Bovino", true),
             ["LinguaBovina"] = ("lingua bovina kg", "Bovino", true),
 
+            // Cordeiro (2026-09-21) -- categoria nova, clássico gaúcho que faltava. Testados ao
+            // vivo: só Zaffari (e Muffato pra Paleta) têm produto real -- Atacadão rotula TODOS os
+            // cortes de cordeiro com a frase "Preço por quilo na peça", que já está na lista de
+            // exclusão global (protege outro item, ver comentário de "PeitoComOsso" em
+            // PrecosFallback.cs) -- preferi não reabrir essa lista compartilhada sem revalidar tudo
+            // que já funciona, então Atacadão fica de fora só pra Cordeiro (mesma decisão já
+            // tomada antes pro Peito com Osso). Amostra menor (1-2 fontes) é aceitável, mesmo
+            // padrão já usado pra outros itens nichados. Cabrito testado e descartado (zero
+            // produto em qualquer fonte) -- ver comentário em Business/Enums/CorteCordeiro.cs.
+            ["CostelaDeCordeiro"] = ("costela de cordeiro", "Cordeiro", true),
+            ["PernilDeCordeiro"]  = ("pernil de cordeiro", "Cordeiro", true),
+            ["PaletaDeCordeiro"]  = ("paleta de cordeiro", "Cordeiro", true),
+            // Carré é o corte mais nobre (tipo "francês", com osso exposto) -- preço bem mais alto
+            // que os outros 3 cortes de propósito, não é contaminação de linha premium.
+            ["CarreDeCordeiro"]   = ("carre de cordeiro", "Cordeiro", true),
+
             ["Costelinha"]      = ("costelinha suina kg", "Suino", true),
             ["Lombo"]           = ("lombo suino kg", "Suino", true),
             ["PicanhaSuina"]    = ("picanha suina kg", "Suino", true),

@@ -21,10 +21,17 @@ namespace Churrasdora.Business.Services
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
         private const double ProporcaoFrangoSuino = 0.3;
-        // Usados só sem carne bovina: nesse caso frango/suíno viram a carne principal e
-        // dividem pesoTotalCarne proporcionalmente entre si, em vez do "extra" de 30% (ver Calcular()).
+        // Cordeiro (2026-09-21) -- tratado como "extra" igual Frango/Suíno quando tem Bovino, mas
+        // com proporção menor (20% em vez de 30%) -- é uma carne mais cara e costuma entrar em
+        // porção menor/de "especial" no churrasco, não igual a um segundo prato principal.
+        private const double ProporcaoCordeiro = 0.2;
+        // Usados só sem carne bovina: nesse caso frango/suíno/cordeiro viram a carne principal e
+        // dividem pesoTotalCarne proporcionalmente entre si, em vez do "extra" fixo (ver Calcular()).
         private const double PesoRelativoFrango = 0.7;
         private const double PesoRelativoSuino = 0.85;
+        // Entre Frango (0.7) e Suíno (0.85) -- cordeiro tem bastante osso nos cortes populares
+        // (costela, pernil com osso), mas menos que frango inteiro proporcionalmente.
+        private const double PesoRelativoCordeiro = 0.75;
         private const double RedutorPetisco = 0.9;
         private const double FatorCarvaoGrande = 1.2;
         // Dois tamanhos de saco pra não recomendar sempre o pacote grande em churrascos pequenos
@@ -226,32 +233,38 @@ namespace Churrasdora.Business.Services
             // entre bovino/frango/suíno abaixo, não precisa mais ser atribuído a lugar nenhum.
             double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
 
-            // Com bovina selecionada: ela recebe o total, frango/suíno (se também escolhidos) entram
-            // como um extra de 30% cada, por cima do total.
-            // Sem bovina: frango/suíno viram a carne principal, então dividem pesoTotalCarne
-            // proporcionalmente entre si (por peso relativo) — evita cada um ficar preso a uma
-            // fração fixa baixa e resultar numa quantidade pouco realista quando só há uma carne.
+            // Com bovina selecionada: ela recebe o total, frango/suíno/cordeiro (se também
+            // escolhidos) entram como um extra por cima do total (30% frango/suíno, 20% cordeiro).
+            // Sem bovina: frango/suíno/cordeiro viram a carne principal, então dividem
+            // pesoTotalCarne proporcionalmente entre si (por peso relativo) — evita cada um ficar
+            // preso a uma fração fixa baixa e resultar numa quantidade pouco realista quando só há
+            // uma carne.
             bool temBovino = config.CortesBovinos.Count > 0;
             bool temFrango = config.CortesFrango.Count > 0;
             bool temSuino = config.CortesSuinos.Count > 0;
+            bool temCordeiro = config.CortesCordeiro.Count > 0;
 
             double pesoBovino = temBovino ? pesoTotalCarne : 0;
             double pesoFrango;
             double pesoSuino;
+            double pesoCordeiro;
 
             if (temBovino)
             {
                 pesoFrango = temFrango ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
                 pesoSuino = temSuino ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
+                pesoCordeiro = temCordeiro ? pesoTotalCarne * ProporcaoCordeiro : 0;
             }
             else
             {
-                double somaPesos = (temFrango ? PesoRelativoFrango : 0) + (temSuino ? PesoRelativoSuino : 0);
+                double somaPesos = (temFrango ? PesoRelativoFrango : 0) + (temSuino ? PesoRelativoSuino : 0) + (temCordeiro ? PesoRelativoCordeiro : 0);
                 pesoFrango = (temFrango && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoFrango / somaPesos) : 0;
                 pesoSuino = (temSuino && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoSuino / somaPesos) : 0;
+                pesoCordeiro = (temCordeiro && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoCordeiro / somaPesos) : 0;
             }
 
             ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoBovino, config.CortesBovinos.Count, resultado);
+            ProcessarCategoria(config.CortesCordeiro, CategoriaItem.CarneCordeiro, pesoCordeiro, config.CortesCordeiro.Count, resultado);
 
             // Leitão sai do ProcessarCategoria genérico pelo mesmo motivo do Frango Inteiro
             // abaixo -- conversão pra número de animais inteiros, não fração de peso em kg.
@@ -913,6 +926,10 @@ namespace Churrasdora.Business.Services
                 "ChaGelado"         => "Chá Gelado",
                 "AguaComGas"        => "Água com Gás",
                 "MaioneseDeBatata"  => "Maionese de Batata",
+                "CostelaDeCordeiro" => "Costela de Cordeiro",
+                "PernilDeCordeiro"  => "Pernil de Cordeiro",
+                "PaletaDeCordeiro"  => "Paleta de Cordeiro",
+                "CarreDeCordeiro"   => "Carré de Cordeiro",
                 _               => nomeEnum
             };
         }

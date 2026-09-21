@@ -39,6 +39,10 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.PrimitiveCollection<int[]>("CortesCordeiro")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.PrimitiveCollection<int[]>("CortesFrango")
                         .IsRequired()
                         .HasColumnType("integer[]");

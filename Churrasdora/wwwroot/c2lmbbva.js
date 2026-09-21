@@ -30,6 +30,13 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
+// Bug achado pelo dono (2026-09-22): valor.toFixed(2).replace('.', ',') só troca o separador
+// decimal, nunca teve separador de milhar -- em valores grandes (ex: dashboard de investimento
+// total) virava "136649,36" em vez de "136.649,36". Mesmo fix aplicado em app.js.
+function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     verificarAcesso();
     setupNavigation();
@@ -241,7 +248,7 @@ async function carregarDashboard() {
 
         definirValorMetrica('dashCarne', `${(data.totalCarneKg || 0).toString().replace('.', ',')} kg`);
         definirValorMetrica('dashPessoas', data.totalPessoas || 0);
-        definirValorMetrica('dashValor', `R$ ${(data.valorTotalEstimado || 0).toFixed(2).replace('.', ',')}`);
+        definirValorMetrica('dashValor', `R$ ${formatarMoeda(data.valorTotalEstimado || 0)}`);
     } catch (error) {
         Swal.fire('Erro', 'Não foi possível carregar as métricas do dashboard', 'error');
     }
@@ -647,7 +654,7 @@ function visualizarChurrasco(id) {
     let cardapio = '';
     if (c.listaDeCompras && c.listaDeCompras.length > 0) {
         c.listaDeCompras.forEach(item => {
-            const val = item.valorAproximado > 0 ? ` : R$ ${item.valorAproximado.toFixed(2).replace('.', ',')}` : '';
+            const val = item.valorAproximado > 0 ? ` : R$ ${formatarMoeda(item.valorAproximado)}` : '';
             const un = item.unidadeMedida ? ` ${item.unidadeMedida}` : '';
             cardapio += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.', ',')}${un})${val}\n`;
         });
@@ -656,7 +663,7 @@ function visualizarChurrasco(id) {
     }
 
     const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.adultosSemAlcool;
-    const valorPorPessoa = totalAdultos > 0 ? (c.valorTotal / totalAdultos).toFixed(2).replace('.', ',') : '0,00';
+    const valorPorPessoa = totalAdultos > 0 ? formatarMoeda(c.valorTotal / totalAdultos) : '0,00';
 
     const pessoasArr = [];
     if (c.convidados.homens > 0) pessoasArr.push(`${c.convidados.homens} Homens`);
@@ -671,11 +678,11 @@ function visualizarChurrasco(id) {
 👥 Pessoas: ${pessoasArr.join(', ')}\n
 🍖 CARDÁPIO:
 ${cardapio}
-💰 Total estimado total: R$ ${(c.valorTotal || 0).toFixed(2).replace('.', ',')}
+💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal || 0)}
 🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${valorPorPessoa}`;
 
     if (c.convidados.criancas > 0) {
-        const valorComCriancas = c.totalPessoas > 0 ? (c.valorTotal / c.totalPessoas).toFixed(2).replace('.', ',') : '0,00';
+        const valorComCriancas = c.totalPessoas > 0 ? formatarMoeda(c.valorTotal / c.totalPessoas) : '0,00';
         texto += `\nse incluir Crianças:\n🧾 Valor estimado por pessoa (${c.totalPessoas} no total): R$ ${valorComCriancas}`;
     }
 
@@ -1414,7 +1421,7 @@ function renderizarLinhasPrecos() {
 
     tbody.innerHTML = precos.map(p => {
         const classe = catClasse[p.categoria] || 'outros';
-        const valor  = `R$ ${Number(p.valorPorKg).toFixed(2).replace('.', ',')}`;
+        const valor  = `R$ ${formatarMoeda(Number(p.valorPorKg))}`;
         const data   = formatarDataHora(p.dataAtualizacao);
         const nomeBase = nomeBaseExibicao[p.nomeProduto] ?? p.nomeProduto;
         const nomeExibido = escapeHtml(nomeBase) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);

@@ -234,10 +234,11 @@ namespace Churrasdora.Business.Services
             // Clamp defensivo: o formulário já limita 0-100, mas não confiamos só no client.
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
 
-            // Carvão herda a margem extra automaticamente, pois seu cálculo abaixo é proporcional a pesoTotalCarne.
-            // Resultado.TotalCarneKg agora é propriedade calculada a partir de ListaDeCompras (ver
-            // Resultado.cs) -- pesoTotalCarne continua sendo só o ORÇAMENTO usado pra distribuir
-            // entre bovino/frango/suíno abaixo, não precisa mais ser atribuído a lugar nenhum.
+            // Resultado.TotalCarneKg é propriedade calculada a partir de ListaDeCompras (ver
+            // Resultado.cs) -- pesoTotalCarne abaixo é só o ORÇAMENTO TEÓRICO (baseado em
+            // convidados) usado pra distribuir entre bovino/frango/suíno/cordeiro. Carvão (mais
+            // abaixo) usa resultado.TotalCarneKg, não pesoTotalCarne -- carvão é proporcional à
+            // carne REALMENTE selecionada, não ao orçamento teórico (2026-09-22).
             double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
 
             // Com bovina selecionada: ela recebe o total, frango/suíno/cordeiro (se também
@@ -444,11 +445,18 @@ namespace Churrasdora.Business.Services
                 }
             }
 
-            if (config.CalcularCarvao)
+            // Bug achado pelo dono (2026-09-22): usava pesoTotalCarne (orçamento TEÓRICO baseado só
+            // em convidados) em vez da carne REALMENTE selecionada -- mesma classe de bug já
+            // corrigida pros Temperos (ver resultado.TotalCarneKg acima). Consequência dupla: 1)
+            // recomendava carvão mesmo sem nenhum corte de carne escolhido (nada pra assar); 2)
+            // superestimava/subestimava o carvão sempre que a carne real selecionada divergisse do
+            // orçamento teórico. resultado.TotalCarneKg já reflete a margem extra (fatorMargem já
+            // embutido nos pesos de cada corte processado acima) -- não precisa multiplicar de novo.
+            if (config.CalcularCarvao && resultado.TotalCarneKg > 0)
             {
                 // Mais de 10kg de carne: churrasco possivelmente mais longo, queima mais carvão (+20%).
-                double fatorCarvao = pesoTotalCarne >= 10.0 ? FatorCarvaoGrande : 1.0;
-                double totalCarvaoKg = pesoTotalCarne * fatorCarvao;
+                double fatorCarvao = resultado.TotalCarneKg >= 10.0 ? FatorCarvaoGrande : 1.0;
+                double totalCarvaoKg = resultado.TotalCarneKg * fatorCarvao;
 
                 // Dois tamanhos de saco pra não recomendar sempre o de 5kg num churrasco pequeno:
                 // usa 1 saco de 3kg quando o total cabe nele, senão sacos de 5kg arredondando pra

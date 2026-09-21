@@ -177,6 +177,21 @@ document.addEventListener('DOMContentLoaded', () => {
         authForm.addEventListener('input', salvarRascunhoAuth);
     }
 
+    // Bug achado pelo dono (2026-09-22): no mobile, apertar "Ir" no teclado (equivale a Enter) em
+    // qualquer campo do formulário (ex: número de convidados) enviava o churrasco na hora, sem dar
+    // chance de selecionar cortes/petiscos -- comportamento padrão de formulário HTML é submeter no
+    // Enter de um input. O esperado é só fechar o teclado (blur), deixando o envio de verdade só
+    // pro clique no botão. Exclui BUTTON de propósito -- Enter/Espaço com o próprio botão de
+    // enviar focado precisa continuar funcionando (acessibilidade via teclado).
+    const churrascoForm = document.getElementById('churrasco-form');
+    if (churrascoForm) {
+        churrascoForm.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.target.tagName === 'BUTTON' || event.target.tagName === 'TEXTAREA') return;
+            event.preventDefault();
+            event.target.blur();
+        });
+    }
+
     document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
         estrela.addEventListener('click', () => selecionarEstrelasFeedback(Number(estrela.dataset.estrela)));
         estrela.addEventListener('mouseenter', () => {
@@ -215,6 +230,16 @@ function renderizarOpcoes(containerId, opcoesArray, prefixo, ordemExibicao) {
             ${opcoesArray[index]}
         </label>
     `).join('');
+}
+
+// Bug achado pelo dono (2026-09-22): valor.toFixed(2) sozinho (usado espalhado pelo arquivo até
+// aqui) NUNCA teve separador de milhar, e em churrascos grandes o valor virava algo como
+// "136649.36" (nem separador de milhar, nem vírgula decimal brasileira) -- em alguns lugares um
+// .replace('.', ',') coberia só a vírgula decimal, mas continuava sem o separador de milhar
+// ("136649,36"). toLocaleString('pt-BR', ...) já fazia isso certo em UM lugar (dashboard, stat
+// card animado) -- esse helper generaliza esse jeito certo pro resto do arquivo.
+function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // "kg" é a única unidade fracionária de verdade (1,5kg de picanha faz sentido). O resto
@@ -351,7 +376,7 @@ async function carregarHistorico() {
                                     <span class="material-symbols-outlined">kebab_dining</span> ${churras.totalCarneKg.toFixed(1)}kg
                                 </span>
                                 <span class="meta-item cost">
-                                    <span class="material-symbols-outlined">payments</span> R$ ${churras.valorTotal.toFixed(2)}
+                                    <span class="material-symbols-outlined">payments</span> R$ ${formatarMoeda(churras.valorTotal)}
                                 </span>
                             </div>
                         </div>
@@ -496,7 +521,7 @@ function atualizarDashboardHome(data) {
                     </div>
                 </div>
                 <div class="activity-right">
-                    <span class="activity-cost">R$ ${churras.valorTotal.toFixed(2)}</span>
+                    <span class="activity-cost">R$ ${formatarMoeda(churras.valorTotal)}</span>
                     <span class="material-symbols-outlined chevron">chevron_right</span>
                 </div>
             </div>
@@ -846,7 +871,7 @@ function renderizarListaComprasDetalhes() {
         container.innerHTML = churras.listaDeCompras.map(item => `
             <div class="item-row">
                 <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                <span>R$ ${item.valorAproximado.toFixed(2)}</span>
+                <span>R$ ${formatarMoeda(item.valorAproximado)}</span>
                 <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
                     title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
                     onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
@@ -860,7 +885,7 @@ function renderizarListaComprasDetalhes() {
     // isso aqui no cliente pra não precisar buscar o churrasco de novo só pra atualizar o total.
     churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
     const totalEl = document.getElementById('modal-total-estimado');
-    if (totalEl) totalEl.textContent = `R$ ${churras.valorTotal.toFixed(2)}`;
+    if (totalEl) totalEl.textContent = `R$ ${formatarMoeda(churras.valorTotal)}`;
 
     atualizarValorDivisaoPessoa();
 }
@@ -1042,7 +1067,7 @@ function renderizarChecklist() {
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                    <span id="checklist-item-preco-${item.id}">R$ ${item.valorAproximado.toFixed(2)}</span>
+                    <span id="checklist-item-preco-${item.id}">R$ ${formatarMoeda(item.valorAproximado)}</span>
                     <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
                         id="checklist-item-editar-btn-${item.id}"
                         title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
@@ -1157,7 +1182,7 @@ function abrirExportacaoChecklist() {
     const formatarLinhaItem = item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
         const qtd = formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.', ',');
-        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.', ',')}`;
+        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(item.valorAproximado)}`;
     };
 
     const totalEstimado = itens.reduce((soma, i) => soma + i.valorAproximado, 0);
@@ -1178,9 +1203,9 @@ function abrirExportacaoChecklist() {
         texto += comprados.map(formatarLinhaItem).join('\n') + '\n\n';
     }
 
-    texto += `💰 Total estimado: R$ ${totalEstimado.toFixed(2).replace('.', ',')}\n`;
-    texto += `✅ Já gasto: R$ ${totalComprado.toFixed(2).replace('.', ',')}\n`;
-    texto += `🔲 Falta gastar: R$ ${totalFalta.toFixed(2).replace('.', ',')}`;
+    texto += `💰 Total estimado: R$ ${formatarMoeda(totalEstimado)}\n`;
+    texto += `✅ Já gasto: R$ ${formatarMoeda(totalComprado)}\n`;
+    texto += `🔲 Falta gastar: R$ ${formatarMoeda(totalFalta)}`;
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Checklist';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
@@ -1240,7 +1265,7 @@ function aplicarEstiloItemComprado(itemId, comprado) {
 // original, com o valorAtual daquele momento).
 function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
     const precoEl = document.getElementById(`checklist-item-preco-${itemId}`);
-    if (precoEl) precoEl.textContent = `R$ ${novoValor.toFixed(2)}`;
+    if (precoEl) precoEl.textContent = `R$ ${formatarMoeda(novoValor)}`;
 
     const btnEl = document.getElementById(`checklist-item-editar-btn-${itemId}`);
     if (btnEl) {
@@ -1335,13 +1360,13 @@ function atualizarChecklistResumo() {
     if (barra) barra.style.width = itens.length > 0 ? `${(comprados.length / itens.length) * 100}%` : '0%';
 
     const estimadoEl = document.getElementById('checklist-total-estimado');
-    if (estimadoEl) estimadoEl.textContent = `R$ ${totalEstimado.toFixed(2)}`;
+    if (estimadoEl) estimadoEl.textContent = `R$ ${formatarMoeda(totalEstimado)}`;
 
     const compradoEl = document.getElementById('checklist-total-comprado');
-    if (compradoEl) compradoEl.textContent = `R$ ${totalComprado.toFixed(2)}`;
+    if (compradoEl) compradoEl.textContent = `R$ ${formatarMoeda(totalComprado)}`;
 
     const restanteEl = document.getElementById('checklist-total-restante');
-    if (restanteEl) restanteEl.textContent = `R$ ${(totalEstimado - totalComprado).toFixed(2)}`;
+    if (restanteEl) restanteEl.textContent = `R$ ${formatarMoeda(totalEstimado - totalComprado)}`;
 
     const btnMarcarTodos = document.getElementById('btn-marcar-todos');
     if (btnMarcarTodos) {
@@ -1442,10 +1467,10 @@ function atualizarValorDivisaoPessoa() {
         valueEl.classList.toggle('clickable', temSeparacaoAtiva);
         if (temSeparacaoAtiva) {
             valueEl.setAttribute('data-tooltip', 'Ver divisão por bebida alcoólica');
-            valueEl.innerHTML = `R$ ${divisao.valorUnico.toFixed(2)} <span class="per-person-media-tag">média <span class="material-symbols-outlined per-person-chevron">chevron_right</span></span>`;
+            valueEl.innerHTML = `R$ ${formatarMoeda(divisao.valorUnico)} <span class="per-person-media-tag">média <span class="material-symbols-outlined per-person-chevron">chevron_right</span></span>`;
         } else if (totalPagantes > 0) {
             valueEl.removeAttribute('data-tooltip');
-            valueEl.innerText = `R$ ${divisao.valorUnico.toFixed(2)}`;
+            valueEl.innerText = `R$ ${formatarMoeda(divisao.valorUnico)}`;
         } else {
             valueEl.removeAttribute('data-tooltip');
             valueEl.innerText = `R$ 0,00`;
@@ -1458,8 +1483,8 @@ function atualizarValorDivisaoPessoa() {
         detalheEl.style.display = mostrar ? 'flex' : 'none';
         if (mostrar) {
             detalheEl.innerHTML = `
-                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</span>
-                <span>não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</span>
+                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$ ${formatarMoeda(divisao.valorQuemBebe)}</span>
+                <span>não bebe: R$ ${formatarMoeda(divisao.valorQuemNaoBebe)}</span>
             `;
         }
     }
@@ -2312,7 +2337,7 @@ function abrirExportacaoWhatsApp() {
     let itensStr = '';
     ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
-        itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${item.valorAproximado.toFixed(2).replace('.',',')}\n`;
+        itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(item.valorAproximado)}\n`;
     });
     
     const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0);
@@ -2326,22 +2351,22 @@ function abrirExportacaoWhatsApp() {
     texto += `📍 Local: ${local}\n\n`;
     texto += `👥 Pessoas: ${convidados.join(', ')}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
-    texto += `💰 Total estimado total: R$ ${c.valorTotal.toFixed(2).replace('.',',')}\n`;
+    texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;
     if (divisaoAdultos.temSeparacao) {
-        texto += `🍺 Valor por pessoa (${totalAdultos} adultos) quem bebe: R$ ${divisaoAdultos.valorQuemBebe.toFixed(2).replace('.',',')}\n`;
-        texto += `🧾 Valor por pessoa (${totalAdultos} adultos) quem não bebe: R$ ${divisaoAdultos.valorQuemNaoBebe.toFixed(2).replace('.',',')}\n`;
+        texto += `🍺 Valor por pessoa (${totalAdultos} adultos) quem bebe: R$ ${formatarMoeda(divisaoAdultos.valorQuemBebe)}\n`;
+        texto += `🧾 Valor por pessoa (${totalAdultos} adultos) quem não bebe: R$ ${formatarMoeda(divisaoAdultos.valorQuemNaoBebe)}\n`;
     } else {
-        texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${divisaoAdultos.valorUnico.toFixed(2).replace('.',',')}\n`;
+        texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${formatarMoeda(divisaoAdultos.valorUnico)}\n`;
     }
 
     if (c.convidados.criancas > 0) {
         const divisaoComCriancas = calcularDivisaoComBebidaAlcoolica(c, true);
         texto += `se incluir Crianças:\n`;
         if (divisaoComCriancas.temSeparacao) {
-            texto += `🍺 Valor por pessoa (${totalComCriancas} no total) quem bebe: R$ ${divisaoComCriancas.valorQuemBebe.toFixed(2).replace('.',',')}\n`;
-            texto += `🧾 Valor por pessoa (${totalComCriancas} no total) quem não bebe: R$ ${divisaoComCriancas.valorQuemNaoBebe.toFixed(2).replace('.',',')}\n`;
+            texto += `🍺 Valor por pessoa (${totalComCriancas} no total) quem bebe: R$ ${formatarMoeda(divisaoComCriancas.valorQuemBebe)}\n`;
+            texto += `🧾 Valor por pessoa (${totalComCriancas} no total) quem não bebe: R$ ${formatarMoeda(divisaoComCriancas.valorQuemNaoBebe)}\n`;
         } else {
-            texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${divisaoComCriancas.valorUnico.toFixed(2).replace('.',',')}\n`;
+            texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${formatarMoeda(divisaoComCriancas.valorUnico)}\n`;
         }
     }
 

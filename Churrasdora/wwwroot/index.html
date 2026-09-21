@@ -819,10 +819,20 @@
                     <input type="password" id="delete-account-password" placeholder="Sua senha atual">
                 </div>
                 <!-- Só aparece pra conta cadastrada via Google (sem senha, card #11) -- ver
-                     abrirExclusaoConta() em app.js, que alterna qual dos dois é exibido. -->
-                <p id="delete-account-sem-senha-aviso" class="confirm-modal-text" style="display: none; margin-bottom: 0;">
-                    Sua conta usa login com Google, sem senha cadastrada -- clicar em "Excluir" abaixo já confirma.
-                </p>
+                     abrirExclusaoConta() em app.js, que alterna qual dos dois é exibido. Digitar
+                     a palavra de confirmação é a barreira equivalente a "digitar a senha" que
+                     essas contas não têm -- sem isso, excluir ficava a 1 clique de distância
+                     (pedido do dono, "não fazer a pessoa apagar rápido"). -->
+                <div id="delete-account-sem-senha-aviso" style="display: none;">
+                    <p class="confirm-modal-text" style="margin-bottom: 8px;">
+                        Sua conta usa login com Google, sem senha cadastrada. Digite
+                        <b>EXCLUIR</b> abaixo pra confirmar.
+                    </p>
+                    <div class="input-field" style="margin-bottom: 0;">
+                        <label for="delete-account-confirmacao">Digite EXCLUIR para confirmar</label>
+                        <input type="text" id="delete-account-confirmacao" placeholder="EXCLUIR" autocomplete="off">
+                    </div>
+                </div>
                 <div id="delete-account-error-msg" class="error-msg" style="margin-top: 8px; margin-bottom: 0;"></div>
             </div>
             <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
@@ -887,7 +897,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.80"></script>
+    <script src="app.js?v=1.1.81"></script>
     <script src="capacitor-bridge.js?v=8"></script>
 </body>
 

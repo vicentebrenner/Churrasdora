@@ -122,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 
+    document.getElementById('delete-account-confirmacao').addEventListener('input', atualizarBotaoExcluirConta);
+
     const authForm = document.getElementById('auth-form');
     if (authForm) {
         authForm.addEventListener('input', salvarRascunhoAuth);
@@ -1763,8 +1765,15 @@ function confirmarLogout() {
 }
 
 // --- EXCLUSÃO DA PRÓPRIA CONTA ---
+// Contas sem senha (Google) não têm nada equivalente a "digitar a senha" pra confirmar a
+// exclusão -- sem isso, o botão "Excluir Conta" ficava a 1 clique de distância, fácil demais
+// pra uma ação permanente (pedido do dono, "não fazer a pessoa apagar rápido", mesmo padrão do
+// GitHub de digitar uma palavra fixa). Fica desabilitado até o texto bater exatamente.
+const PALAVRA_CONFIRMACAO_EXCLUIR_CONTA = 'EXCLUIR';
+
 function abrirExclusaoConta() {
     document.getElementById('delete-account-password').value = '';
+    document.getElementById('delete-account-confirmacao').value = '';
     document.getElementById('delete-account-error-msg').textContent = '';
 
     // Conta cadastrada via Google (card #11) não tem senha -- esconde o campo e mostra o
@@ -1772,6 +1781,8 @@ function abrirExclusaoConta() {
     const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     document.getElementById('delete-account-password-field').style.display = temSenha ? '' : 'none';
     document.getElementById('delete-account-sem-senha-aviso').style.display = temSenha ? 'none' : '';
+
+    atualizarBotaoExcluirConta();
 
     document.getElementById('delete-account-modal').classList.add('active');
 
@@ -1785,6 +1796,18 @@ function fecharExclusaoConta() {
     document.getElementById('delete-account-modal').classList.remove('active');
 }
 
+// Reaproveitado no listener de input (digitar) e logo ao abrir o modal.
+function atualizarBotaoExcluirConta() {
+    const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
+    const btn = document.getElementById('btn-confirmar-excluir-conta');
+    if (temSenha) {
+        btn.disabled = false;
+        return;
+    }
+    const digitado = document.getElementById('delete-account-confirmacao').value.trim();
+    btn.disabled = digitado !== PALAVRA_CONFIRMACAO_EXCLUIR_CONTA;
+}
+
 async function confirmarExclusaoConta() {
     const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     const senha = document.getElementById('delete-account-password').value;
@@ -1793,6 +1816,10 @@ async function confirmarExclusaoConta() {
 
     if (temSenha && !senha) {
         errorMsg.textContent = 'Digite sua senha para confirmar.';
+        return;
+    }
+    if (!temSenha && document.getElementById('delete-account-confirmacao').value.trim() !== PALAVRA_CONFIRMACAO_EXCLUIR_CONTA) {
+        errorMsg.textContent = `Digite "${PALAVRA_CONFIRMACAO_EXCLUIR_CONTA}" para confirmar.`;
         return;
     }
 

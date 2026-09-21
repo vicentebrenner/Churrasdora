@@ -149,6 +149,13 @@ namespace Churrasdora.Controllers
                 // 3 minutos do middleware, pra não "piscar" como offline entre atualizações.
                 var limiteOnline = DateTime.UtcNow.AddMinutes(-5);
 
+                // Uma query só (GROUP BY) pra todos os usuários, em vez de uma query COUNT por
+                // usuário dentro do loop -- essa tela recarrega a cada 2 minutos enquanto o admin
+                // fica com a aba aberta (c2lmbbva.js, setInterval de carregarUsuarios), então o
+                // N+1 antigo virava centenas de queries por hora.
+                var contagens = await _resultadoRepository.ContarChurrascosPorUsuarioIdsAsync(
+                    usuariosEntities.Select(u => u.Id));
+
                 var usuarios = new List<object>();
                 foreach (var u in usuariosEntities.OrderBy(x => x.Nome))
                 {
@@ -162,7 +169,7 @@ namespace Churrasdora.Controllers
                         // JSON sempre sair com o sufixo correto (o admin.js compara datas).
                         dataCriacao = DateTime.SpecifyKind(u.DataCriacao, DateTimeKind.Utc),
                         online = u.UltimaAtividade.HasValue && DateTime.SpecifyKind(u.UltimaAtividade.Value, DateTimeKind.Utc) > limiteOnline,
-                        totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(u.Id)
+                        totalChurrascos = contagens.TryGetValue(u.Id, out var count) ? count : 0
                     });
                 }
 

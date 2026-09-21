@@ -1613,10 +1613,7 @@ async function handleGoogleLoginNativo() {
         const idToken = await window.loginComGoogleNativo();
         await handleGoogleCredentialResponse({ credential: idToken });
     } catch (err) {
-        // TEMPORÁRIO (card #57, diagnóstico 2026-09-20): mostra o erro técnico de verdade em vez
-        // da mensagem genérica -- logcat não estava expondo a exceção do plugin nativo. Reverter
-        // pra mensagem genérica assim que o login nativo estiver confirmado funcionando.
-        showToast('Erro Google: ' + (err?.message || err?.code || JSON.stringify(err) || 'desconhecido'), 'error');
+        showToast('Não foi possível entrar com o Google.', 'error');
     } finally {
         if (botaoVisual) botaoVisual.disabled = false;
         if (textoEl && textoOriginal) textoEl.textContent = textoOriginal;

@@ -112,14 +112,22 @@ namespace Churrasdora.Business.Services
         private const double ConsumoGeloPorPessoaKg = 0.7;
         private const double PesoSacoGeloKg = 5.0;
 
-        // Molhos e Temperos (card #59, 2026-09-21) -- categorias novas, mesmo espírito de
-        // condimento consumido em pouca quantidade já usado pro Sal Grosso/Pimenta Biquinho em
-        // Petisco. Molho (garrafa 280-400g): 1 garrafa serve 12 pessoas. Pimenta do Reino (pote
-        // pequeno, 30-60g): consumida em quantidade minúscula, 1 pote serve 20 pessoas. Sal
-        // Grosso mantém a mesma regra que já tinha quando ainda era exibido em Petisco.
+        // Molhos (card #59, 2026-09-21) -- condimento de MESA (cada um usa no próprio prato ao
+        // servir), por isso continua escalando por PESSOA, mesmo espírito do Ketchup/Maionese.
+        // Molho (garrafa 280-400g): 1 garrafa serve 12 pessoas.
         private const double PessoasPorGarrafaMolho = 12.0;
-        private const double PessoasPorKgSalGrosso = 10.0;
-        private const double PessoasPorPotePimentaDoReino = 20.0;
+
+        // Temperos (card #59, 2026-09-21) -- diferente de Molho, tempero vai DIRETO NA CARNE
+        // antes/durante o preparo -- por isso escala pelo PESO DE CARNE REALMENTE SELECIONADA
+        // (resultado.TotalCarneKg), não por pessoa (achado do dono: dois churrascos com o mesmo
+        // nº de convidados mas quantidade de carne diferente precisam de tempero diferente, não
+        // do mesmo jeito que bebida/petisco escalam com gente). Sal Grosso: ~15g de sal por kg
+        // de carne (regra clássica de churrasco brasileiro, "1 colher de sopa rasa por kg"),
+        // comprado em pacotes de 1kg (não existe fracionado no mercado). Pimenta do Reino: usada
+        // bem mais esparsamente que sal (só uma polvilhada leve, não em toda a carne) -- 1 pote
+        // pequeno (30-60g) rende pra ~25kg de carne.
+        private const double KgSalGrossoPorKgCarne = 0.015;
+        private const double KgCarnePorPotePimentaDoReino = 25.0;
 
         // Água em galão de 5L (card #53, 2026-09-18) -- ~R$7-13 o galão contra R$1,69 a garrafa
         // de 500ml, bem mais em conta por litro pra churrasco grande. Diferente do Energético: o
@@ -291,8 +299,12 @@ namespace Churrasdora.Business.Services
                 {
                     // Mantido aqui só pra churrascos ANTIGOS que já tinham esse índice salvo em
                     // Petiscos -- a partir do card #59 (2026-09-21), a tela só oferece esse item
-                    // via Temperos (ver loop de config.Temperos abaixo, mesma regra de 1kg/10 pessoas).
-                    double qtd = Math.Ceiling(totalPessoas / PessoasPorKgSalGrosso) * fatorMargem;
+                    // via Temperos (ver loop de config.Temperos abaixo, mesma regra de kg de sal
+                    // por kg de carne). Usa resultado.TotalCarneKg (carne REALMENTE selecionada e
+                    // já adicionada em ListaDeCompras até aqui), não pesoTotalCarne (que é só o
+                    // orçamento teórico baseado em convidados, poderia sugerir sal mesmo sem
+                    // nenhum corte escolhido).
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
@@ -570,17 +582,25 @@ namespace Churrasdora.Business.Services
                 string nomeTempero = tempero.ToString();
                 double precoMedioTempero = ObterPrecoMedio(nomeTempero);
 
+                // Sem nenhum corte de carne selecionado, não tem o que temperar -- evita mostrar
+                // uma linha "0kg"/"0 pote" na lista de compras.
+                if (resultado.TotalCarneKg <= 0) continue;
+
                 if (nomeTempero == "SalGrosso")
                 {
-                    // 1kg serve 10 pessoas -- mesma regra de quando esse item só existia em Petisco.
-                    double qtd = Math.Ceiling(totalPessoas / PessoasPorKgSalGrosso) * fatorMargem;
+                    // Escala por CARNE REALMENTE SELECIONADA (resultado.TotalCarneKg, já populado
+                    // pelos cortes processados acima), não por pessoa nem pelo orçamento teórico
+                    // -- tempero vai direto na carne, ver comentário de KgSalGrossoPorKgCarne.
+                    // ~15g de sal por kg de carne, comprado em pacotes de 1kg (não existe fracionado).
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorMargem;
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
                 }
                 else if (nomeTempero == "PimentaDoReino")
                 {
-                    // Pote pequeno (30-60g), consumido em quantidade minúscula -- 1 pote serve 20 pessoas.
-                    double qtd = Math.Ceiling(totalPessoas / PessoasPorPotePimentaDoReino) * fatorMargem;
+                    // Mesma lógica do Sal Grosso acima (escala por carne real, não por pessoa) --
+                    // usada bem mais esparsamente, 1 pote pequeno rende pra ~25kg de carne.
+                    double qtd = Math.Ceiling(resultado.TotalCarneKg / KgCarnePorPotePimentaDoReino) * fatorMargem;
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "pote", valor);
                 }

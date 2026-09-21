@@ -3039,16 +3039,80 @@ body.light-theme .recent-empty-state {
     gap: 8px;
 }
 
-/* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, mostra as
-   duas linhas em vez de um valor só -- fonte menor que o padrão de 16px do .per-person-row
-   (herdado) pra não deixar a linha alta demais no mobile com duas informações. */
-.per-person-split {
+/* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, o valor
+   principal vira uma média (idêntico ao valor de sempre) com uma etiqueta pequena "média" ao
+   lado, e um botão de seta revela o detalhe (.per-person-detalhe) por baixo -- mesmo padrão
+   visual de "esconder complexidade atrás de um toggle" já usado no .child-toggle-btn. */
+.per-person-media-tag {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.per-person-toggle-btn {
+    background: none;
+    border: none;
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--md-sys-color-secondary-text);
+    position: relative;
+}
+
+.per-person-toggle-btn .material-symbols-outlined {
+    font-size: 18px;
+    transform: rotate(90deg);
+    transition: transform 0.2s ease;
+}
+
+.per-person-toggle-btn.active .material-symbols-outlined {
+    transform: rotate(-90deg);
+}
+
+.per-person-toggle-btn[data-tooltip]::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 130%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-background);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    box-shadow: var(--md-sys-elevation-1);
+    z-index: 5;
+}
+
+.per-person-toggle-btn:hover[data-tooltip]::before {
+    opacity: 1;
+}
+
+.per-person-detalhe {
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--md-sys-color-outline);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.per-person-detalhe .bebe {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    font-size: 13px;
-    text-align: right;
+    align-items: center;
+    gap: 3px;
+    color: var(--md-sys-color-primary);
+}
+
+.per-person-detalhe .bebe .material-symbols-outlined {
+    font-size: 14px;
 }
 
 .child-toggle-btn {

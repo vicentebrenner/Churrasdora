@@ -77,6 +77,7 @@ let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let churrascoChecklistAtual = null;
 let incluirCriancasDivisao = false;
+let mostrarDivisaoBebidaAlcoolica = false;
 
 let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
@@ -711,6 +712,7 @@ function confirmarDeletar() {
 function abrirDetalhes(churras) {
     churrascoExibindoModal = churras;
     incluirCriancasDivisao = false;
+    mostrarDivisaoBebidaAlcoolica = false;
     
     document.getElementById('modal-title').innerText = churras.nomeEvento;
     
@@ -750,9 +752,13 @@ function abrirDetalhes(churras) {
                         <span class="material-symbols-outlined">child_care</span>
                     </button>
                     ` : ''}
+                    <button type="button" class="per-person-toggle-btn" id="bebida-split-toggle" onclick="toggleDivisaoBebidaAlcoolica()" data-tooltip="Ver divisão por bebida alcoólica" style="display: none;">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
                 </div>
                 <div id="modal-per-person-value">R$ 0,00</div>
             </div>
+            <div id="modal-per-person-detalhe" class="per-person-detalhe" style="display: none;"></div>
         </div>
     `;
 
@@ -1343,6 +1349,11 @@ function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
     };
 }
 
+function toggleDivisaoBebidaAlcoolica() {
+    mostrarDivisaoBebidaAlcoolica = !mostrarDivisaoBebidaAlcoolica;
+    atualizarValorDivisaoPessoa();
+}
+
 function atualizarValorDivisaoPessoa() {
     if (!churrascoExibindoModal) return;
     const c = churrascoExibindoModal;
@@ -1351,18 +1362,30 @@ function atualizarValorDivisaoPessoa() {
     const totalPagantes = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0) + (incluirCriancasDivisao ? (c.convidados.criancas || 0) : 0);
 
     const valueEl = document.getElementById('modal-per-person-value');
+    const toggleBtn = document.getElementById('bebida-split-toggle');
+    const detalheEl = document.getElementById('modal-per-person-detalhe');
+
+    if (toggleBtn) toggleBtn.style.display = (totalPagantes > 0 && divisao.temSeparacao) ? '' : 'none';
+
     if (valueEl) {
         if (totalPagantes > 0 && divisao.temSeparacao) {
-            valueEl.innerHTML = `
-                <div class="per-person-split">
-                    <div>🍺 Bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</div>
-                    <div>Não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</div>
-                </div>
-            `;
+            valueEl.innerHTML = `R$ ${divisao.valorUnico.toFixed(2)} <span class="per-person-media-tag">média</span>`;
         } else if (totalPagantes > 0) {
             valueEl.innerText = `R$ ${divisao.valorUnico.toFixed(2)}`;
         } else {
             valueEl.innerText = `R$ 0,00`;
+        }
+    }
+
+    if (toggleBtn && detalheEl) {
+        const mostrar = totalPagantes > 0 && divisao.temSeparacao && mostrarDivisaoBebidaAlcoolica;
+        toggleBtn.classList.toggle('active', mostrar);
+        detalheEl.style.display = mostrar ? 'flex' : 'none';
+        if (mostrar) {
+            detalheEl.innerHTML = `
+                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$ ${divisao.valorQuemBebe.toFixed(2)}</span>
+                <span>não bebe: R$ ${divisao.valorQuemNaoBebe.toFixed(2)}</span>
+            `;
         }
     }
 }

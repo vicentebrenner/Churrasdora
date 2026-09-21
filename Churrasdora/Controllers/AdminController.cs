@@ -105,7 +105,7 @@ namespace Churrasdora.Controllers
             try
             {
                 var totalUsuarios = await _userManager.Users.CountAsync();
-                var churrascos = (await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync()).ToList();
+                var churrascos = (await _resultadoRepository.ObterResultadosParaDashboardAsync()).ToList();
                 
                 var totalChurrascos = churrascos.Count;
 

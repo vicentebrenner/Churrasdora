@@ -174,7 +174,11 @@ namespace Churrasdora.Business.Services
         private static readonly HashSet<string> TemperosDeGuarnicaoPequena = new()
         {
             "PimentaDoReino", "PimentaBiquinho", "AlhoFrito", "Paprica", "Alecrim",
-            "Oregano", "Cominho", "TemperoProntoParaCarne", "MolhoIngles"
+            "Oregano", "Cominho", "TemperoProntoParaCarne", "MolhoIngles",
+            // Ajuste de ingredientes (2026-09-21) -- mesma regra dos demais (1 unidade rende pra
+            // ~25kg de carne). Cominho acima é mantido só pra churrascos antigos que já tinham esse
+            // índice salvo -- não aparece mais na tela (ver OrdemExibicaoTempero em app.js).
+            "TemperoVerde", "SalDeParrilla", "AzeiteDeOliva"
         };
         private static readonly Dictionary<string, string> UnidadeTemperoPequeno = new()
         {
@@ -187,6 +191,9 @@ namespace Churrasdora.Business.Services
             ["Cominho"] = "pote",
             ["TemperoProntoParaCarne"] = "pacote",
             ["MolhoIngles"] = "garrafa",
+            ["TemperoVerde"] = "pacote",
+            ["SalDeParrilla"] = "pacote",
+            ["AzeiteDeOliva"] = "garrafa",
         };
 
         // Água em galão de 5L (card #53, 2026-09-18) -- ~R$7-13 o galão contra R$1,69 a garrafa
@@ -918,6 +925,10 @@ namespace Churrasdora.Business.Services
                 "TemperoProntoParaCarne" => "Tempero Pronto para Carne",
                 "MolhoIngles"       => "Molho Inglês",
                 "Limao"             => "Limão",
+                "TemperoVerde"      => "Tempero Verde",
+                "SalDeParrilla"     => "Sal de Parrilla",
+                "AzeiteDeOliva"     => "Azeite de Oliva",
+                "MostardaComMel"    => "Mostarda e Mel",
                 "Alcool"            => "Álcool",
                 "FosforoIsqueiro"   => "Fósforo/Isqueiro",
                 "SacoDeLixo"        => "Saco de Lixo",

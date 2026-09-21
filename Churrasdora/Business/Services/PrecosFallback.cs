@@ -56,10 +56,12 @@ namespace Churrasdora.Business.Services
             ("Panceta",         "Suino", 28.00m),
             ("JoelhoSuino",     "Suino", 18.00m),
             // Sem preço de scraper (mesma situação do Lagarto acima -- testado ao vivo em
-            // 2026-09-18, nenhuma das 3 fontes tem "Toucinho"/"Papada Suína" cadastrado
-            // com preço real disponível). Preços estimados manualmente.
+            // 2026-09-18, nenhuma das 3 fontes tem "Toucinho" cadastrado com preço real
+            // disponível). Preço estimado manualmente.
+            // PapadaSuina removida da tela (ajuste de ingredientes, 2026-09-21) -- enum mantido
+            // (nunca remover/reordenar), só some do OrdemExibicaoSuino em app.js. Fallback removido
+            // por não ser mais lido por nenhum churrasco novo.
             ("Toucinho",    "Suino", 22.00m),
-            ("PapadaSuina", "Suino", 30.00m),
             // Leitão também sem preço de scraper (não encontrado). Preço estimado por kg --
             // igual Frango Inteiro, é vendido/comprado como animal inteiro, não fração de peso
             // (ver conversão pra "unidade" no CalculadoraService).
@@ -74,7 +76,8 @@ namespace Churrasdora.Business.Services
             ("CoxinhaDaAsa", "Frango", 19.00m),
             ("FileDePeito",  "Frango", 23.00m),
             ("FrangoInteiro", "Frango", 12.00m),
-            ("Sassami",       "Frango", 26.00m),
+            // Sassami removido da tela (ajuste de ingredientes, 2026-09-21) -- enum mantido (nunca
+            // remover/reordenar), só some do OrdemExibicaoFrango em app.js.
             ("FrangoPassarinho", "Frango", 14.00m),
             ("FileDeCoxa", "Frango", 17.00m),
             ("MeioDaAsa",  "Frango", 28.00m),
@@ -139,7 +142,8 @@ namespace Churrasdora.Business.Services
             ("PimentaoAssado",    "Petisco", 15.00m),   // preço por kg (pimentão cru)
             ("Croquete",          "Petisco", 41.00m),   // preço de 1 pacote congelado (380g)
             ("BolinhoDeQueijo",   "Petisco", 20.00m),   // preço estimado manualmente -- sem produto real encontrado
-            ("BolinhoDeBacalhau", "Petisco", 34.00m),   // preço de 1 pacote congelado (270-320g)
+            // BolinhoDeBacalhau removido da tela (ajuste de ingredientes, 2026-09-21) -- enum
+            // mantido (nunca remover/reordenar), só some do OrdemExibicaoPetisco em app.js.
             // MaioneseDeBatata (2026-09-21) -- mesmo caso do Vinagrete: prato específico sem
             // produto único vendido no mercado (testado ao vivo, só existe lata de salada de atum
             // ou maionese pura) -- preço estimado manualmente, sem entrada no scraper.
@@ -204,11 +208,25 @@ namespace Churrasdora.Business.Services
             ("Paprica",                "Tempero", 10.00m), // preço de 1 pote pequeno (20-60g)
             ("Alecrim",                "Tempero", 6.00m),  // preço de 1 pote pequeno (25g)
             ("Oregano",                "Tempero", 7.00m),  // preço de 1 pote pequeno (10-25g)
-            ("Cominho",                "Tempero", 8.00m),  // preço de 1 pote pequeno (40-50g)
+            // Cominho removido da tela (ajuste de ingredientes, 2026-09-21) -- enum mantido (nunca
+            // remover/reordenar), só some do OrdemExibicaoTempero em app.js.
             ("AlhoPicado",             "Tempero", 9.00m),  // preço por kg (congelado/refrigerado)
             ("TemperoProntoParaCarne", "Tempero", 6.00m),  // preço de 1 pacote (40-60g)
             ("MolhoIngles",            "Tempero", 5.00m),  // preço de 1 garrafa (150ml)
             ("Limao",                  "Tempero", 13.00m), // preço por kg (limão taiti)
+
+            // Ajuste de ingredientes (2026-09-21) -- testados ao vivo contra Zaffari/Atacadão/
+            // Muffato antes de decidir esses valores (ver ScraperSupermercadoService.cs pros
+            // termos de busca).
+            ("TemperoVerde",  "Tempero", 3.50m),  // preço de 1 pacote pequeno (15-49g)
+            // "Sal de Parrilla": amostra bem espalhada (R$5-27, linhas de marca variam bastante) --
+            // fallback só serve até o primeiro scraping real popular o preço de mercado.
+            ("SalDeParrilla", "Tempero", 18.00m), // preço de 1 pacote (300-1000g)
+            // "Azeite de Oliva": variação de preço grande de propósito (linhas importadas premium
+            // convivem com garrafas nacionais bem mais baratas) -- filtro de mediana/IQR do
+            // scraper deve convergir pra faixa comum, não pros extremos.
+            ("AzeiteDeOliva", "Tempero", 28.00m), // preço de 1 garrafa (500ml)
+            ("MostardaComMel", "Molho", 18.00m),  // preço de 1 pote/garrafa (200-475g)
         };
     }
 }

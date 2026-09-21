@@ -96,13 +96,19 @@ const EnumCordeiro = ["Costela de Cordeiro", "Pernil de Cordeiro", "Paleta de Co
 // continuar sendo o ordinal certo (ver renderizarOpcoes) -- não dá pra só reordenar o array Enum*
 // direto, senão o índice de cada nome mudaria e desalinharia com o que já está salvo no banco.
 const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
-const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10, 12];
-const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12, 8];
+// Ajuste de ingredientes (2026-09-21): Papada Suína (índice 12) e Sassami (índice 8) saíram da
+// ordem de exibição -- enum C# mantido intacto (nunca remover/reordenar), só some da tela.
+const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10];
+const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 4, 5, 6, 9, 11, 10, 12];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel"];
-const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde"];
-const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão"];
+const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde", "Mostarda e Mel"];
+const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão", "Tempero Verde", "Sal de Parrilla", "Azeite de Oliva"];
+// Ajuste de ingredientes (2026-09-21): Cominho (índice 7) saiu da ordem de exibição -- enum C#
+// mantido intacto (nunca remover/reordenar), só some da tela. Tempero Verde/Sal de Parrilla/Azeite
+// de Oliva são itens novos, acrescentados no final.
+const OrdemExibicaoTempero = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14];
 
 // Card #59 (2026-09-21): "Sal Grosso" (índice 11) deixou de ser exibido aqui -- passou a ser
 // escolhido via categoria Tempero (EnumTempero acima). O índice continua existindo no enum C#
@@ -112,7 +118,9 @@ const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho
 // Frito (índices 26/27, migraram pra Tempero). Reordenação por popularidade (card #60) ainda
 // pendente, ver CLAUDE.md -- por enquanto só remove esses índices da ordem de exibição, mantendo
 // o resto na ordem original.
-const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
+// Ajuste de ingredientes (2026-09-21): Bolinho de Bacalhau (índice 36) também saiu da ordem de
+// exibição, mesma regra (enum mantido, só some da tela).
+const OrdemExibicaoPetisco = [0, 1, 2, 3, 4, 5, 6, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 35, 37];
 
 // Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
 // clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
@@ -146,7 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarOpcoes('grid-bebida', EnumBebida, 'bebida');
     renderizarOpcoes('grid-outros', EnumOutros, 'outros');
     renderizarOpcoes('grid-molho', EnumMolho, 'molho');
-    renderizarOpcoes('grid-tempero', EnumTempero, 'tempero');
+    renderizarOpcoes('grid-tempero', EnumTempero, 'tempero', OrdemExibicaoTempero);
 
     document.getElementById('btn-confirmar-excluir').addEventListener('click', confirmarDeletar);
 

@@ -10,6 +10,10 @@ namespace Churrasdora.Business.Enums
         // Fase 2 (2026-09-21) -- PimentaBiquinho e AlhoFrito são os MESMOS itens que já existiam
         // em Petisco, reposicionados pra Tempero (índices antigos preservados lá).
         PimentaBiquinho, AlhoFrito,
-        Paprica, Alecrim, Oregano, Cominho, AlhoPicado, TemperoProntoParaCarne, MolhoIngles, Limao
+        Paprica, Alecrim, Oregano, Cominho, AlhoPicado, TemperoProntoParaCarne, MolhoIngles, Limao,
+        // Ajuste de ingredientes (2026-09-21) -- Cominho (índice acima) deixou de ser oferecido na
+        // tela (nunca remover/reordenar, ver regra do card #33), só some do OrdemExibicaoTempero em
+        // app.js. TemperoVerde/SalDeParrilla/AzeiteDeOliva são itens novos, testados ao vivo.
+        TemperoVerde, SalDeParrilla, AzeiteDeOliva
     }
 }

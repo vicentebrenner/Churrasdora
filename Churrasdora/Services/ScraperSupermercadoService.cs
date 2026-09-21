@@ -129,7 +129,8 @@ namespace Churrasdora.Business.Services
             ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango", true),
             ["FileDePeito"]  = ("file de peito de frango kg", "Frango", true),
             ["FrangoInteiro"] = ("frango inteiro kg", "Frango", true),
-            ["Sassami"]       = ("sassami de frango kg", "Frango", true),
+            // Sassami removido da tela (ajuste de ingredientes, 2026-09-21) -- sem entrada aqui, ver
+            // comentário em PrecosFallback.cs.
             ["FrangoPassarinho"] = ("frango a passarinho kg", "Frango", true),
             // "Filé de Coxa" sozinho quase não existe como produto -- o mercado real vende
             // "Filé de Coxa e Sobrecoxa" combinado (testado ao vivo em 2026-09-18, 9/9 resultados
@@ -223,7 +224,8 @@ namespace Churrasdora.Business.Services
             // BolinhoDeQueijo: testado exaustivamente ao vivo (várias variações de termo) -- todo
             // produto encontrado com esse nome exato está com estoque zerado (Price=0) nas 3
             // fontes -- fica só com preço manual em PrecosFallback.cs, sem entrada aqui.
-            ["BolinhoDeBacalhau"] = ("bolinho de bacalhau congelado", "Petisco", false),
+            // BolinhoDeBacalhau removido da tela (ajuste de ingredientes, 2026-09-21) -- sem entrada
+            // aqui, ver comentário em PrecosFallback.cs.
             // "5kg" (não "kg" solto) de propósito: arroz nunca é vendido a granel, só em pacotes
             // fechados. "arroz kg" casava tanto pacotes de 1kg (~R$4) quanto de 5kg (~R$19, preço
             // do pacote INTEIRO, não por kg) e até ração de cachorro — a média saía sem sentido
@@ -345,7 +347,8 @@ namespace Churrasdora.Business.Services
             // "tempero" no nome filtra isso (só 2 amostras reais sobram, mas limpas).
             ["Alecrim"] = ("alecrim tempero", "Tempero", false),
             ["Oregano"] = ("oregano", "Tempero", false),
-            ["Cominho"] = ("cominho", "Tempero", false),
+            // Cominho removido da tela (ajuste de ingredientes, 2026-09-21) -- sem entrada aqui, ver
+            // comentário em PrecosFallback.cs.
             ["AlhoPicado"] = ("alho picado", "Tempero", true),
             ["TemperoProntoParaCarne"] = ("tempero pronto para carne", "Tempero", false),
             ["MolhoIngles"] = ("molho ingles", "Tempero", false),
@@ -353,6 +356,24 @@ namespace Churrasdora.Business.Services
             // puro traz majoritariamente produto de limpeza, suco, refrigerante, iogurte e até
             // espremedor de limão (utensílio) -- exigir "taiti" no nome trava só no fruto cru.
             ["Limao"] = ("limao taiti kg", "Tempero", true),
+
+            // Ajuste de ingredientes (2026-09-21), testados ao vivo contra Zaffari/Atacadão/Muffato.
+            ["TemperoVerde"] = ("tempero verde", "Tempero", false),
+            // "sal de parrilla": "parrilla" era palavra da lista de exclusão GLOBAL (protegia Sal
+            // Grosso de misturar com essa linha) -- removida daqui pra baixo em PalavrasExcluidas,
+            // já que bloquearia esse item buscar a si mesmo. Testado ao vivo que Sal Grosso continua
+            // protegido sozinho (nenhum produto de parrilla tem "grosso" no nome) -- mesmo padrão já
+            // usado antes pro "provolone"/"molho".
+            ["SalDeParrilla"] = ("sal de parrilla", "Tempero", false),
+            // "azeite de oliva": amostra com variação de preço grande (linhas importadas premium
+            // convivem com garrafas nacionais baratas) -- aceito, é a realidade do mercado pra esse
+            // produto, não contaminação de produto errado. Filtro de mediana/IQR reduz o impacto.
+            ["AzeiteDeOliva"] = ("azeite de oliva", "Tempero", false),
+            // "mostarda mel" (sem o "e") -- termo mais limpo, pega tanto "Mostarda com Mel" quanto
+            // "Mostarda e Mel" (nomes reais variam entre as marcas). Resíduo pequeno (1 chips sabor
+            // mostarda-mel, sem "salgadinho" no nome pra já cair na exclusão global) aceito -- é
+            // minoria da amostra e mais barato que o produto real, o filtro de mediana/IQR descarta.
+            ["MostardaComMel"] = ("mostarda mel", "Molho", false),
         };
 
         public ScraperSupermercadoService(
@@ -567,7 +588,6 @@ namespace Churrasdora.Business.Services
             "churrasqueira",  // grelha/equipamento, não o carvão em si
             "salame",         // embutido diferente, poluía busca de sal grosso
             "himalaia",       // sal gourmet, poluía busca de sal grosso comum
-            "parrilla",       // linha de sal temperado diferente do sal grosso comum
             "preço por quilo", // sinaliza produto vendido por kg na peça, não pacote fechado
             // Adicionadas testando os itens novos do card #33:
             "jerked",         // carne seca, poluía busca de Coxão Duro
@@ -635,6 +655,13 @@ namespace Churrasdora.Business.Services
         // "maionese pote" ainda não traz nenhum "Molho Barbecue" com a exclusão removida, porque
         // o filtro de palavra-chave obrigatória já exige "maionese" no nome (um produto de molho
         // não tem essa palavra) -- mesma proteção do Provolone acima.
+        //
+        // Mesmo motivo pra remover "parrilla" em 2026-09-21 (ajuste de ingredientes): protegia a
+        // busca de Sal Grosso de uma linha "Sal de Parrilla" aparecer misturada, mas bloquearia por
+        // completo o item NOVO SalDeParrilla buscar a si mesmo. Testado ao vivo: "sal grosso" não
+        // traz nenhum produto de parrilla com a exclusão removida, porque o filtro de palavra-chave
+        // obrigatória já exige "grosso" no nome (nenhum produto de parrilla tem essa palavra) --
+        // mesma proteção do Provolone/Molho acima.
 
         // Acha um peso de pacote no NOME do produto (ex: "2,5kg", "500g") pra normalizar o preço dos
         // itens vendidoPorKg=true. Pega a ÚLTIMA ocorrência (peso de pacote costuma vir no final do

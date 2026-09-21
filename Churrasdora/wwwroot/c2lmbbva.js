@@ -1317,6 +1317,11 @@ function renderizarLinhasPrecos() {
         'TemperoProntoParaCarne': ' (pacote)',
         'MolhoIngles':      ' (garrafa)',
         'Limao':            ' (kg)',
+        // Ajuste de ingredientes (2026-09-21)
+        'TemperoVerde':     ' (pacote)',
+        'SalDeParrilla':    ' (pacote)',
+        'AzeiteDeOliva':    ' (garrafa)',
+        'MostardaComMel':   ' (garrafa)',
         'Alcool':           ' (frasco)',
         'FosforoIsqueiro':  ' (unidade)',
         'SacoDeLixo':       ' (pacote)',
@@ -1400,6 +1405,11 @@ function renderizarLinhasPrecos() {
         'PernilDeCordeiro': 'Pernil de Cordeiro',
         'PaletaDeCordeiro': 'Paleta de Cordeiro',
         'CarreDeCordeiro': 'Carré de Cordeiro',
+        // Ajuste de ingredientes (2026-09-21)
+        'TemperoVerde': 'Tempero Verde',
+        'SalDeParrilla': 'Sal de Parrilla',
+        'AzeiteDeOliva': 'Azeite de Oliva',
+        'MostardaComMel': 'Mostarda e Mel',
     };
 
     tbody.innerHTML = precos.map(p => {

@@ -52,11 +52,26 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync()
         {
+            // Configuracao NÃO é incluído de propósito -- nenhum consumidor atual
+            // (AdminController.GetDashboard/ListarTodosChurrascos) lê essa navegação; confirmado
+            // lendo Models/Resultado.cs (TotalCarneKg/ValorTotal só dependem de ListaDeCompras) e
+            // as duas projeções em AdminController.
             return await _context.Resultados
                 .Include(r => r.Convidados)
-                .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)
                 .Include(r => r.Usuario)
+                .OrderByDescending(r => r.DataCriacao)
+                .ToListAsync();
+        }
+
+        // Só para AdminController.GetDashboard: soma agregados a partir de Convidados e
+        // ListaDeCompras -- não precisa de Usuario (nome/e-mail do dono, usado só na tabela de
+        // ListarTodosChurrascos) nem de Configuracao.
+        public async Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync()
+        {
+            return await _context.Resultados
+                .Include(r => r.Convidados)
+                .Include(r => r.ListaDeCompras)
                 .OrderByDescending(r => r.DataCriacao)
                 .ToListAsync();
         }

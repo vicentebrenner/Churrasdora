@@ -13,6 +13,14 @@ namespace Churrasdora.Interfaces.Repositorio
         Task RemoverResultadoAsync(Resultado resultado);
 
         Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync();
+
+        /// <summary>
+        /// Igual a ObterTodosOsResultadosComDetalhesAsync, mas sem os Includes que o Dashboard
+        /// nunca lê (Usuario, Configuracao) -- GetDashboard só soma agregados a partir de
+        /// Convidados e ListaDeCompras (confirmado lendo Models/Resultado.cs: TotalCarneKg e
+        /// ValorTotal só dependem de ListaDeCompras).
+        /// </summary>
+        Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync();
         Task<int> ContarChurrascosPorUsuarioIdAsync(string userId);
 
         /// <summary>

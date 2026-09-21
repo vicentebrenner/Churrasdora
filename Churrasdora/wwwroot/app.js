@@ -1796,7 +1796,10 @@ function fecharExclusaoConta() {
     document.getElementById('delete-account-modal').classList.remove('active');
 }
 
-// Reaproveitado no listener de input (digitar) e logo ao abrir o modal.
+// Reaproveitado no listener de input (digitar) e logo ao abrir o modal. Dá uma dica na hora
+// (reaproveitando o mesmo #delete-account-error-msg do erro de senha) em vez de só deixar o
+// botão desabilitado sem explicação -- pedido do dono, pra quem digitar em minúsculo ou errar
+// uma letra entender o que corrigir sem precisar adivinhar.
 function atualizarBotaoExcluirConta() {
     const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     const btn = document.getElementById('btn-confirmar-excluir-conta');
@@ -1805,7 +1808,24 @@ function atualizarBotaoExcluirConta() {
         return;
     }
     const digitado = document.getElementById('delete-account-confirmacao').value.trim();
-    btn.disabled = digitado !== PALAVRA_CONFIRMACAO_EXCLUIR_CONTA;
+    const correto = digitado === PALAVRA_CONFIRMACAO_EXCLUIR_CONTA;
+    btn.disabled = !correto;
+
+    // A checagem de "maiúsculas" precisa vir ANTES da de prefixo -- um texto igual (só com
+    // case errado) também "é um prefixo de si mesmo", então checar prefixo primeiro escondia
+    // esse aviso mais específico.
+    const errorMsg = document.getElementById('delete-account-error-msg');
+    if (!digitado || correto) {
+        errorMsg.textContent = '';
+    } else if (digitado.toUpperCase() === PALAVRA_CONFIRMACAO_EXCLUIR_CONTA) {
+        errorMsg.textContent = `Digite em letras maiúsculas: ${PALAVRA_CONFIRMACAO_EXCLUIR_CONTA}.`;
+    } else if (PALAVRA_CONFIRMACAO_EXCLUIR_CONTA.startsWith(digitado.toUpperCase())) {
+        // Ainda é um prefixo válido (a pessoa pode só estar no meio de digitar) -- não
+        // interrompe com aviso ainda.
+        errorMsg.textContent = '';
+    } else {
+        errorMsg.textContent = `Confira se digitou "${PALAVRA_CONFIRMACAO_EXCLUIR_CONTA}" corretamente.`;
+    }
 }
 
 async function confirmarExclusaoConta() {

@@ -3040,42 +3040,51 @@ body.light-theme .recent-empty-state {
 }
 
 /* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, o valor
-   principal vira uma média (idêntico ao valor de sempre) com uma etiqueta pequena "média" ao
-   lado, e um botão de seta revela o detalhe (.per-person-detalhe) por baixo -- mesmo padrão
-   visual de "esconder complexidade atrás de um toggle" já usado no .child-toggle-btn. */
+   principal vira uma média (idêntico ao valor de sempre) com uma etiqueta "média" + seta ao
+   lado -- o PRÓPRIO valor é o botão que expande o detalhe (.per-person-detalhe) por baixo.
+   Antes existia um botão de seta separado ao lado do rótulo "Total por Pessoa", mas isso
+   espremia 2 botões (esse + o de incluir crianças, .child-toggle-btn) numa linha só e quebrava
+   feio no mobile (achado ao vivo, 2026-09-21) -- por isso a interação foi movida pro lado do
+   valor, que tem espaço sobrando por ser sozinho naquele lado da linha. */
+#modal-per-person-value {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: default;
+}
+
+#modal-per-person-value.clickable {
+    cursor: pointer;
+    position: relative;
+}
+
 .per-person-media-tag {
     font-size: 11px;
     font-weight: 400;
     color: var(--md-sys-color-secondary-text);
-}
-
-.per-person-toggle-btn {
-    background: none;
-    border: none;
-    padding: 2px;
     display: inline-flex;
     align-items: center;
-    cursor: pointer;
-    color: var(--md-sys-color-secondary-text);
-    position: relative;
+    gap: 2px;
 }
 
-.per-person-toggle-btn .material-symbols-outlined {
-    font-size: 18px;
+.per-person-chevron {
+    font-size: 14px;
     transform: rotate(90deg);
     transition: transform 0.2s ease;
 }
 
-.per-person-toggle-btn.active .material-symbols-outlined {
+#modal-per-person-value.active .per-person-chevron {
     transform: rotate(-90deg);
 }
 
-.per-person-toggle-btn[data-tooltip]::before {
+#modal-per-person-value.clickable[data-tooltip]::before {
     content: attr(data-tooltip);
     position: absolute;
     bottom: 130%;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 0;
     background: var(--md-sys-color-surface-container);
     color: var(--md-sys-color-on-background);
     font-size: 11px;
@@ -3090,7 +3099,7 @@ body.light-theme .recent-empty-state {
     z-index: 5;
 }
 
-.per-person-toggle-btn:hover[data-tooltip]::before {
+#modal-per-person-value.clickable:hover[data-tooltip]::before {
     opacity: 1;
 }
 

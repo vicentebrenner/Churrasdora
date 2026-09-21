@@ -67,6 +67,13 @@ namespace Churrasdora.Data
                 .HasForeignKey(i => i.ResultadoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // PrecoProdutoRepository trata NomeProduto como chave de negócio única em todo
+            // upsert/leitura -- índice único torna essa invariante explícita em schema (migration
+            // AddUniqueIndexToPrecoProdutoNomeProduto).
+            builder.Entity<PrecoProduto>()
+                .HasIndex(p => p.NomeProduto)
+                .IsUnique();
+
             // EF Core 8+ mapeia coleções primitivas (ex: listas de Enums) para JSON automaticamente,
             // sem precisar de configuração extra.
         }

@@ -311,6 +311,9 @@ namespace Churrasdora.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("NomeProduto")
+                        .IsUnique();
+
                     b.ToTable("PrecosProdutos");
                 });
 

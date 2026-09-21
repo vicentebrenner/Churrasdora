@@ -113,6 +113,32 @@
         });
     }
 
+    // Login nativo com Google (card #57) -- dentro do WebView do app o script do site (Google
+    // Identity Services) nunca funciona, o Google bloqueia OAuth em WebView de propósito. Usa o
+    // SDK nativo (Credential Manager) via plugin, pedindo o ID token com o MESMO Client ID "Web"
+    // já usado pelo login do site (Google exige isso -- o audience do token tem que ser o client
+    // "Web", não o "Android"; o client "Android" só serve pro Google reconhecer o app pelo
+    // pacote+SHA-1, nunca é usado direto no código). app.js chama window.loginComGoogleNativo()
+    // e trata o resultado igual ao login do site (handleGoogleCredentialResponse).
+    if (Plugins.SocialLogin) {
+        var GOOGLE_WEB_CLIENT_ID = '869056646769-predukbi8n05t6dh002puairu8nl2b42.apps.googleusercontent.com';
+        var socialLoginPronto = Plugins.SocialLogin.initialize({
+            google: { webClientId: GOOGLE_WEB_CLIENT_ID }
+        });
+
+        window.loginComGoogleNativo = function () {
+            return socialLoginPronto
+                .then(function () {
+                    return Plugins.SocialLogin.login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+                })
+                .then(function (resultado) {
+                    var idToken = resultado && resultado.result && resultado.result.idToken;
+                    if (!idToken) throw new Error('Google não retornou um token válido.');
+                    return idToken;
+                });
+        };
+    }
+
     // Esconde a splash screen assim que a página termina de carregar
     // (launchAutoHide fica desligado no config para cobrir o cold start do
     // plano gratuito do Render, que pode levar até ~1 min na primeira requisição).

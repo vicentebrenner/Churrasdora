@@ -1513,19 +1513,23 @@ const GOOGLE_CLIENT_ID = '869056646769-predukbi8n05t6dh002puairu8nl2b42.apps.goo
 
 // O Google BLOQUEIA de propósito login OAuth dentro de WebView (política deles, não é bug nosso
 // -- é a mesma razão de apps assim mostrarem "This browser or app may not be secure"). O app
-// nativo (Capacitor) carrega o site inteiro dentro de uma WebView, então o botão nunca
-// funcionaria ali -- funciona normal no navegador do celular (Chrome de verdade) e no PC.
-// Achado ao vivo pelo dono (18/09/2026): botão aparecia mas não fazia nada dentro do app baixado
-// pelo teste interno. Mesma checagem que capacitor-bridge.js já usa pra saber se está no app
-// nativo. Login de verdade dentro do app nativo exige o SDK nativo do Google (plugin Capacitor +
-// credencial OAuth tipo "Android" no Cloud Console, com o SHA-1 do keystore de release) -- fora
-// de escopo por enquanto, ver Trello.
+// nativo (Capacitor) carrega o site inteiro dentro de uma WebView, então o botão do site (Google
+// Identity Services, script carregado via <script> no <head>) nunca funcionaria ali -- funciona
+// normal no navegador do celular (Chrome de verdade) e no PC. Achado ao vivo pelo dono
+// (18/09/2026): botão aparecia mas não fazia nada dentro do app baixado pelo teste interno.
+// Card #57 (2026-09-20): login nativo de verdade implementado via plugin Capacitor
+// (@capgo/capacitor-social-login, ver capacitor-bridge.js) + credencial OAuth tipo "Android" no
+// Cloud Console (SHA-1 do keystore de release) -- ver renderGoogleButtonNativo/
+// handleGoogleLoginNativo logo abaixo.
 function estaNoAppNativo() {
     return typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
 }
 
 function initGoogleSignIn() {
-    if (estaNoAppNativo()) return;
+    if (estaNoAppNativo()) {
+        renderGoogleButtonNativo();
+        return;
+    }
     if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
     google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
@@ -1582,6 +1586,37 @@ async function handleGoogleCredentialResponse(response) {
         }
     } catch (err) {
         showToast('Erro de conexão com o servidor.', 'error');
+    }
+}
+
+// Dentro do app nativo não existe iframe do Google nenhum sobrepondo o botão (ver
+// .is-native-app .google-signin-overlay em styles.css) -- o botão visual (.google-btn-visual,
+// já existe no HTML pro site) vira o botão de verdade, chamando o plugin nativo direto.
+function renderGoogleButtonNativo() {
+    if (typeof window.loginComGoogleNativo !== 'function') return; // build antiga do app, sem o plugin
+    const bloco = document.getElementById('auth-google-block');
+    const botaoVisual = document.querySelector('.google-btn-visual');
+    if (!bloco || !botaoVisual) return;
+    bloco.style.display = '';
+    botaoVisual.removeAttribute('tabindex');
+    botaoVisual.removeAttribute('aria-hidden');
+    botaoVisual.onclick = handleGoogleLoginNativo;
+}
+
+async function handleGoogleLoginNativo() {
+    const botaoVisual = document.querySelector('.google-btn-visual');
+    const textoEl = document.getElementById('google-btn-text');
+    const textoOriginal = textoEl?.textContent;
+    try {
+        if (botaoVisual) botaoVisual.disabled = true;
+        if (textoEl) textoEl.textContent = 'Entrando...';
+        const idToken = await window.loginComGoogleNativo();
+        await handleGoogleCredentialResponse({ credential: idToken });
+    } catch (err) {
+        showToast('Não foi possível entrar com o Google.', 'error');
+    } finally {
+        if (botaoVisual) botaoVisual.disabled = false;
+        if (textoEl && textoOriginal) textoEl.textContent = textoOriginal;
     }
 }
 

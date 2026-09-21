@@ -870,6 +870,16 @@ body.arrastando-scroll-ativo * {
     justify-content: center;
 }
 
+/* Card #57: dentro do app nativo não existe iframe do Google nenhum (o overlay acima fica
+   sempre vazio, ver renderGoogleButtonNativo em app.js) -- inverte quem recebe o clique, o botão
+   visual vira o botão de verdade. */
+.is-native-app .google-btn-visual {
+    pointer-events: auto;
+}
+.is-native-app .google-signin-overlay {
+    pointer-events: none;
+}
+
 .auth-header {
     text-align: center;
     margin-bottom: 10px;

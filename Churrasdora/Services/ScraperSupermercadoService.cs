@@ -508,6 +508,39 @@ namespace Churrasdora.Business.Services
                 .ToArray();
         }
 
+        // Achado ao vivo em 2026-09-21 (card #59): palavra-chave que COMEÇA COM DÍGITO (ex: "5l",
+        // "1,5l", "350ml") é vulnerável a duas inconsistências de formatação do nome real do
+        // produto, que um Contains() simples não distingue:
+        //
+        // 1) FALSO POSITIVO -- o número pode vir "colado" dentro de um número MAIOR sem espaço.
+        //    Achado real: termo "agua mineral 5l" (AguaGalao, card #53) casava com "Água Mineral
+        //    Nestlé Pureza Vital Com gás 1,5L" (a keyword "5l" é um substring de "1,5L") -- o
+        //    preço de uma garrafinha de 1,5L (R$3,19) ficava salvo como se fosse o preço do
+        //    galão de 5L, subestimando bastante o orçamento de água pra churrasco grande.
+        // 2) FALSO NEGATIVO -- o nome pode ter um ESPAÇO onde o termo de busca não tem. Achado
+        //    junto: termo "ice tea 1,5l" (ChaGelado) NÃO casava com "Chá Ice Tea Limão Leão 1,5
+        //    Litro" (escrito por extenso, com espaço entre "5" e "Litro") -- perdia amostra
+        //    legítima só por causa da formatação.
+        //
+        // Corrige os dois: remove o espaço entre dígito e letra do nome do produto antes de
+        // comparar (resolve o falso negativo), e exige que o dígito da palavra-chave não venha
+        // logo depois de outro dígito/vírgula/ponto no nome (não pode ser parte de um número
+        // maior -- resolve o falso positivo). Palavras que NÃO começam com dígito (a imensa
+        // maioria, ex: "picanha", "sal", "grosso") continuam com Contains simples, sem mudança de
+        // comportamento -- essa lógica só entra em jogo pros ~9 termos numéricos do sistema.
+        private static readonly System.Text.RegularExpressions.Regex RegexEspacoEntreDigitoELetra =
+            new(@"(\d)\s+([a-z])", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static bool ContemPalavraChave(string nomeSemAcento, string palavra)
+        {
+            if (!char.IsDigit(palavra[0]))
+                return nomeSemAcento.Contains(palavra);
+
+            var nomeSemEspacoNumerico = RegexEspacoEntreDigitoELetra.Replace(nomeSemAcento, "$1$2");
+            var padrao = $@"(?<![\d,.]){System.Text.RegularExpressions.Regex.Escape(palavra)}(?!\d)";
+            return System.Text.RegularExpressions.Regex.IsMatch(nomeSemEspacoNumerico, padrao);
+        }
+
         // Palavras que sinalizam um produto de categoria/unidade diferente da pretendida, vistas
         // poluindo buscas de verdade (ft= da VTEX é por relevância, não por frase exata — ex:
         // "sal grosso kg" também retornava "Salame..." e "Sal Rosa do Himalaia"). Genéricas o
@@ -649,7 +682,7 @@ namespace Churrasdora.Business.Services
                         if (palavrasChave.Length > 0)
                         {
                             var nomeSemAcento = RemoverAcentos(nomeLower);
-                            if (!palavrasChave.All(p => nomeSemAcento.Contains(p)))
+                            if (!palavrasChave.All(p => ContemPalavraChave(nomeSemAcento, p)))
                                 continue;
                         }
 

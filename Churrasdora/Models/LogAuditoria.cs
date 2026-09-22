@@ -2,12 +2,7 @@ using System;
 
 namespace Churrasdora.Business.Models
 {
-    /// <summary>
-    /// Registro de auditoria de uma ação feita por um administrador dentro do painel
-    /// (login, edição, exclusão, disparo de tarefas, etc). SessionId guarda o "jti" do
-    /// JWT usado na hora da ação, pra o painel poder marcar "(você)" comparando com o
-    /// jti do token de quem está vendo os logs agora, sem precisar depender de IP.
-    /// </summary>
+    // SessionId guarda o "jti" do JWT da ação, usado pra marcar "(você)" no painel sem depender de IP.
     public class LogAuditoria
     {
         public Guid Id { get; set; } = Guid.NewGuid();

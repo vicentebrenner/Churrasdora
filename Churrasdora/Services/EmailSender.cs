@@ -9,10 +9,8 @@ using Churrasdora.Interfaces;
 
 namespace Churrasdora.Business.Services
 {
-    // Envia e-mails via API HTTP do Resend (https://resend.com), não SMTP — o Render (como a
-    // maioria das plataformas de hospedagem) bloqueia conexões de saída nas portas SMTP
-    // (587/465) para evitar abuso de spam, então SMTP bruto simplesmente não funciona lá.
-    // Como isso é uma chamada HTTPS normal, não esbarra nesse bloqueio.
+    // Usa a API HTTP do Resend em vez de SMTP porque o Render bloqueia conexões de saída nas
+    // portas SMTP (587/465).
     public class EmailSender : IEmailSender
     {
         private readonly HttpClient _httpClient;

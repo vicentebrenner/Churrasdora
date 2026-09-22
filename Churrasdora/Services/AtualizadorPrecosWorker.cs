@@ -8,9 +8,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Churrasdora.Services
 {
-    // Executa o scraping de preços uma vez por dia às 03:00 UTC. Usa IServiceScopeFactory pra
-    // criar um scope por execução, pois ScraperSupermercadoService e seu repositório são Scoped
-    // (dependem do DbContext, que é Scoped).
+    // IServiceScopeFactory é necessário pois ScraperSupermercadoService e seu repositório são
+    // Scoped (dependem do DbContext, que é Scoped).
     public class AtualizadorPrecosWorker : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
@@ -65,7 +64,6 @@ namespace Churrasdora.Services
             }
             catch (Exception ex)
             {
-                // Captura qualquer exceção não tratada para não derrubar o Worker nem a API.
                 _logger.LogError(ex, "[AtualizadorPrecos] Erro inesperado durante o scraping. Worker continuará normalmente.");
             }
         }

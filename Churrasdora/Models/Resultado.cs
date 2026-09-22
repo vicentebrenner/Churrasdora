@@ -11,13 +11,6 @@ namespace Churrasdora.Business.Models
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }
-        // Antes era um campo salvo (setado uma vez em CalculadoraService.Calcular, no momento da
-        // criação) e nunca mais recalculado -- achado do dono: remover um item de carne do
-        // Checklist deixava esse número "errado" (mostrando o total de antes da remoção),
-        // enquanto ValorTotal (preço, linha de baixo) já recalculava certinho por já ser
-        // propriedade calculada -- uma inconsistência visível entre os dois números do mesmo
-        // card. Virou propriedade calculada, mesmo padrão de ValorTotal, somando só os itens de
-        // carne que CONTINUAM na lista.
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango
@@ -48,11 +41,8 @@ namespace Churrasdora.Business.Models
             return ListaDeCompras.GroupBy(item => item.Categoria);
         }
 
-        // Frango Inteiro/Leitão são vendidos em "unidade" (card #51), não em "kg" -- converte de
-        // volta usando o mesmo peso médio usado no cálculo original (CalculadoraService.
-        // PesoMedioFrangoInteiroKg/PesoMedioLeitaoKg). Duplicado aqui de propósito (o Model não
-        // deveria depender do Service) -- se ajustar um desses pesos médios lá, ajustar aqui
-        // também. Usado por TotalCarneKg acima.
+        // Duplica PesoMedioFrangoInteiroKg/PesoMedioLeitaoKg de CalculadoraService -- manter em
+        // sincronia se mudar lá.
         private const double PesoMedioFrangoInteiroKg = 1.8;
         private const double PesoMedioLeitaoKg = 7.0;
 

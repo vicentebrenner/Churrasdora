@@ -1,7 +1,5 @@
 const API_URL = '/api';
 
-// Rede de segurança: qualquer erro assíncrono que escape de um try/catch (bug, promise
-// esquecida, etc.) ainda mostra um aviso em vez de falhar em silêncio sem o usuário entender.
 window.addEventListener('unhandledrejection', (event) => {
     console.error('Erro não tratado:', event.reason);
     if (typeof showToast === 'function') {
@@ -9,7 +7,6 @@ window.addEventListener('unhandledrejection', (event) => {
     }
 });
 
-// --- SANITIZAÇÃO CONTRA XSS ---
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -19,9 +16,7 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// Escapa texto de usuário para uso dentro de onclick="fn('...')" (atributo com aspas
-// duplas contendo um literal JS entre aspas simples). Precisa escapar o literal JS
-// primeiro (aspa simples/barra invertida) e só depois o atributo HTML (aspa dupla).
+// Escapa pra uso dentro de onclick="fn('...')" -- precisa escapar o literal JS (aspa simples/barra invertida) antes do atributo HTML (aspa dupla), nunca na ordem inversa.
 function escapeAttr(str) {
     return String(str ?? '')
         .replace(/\\/g, '\\\\')
@@ -31,7 +26,7 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
-const FONTE_EMAIL_MAX_PX = 18; // valor original definido em .user-email
+const FONTE_EMAIL_MAX_PX = 18;
 const FONTE_EMAIL_MIN_PX = 11;
 function ajustarFonteEmail(el) {
     if (!el) return;
@@ -46,14 +41,10 @@ window.addEventListener('resize', function () {
     ajustarFonteEmail(document.getElementById('drawer-user-email'));
 });
 
-// --- CONTROLE DE TEMA (DARK/LIGHT) ---
 function toggleTheme() {
     const isLight = document.body.classList.toggle('light-theme');
     localStorage.setItem('churras_theme', isLight ? 'light' : 'dark');
     atualizarCheckboxTema(isLight);
-    // O botão do Google é um iframe do próprio Google (não segue nosso CSS) -- recria com o
-    // tema certo (claro/escuro) toda vez que a pessoa alterna. Sem efeito se o botão ainda não
-    // tiver sido inicializado (ex: GOOGLE_CLIENT_ID vazio).
     if (typeof renderGoogleButton === 'function') renderGoogleButton();
 }
 
@@ -64,7 +55,6 @@ function atualizarCheckboxTema(isLight) {
     }
 }
 
-// Inicialização imediata do tema para evitar oscilação de tela (flash)
 const savedTheme = localStorage.getItem('churras_theme') || 'dark';
 if (savedTheme === 'light') {
     document.body.classList.add('light-theme');
@@ -86,58 +76,24 @@ let currentAuthMode = 'login';
 const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina"];
 const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína"];
 const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Peito com Osso"];
-// Categoria nova (2026-09-21) -- ver Business/Enums/CorteCordeiro.cs (Cabrito testado e
-// descartado, sem produto real em nenhuma fonte do scraper).
 const EnumCordeiro = ["Costela de Cordeiro", "Pernil de Cordeiro", "Paleta de Cordeiro", "Carré de Cordeiro"];
 
-// Ordem de EXIBIÇÃO dos checkboxes (mais popular em churrasco -> mais nicho), separada da ordem
-// de ARMAZENAMENTO acima -- cada número aqui é o ÍNDICE ORIGINAL no array Enum* (== ordinal do
-// enum C#), só a ordem de renderização muda. Isso existe porque o valor do checkbox precisa
-// continuar sendo o ordinal certo (ver renderizarOpcoes) -- não dá pra só reordenar o array Enum*
-// direto, senão o índice de cada nome mudaria e desalinharia com o que já está salvo no banco.
+// Cada índice aqui é o ÍNDICE ORIGINAL do array Enum* (== ordinal do enum C#) -- só a ordem de
+// exibição muda. Nunca reordenar os arrays Enum* diretamente, ou o valor salvo no banco desalinha.
 const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
-// Ajuste de ingredientes (2026-09-21): Papada Suína (índice 12) e Sassami (índice 8) saíram da
-// ordem de exibição -- enum C# mantido intacto (nunca remover/reordenar), só some da tela.
 const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10];
-// Card #60 (2026-09-22): Frango Inteiro (índice 7) e Frango a Passarinho (índice 9) são variações
-// de "ave inteira" e precisam ficar ADJACENTES (regra de agrupar famílias de item, ver card #60) --
-// antes ficavam separados (posições 5 e 9 na exibição).
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 9, 4, 5, 6, 11, 10, 12];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
-// Card #60 (2026-09-22): famílias adjacentes -- Cerveja+Cerveja Sem Álcool+Ice (bebidas
-// alcoólicas/prontas), Água+Água com Gás+Água de Coco (hidratação), Refrigerante+Chá Gelado
-// (não-alcoólicos gelados) -- resto por popularidade em churrasco.
 const OrdemExibicaoBebida = [0, 8, 10, 1, 11, 5, 2, 9, 3, 4, 6, 7];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel"];
 const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde", "Mostarda e Mel"];
-// Card #60 (2026-09-22): famílias adjacentes -- Maionese+Maionese Verde, Mostarda+Mostarda e Mel,
-// Molho de Alho+Molho de Pimenta -- resto por popularidade em churrasco (Vinagrete/Barbecue/
-// Chimichurri são os mais clássicos, Ketchup mais mainstream/kids).
 const OrdemExibicaoMolho = [2, 0, 1, 3, 8, 6, 7, 9, 4, 5];
 const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão", "Tempero Verde", "Sal de Parrilla", "Azeite de Oliva"];
-// Cominho (índice 7) saiu da ordem de exibição (ajuste de ingredientes, 2026-09-21) -- enum C#
-// mantido intacto (nunca remover/reordenar), só some da tela.
-//
-// Card #60 (2026-09-22): famílias adjacentes -- Sal Grosso+Sal de Parrilla (sal), Alho
-// Picado+Alho Frito, Limão+Azeite de Oliva (finalizadores líquidos), Tempero Pronto para
-// Carne+Tempero Verde (temperos prontos), Alecrim+Orégano (ervas) -- resto por popularidade.
 const OrdemExibicaoTempero = [0, 13, 8, 3, 11, 14, 1, 2, 9, 12, 10, 4, 5, 6];
 
-// "Sal Grosso" (índice 11), Maionese/Vinagrete (7/8) e Pimenta Biquinho/Alho Frito (26/27)
-// deixaram de ser exibidos aqui -- migraram pra Molho/Tempero (card #59). Bolinho de Bacalhau
-// (36) foi retirado da tela (ajuste de ingredientes, 2026-09-21). Todos os índices continuam
-// existindo no enum C# (Business/Enums/Petisco.cs), só somem da tela.
-//
-// Card #60 (2026-09-22): ordem final por popularidade em churrasco + famílias de item adjacentes
-// (Linguiça+variações; Batata Assada+Frita; Cebola Assada+Anéis de Cebola; Bolinho de
-// Aipim+Queijo) -- ver critério completo no card do Trello.
 const OrdemExibicaoPetisco = [0, 3, 13, 14, 16, 15, 1, 2, 6, 21, 19, 28, 4, 12, 9, 29, 20, 10, 23, 18, 32, 30, 33, 31, 22, 24, 34, 25, 35, 17, 5, 37];
 
-// Fecha qualquer modal ao clicar fora dele (no fundo escurecido), sem precisar
-// clicar no X ou no botão de fechar. Usa a função de fechamento própria de cada
-// modal (em vez de só remover a classe) pra também limpar o estado de cada uma
-// (ex: churrascoParaDeletarId), igual clicar no X faria.
 const FECHAR_MODAL_POR_ID = {
     'details-modal': () => closeModal(),
     'export-modal': () => fecharExportacao(),
@@ -177,12 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
         authForm.addEventListener('input', salvarRascunhoAuth);
     }
 
-    // Bug achado pelo dono (2026-09-22): no mobile, apertar "Ir" no teclado (equivale a Enter) em
-    // qualquer campo do formulário (ex: número de convidados) enviava o churrasco na hora, sem dar
-    // chance de selecionar cortes/petiscos -- comportamento padrão de formulário HTML é submeter no
-    // Enter de um input. O esperado é só fechar o teclado (blur), deixando o envio de verdade só
-    // pro clique no botão. Exclui BUTTON de propósito -- Enter/Espaço com o próprio botão de
-    // enviar focado precisa continuar funcionando (acessibilidade via teclado).
+    // Enter em campo comum só fecha o teclado (blur), não envia -- exclui BUTTON/TEXTAREA de
+    // propósito p/ manter acessibilidade via teclado no botão de enviar.
     const churrascoForm = document.getElementById('churrasco-form');
     if (churrascoForm) {
         churrascoForm.addEventListener('keydown', (event) => {
@@ -215,11 +167,6 @@ document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
 });
 
-// `ordemExibicao` (opcional) é uma lista dos ÍNDICES ORIGINAIS de opcoesArray, na ordem em que
-// devem aparecer na tela -- permite reordenar a exibição (mais popular primeiro) sem mudar o
-// `value` que cada checkbox manda pro backend (que precisa continuar sendo o índice ORIGINAL,
-// já que é isso que vira o ordinal do enum C# do lado do servidor). Sem esse parâmetro, mantém o
-// comportamento de sempre (exibe na mesma ordem do array, index == posição).
 function renderizarOpcoes(containerId, opcoesArray, prefixo, ordemExibicao) {
     const container = document.getElementById(containerId);
     const indices = ordemExibicao || opcoesArray.map((_, i) => i);
@@ -232,31 +179,17 @@ function renderizarOpcoes(containerId, opcoesArray, prefixo, ordemExibicao) {
     `).join('');
 }
 
-// Bug achado pelo dono (2026-09-22): valor.toFixed(2) sozinho (usado espalhado pelo arquivo até
-// aqui) NUNCA teve separador de milhar, e em churrascos grandes o valor virava algo como
-// "136649.36" (nem separador de milhar, nem vírgula decimal brasileira) -- em alguns lugares um
-// .replace('.', ',') coberia só a vírgula decimal, mas continuava sem o separador de milhar
-// ("136649,36"). toLocaleString('pt-BR', ...) já fazia isso certo em UM lugar (dashboard, stat
-// card animado) -- esse helper generaliza esse jeito certo pro resto do arquivo.
 function formatarMoeda(valor) {
     return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// "kg" é a única unidade fracionária de verdade (1,5kg de picanha faz sentido). O resto
-// (pacotes, sacos, potes, unidades) é sempre contado em número inteiro -- "4,0 pacotes" ou
-// "2,0 sacos" não faz sentido pra quem vai comprar. Não mexe no separador decimal (ponto/vírgula)
-// -- cada tela já formata isso do jeito dela, só a quantidade de casas decimais muda aqui.
 function formatarQuantidade(quantidade, unidadeMedida) {
     const casasDecimais = unidadeMedida === 'kg' ? 1 : 0;
     return quantidade.toFixed(casasDecimais);
 }
 
-// O backend manda a unidade no singular ("pacote", "pote", "saco de 5kg") -- pluraliza aqui na
-// exibição conforme a quantidade (1 pote / 2 potes), já que só a tela sabe o número. "kg" nunca
-// pluraliza. Pra unidades compostas ("saco de 5kg") só a primeira palavra pluraliza (vira "sacos
-// de 5kg", nunca "saco de 5kgs"). Normaliza pro singular antes de decidir (em vez de só acrescentar
-// "s" sempre que quantidade > 1) porque churrascos salvos antes desse fix guardaram a unidade já no
-// plural ("potes", "unidades") -- sem essa normalização virava "potess" pra quantidade > 1.
+// Normaliza pro singular antes de pluralizar -- churrascos salvos antes desse fix guardaram a
+// unidade já no plural ("potes"), sem isso viraria "potess" pra quantidade > 1.
 function formatarUnidade(quantidade, unidadeMedida) {
     if (unidadeMedida === 'kg') return unidadeMedida;
     const partes = unidadeMedida.split(' ');
@@ -273,7 +206,6 @@ function obterSelecionados(prefixo) {
     return Array.from(checkboxes).map(cb => parseInt(cb.value));
 }
 
-// ---- NAVEGAÇÃO E VIEWS ----
 function showView(viewId) {
     console.log(`[showView] showing view: ${viewId}`);
     const target = document.getElementById(viewId);
@@ -290,7 +222,6 @@ function navigate(sectionId) {
     const target = document.getElementById(sectionId);
     if (!target) {
         console.warn(`[navigate] section element not found: ${sectionId}`);
-        // Se a seção home-section não existir (cache antigo), direciona para a calculadora
         if (sectionId === 'home-section') {
             console.log(`[navigate] home-section not found, falling back to calculator-section`);
             navigate('calculator-section');
@@ -331,7 +262,6 @@ function toggleDrawer() {
     overlay.classList.toggle('active');
 }
 
-// ---- CRUD CHURRASCO ----
 async function carregarHistorico() {
     const listEl = document.getElementById('historico-list');
     listEl.innerHTML = '<div class="empty-state">Carregando histórico...</div>';
@@ -456,9 +386,6 @@ function atualizarProximoEvento(data) {
     };
 }
 
-// Busca a lista de dicas (gerenciada pelo Super Admin no painel) e sorteia uma
-// aleatoriamente. Roda a cada login/carregamento da home, então muda a cada acesso —
-// não é mais uma dica fixa por dia.
 async function definirDicaDoDia() {
     const el = document.getElementById('home-dica-texto');
     if (!el || !currentToken) return;
@@ -637,7 +564,6 @@ function editarChurrasco(id) {
 
     navigate('calculator-section');
 
-    // Atualizar UI do menu lateral manualmente para refletir a navegação
     document.querySelectorAll('.drawer-item').forEach(i => i.classList.remove('active'));
     document.querySelector('.drawer-item[onclick="navigate(\'calculator-section\')"]').classList.add('active');
 
@@ -752,10 +678,6 @@ function fecharConfirmacao() {
     document.getElementById('confirm-modal').classList.remove('active');
 }
 
-// Excluir um churrasco inteiro é uma das 2 ações consideradas importantes o bastante pra ter
-// "Desfazer" (pedido do dono) -- perder todo o histórico/cálculo de um evento por engano dói
-// mais que perder um item avulso. A exclusão de verdade no servidor só acontece se a pessoa
-// deixar o toast expirar sem clicar em "Desfazer" (ver showUndoToast).
 function confirmarDeletar() {
     if (!churrascoParaDeletarId) return;
     const id = churrascoParaDeletarId;
@@ -769,7 +691,6 @@ function confirmarDeletar() {
     showUndoToast(
         nomeEvento, 'excluído.',
         () => {
-            // Desfazer -- nunca chegou a chamar a API, só reexibe o card escondido.
             if (card) card.style.display = '';
         },
         async () => {
@@ -801,7 +722,6 @@ function confirmarDeletar() {
     );
 }
 
-// ---- MODAL DETALHES ----
 function abrirDetalhes(churras) {
     churrascoExibindoModal = churras;
     incluirCriancasDivisao = false;
@@ -858,10 +778,7 @@ function abrirDetalhes(churras) {
     renderizarListaComprasDetalhes();
 }
 
-// Reaproveitada pela renderização inicial (abrirDetalhes) e depois de ajustar o preço de um item
-// (confirmarAjustarPreco) -- recalcula Total Estimado e Total por Pessoa a partir de
-// churrascoExibindoModal.listaDeCompras, sem precisar buscar o churrasco de novo na API. Não
-// chama abrirDetalhes() de novo pra não resetar o toggle "incluir crianças na divisão".
+// Não chama abrirDetalhes() de novo -- resetaria o toggle "incluir crianças na divisão".
 function renderizarListaComprasDetalhes() {
     const churras = churrascoExibindoModal;
     if (!churras) return;
@@ -881,8 +798,6 @@ function renderizarListaComprasDetalhes() {
         `).join('');
     }
 
-    // Resultado.ValorTotal no backend é uma propriedade calculada a partir da lista -- espelha
-    // isso aqui no cliente pra não precisar buscar o churrasco de novo só pra atualizar o total.
     churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
     const totalEl = document.getElementById('modal-total-estimado');
     if (totalEl) totalEl.textContent = `R$ ${formatarMoeda(churras.valorTotal)}`;
@@ -890,11 +805,6 @@ function renderizarListaComprasDetalhes() {
     atualizarValorDivisaoPessoa();
 }
 
-// ---- AJUSTAR PREÇO DE UM ITEM (card #22) ----
-// Por churrasco, só pro dono do evento -- não mexe no preço de referência do sistema (isso é o
-// ajuste manual do admin, PrecoProduto.AjustadoManualmente). Ao salvar, Total Estimado e Total
-// por Pessoa recalculam na hora (renderizarListaComprasDetalhes), sem precisar salvar/recarregar
-// a tela -- pedido explícito do dono.
 let itemParaAjustarPrecoId = null;
 
 function abrirAjustarPreco(itemId, nomeItem, valorAtual) {
@@ -918,8 +828,7 @@ async function confirmarAjustarPreco() {
     const errorMsg = document.getElementById('ajustar-preco-error-msg');
     errorMsg.textContent = '';
 
-    // 0 é um valor válido de propósito (a pessoa já tem o item em casa, não precisa comprar) --
-    // só bloqueia vazio/não-numérico/negativo, nunca zero.
+    // 0 é valor válido de propósito -- não trocar por um truthy-check simples (0 é falsy).
     const novoValor = parseFloat(valorInput.value);
     if (isNaN(novoValor) || novoValor < 0) {
         errorMsg.textContent = 'Digite um valor válido (0 ou mais).';
@@ -956,11 +865,6 @@ async function confirmarAjustarPreco() {
         }
         renderizarListaComprasDetalhes();
 
-        // Ajustar preço também pode ser aberto a partir do Checklist (pedido do dono -- é lá que
-        // a pessoa realmente está no mercado conferindo preço) -- é uma tela diferente com sua
-        // própria cópia do churrasco (churrascoChecklistAtual), então precisa atualizar ela
-        // também. Atualização pontual da linha (não a lista inteira), mesmo cuidado de
-        // aplicarEstiloItemComprado, pra não perder o scroll/estado da tela.
         const itemChecklist = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
         if (itemChecklist) {
             itemChecklist.valorAproximado = novoValor;
@@ -968,13 +872,9 @@ async function confirmarAjustarPreco() {
             atualizarLinhaChecklistPreco(itemId, novoValor, true);
         }
 
-        // Recarrega a tela de Meu Histórico em segundo plano (achado pelo dono: ajustar o preço
-        // e depois abrir o mesmo churrasco de novo por lá mostrava o valor ANTIGO). O motivo é
-        // que o botão "Ver Lista" de cada card carrega o churrasco inteiro num JSON.stringify já
-        // "gravado" no atributo onclick no momento em que a lista foi renderizada -- só mutar o
-        // objeto em memória (como fazíamos antes aqui) não muda esse texto já impresso no HTML,
-        // só recarregar a lista de verdade resolve. Não precisa esperar (nem travar o toast de
-        // sucesso por causa disso) -- roda por trás enquanto a pessoa ainda está no modal/checklist.
+        // Recarrega o Histórico em bg -- o card "Ver Lista" grava o churrasco antigo no onclick via
+        // JSON.stringify no momento da renderização; sem isso o valor antigo continua lá até
+        // recarregar a lista de novo.
         carregarHistorico();
 
         fecharAjustarPreco();
@@ -987,14 +887,8 @@ async function confirmarAjustarPreco() {
     }
 }
 
-// ---- CHECKLIST DE COMPRAS (card #25) ----
-// Tela própria (não mais dentro do modal de detalhes -- ficava poluído), aberta pelo botão
-// "Checklist" do modal. Marca/desmarca fica salvo no banco (não só na tela) pra não perder o
-// progresso se a pessoa fechar o app no meio das compras no mercado.
-// Ordem tem que bater EXATAMENTE com o ordinal do enum CategoriaItem (C#) -- item.categoria
-// vem como número (0=Bovino,1=Frango,2=Suino,3=Petisco,4=Outros,5=Bebida,6=Molho,7=Tempero,
-// 8=Cordeiro) e
-// indexa esse array direto. Nunca reordenar, só adicionar no final se um dia entrar categoria nova.
+// Índice de CHECKLIST_CATEGORIAS tem que bater com o ordinal do enum CategoriaItem (C#) -- nunca
+// reordenar, só adicionar no final.
 const CHECKLIST_CATEGORIAS = [
     { label: 'Carnes Bovinas', classe: 'bovino' },
     { label: 'Carnes de Frango', classe: 'frango' },
@@ -1007,11 +901,6 @@ const CHECKLIST_CATEGORIAS = [
     { label: 'Cordeiro', classe: 'cordeiro' },
 ];
 
-// Reaproveitada tanto no texto do checklist quanto na exportação da lista de compras do
-// evento (pedido do dono: a lista vinha numa ordem "crua" do banco, sem nenhum critério --
-// confuso pra usar no mercado). Agrupa pela mesma ordem de categoria do checklist (bate com a
-// organização típica de supermercado: seção de carne, depois petiscos, depois bebida...) e
-// ordena por nome dentro de cada grupo, pra ficar fácil de escanear a lista rápido.
 function ordenarItensPorCategoria(itens) {
     const grupos = {};
     itens.forEach(item => {
@@ -1087,13 +976,6 @@ function renderizarChecklist() {
     atualizarChecklistResumo();
 }
 
-// Mesmo problema do card #22 (ver comentário em confirmarAjustarPreco) vale pra marcar
-// comprado/remover item também: o botão "Ver Lista"/"Checklist" de cada card do Histórico tem o
-// churrasco inteiro "gravado" no onclick no momento em que a lista foi renderizada -- sem
-// recarregar de novo, reabrir o mesmo churrasco por lá mostraria itens já removidos, ou
-// desmarcaria itens que a pessoa já tinha marcado como comprado. Com debounce (1,5s) só pra
-// marcar/desmarcar -- é a ação que mais se repete rápido (marcando vários itens seguidos no
-// mercado), as outras (remover, marcar tudo, ajustar preço) já são cliques isolados.
 let timerRecarregarHistorico = null;
 function agendarRecarregarHistorico() {
     clearTimeout(timerRecarregarHistorico);
@@ -1117,8 +999,6 @@ async function alternarItemComprado(itemId, comprado) {
         if (!res.ok) throw new Error('Falha ao salvar');
         agendarRecarregarHistorico();
     } catch (e) {
-        // Reverte visual -- sem isso o item pareceria marcado na tela mas não estaria salvo,
-        // e a pessoa perderia esse progresso ao fechar o app.
         item.comprado = !comprado;
         aplicarEstiloItemComprado(itemId, !comprado);
         atualizarChecklistResumo();
@@ -1126,9 +1006,6 @@ async function alternarItemComprado(itemId, comprado) {
     }
 }
 
-// Botão único que marca ou desmarca TODOS os itens de uma vez -- alterna baseado no estado atual
-// (se já estiver tudo marcado, desmarca tudo; senão, marca tudo). Reverte só os itens cujo PATCH
-// falhou de verdade, mantendo os que salvaram certo.
 async function alternarTodosItens() {
     const churras = churrascoChecklistAtual;
     const itens = churras?.listaDeCompras || [];
@@ -1162,18 +1039,11 @@ async function alternarTodosItens() {
     agendarRecarregarHistorico();
 }
 
-// Exportar checklist (separa o que já foi comprado do que ainda falta, pra colar no grupo do
-// WhatsApp e todo mundo saber de relance o que falta comprar) -- reaproveita o mesmo
-// #export-modal/#export-textarea do "Exportar" do modal de detalhes (Copiar/Whatsapp/Imagem/PDF
-// já funcionam sozinhos, sem mudar nada, porque só leem o texto que a gente põe na textarea).
 function abrirExportacaoChecklist() {
     const churras = churrascoChecklistAtual;
     const itens = churras?.listaDeCompras || [];
     if (!churras || itens.length === 0) return;
 
-    // Mesmo agrupamento por categoria + ordem alfabética usado na exportação da lista do
-    // evento (ordenarItensPorCategoria) -- achatado numa única ordem antes de separar em
-    // comprado/faltando.
     const itensOrdenados = ordenarItensPorCategoria(itens);
 
     const comprados = itensOrdenados.filter(i => i.comprado);
@@ -1213,9 +1083,6 @@ function abrirExportacaoChecklist() {
     document.getElementById('export-modal').classList.add('active');
 }
 
-// Checkbox no cabeçalho de cada categoria (exceto Outros) marca/desmarca de uma vez só todos
-// os itens daquele grupo -- mesmo padrão de reversão parcial do "Marcar tudo" geral, mas
-// filtrado só pros itens da categoria clicada.
 async function alternarGrupoInteiro(categoriaClasse, marcar) {
     const churras = churrascoChecklistAtual;
     const itens = (churras?.listaDeCompras || []).filter(item => {
@@ -1258,11 +1125,8 @@ function aplicarEstiloItemComprado(itemId, comprado) {
     if (checkbox) checkbox.checked = comprado;
 }
 
-// Atualização pontual da linha do checklist depois de ajustar o preço (card #22) -- mesmo
-// cuidado de aplicarEstiloItemComprado logo acima, não re-renderiza a lista inteira. Reescreve o
-// onclick do botão com o valor novo -- sem isso, clicar em "ajustar" de novo sem recarregar a
-// tela reabriria o modal pré-preenchido com o valor ANTIGO (o onclick foi montado na renderização
-// original, com o valorAtual daquele momento).
+// Reescreve o onclick com o valor novo -- sem isso, abrir "ajustar" de novo mostraria o valor
+// ANTIGO (o onclick foi montado na renderização original).
 function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
     const precoEl = document.getElementById(`checklist-item-preco-${itemId}`);
     if (precoEl) precoEl.textContent = `R$ ${formatarMoeda(novoValor)}`;
@@ -1278,9 +1142,6 @@ function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
     atualizarChecklistResumo();
 }
 
-// ---- REMOVER ITEM DA CHECKLIST ----
-// Diferente de marcar como comprado: aqui o item é excluído de vez (a pessoa desistiu de
-// comprar), some da lista e do Total Estimado. Sempre pede confirmação antes.
 let itemParaRemoverId = null;
 
 function abrirRemoverItem(itemId, nomeItem) {
@@ -1294,10 +1155,6 @@ function fecharRemoverItem() {
     document.getElementById('confirm-remover-item-modal').classList.remove('active');
 }
 
-// Segunda (e última) ação com "Desfazer" (pedido do dono) -- item some da tela na hora, mas o
-// DELETE de verdade no servidor só é chamado se o toast expirar sem clicar em "Desfazer" (ver
-// showUndoToast). Diferente de excluir churrasco, aqui dá pra restaurar o item em memória direto
-// (não precisou nem esconder um elemento do DOM -- é só remontar a lista com o item de volta).
 function confirmarRemoverItem() {
     if (!itemParaRemoverId) return;
     const itemId = itemParaRemoverId;
@@ -1315,8 +1172,6 @@ function confirmarRemoverItem() {
     showUndoToast(
         nomeItem, 'removido.',
         () => {
-            // Desfazer -- nunca chegou a chamar a API, só recoloca o item de volta na posição
-            // original (pra não embaralhar a ordem da lista).
             churras.listaDeCompras.splice(indiceOriginal, 0, item);
             renderizarChecklist();
         },
@@ -1373,9 +1228,6 @@ function atualizarChecklistResumo() {
         btnMarcarTodos.textContent = itens.length > 0 && comprados.length === itens.length ? 'Desmarcar tudo' : 'Marcar tudo';
     }
 
-    // Sincroniza o checkbox de cada categoria com o estado atual dos itens dela -- assim marcar
-    // item por item manualmente também reflete no checkbox do grupo (não só quando ele mesmo é
-    // usado pra marcar a categoria toda de uma vez).
     const grupos = {};
     itens.forEach(item => {
         const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
@@ -1405,17 +1257,10 @@ function toggleChildrenInSplit() {
     atualizarValorDivisaoPessoa();
 }
 
-// Cerveja/Vinho/Ice são as bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem
-// Álcool fica de FORA de propósito (não é alcoólica de verdade, apesar do nome parecido). Se um
-// novo tipo alcoólico for adicionado no futuro, incluir o nome aqui também.
+// Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de
+// propósito. Atualizar se um novo tipo alcoólico for adicionado.
 const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice'];
 
-// Card #52: quem não bebe não deveria pagar parte do álcool. Premissa simplificada (decisão do
-// dono, 2026-09-21): todo Homem+Mulher é considerado "quem bebe", mesma premissa já usada pra
-// calcular a QUANTIDADE de Cerveja/Vinho em CalculadoraService.cs -- sem campo novo no
-// formulário. `temSeparacao` só fica true quando faz diferença mostrar dois valores (tem álcool
-// comprado E existe pelo menos 1 não-bebedor entre os pagantes); nos outros casos os dois valores
-// dariam igual, então não faz sentido complicar a UI.
 function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
     const homens = churras.convidados.homens || 0;
     const mulheres = churras.convidados.mulheres || 0;
@@ -1447,7 +1292,7 @@ function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
 function toggleDivisaoBebidaAlcoolica() {
     if (!churrascoExibindoModal) return;
     const divisao = calcularDivisaoComBebidaAlcoolica(churrascoExibindoModal, incluirCriancasDivisao);
-    if (!divisao.temSeparacao) return; // nada pra mostrar, ignora o clique
+    if (!divisao.temSeparacao) return;
     mostrarDivisaoBebidaAlcoolica = !mostrarDivisaoBebidaAlcoolica;
     atualizarValorDivisaoPessoa();
 }
@@ -1494,23 +1339,18 @@ function closeModal() {
     document.getElementById('details-modal').classList.remove('active');
 }
 
-// --- FUNÇÕES DE AUTENTICAÇÃO ---
 function checkAuth() {
     currentToken = localStorage.getItem('churras_token');
     currentEmail = localStorage.getItem('churras_email');
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
     if (!currentToken) {
-        // Restaura o que a pessoa tinha digitado (nome/e-mail/senha/aba) antes de sair
-        // pra ler a Política de Privacidade — sem isso, voltar da política apagava tudo
-        // porque é uma navegação de página cheia, não um modal.
         restaurarRascunhoAuth();
         showView('auth-view');
     } else {
         showView('main-view');
-        // Sempre atualiza (mesmo quando currentEmail vier vazio) -- achado ao vivo: um login
-        // que não mandasse e-mail de volta (aconteceu com o Google antes desse fix) deixava o
-        // texto de uma sessão ANTERIOR parado na tela, parecendo login na conta errada.
+        // Sempre atualiza mesmo se currentEmail vier vazio -- senão um login sem e-mail (ex:
+        // Google antes do fix) deixa o texto de uma sessão anterior na tela.
         const drawerUserEmail = document.getElementById('drawer-user-email');
         if (drawerUserEmail) {
             drawerUserEmail.textContent = currentEmail || '';
@@ -1527,8 +1367,6 @@ function checkAuth() {
             drawerAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
         }
 
-        // O Super Admin não é uma conta de usuário real (não existe no banco), então não
-        // faz sentido oferecer "excluir minha conta" pra ele.
         const drawerDeleteAccountLink = document.getElementById('drawer-delete-account-link');
         if (drawerDeleteAccountLink) {
             drawerDeleteAccountLink.style.display = isSuperAdmin ? 'none' : 'flex';
@@ -1561,9 +1399,6 @@ function switchAuthTab(mode) {
     }
 
     const esqueciSenhaLink = document.getElementById('esqueci-senha-link');
-    // "Continuar" só faz sentido pra quem já tem conta -- na aba Registrar ninguém tem conta
-    // ainda, então o texto muda pra deixar claro que o Google também serve pra criar a conta
-    // (é o mesmo botão/fluxo nos dois casos, só o texto reflete a intenção de quem clica).
     const googleBtnText = document.getElementById('google-btn-text');
 
     if (mode === 'login') {
@@ -1585,11 +1420,6 @@ function switchAuthTab(mode) {
     }
 }
 
-// --- RASCUNHO DO FORMULÁRIO DE LOGIN/CADASTRO ---
-// Guarda o que a pessoa está digitando (nome/e-mail/senha/aba) no sessionStorage, pra
-// sobreviver a uma navegação de página cheia (ex: abrir "Política de Privacidade" e
-// voltar) sem perder o que já tinha preenchido. Some sozinho ao fechar a aba do
-// navegador (sessionStorage) e é limpo assim que o login é concluído com sucesso.
 const CHAVE_RASCUNHO_AUTH = 'churrasdora_auth_rascunho';
 
 function salvarRascunhoAuth() {
@@ -1600,7 +1430,7 @@ function salvarRascunhoAuth() {
             email: document.getElementById('auth-email').value,
             senha: document.getElementById('auth-password').value
         }));
-    } catch (e) { /* modo privado etc. */ }
+    } catch (e) {}
 }
 
 function restaurarRascunhoAuth() {
@@ -1608,11 +1438,8 @@ function restaurarRascunhoAuth() {
     try {
         const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_AUTH);
         if (bruto) rascunho = JSON.parse(bruto);
-    } catch (e) { /* ignora rascunho corrompido */ }
+    } catch (e) {}
 
-    // Sempre volta pro estado padrão (aba Entrar) quando não há rascunho — sem isso, um
-    // logout/exclusão de conta feito logo após um cadastro deixava o botão preso em
-    // "Registrar" mesmo com a aba "Entrar" ativa.
     switchAuthTab(rascunho && rascunho.aba === 'register' ? 'register' : 'login');
 
     if (rascunho) {
@@ -1626,7 +1453,6 @@ function limparRascunhoAuth() {
     try { sessionStorage.removeItem(CHAVE_RASCUNHO_AUTH); } catch (e) {}
 }
 
-// --- ESQUECI MINHA SENHA ---
 function abrirEsqueciSenha(event) {
     if (event) event.preventDefault();
     document.getElementById('forgot-password-email').value = document.getElementById('auth-email').value || '';
@@ -1670,22 +1496,13 @@ async function enviarEsqueciSenha() {
     }
 }
 
-// Card #11 -- Client ID do OAuth do Google (NÃO é segredo, é seguro deixar exposto no
-// front -- é assim que o Google Identity Services sempre funciona). O Client Secret,
-// esse sim sensível, nunca aparece aqui -- fica só na env var Google:ClientId no Render,
-// usada pelo backend pra validar o token (AuthController.LoginGoogle).
+// Client ID do Google NÃO é segredo -- é seguro deixar exposto no front (assim o Google Identity
+// Services sempre funciona).
 const GOOGLE_CLIENT_ID = '869056646769-predukbi8n05t6dh002puairu8nl2b42.apps.googleusercontent.com';
 
-// O Google BLOQUEIA de propósito login OAuth dentro de WebView (política deles, não é bug nosso
-// -- é a mesma razão de apps assim mostrarem "This browser or app may not be secure"). O app
-// nativo (Capacitor) carrega o site inteiro dentro de uma WebView, então o botão do site (Google
-// Identity Services, script carregado via <script> no <head>) nunca funcionaria ali -- funciona
-// normal no navegador do celular (Chrome de verdade) e no PC. Achado ao vivo pelo dono
-// (18/09/2026): botão aparecia mas não fazia nada dentro do app baixado pelo teste interno.
-// Card #57 (2026-09-20): login nativo de verdade implementado via plugin Capacitor
-// (@capgo/capacitor-social-login, ver capacitor-bridge.js) + credencial OAuth tipo "Android" no
-// Cloud Console (SHA-1 do keystore de release) -- ver renderGoogleButtonNativo/
-// handleGoogleLoginNativo logo abaixo.
+// O Google bloqueia de propósito login OAuth/GIS dentro de WebView -- por isso o app nativo usa o
+// caminho de renderGoogleButtonNativo/handleGoogleLoginNativo (plugin nativo), não o script GIS
+// do site.
 function estaNoAppNativo() {
     return typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
 }
@@ -1702,8 +1519,7 @@ function initGoogleSignIn() {
     });
     renderGoogleButton();
 
-    // Reflow do botão quando a tela muda de tamanho (o GIS exige largura em pixel fixo, não
-    // aceita "100%") -- debounce simples pra não recriar o botão a cada pixel de resize.
+    // GIS exige largura em pixel fixo (não aceita "100%") -- por isso recria o botão no resize.
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
@@ -1711,9 +1527,8 @@ function initGoogleSignIn() {
     });
 }
 
-// Reaproveitado também no toggleTheme() -- o botão do Google não segue nosso CSS (é um
-// iframe do próprio Google), então pra combinar com o tema claro/escuro do resto do app
-// precisa recriar o botão com o parâmetro "theme" certo toda vez que o tema mudar.
+// Botão do Google é um iframe do próprio Google (não segue nosso CSS) -- recria com o tema certo
+// toda vez que o tema mudar.
 function renderGoogleButton() {
     if (estaNoAppNativo()) return;
     const container = document.getElementById('google-signin-container');
@@ -1722,9 +1537,8 @@ function renderGoogleButton() {
     if (!container || !wrapper || !window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
     if (bloco) bloco.style.display = '';
 
-    // O tema/formato passados aqui não aparecem pra ninguém (o botão de verdade do Google fica
-    // quase invisível, ver .google-signin-overlay em styles.css) -- só precisam gerar um iframe
-    // do tamanho certo pra cobrir exatamente o botão visual (.google-btn-visual) por cima.
+    // Iframe fica quase invisível de propósito (ver .google-signin-overlay em styles.css) -- só
+    // serve pra cobrir o botão visual (.google-btn-visual) com o tamanho certo.
     container.innerHTML = '';
     google.accounts.id.renderButton(container, {
         type: 'standard',
@@ -1754,9 +1568,8 @@ async function handleGoogleCredentialResponse(response) {
     }
 }
 
-// Dentro do app nativo não existe iframe do Google nenhum sobrepondo o botão (ver
-// .is-native-app .google-signin-overlay em styles.css) -- o botão visual (.google-btn-visual,
-// já existe no HTML pro site) vira o botão de verdade, chamando o plugin nativo direto.
+// No app nativo não existe iframe do Google -- o botão visual (.google-btn-visual) vira o botão
+// de verdade, chamando o plugin nativo direto.
 function renderGoogleButtonNativo() {
     if (typeof window.loginComGoogleNativo !== 'function') return; // build antiga do app, sem o plugin
     const bloco = document.getElementById('auth-google-block');
@@ -1785,9 +1598,6 @@ async function handleGoogleLoginNativo() {
     }
 }
 
-// Compartilhado entre o login por e-mail/senha (handleAuthSubmit) e o login com Google
-// (handleGoogleCredentialResponse) -- os dois terminam com o mesmo token/nome/temSenha
-// vindos da API, então o "guardar sessão e entrar no app" é idêntico pros dois.
 function processarLoginBemSucedido(data, email) {
     localStorage.setItem('churras_token', data.token);
     localStorage.setItem('churras_email', email);
@@ -1857,9 +1667,6 @@ async function handleAuthSubmit(event) {
                 showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
                 document.getElementById('auth-password').value = '';
-                // Re-salva o rascunho já na aba "Entrar" e sem a senha antiga — sem isso, ao
-                // voltar da Política de Privacidade o formulário voltava pra aba "Registrar"
-                // com a senha que acabou de ser limpa.
                 salvarRascunhoAuth();
             }
         } else {
@@ -1880,9 +1687,8 @@ async function handleAuthSubmit(event) {
         showToast(errMsg, 'error');
     } finally {
         submitBtn.disabled = false;
-        // Usa currentAuthMode (não originalText) pois um cadastro bem-sucedido
-        // troca a aba para "login" antes de chegar aqui — restaurar o texto
-        // capturado no início do envio deixaria o botão preso em "Registrar".
+        // Usa currentAuthMode, não originalText -- um cadastro bem-sucedido troca a aba pra
+        // "login" antes daqui, e o texto original ficaria preso em "Registrar".
         submitBtn.textContent = currentAuthMode === 'login' ? 'Entrar' : 'Registrar';
     }
 }
@@ -1927,11 +1733,6 @@ function confirmarLogout() {
     logout();
 }
 
-// --- EXCLUSÃO DA PRÓPRIA CONTA ---
-// Contas sem senha (Google) não têm nada equivalente a "digitar a senha" pra confirmar a
-// exclusão -- sem isso, o botão "Excluir Conta" ficava a 1 clique de distância, fácil demais
-// pra uma ação permanente (pedido do dono, "não fazer a pessoa apagar rápido", mesmo padrão do
-// GitHub de digitar uma palavra fixa). Fica desabilitado até o texto bater exatamente.
 const PALAVRA_CONFIRMACAO_EXCLUIR_CONTA = 'EXCLUIR';
 
 function abrirExclusaoConta() {
@@ -1939,8 +1740,6 @@ function abrirExclusaoConta() {
     document.getElementById('delete-account-confirmacao').value = '';
     document.getElementById('delete-account-error-msg').textContent = '';
 
-    // Conta cadastrada via Google (card #11) não tem senha -- esconde o campo e mostra o
-    // aviso substituto em vez dele (ver mesma checagem em confirmarExclusaoConta).
     const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     document.getElementById('delete-account-password-field').style.display = temSenha ? '' : 'none';
     document.getElementById('delete-account-sem-senha-aviso').style.display = temSenha ? 'none' : '';
@@ -1959,10 +1758,6 @@ function fecharExclusaoConta() {
     document.getElementById('delete-account-modal').classList.remove('active');
 }
 
-// Reaproveitado no listener de input (digitar) e logo ao abrir o modal. Dá uma dica na hora
-// (reaproveitando o mesmo #delete-account-error-msg do erro de senha) em vez de só deixar o
-// botão desabilitado sem explicação -- pedido do dono, pra quem digitar em minúsculo ou errar
-// uma letra entender o que corrigir sem precisar adivinhar.
 function atualizarBotaoExcluirConta() {
     const temSenha = localStorage.getItem('churras_tem_senha') !== 'false';
     const btn = document.getElementById('btn-confirmar-excluir-conta');
@@ -1974,17 +1769,14 @@ function atualizarBotaoExcluirConta() {
     const correto = digitado === PALAVRA_CONFIRMACAO_EXCLUIR_CONTA;
     btn.disabled = !correto;
 
-    // A checagem de "maiúsculas" precisa vir ANTES da de prefixo -- um texto igual (só com
-    // case errado) também "é um prefixo de si mesmo", então checar prefixo primeiro escondia
-    // esse aviso mais específico.
+    // Checa maiúsculas/minúsculas ANTES do prefixo -- um texto certo só com case errado também
+    // "é prefixo de si mesmo", então checar prefixo primeiro escondia esse aviso.
     const errorMsg = document.getElementById('delete-account-error-msg');
     if (!digitado || correto) {
         errorMsg.textContent = '';
     } else if (digitado.toUpperCase() === PALAVRA_CONFIRMACAO_EXCLUIR_CONTA) {
         errorMsg.textContent = `Digite em letras maiúsculas: ${PALAVRA_CONFIRMACAO_EXCLUIR_CONTA}.`;
     } else if (PALAVRA_CONFIRMACAO_EXCLUIR_CONTA.startsWith(digitado.toUpperCase())) {
-        // Ainda é um prefixo válido (a pessoa pode só estar no meio de digitar) -- não
-        // interrompe com aviso ainda.
         errorMsg.textContent = '';
     } else {
         errorMsg.textContent = `Confira se digitou "${PALAVRA_CONFIRMACAO_EXCLUIR_CONTA}" corretamente.`;
@@ -2037,16 +1829,11 @@ async function confirmarExclusaoConta() {
     }
 }
 
-// --- FEEDBACK ---
 let feedbackEstrelasSelecionadas = 0;
 const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 'Bom', 5: 'Muito bom' };
 
 let feedbackJaExiste = false;
 
-// Cache do GET /feedback/meu: sem isso, tanto o checkAuth (pro texto do menu) quanto o
-// abrirFeedback (pra pré-preencher o modal) faziam a mesma chamada — o usuário sentia o
-// modal "carregar" de novo mesmo a informação já tendo chegado segundos antes, no login.
-// meuFeedbackPromise evita duas buscas em paralelo caso as duas rodem quase juntas.
 let meuFeedbackCache = null;
 let meuFeedbackPromise = null;
 
@@ -2075,9 +1862,6 @@ async function obterMeuFeedback() {
     return meuFeedbackPromise;
 }
 
-// Deixa o item "Enviar feedback" do menu lateral já como "Editar feedback" pra quem já
-// avaliou antes, sem precisar abrir o modal pra descobrir. Chamado no login/checkAuth e
-// de novo logo após um envio bem-sucedido (primeira vez que o usuário avalia).
 async function atualizarTextoFeedbackDrawer() {
     const textoEl = document.getElementById('drawer-feedback-text');
     if (!textoEl) return;
@@ -2108,9 +1892,6 @@ async function abrirFeedback() {
 
     document.getElementById('feedback-modal').classList.add('active');
 
-    // Reaproveita o cache de obterMeuFeedback (já buscado no login pra decidir o texto do
-    // menu) em vez de fazer uma segunda chamada — é o que fazia o modal parecer "carregar"
-    // por alguns segundos mesmo quando o dado já tinha chegado antes.
     const data = await obterMeuFeedback();
     if (data && data.existe) {
         feedbackJaExiste = true;
@@ -2195,8 +1976,6 @@ async function enviarFeedback() {
                     ? 'Sua avaliação foi atualizada! Obrigado por nos contar como está sendo sua experiência agora.'
                     : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
             }
-            // Atualiza o cache com o que acabou de ser salvo em vez de invalidar — assim o
-            // texto do menu já sai correto na hora, sem precisar buscar de novo no servidor.
             meuFeedbackCache = { existe: true, estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null };
             atualizarTextoFeedbackDrawer();
             document.getElementById('feedback-obrigado-modal').classList.add('active');
@@ -2257,17 +2036,9 @@ function showToast(message, type = 'success') {
     }, 4000);
 }
 
-// Toast com "Desfazer" (pedido do dono) -- só usado nas 2 ações consideradas realmente
-// importantes o bastante pra valer a pena (excluir churrasco inteiro, remover item do
-// checklist): a ação NÃO acontece na hora -- só fica marcada visualmente como concluída (item/
-// card some da tela) e só é confirmada de verdade no servidor (aoConfirmar) se a pessoa deixar
-// os `duracaoMs` passarem sem clicar em "Desfazer" (aoDesfazer). Evita ter que "reverter" uma
-// exclusão que já aconteceu de verdade no banco.
-// "nome" é a parte de tamanho variável (nome do churrasco/item, pode ser bem grande) -- só ELE
-// trunca com reticências. "sufixo" (ex: "excluído.", "removido.") é texto fixo, curto, e tem
-// que continuar sempre visível por inteiro -- achado do dono: truncar a MENSAGEM inteira de uma
-// vez cortava no meio da palavra "removido" ("festa do vicente remov..." em vez de "festa do
-// vi... removido!").
+// Ação some da tela na hora, mas só é confirmada no servidor (aoConfirmar) se a pessoa deixar
+// os `duracaoMs` passarem sem clicar em "Desfazer" (aoDesfazer). "nome" (variável, trunca com
+// reticências) e "sufixo" (fixo, sempre visível por inteiro) ficam em spans separados.
 function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
     const container = document.getElementById('toast-container');
     if (!container) { aoConfirmar(); return; }
@@ -2312,7 +2083,6 @@ function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) 
     });
 }
 
-// --- EXPORTAR WHATSAPP ---
 function abrirExportacaoWhatsApp() {
     if (!churrascoExibindoModal) return;
     const c = churrascoExibindoModal;
@@ -2403,8 +2173,6 @@ function compartilharWhatsAppDireto() {
 }
 
 function nomeArquivoExportacao(extensao) {
-    // Exportação tanto do modal de detalhes (churrascoExibindoModal) quanto da tela de
-    // checklist (churrascoChecklistAtual) reaproveitam o mesmo #export-modal -- tenta os dois.
     const nomeEvento = churrascoExibindoModal?.nomeEvento || churrascoChecklistAtual?.nomeEvento || 'evento';
     const semAcentos = Array.from(nomeEvento.normalize('NFD'))
         .filter(ch => ch.codePointAt(0) < 0x0300 || ch.codePointAt(0) > 0x036f)
@@ -2469,10 +2237,8 @@ function baixarImagemExportacao() {
 
         const reader = new FileReader();
         reader.onload = () => {
-            // Dentro do app nativo, <a download> não funciona na WebView do Android (nem
-            // com blob: nem com data: URI) — usa o plugin Media do Capacitor pra salvar
-            // direto na galeria, exposto por capacitor-bridge.js apenas quando o app
-            // roda nativamente.
+            // <a download> não funciona na WebView do Android -- usa o plugin Media do Capacitor
+            // (salvarArquivoNativo) pra salvar na galeria, só existe quando o app roda nativo.
             if (typeof salvarArquivoNativo === 'function') {
                 salvarArquivoNativo(nomeArquivo, reader.result)
                     .then(() => showToast('Imagem salva na galeria!', 'success'))
@@ -2482,7 +2248,6 @@ function baixarImagemExportacao() {
                 return;
             }
 
-            // Navegador comum (desktop/mobile web): baixa direto via data: URI.
             const a = document.createElement('a');
             a.href = reader.result;
             a.download = nomeArquivo;
@@ -2509,29 +2274,17 @@ function salvarPdfExportacao() {
     window.print();
 }
 
-// Outro lado do "handshake" contra a corrida de carregamento com o script do Google (ver
-// comentário em index.html) -- se o GIS já tiver terminado de carregar ANTES desse ponto
-// (o mais comum, já que app.js é um script comum sem defer lá embaixo da página), a flag já
-// está true e a gente inicializa direto, sem precisar esperar o onload dele (que já passou).
+// Handshake com o script do Google (ver index.html) -- se o GIS já carregou antes daqui, a flag
+// já está true e inicializa direto, sem esperar o onload.
 if (window.__googleGisReady) {
     initGoogleSignIn();
 }
 
-// ---- ARRASTAR PRA ROLAR NO MOUSE (PC) ----
-// Pedido do dono: no mobile, listas grandes (Lista de Compras, Checklist, Histórico) rolam só de
-// arrastar com o dedo; no PC precisava usar a rodinha ou a barra lateral. Delegado no document
-// (Pointer Events, não mousedown/mousemove) -- assim funciona em QUALQUER container com scroll
-// do app, atual ou futuro, sem precisar listar cada um na mão.
 (function habilitarArrastarParaRolar() {
-    // Só ativa pra ponteiro tipo mouse -- touch/caneta já rolam nativamente (do jeito certo, com
-    // inércia), e tentar aplicar esse mesmo código neles ia só atrapalhar/duplicar o gesto.
     let elementoArrastando = null;
     let inicioX = 0, inicioY = 0, scrollInicialX = 0, scrollInicialY = 0;
     let houveArrasto = false;
 
-    // Em cima desses elementos, "clicar e arrastar" já tem outro significado (digitar, marcar
-    // texto, mexer num controle) -- não intercepta o pointerdown neles, deixa o comportamento
-    // nativo de cada um funcionar normalmente.
     const SELETOR_IGNORAR = 'input, textarea, select, button, a, .icon-btn, .btn, .child-toggle-btn, [contenteditable="true"]';
 
     function encontrarContainerRolavel(el) {
@@ -2566,9 +2319,8 @@ if (window.__googleGisReady) {
 
         const deltaX = e.clientX - inicioX;
         const deltaY = e.clientY - inicioY;
-        // Limiar de alguns pixels antes de considerar "arrasto" de verdade -- sem isso, um
-        // clique parado (sem nenhuma intenção de rolar) já dispararia o cancelamento de click
-        // logo abaixo.
+        // Limiar de ~4px antes de considerar "arrasto" de verdade -- um clique parado não deve
+        // disparar o cancelamento de click abaixo.
         if (!houveArrasto && Math.abs(deltaX) < 4 && Math.abs(deltaY) < 4) return;
 
         if (!houveArrasto) document.body.classList.add('arrastando-scroll-ativo');
@@ -2587,9 +2339,8 @@ if (window.__googleGisReady) {
     document.addEventListener('pointercancel', pararArrasto);
     window.addEventListener('blur', pararArrasto);
 
-    // Se rolou de verdade (não foi só um clique parado), cancela o click que seguiria o
-    // pointerup -- sem isso, arrastar por cima de um botão/checkbox no meio do caminho acabaria
-    // "clicando" nele sem querer, mesmo tendo começado o arrasto numa área vazia da linha.
+    // Cancela o click que seguiria o pointerup se rolou de verdade -- senão arrastar por cima de
+    // um botão/checkbox "clicaria" nele sem querer.
     document.addEventListener('click', (e) => {
         if (houveArrasto) {
             e.preventDefault();

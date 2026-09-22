@@ -7,9 +7,6 @@ using Churrasdora.Interfaces;
 
 namespace Churrasdora.Business.Services
 {
-    // Gera o token de redefinição de senha do Identity, monta o e-mail e envia — usado tanto
-    // pelo próprio usuário ("esqueci minha senha" em AuthController) quanto pelo Super Admin
-    // disparando manualmente pela tabela de usuários do painel (AdminController).
     public class PasswordResetService : IPasswordResetService
     {
         private readonly UserManager<Usuario> _userManager;

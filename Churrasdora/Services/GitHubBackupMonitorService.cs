@@ -10,14 +10,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Churrasdora.Business.Services
 {
-    /// <summary>
-    /// Consulta e dispara manualmente o workflow de backup semanal do banco
-    /// (.github/workflows/backup-supabase.yml) pro Monitor do painel admin.
-    ///
-    /// Requer a variável opcional GitHub:Token — um Fine-grained Personal Access Token
-    /// (github.com/settings/personal-access-tokens/new) com permissão "Actions: Read and write"
-    /// (o disparo manual escreve, "Read-only" não basta). Sem ela, aparece como "não configurado".
-    /// </summary>
     public class GitHubBackupMonitorService
     {
         private readonly HttpClient _httpClient;
@@ -90,8 +82,6 @@ namespace Churrasdora.Business.Services
             }
         }
 
-        /// <summary>Dispara manualmente uma execução do workflow de backup (workflow_dispatch).
-        /// Retorna null em caso de sucesso, ou uma mensagem de erro pra mostrar ao Super Admin.</summary>
         public async Task<string?> DispararBackupManualAsync()
         {
             var token = _configuration["GitHub:Token"];

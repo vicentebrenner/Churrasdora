@@ -10,12 +10,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Churrasdora.Business.Services
 {
-    /// <summary>
-    /// Busca as últimas issues do Sentry via API REST pro Monitor do painel admin.
-    /// Requer 3 variáveis opcionais: Sentry:AuthToken (escopo "project:read", criado em
-    /// sentry.io/settings/account/api/auth-tokens/), Sentry:Organization e Sentry:Project.
-    /// Sem elas, a seção aparece como "não configurado" (não é obrigatório pro resto do app).
-    /// </summary>
     public class SentryMonitorService
     {
         private readonly HttpClient _httpClient;
@@ -82,13 +76,6 @@ namespace Churrasdora.Business.Services
             }
         }
 
-        /// <summary>
-        /// Marca uma issue do Sentry como resolvida (some da lista, já que ObterIssuesRecentesAsync
-        /// só busca "is:unresolved"). Exige que Sentry:AuthToken tenha escopo "event:admin" (ou
-        /// "project:write") — o token original documentado como só "project:read" NÃO basta pra
-        /// isso; se faltar escopo, o Sentry devolve 403 e propagamos como SentryAcaoResultado.Erro
-        /// em vez de estourar exceção, pra dar uma mensagem clara no admin em vez de 500 genérico.
-        /// </summary>
         public async Task<SentryAcaoResultado> ResolverIssueAsync(string issueId)
         {
             var token = _configuration["Sentry:AuthToken"];

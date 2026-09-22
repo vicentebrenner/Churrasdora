@@ -2,11 +2,7 @@ using System;
 
 namespace Churrasdora.Business.Models
 {
-    /// <summary>
-    /// Registro leve de auditoria: guarda nome/e-mail de uma conta que se autoexcluiu
-    /// (fluxo "Excluir minha conta"), já que o próprio registro do usuário desaparece do
-    /// banco. Usado só para o Super Admin acompanhar churn no painel administrativo.
-    /// </summary>
+    // Guarda nome/e-mail de conta autoexcluída, já que o registro do Usuario desaparece do banco.
     public class ContaExcluida
     {
         public Guid Id { get; set; } = Guid.NewGuid();

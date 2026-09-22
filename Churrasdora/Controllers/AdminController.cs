@@ -68,9 +68,6 @@ namespace Churrasdora.Controllers
             _gitHubBackupMonitorService = gitHubBackupMonitorService;
         }
 
-        // [GET] Lista os logs de auditoria (ações do Super Admin no painel), mais recentes
-        // primeiro. souVoce indica se o log foi gerado pela MESMA sessão (jti do token) de
-        // quem está pedindo a lista agora — não pelo mesmo "usuário", já que só existe um.
         [HttpGet("logs")]
         public async Task<IActionResult> ListarLogs()
         {
@@ -106,7 +103,7 @@ namespace Churrasdora.Controllers
             {
                 var totalUsuarios = await _userManager.Users.CountAsync();
                 var churrascos = (await _resultadoRepository.ObterResultadosParaDashboardAsync()).ToList();
-                
+
                 var totalChurrascos = churrascos.Count;
 
                 var hoje = DateTime.UtcNow.ToString("yyyy-MM-dd");
@@ -144,15 +141,8 @@ namespace Churrasdora.Controllers
             {
                 var usuariosEntities = await _userManager.Users.ToListAsync();
 
-                // "Online" = teve alguma requisição autenticada nos últimos 5 minutos (ver
-                // middleware de UltimaAtividade no Program.cs). Janela maior que o throttle de
-                // 3 minutos do middleware, pra não "piscar" como offline entre atualizações.
                 var limiteOnline = DateTime.UtcNow.AddMinutes(-5);
 
-                // Uma query só (GROUP BY) pra todos os usuários, em vez de uma query COUNT por
-                // usuário dentro do loop -- essa tela recarrega a cada 2 minutos enquanto o admin
-                // fica com a aba aberta (c2lmbbva.js, setInterval de carregarUsuarios), então o
-                // N+1 antigo virava centenas de queries por hora.
                 var contagens = await _resultadoRepository.ContarChurrascosPorUsuarioIdsAsync(
                     usuariosEntities.Select(u => u.Id));
 
@@ -164,9 +154,6 @@ namespace Churrasdora.Controllers
                         id = u.Id,
                         nome = u.Nome,
                         email = u.Email,
-                        // O Npgsql pode devolver "timestamp without time zone" com Kind
-                        // inconsistente entre entidades — força Utc explicitamente para o
-                        // JSON sempre sair com o sufixo correto (o admin.js compara datas).
                         dataCriacao = DateTime.SpecifyKind(u.DataCriacao, DateTimeKind.Utc),
                         online = u.UltimaAtividade.HasValue && DateTime.SpecifyKind(u.UltimaAtividade.Value, DateTimeKind.Utc) > limiteOnline,
                         totalChurrascos = contagens.TryGetValue(u.Id, out var count) ? count : 0
@@ -182,7 +169,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Sinal de churn — alimenta o sino de notificações do painel junto com os novos cadastros.
         [HttpGet("contas-excluidas")]
         public async Task<IActionResult> ListarContasExcluidas()
         {
@@ -198,7 +184,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Só remove o registro de notificação (ex: "limpar" o sino) — não afeta nenhum usuário real.
         [HttpDelete("contas-excluidas/{id}")]
         public async Task<IActionResult> RemoverContaExcluida(Guid id)
         {
@@ -341,7 +326,6 @@ namespace Churrasdora.Controllers
                 if (!addResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
 
-                // Nunca logamos a senha em si (nem a antiga nem a nova), só o fato da troca.
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
                     $"Alterou a senha do usuário \"{user.Email}\"");
 
@@ -425,7 +409,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Também remove todos os churrascos do usuário (não é automático via cascade delete).
+        // Remove os churrascos do usuário antes do DeleteAsync — não é cascade automático no banco.
         [HttpDelete("usuarios/{id}")]
         public async Task<IActionResult> ExcluirUsuario(string id)
         {
@@ -463,7 +447,7 @@ namespace Churrasdora.Controllers
             try
             {
                 var resultados = await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync();
-                
+
                 var churrascos = resultados
                     .Select(r => new
                     {
@@ -551,12 +535,6 @@ namespace Churrasdora.Controllers
 
                 var todosOsPrecos = (await _precoProdutoRepository.ObterTodos()).ToList();
                 var totalPrecos = todosOsPrecos.Count;
-                // SpecifyKind(Utc) -- coluna é "timestamp without time zone" no Postgres, o Npgsql
-                // devolve DateTimeKind.Unspecified mesmo o valor sendo sempre gravado com
-                // DateTime.UtcNow. Sem isso, o JSON sai sem o "Z" no fim e o front (formatarDataHora,
-                // que faz `new Date(iso)`) interpreta como horário LOCAL do navegador em vez de UTC,
-                // mostrando um horário 3h adiantado (Brasília) e às vezes o dia errado. Mesmo padrão
-                // já usado pro Feedback (ver dataAtualizacao mais abaixo nesse controller).
                 DateTime? ultimaAtualizacao = totalPrecos > 0
                     ? DateTime.SpecifyKind(todosOsPrecos.Max(p => p.DataAtualizacao), DateTimeKind.Utc)
                     : null;
@@ -605,16 +583,12 @@ namespace Churrasdora.Controllers
                     nomeProduto = p.NomeProduto,
                     categoria = p.Categoria,
                     valorPorKg = p.ValorPorKg,
-                    // Mesmo SpecifyKind(Utc) de ultimaAtualizacao acima -- cada linha da tabela de
-                    // Preços dos Itens no admin tinha o mesmo horário adiantado/dia errado.
                     dataAtualizacao = DateTime.SpecifyKind(p.DataAtualizacao, DateTimeKind.Utc),
                     ajustadoManualmente = p.AjustadoManualmente
                 }).ToList();
 
-                // Opcional — ver SentryMonitorService
                 var sentry = await _sentryMonitorService.ObterIssuesRecentesAsync();
 
-                // Opcional — ver GitHubBackupMonitorService
                 var backup = await _gitHubBackupMonitorService.ObterStatusUltimoBackupAsync();
                 string statusBackup;
                 string backupDescricao;
@@ -645,7 +619,6 @@ namespace Churrasdora.Controllers
                 }
                 else
                 {
-                    // Workflow roda semanalmente — mais de 8 dias sugere que o cron parou de disparar.
                     var diasDesdeBackup = (DateTime.UtcNow - backup.UltimaExecucao.Value).TotalDays;
                     if (diasDesdeBackup > 8)
                     {
@@ -704,8 +677,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // "Resolver" no Sentry (não dá pra apagar de verdade via API pública) — some da lista do
-        // Monitor porque ObterIssuesRecentesAsync só busca "is:unresolved".
         [HttpPut("monitor/sentry/{issueId}/resolver")]
         public async Task<IActionResult> ResolverIssueSentry(string issueId)
         {
@@ -741,8 +712,6 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = $"{resolvidos} erro(s) marcados como resolvidos.", resolvidos, falhas });
         }
 
-        // Caixa de teste do desenvolvedor — "SuperAdmin:Email" é só o login do painel, não uma
-        // caixa de e-mail real.
         private const string EmailTeste = "avisos@example.com";
 
         [HttpPost("testar-email")]
@@ -766,7 +735,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Um preço definido aqui deixa de ser sobrescrito automaticamente pelo scraper.
         [HttpPut("precos/{nomeProduto}")]
         public async Task<IActionResult> DefinirPrecoManual(string nomeProduto, [FromBody] AtualizarPrecoModel model)
         {
@@ -848,8 +816,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Versão administrativa (id + data), diferente da lista pública em ChurrascoController
-        // que retorna só os textos.
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -939,7 +905,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Encurta o texto de uma dica pra caber numa linha de log.
         private static string TruncarTexto(string texto, int max = 60)
         {
             return texto.Length <= max ? texto : texto[..max].TrimEnd() + "...";
@@ -950,9 +915,8 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                // Roda com seu próprio escopo/DbContext (via _scopeFactory) já que continua
-                // executando depois desta requisição terminar; o log de auditoria abaixo usa
-                // o DbContext da requisição normalmente.
+                // Escopo próprio (_scopeFactory) porque continua executando depois desta requisição terminar
+                // — os serviços injetados normalmente já foram descartados nesse ponto.
                 _ = Task.Run(async () =>
                 {
                     try
@@ -979,7 +943,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Dispara o workflow de backup (GitHub Actions) sem precisar abrir o GitHub.
         [HttpPost("monitor/backup/forcar")]
         public async Task<IActionResult> ForcarBackup()
         {
@@ -994,8 +957,7 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = "Backup disparado. Pode levar alguns minutos até aparecer como concluído aqui." });
         }
 
-        // Público (AllowAnonymous) para serviços externos (cron-job.org, UptimeRobot) manterem a
-        // API acordada e disparar o scraping; protegido pela CRON_SECRET_KEY abaixo em vez de auth normal.
+        // Público de propósito (AllowAnonymous) — protegido pela chave CRON_SECRET_KEY abaixo, não por auth normal.
         [AllowAnonymous]
         [EnableRateLimiting("cron")]
         [HttpGet("/api/cron/scrape")]
@@ -1032,7 +994,6 @@ namespace Churrasdora.Controllers
         }
     }
 
-    // DTOs para o Admin
     public class AlterarSenhaModel
     {
         public string NovaSenha { get; set; } = string.Empty;

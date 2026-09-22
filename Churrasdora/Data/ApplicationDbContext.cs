@@ -14,23 +14,11 @@ namespace Churrasdora.Data
         public DbSet<ItemCompra> ItensCompra { get; set; }
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
-
-        /// <summary>Tabela de preços dinâmicos atualizados pelo ScraperSupermercadoService.</summary>
         public DbSet<PrecoProduto> PrecosProdutos { get; set; }
-
-        /// <summary>Dicas de churrasco exibidas (aleatoriamente) na tela inicial do app.</summary>
         public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
-
-        /// <summary>Registro de auditoria de contas autoexcluídas, para o Super Admin acompanhar churn.</summary>
         public DbSet<ContaExcluida> ContasExcluidas { get; set; }
-
-        /// <summary>Feedback (estrelas + mensagem opcional) enviado pelos usuários pelo app.</summary>
         public DbSet<Feedback> Feedbacks { get; set; }
-
-        /// <summary>Histórico de revisões/edições dos feedbacks.</summary>
         public DbSet<FeedbackHistorico> FeedbacksHistorico { get; set; }
-
-        /// <summary>Log de auditoria das ações do Super Admin dentro do painel.</summary>
         public DbSet<LogAuditoria> LogsAuditoria { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -68,8 +56,7 @@ namespace Churrasdora.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             // PrecoProdutoRepository trata NomeProduto como chave de negócio única em todo
-            // upsert/leitura -- índice único torna essa invariante explícita em schema (migration
-            // AddUniqueIndexToPrecoProdutoNomeProduto).
+            // upsert/leitura -- índice único torna essa invariante explícita em schema.
             builder.Entity<PrecoProduto>()
                 .HasIndex(p => p.NomeProduto)
                 .IsUnique();

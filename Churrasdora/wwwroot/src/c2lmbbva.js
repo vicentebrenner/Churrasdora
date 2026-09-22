@@ -1,7 +1,5 @@
 const API_BASE_URL = '/api';
 
-// Rede de segurança: qualquer erro assíncrono que escape de um try/catch ainda avisa o
-// Super Admin em vez de falhar em silêncio.
 window.addEventListener('unhandledrejection', (event) => {
     console.error('Erro não tratado:', event.reason);
     if (typeof Swal !== 'undefined') {
@@ -9,7 +7,6 @@ window.addEventListener('unhandledrejection', (event) => {
     }
 });
 
-// --- SANITIZAÇÃO CONTRA XSS ---
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -19,8 +16,6 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// Escapa texto de usuário para uso dentro de onclick="fn('...')" (atributo com aspas
-// duplas contendo um literal JS entre aspas simples).
 function escapeAttr(str) {
     return String(str ?? '')
         .replace(/\\/g, '\\\\')
@@ -30,9 +25,6 @@ function escapeAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
-// Bug achado pelo dono (2026-09-22): valor.toFixed(2).replace('.', ',') só troca o separador
-// decimal, nunca teve separador de milhar -- em valores grandes (ex: dashboard de investimento
-// total) virava "136649,36" em vez de "136.649,36". Mesmo fix aplicado em app.js.
 function formatarMoeda(valor) {
     return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -41,15 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     verificarAcesso();
 });
 
-// Achado num QA externo (2026-09-22): antes, essa função só checava o localStorage (que
-// qualquer um falsifica no DevTools) e chamava window.location.href pra redirecionar -- mas isso
-// NÃO interrompe a execução do resto do script, então setupNavigation/carregarDashboard/etc
-// (ver iniciarPainel abaixo) rodavam de qualquer jeito enquanto o redirect ainda nem tinha
-// completado, deixando a estrutura inteira do painel visível por uma fração de segundo pra
-// QUALQUER visitante. Agora: nada do painel roda até o backend confirmar de verdade (token real,
-// role SuperAdmin de verdade) -- o localStorage aqui é só uma saída rápida/barata pra quem
-// claramente nunca logou, não é a prova real. Ver #admin-loading-gate em c2lmbbva.html, que cobre
-// a tela inteira até essa confirmação passar.
+// O check de localStorage abaixo não é segurança de verdade -- o gate real é a confirmação do backend (fetchAdmin abaixo), já que window.location.href não interrompe a execução do resto do script.
 async function verificarAcesso() {
     const token = localStorage.getItem('churras_token');
     const isSuperAdmin = localStorage.getItem('isSuperAdmin');
@@ -60,14 +44,8 @@ async function verificarAcesso() {
     }
 
     try {
-        // Reaproveita o dashboard como "prova de vida" -- é o endpoint mais barato que já exige
-        // [Authorize(Roles = "SuperAdmin")], e o resultado é cacheado pra carregarDashboard() não
-        // precisar buscar de novo.
         dashboardCache = await fetchAdmin('/dashboard');
     } catch (error) {
-        // fetchAdmin já limpa o localStorage e redireciona sozinho em 401/403. Pra qualquer outro
-        // erro (rede instável, servidor acordando, etc.) mostra o motivo real em vez de deixar o
-        // Super Admin de verdade preso num "Verificando..." pra sempre, sem nunca revelar o painel.
         const msg = document.getElementById('admin-loading-gate-msg');
         if (msg) {
             msg.innerHTML = `${escapeHtml(error.message)}<br><button onclick="verificarAcesso()" style="margin-top:12px; padding:8px 16px; cursor:pointer; border-radius:8px; border:none; background:var(--admin-accent, #ffb4a1); font-weight:600;">Tentar de novo</button>`;
@@ -102,7 +80,6 @@ function iniciarPainel() {
     if (btnAdicionarDica) btnAdicionarDica.addEventListener('click', adicionarDica);
 }
 
-// Fallback quando o servidor não manda um "mensagem" próprio no corpo do erro.
 const MENSAGENS_POR_STATUS = {
     400: 'Não foi possível concluir: dados inválidos.',
     404: 'Não encontrado — pode já ter sido removido por outra sessão.',
@@ -127,8 +104,6 @@ async function fetchAdmin(endpoint, options = {}) {
     try {
         response = await fetch(`${API_BASE_URL}/admin${endpoint}`, options);
     } catch (error) {
-        // fetch() só lança exceção quando a requisição nem chega a sair (sem internet,
-        // servidor fora do ar, DNS, CORS) — nunca por causa de um status de erro HTTP.
         console.error('Falha de rede:', error);
         throw new Error('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.');
     }
@@ -151,9 +126,6 @@ async function fetchAdmin(endpoint, options = {}) {
     return data;
 }
 
-// Usado pelos cards clicáveis do Dashboard: dispara o clique real do item do menu (evita
-// duplicar a lógica de trocar de seção/marcar ativo/fechar sidebar) e, pra churrascos,
-// também aplica o filtro de status (futuro/passado).
 function irParaSecaoAdmin(destino, filtroStatusValor = '') {
     const navItem = document.querySelector(`.nav-item[data-target="${destino}"]`);
     if (navItem) navItem.click();
@@ -242,9 +214,7 @@ function setupNavigation() {
     });
 }
 
-// Ajuste de fonte dos valores do dashboard: encolhe até caber em vez de truncar com "...",
-// e sempre define um title com o valor completo (tooltip no hover).
-const METRICA_FONTE_MAX_PX = 24; // valor original definido em .metric-info .value
+const METRICA_FONTE_MAX_PX = 24;
 const METRICA_FONTE_MIN_PX = 14;
 
 function ajustarFonteParaCaber(el, tamanhoMax, tamanhoMin) {
@@ -270,12 +240,8 @@ window.addEventListener('resize', () => {
         ajustarFonteParaCaber(el, METRICA_FONTE_MAX_PX, METRICA_FONTE_MIN_PX));
 });
 
-// Dashboard
 async function carregarDashboard() {
     try {
-        // Reaproveita a resposta já buscada por verificarAcesso() (mesma chamada usada como
-        // "prova de vida" de SuperAdmin) só na primeira vez -- evita um fetch duplicado logo na
-        // entrada do painel. Zera em seguida pra cliques em "Atualizar" sempre buscarem de novo.
         const data = dashboardCache ?? await fetchAdmin('/dashboard');
         dashboardCache = null;
 
@@ -292,7 +258,6 @@ async function carregarDashboard() {
     }
 }
 
-// Usuários
 let usuariosAtuais = [];
 
 async function carregarUsuarios() {
@@ -316,7 +281,6 @@ async function carregarUsuarios() {
     }
 }
 
-// Reaplica o termo de busca já digitado após recarregar a lista (ex: depois de editar/excluir).
 function filtrarUsuarios(usuarios) {
     const busca = document.getElementById('buscaUsuarios');
     const termo = busca ? busca.value.trim().toLowerCase() : '';
@@ -394,9 +358,6 @@ function setupBuscaUsuarios() {
     });
 }
 
-// Contas que se autoexcluíram (sinal de churn) — carregado à parte porque, ao contrário
-// dos usuários, o registro de origem já foi apagado do banco e não existe mais em nenhuma
-// lista já carregada pela tela; precisa de um endpoint (GET /admin/contas-excluidas) dedicado.
 let contasExcluidasAtuais = [];
 
 async function carregarContasExcluidas() {
@@ -408,18 +369,12 @@ async function carregarContasExcluidas() {
     }
 }
 
-// --- Sino de notificações (novos cadastros + exclusões de conta) ---
-// Reaproveita os dados já carregados de usuários e contas excluídas. Um corte inicial
-// (localStorage) evita que tudo que já existia antes apareça como "novo" de uma vez;
-// a partir daí, cada notificação some da lista só quando o admin remove ela mesmo
-// (lixeira individual ou "Limpar tudo") — não desaparece sozinha ao abrir o painel.
 const NOTIF_LAST_SEEN_KEY = 'admin_notif_last_seen';
 const NOTIF_DISMISSED_KEY = 'admin_notif_dismissed';
 
 function obterUltimaVisualizacaoNotificacoes() {
     let valor = localStorage.getItem(NOTIF_LAST_SEEN_KEY);
     if (!valor) {
-        // Primeiro uso desse recurso: não retroage marcando tudo que já existia como "novo".
         valor = new Date().toISOString();
         localStorage.setItem(NOTIF_LAST_SEEN_KEY, valor);
     }
@@ -499,10 +454,6 @@ function renderizarPainelNotificacoes(eventos) {
         </div>`;
 }
 
-// Remove só essa notificação da lista (não apaga o usuário nem o registro de exclusão).
-// stopPropagation é necessário porque o innerHTML do painel é recriado durante o clique —
-// sem isso, o listener de "clicar fora fecha o painel" vê um target já desconectado do DOM
-// (panel.contains() dá falso) e fecha o painel sozinho.
 function dispensarNotificacao(event, chave) {
     event.stopPropagation();
     const dispensadas = obterNotificacoesDispensadas();
@@ -555,7 +506,6 @@ function setupNotificacoes() {
         panel.classList.remove('open');
     });
 
-    // Reconfere periodicamente, já que o admin pode deixar a aba aberta por horas sem recarregar.
     setInterval(() => {
         carregarUsuarios();
         carregarContasExcluidas();
@@ -587,7 +537,6 @@ async function excluirUsuario(id, nome) {
     });
 }
 
-// Churrascos
 let todosChurrascos = [];
 
 async function carregarChurrascos() {
@@ -615,11 +564,11 @@ function renderizarChurrascos(churrascos) {
 
     churrascos.forEach(c => {
         const tr = document.createElement('tr');
-        
+
         const dataEv = c.dataEvento ? new Date(c.dataEvento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
         const hoje = new Date().toISOString().split('T')[0];
         const isPassado = c.dataEvento && c.dataEvento < hoje;
-        const statusBadge = isPassado 
+        const statusBadge = isPassado
             ? '<span class="badge" style="background:#ba68c8;color:#fff">Realizado</span>'
             : '<span class="badge" style="background:#81c784;color:#fff">Futuro</span>';
 
@@ -668,7 +617,7 @@ async function excluirChurrasco(id, nome) {
                 await fetchAdmin(`/churrascos/${id}`, { method: 'DELETE' });
                 Swal.fire('Excluído!', 'O churrasco foi removido.', 'success');
                 carregarChurrascos();
-                carregarUsuarios(); // Atualiza contador
+                carregarUsuarios();
                 carregarDashboard();
             } catch (error) {
                 Swal.fire('Erro', error.message, 'error');
@@ -733,7 +682,6 @@ ${cardapio}
     });
 }
 
-// Filtros
 function setupFilters() {
     const filtroUser = document.getElementById('filtroUsuario');
     const filtroStatus = document.getElementById('filtroStatus');
@@ -764,7 +712,6 @@ function setupFilters() {
     filtroStatus.addEventListener('change', aplicarFiltros);
 }
 
-// Modais
 function fecharModal(modal) {
     if (modal) modal.classList.remove('active');
 }
@@ -779,7 +726,6 @@ function setupModals() {
         });
     });
 
-    // Fechar clicando fora (no overlay escurecido), sem fechar ao clicar dentro do card
     overlays.forEach(overlay => {
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) fecharModal(overlay);
@@ -821,7 +767,7 @@ function setupModals() {
             document.getElementById('modalEditarUsuario').classList.remove('active');
             Swal.fire('Sucesso', 'Usuário atualizado!', 'success');
             carregarUsuarios();
-            carregarChurrascos(); // Para atualizar nomes nas tabelas
+            carregarChurrascos();
         } catch (error) {
             Swal.fire('Erro', error.message, 'error');
         }
@@ -901,10 +847,6 @@ function toggleAdminPasswordVisibility() {
     }
 }
 
-// =============================================
-// MONITOR DO SISTEMA
-// =============================================
-
 function setupMonitor() {
     const btnRefresh = document.getElementById('btnRefreshMonitor');
     if (btnRefresh) {
@@ -965,16 +907,14 @@ async function forcarScrapingAgora() {
         btn.disabled = true;
 
         const data = await fetchAdmin('/scraper/forcar', { method: 'POST', body: '{}' });
-        
+
         Swal.fire({
             title: 'Scraping Iniciado',
             text: data.mensagem,
             icon: 'info',
             confirmButtonColor: 'var(--admin-accent)'
         });
-        
-        // O scraping roda em background; atualiza a tela após alguns segundos pra refletir
-        // o novo status (pendente/rodando).
+
         setTimeout(() => carregarMonitor(), 3000);
 
     } catch (error) {
@@ -1001,8 +941,6 @@ async function forcarBackupAgora() {
             confirmButtonColor: 'var(--admin-accent)'
         });
 
-        // O workflow do GitHub Actions demora um pouco pra sair do estado "queued" e
-        // aparecer aqui — atualiza depois de alguns segundos pra já refletir o "rodando agora".
         setTimeout(() => carregarMonitor(), 5000);
 
     } catch (error) {
@@ -1023,18 +961,15 @@ async function carregarMonitor() {
     try {
         const data = await fetchAdmin('/monitor');
 
-        // --- Card: API ---
         aplicarStatusCard('Api', data.api.status, 'Online');
         document.getElementById('monUptime').textContent    = data.api.uptime;
         document.getElementById('monIniciadaEm').textContent = formatarDataHora(data.api.iniciadaEm);
         document.getElementById('monAmbiente').textContent  = data.api.ambiente;
         document.getElementById('monDotnet').textContent    = data.api.versaoDotnet;
 
-        // --- Card: Banco ---
         aplicarStatusCard('Banco', data.banco.status, data.banco.status === 'ok' ? 'Conectado' : 'Erro');
         document.getElementById('monBancoMensagem').textContent = data.banco.mensagem;
 
-        // --- Card: Scraper ---
         const statusLabel = {
             ok:       'Atualizado',
             aviso:    'Desatualizado',
@@ -1048,27 +983,19 @@ async function carregarMonitor() {
         document.getElementById('monUltimaColeta').textContent    = data.scraper.ultimaAtualizacao
             ? formatarDataHora(data.scraper.ultimaAtualizacao)
             : 'Nunca (aguardando)';
-        // formatarDataHora já converte pro horário local do navegador (toLocaleString) -- o " UTC"
-        // que tinha aqui antes era rótulo errado sobrando de quando o valor cru (sem conversão) era
-        // mostrado direto. Achado junto do bug de "Última atualização" adiantada 3h (fuso).
         document.getElementById('monProximaExecucao').textContent = formatarDataHora(data.scraper.proximaExecucaoAgendada);
 
-        // --- Tabela de preços ---
         renderizarTabelaPrecos(data.precos);
 
-        // --- Card: Sentry ---
         renderizarSentryCard(data.sentry);
 
-        // --- Card: Backup do Banco ---
         renderizarBackupCard(data.backup);
 
-        // --- Alerta de banco vazio ---
         const alerta = document.getElementById('alertaScraperVazio');
         if (alerta) {
             alerta.style.display = data.precos.length === 0 ? 'flex' : 'none';
         }
 
-        // Timestamp da última atualização do monitor
         const ts = document.getElementById('monitorUltimaAtualizacao');
         if (ts) ts.textContent = `Última atualização do monitor: ${new Date().toLocaleTimeString('pt-BR')}`;
 
@@ -1082,12 +1009,6 @@ async function carregarMonitor() {
     }
 }
 
-/**
- * Aplica classes de status (ok/aviso/erro/pendente) nos elementos de um card de monitor.
- * @param {string} nomeCard  - Sufixo dos IDs: 'Api', 'Banco', 'Scraper'
- * @param {string} status    - 'ok' | 'aviso' | 'erro' | 'pendente'
- * @param {string} labelBadge - Texto exibido no badge
- */
 function aplicarStatusCard(nomeCard, status, labelBadge) {
     const card  = document.getElementById(`card${nomeCard}`);
     const icon  = document.getElementById(`icon${nomeCard}`);
@@ -1104,10 +1025,6 @@ function aplicarStatusCard(nomeCard, status, labelBadge) {
     }
 }
 
-/**
- * Preenche o card de erros do Sentry com os dados retornados pelo /monitor.
- * @param {{configurado: boolean, erro: string|null, issues: Array}} sentry
- */
 function renderizarSentryCard(sentry) {
     const container = document.getElementById('sentryIssuesLista');
     if (!container || !sentry) return;
@@ -1201,10 +1118,6 @@ async function resolverTodasIssuesSentry() {
     }
 }
 
-/**
- * Preenche o card de status do backup semanal do banco com os dados do /monitor.
- * @param {{configurado: boolean, status: string, descricao: string, ultimaExecucao: string|null, link: string|null}} backup
- */
 function renderizarBackupCard(backup) {
     if (!backup) return;
 
@@ -1235,13 +1148,7 @@ function renderizarBackupCard(backup) {
     }
 }
 
-/**
- * Preenche a tabela de preços com os dados retornados pelo /monitor.
- * @param {Array} precos
- */
 function renderizarTabelaPrecos(precos) {
-    // Guarda a lista COMPLETA (sem filtro) — editar/travar/excluir precisam achar qualquer
-    // item por nome, mesmo um escondido pelo filtro de categoria no momento.
     precosAtuais = precos || [];
     renderizarLinhasPrecos();
 }
@@ -1258,7 +1165,6 @@ function filtrarPrecosPorCategoria(categoria) {
     renderizarLinhasPrecos();
 }
 
-/** Desenha as linhas da tabela de preços a partir de precosAtuais, aplicando categoriaFiltroAtual. */
 function renderizarLinhasPrecos() {
     const tbody = document.getElementById('listaPrecos');
     if (!tbody) return;
@@ -1296,10 +1202,6 @@ function renderizarLinhasPrecos() {
         'Cordeiro': 'cordeiro',
     };
 
-    // Sufixo mostrando a unidade real usada no cálculo (pedido do dono: deixar claro se o preço
-    // é por kg, por unidade, ou por pacote/saco fechado de um tamanho específico). A maioria das
-    // carnes e alguns petiscos são vendidos a granel por kg (padrão); os que só existem em
-    // embalagem fechada (não dá pra comprar "meio pacote") têm o tamanho exato do pacote.
     const sufixoUnidadePadrao = ' (kg)';
     const sufixoUnidade = {
         'PaoDeAlho':    ' (pacote)',
@@ -1332,7 +1234,6 @@ function renderizarLinhasPrecos() {
         'PalitoDeChurrasco':      ' (pacote)',
         'Energetico2L': ' (garrafa 2L)',
         'AguaGalao':    ' (galão 5L)',
-        // Card #59 fase 1 (2026-09-21)
         'BatataFrita':      ' (kg)',
         'AneisDeCebola':    ' (kg)',
         'PolentaFrita':     ' (kg)',
@@ -1340,7 +1241,6 @@ function renderizarLinhasPrecos() {
         'MolhoChimichurri': ' (garrafa)',
         'PimentaDoReino':   ' (pote)',
         'SalGrosso':        ' (kg)',
-        // Card #59 fase 2 (2026-09-21)
         'Vinagrete':        ' (kg)',
         'CebolaAssada':     ' (kg)',
         'PimentaoAssado':   ' (kg)',
@@ -1352,8 +1252,6 @@ function renderizarLinhasPrecos() {
         'Ketchup':          ' (garrafa)',
         'Mostarda':         ' (pote)',
         'MaioneseVerde':    ' (pote)',
-        // (PimentaBiquinho/AlhoFrito já têm sufixo definido acima -- valor idêntico, só mudou de
-        // categoria pra Tempero)
         'Paprica':          ' (pote)',
         'Alecrim':          ' (pote)',
         'Oregano':          ' (pote)',
@@ -1362,7 +1260,6 @@ function renderizarLinhasPrecos() {
         'TemperoProntoParaCarne': ' (pacote)',
         'MolhoIngles':      ' (garrafa)',
         'Limao':            ' (kg)',
-        // Ajuste de ingredientes (2026-09-21)
         'TemperoVerde':     ' (pacote)',
         'SalDeParrilla':    ' (pacote)',
         'AzeiteDeOliva':    ' (garrafa)',
@@ -1377,8 +1274,6 @@ function renderizarLinhasPrecos() {
         'AguaComGas':       ' (garrafa 500ml)',
     };
 
-    // "Arroz1kg"/"Carvao3kg" são chaves internas (usadas pra achar o preço certo no cálculo),
-    // não nomes de exibição — sem isso aparecia "Arroz1kg (pacote 1kg)" pro admin, redundante e feio.
     const nomeBaseExibicao = {
         'Arroz1kg':  'Arroz',
         'Carvao3kg': 'Carvão',
@@ -1416,7 +1311,6 @@ function renderizarLinhasPrecos() {
         'PalitoDeChurrasco': 'Palito de Churrasco',
         'Energetico2L': 'Energético',
         'AguaGalao': 'Água',
-        // Card #59 (2026-09-21)
         'AneisDeCebola': 'Anéis de Cebola',
         'BatataFrita': 'Batata Frita',
         'PolentaFrita': 'Polenta Frita',
@@ -1424,7 +1318,6 @@ function renderizarLinhasPrecos() {
         'MolhoChimichurri': 'Molho Chimichurri',
         'PimentaDoReino': 'Pimenta do Reino',
         'SalGrosso': 'Sal Grosso',
-        // Card #59 fase 2 (2026-09-21)
         'CebolaAssada': 'Cebola Assada',
         'PimentaoAssado': 'Pimentão Assado',
         'BolinhoDeQueijo': 'Bolinho de Queijo',
@@ -1450,7 +1343,6 @@ function renderizarLinhasPrecos() {
         'PernilDeCordeiro': 'Pernil de Cordeiro',
         'PaletaDeCordeiro': 'Paleta de Cordeiro',
         'CarreDeCordeiro': 'Carré de Cordeiro',
-        // Ajuste de ingredientes (2026-09-21)
         'TemperoVerde': 'Tempero Verde',
         'SalDeParrilla': 'Sal de Parrilla',
         'AzeiteDeOliva': 'Azeite de Oliva',
@@ -1513,7 +1405,7 @@ async function editarPrecoManual(nomeProduto) {
         }
     });
 
-    if (novoValor === undefined) return; // cancelado
+    if (novoValor === undefined) return;
 
     try {
         await fetchAdmin(`/precos/${encodeURIComponent(nomeProduto)}`, {
@@ -1527,8 +1419,6 @@ async function editarPrecoManual(nomeProduto) {
     }
 }
 
-// Liga = trava o preço no valor JÁ exibido (sem abrir modal, sem mudar o valor).
-// Desliga = volta a deixar o scraper atualizar esse item na próxima rodada.
 async function alternarTravaPreco(nomeProduto, travar) {
     const preco = precosAtuais.find(p => p.nomeProduto === nomeProduto);
     if (!preco) return;
@@ -1554,7 +1444,7 @@ async function alternarTravaPreco(nomeProduto, travar) {
         carregarMonitor();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');
-        carregarMonitor(); // recarrega pra desfazer visualmente o switch se a chamada falhou
+        carregarMonitor();
     }
 }
 
@@ -1579,8 +1469,6 @@ async function excluirPreco(nomeProduto) {
         Swal.fire('Erro', error.message, 'error');
     }
 }
-
-// --- Dicas do Dia ---
 
 async function carregarDicas() {
     const tbody = document.getElementById('listaDicas');
@@ -1641,7 +1529,7 @@ async function adicionarDica() {
         }
     });
 
-    if (texto === undefined) return; // cancelado
+    if (texto === undefined) return;
 
     try {
         await fetchAdmin('/dicas', {
@@ -1672,7 +1560,7 @@ async function editarDica(id) {
         }
     });
 
-    if (novoTexto === undefined) return; // cancelado
+    if (novoTexto === undefined) return;
 
     try {
         await fetchAdmin(`/dicas/${encodeURIComponent(id)}`, {
@@ -1708,7 +1596,6 @@ async function excluirDica(id) {
     }
 }
 
-// --- Feedback dos usuários ---
 let feedbacksAtuais = [];
 
 async function carregarFeedbacks() {
@@ -1752,8 +1639,6 @@ function renderizarTabelaFeedbacks(feedbacks) {
             ? ` <span class="badge-editado">(editado)</span>`
             : '';
 
-        // Envolve data+badge num único elemento: numa célula com display:flex (visão mobile),
-        // texto solto e um <span> viram itens de flex separados e empilham em linhas distintas.
         const dataTexto = f.foiEditado && f.dataAtualizacao
             ? `<span class="feedback-data-cell">${formatarDataHora(f.dataAtualizacao)}${badgeEditado}</span>`
             : `${formatarDataHora(f.dataCriacao)}`;
@@ -1857,7 +1742,6 @@ async function excluirFeedback(id) {
     }
 }
 
-// --- Logs de auditoria ---
 let logsAtuais = [];
 
 const LOG_CATEGORIA_LABEL = {
@@ -1902,8 +1786,7 @@ function renderizarTabelaLogs(logs) {
         return;
     }
 
-    // Log de auditoria não tem botão de excluir de propósito: perderia o sentido de
-    // auditoria se desse pra apagar rastro pelo próprio painel.
+    // Log de auditoria não tem botão de excluir de propósito -- não reintroduzir esse endpoint/botão.
     tbody.innerHTML = logs.map(l => `
         <tr>
             <td data-label="Quem / Dispositivo">
@@ -1927,7 +1810,6 @@ function setupFiltroLogs() {
     filtro.addEventListener('change', () => renderizarTabelaLogs(filtrarLogs(logsAtuais)));
 }
 
-/** Formata uma string ISO 8601 para dd/mm/aaaa HH:MM no fuso local. */
 function formatarDataHora(isoStr) {
     if (!isoStr) return '--';
     try {
@@ -1936,10 +1818,6 @@ function formatarDataHora(isoStr) {
     } catch { return isoStr; }
 }
 
-// ---- ARRASTAR PRA ROLAR NO MOUSE (PC) ----
-// Mesma função de wwwroot/app.js (pedido do dono, "faz isso em todos os scroll que tem no PC") --
-// cobre as tabelas de Preços/Usuários/Logs do painel, que também tinham só scroll de rodinha.
-// Ver comentários completos na versão do app.js.
 (function habilitarArrastarParaRolar() {
     let elementoArrastando = null;
     let inicioX = 0, inicioY = 0, scrollInicialX = 0, scrollInicialY = 0;

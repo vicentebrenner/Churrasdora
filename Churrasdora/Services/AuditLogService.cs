@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace Churrasdora.Business.Services
 {
-    // Extrai ator/IP/dispositivo direto do HttpContext da requisição, pra cada controller não
-    // precisar repetir essa lógica.
     public class AuditLogService
     {
         private readonly ILogAuditoriaRepository _logAuditoriaRepository;
@@ -17,14 +15,7 @@ namespace Churrasdora.Business.Services
             _logAuditoriaRepository = logAuditoriaRepository;
         }
 
-        /// <summary>
-        /// Registra uma ação de auditoria. "categoria" agrupa os logs pro filtro do painel
-        /// (ex: "Precos", "Usuarios", "Dicas", "Feedback", "Churrascos", "Sistema", "Login").
-        /// "acao" é a frase já pronta pra exibir (ex: 'Alterou o preço de "Alcatra" de
-        /// R$ 45,00 para R$ 50,00'). Por padrão, ator/sessão são lidos do JWT já autenticado
-        /// em httpContext.User — os overrides só existem pro caso do login, onde o token
-        /// ainda não existe na hora de registrar o log (é gerado na mesma chamada).
-        /// </summary>
+        // Os overrides existem só pro login, onde o token ainda não existe no momento de registrar o log.
         public async Task RegistrarAsync(
             HttpContext httpContext,
             string categoria,
@@ -47,10 +38,8 @@ namespace Churrasdora.Business.Services
             await _logAuditoriaRepository.Adicionar(log);
         }
 
-        // Identificação simples de navegador/sistema a partir do User-Agent — o bastante pra
-        // diferenciar dispositivos num log (ex: "Chrome (Windows)"), sem precisar de uma lib
-        // externa só pra isso. A ordem dos "Contains" importa: navegadores mobile/baseados em
-        // Chromium (Edge) incluem "Chrome" no User-Agent, então precisam ser checados antes.
+        // A ordem dos "Contains" importa: navegadores baseados em Chromium (Edge) incluem
+        // "Chrome" no User-Agent, então precisam ser checados antes.
         private static string ExtrairDispositivo(string? userAgent)
         {
             if (string.IsNullOrWhiteSpace(userAgent)) return "Dispositivo desconhecido";

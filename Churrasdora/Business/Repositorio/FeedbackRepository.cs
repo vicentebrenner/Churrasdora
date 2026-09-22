@@ -67,10 +67,8 @@ namespace Churrasdora.Business.Repositorio
             {
                 int proximoNumeroEdicao = existente.Historico.Count;
 
-                // Precisa ser _context.FeedbacksHistorico.Add, não existente.Historico.Add: como o
-                // Id já vem preenchido (Guid.NewGuid()), adicionar só via coleção de navegação faz o
-                // EF tratar a entidade como Modified (gera um UPDATE que não bate com nenhuma linha e
-                // quebra com DbUpdateConcurrencyException) em vez de Added/INSERT.
+                // Precisa ser FeedbacksHistorico.Add, não Historico.Add -- Guid pré-preenchido +
+                // coleção de navegação faz o EF gerar UPDATE em vez de INSERT.
                 _context.FeedbacksHistorico.Add(new FeedbackHistorico
                 {
                     FeedbackId = existente.Id,

@@ -35,17 +35,11 @@ namespace Churrasdora.Controllers
         private readonly IFeedbackRepository _feedbackRepository;
         private readonly AuditLogService _auditLogService;
 
-        // Caixa de e-mail que recebe o aviso de cada novo cadastro (uso interno do
-        // desenvolvedor, não confundir com o e-mail do próprio usuário que se cadastrou).
         private const string EmailNotificacaoCadastro = "avisos@example.com";
 
-        // Bloqueio de força bruta contra o login do Super Admin: ele não é um Usuario real no
-        // banco, então não passa pelo Lockout do Identity que já protege os usuários comuns.
         private const int SUPERADMIN_MAX_TENTATIVAS = 5;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
-        // Limita quantos e-mails de redefinição de senha podem ser pedidos pelo mesmo IP,
-        // evitando spam de e-mail contra a caixa de entrada de outra pessoa.
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
@@ -134,8 +128,6 @@ namespace Churrasdora.Controllers
             return BadRequest(result.Errors);
         }
 
-        // Dispara em segundo plano (fire-and-forget) — nunca deve atrasar nem falhar o
-        // cadastro do usuário por causa de um problema no envio do e-mail de aviso.
         private void NotificarNovoCadastro(Usuario user)
         {
             _ = Task.Run(async () =>
@@ -181,8 +173,7 @@ namespace Churrasdora.Controllers
                 {
                     LimparFalhasSuperAdmin(ip);
 
-                    // Gerado aqui (não dentro de GerarJwtSuperAdmin) pra ser reaproveitado como
-                    // "id da sessão" no log de auditoria, usado pelo painel de Logs pra marcar "você".
+                    // Mesmo jti usado no token abaixo e no log de auditoria — não gerar dentro de GerarJwtSuperAdmin.
                     var jti = Guid.NewGuid().ToString();
                     var tokenAdmin = GerarJwtSuperAdmin(superAdminEmail!, jti);
 
@@ -218,11 +209,6 @@ namespace Churrasdora.Controllers
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
         }
 
-        // Login/cadastro via Google (card #11). O front usa o Google Identity Services (GIS) --
-        // o próprio Google autentica a pessoa no navegador e devolve um ID token JÁ ASSINADO por
-        // ele; aqui só validamos a assinatura + o "audience" (Client ID) e seguimos o mesmo fluxo
-        // de sempre (achar/criar Usuario, emitir NOSSO JWT). Sem redirect/callback -- mais simples
-        // de encaixar num app SPA que já fala com a API só via fetch()/JSON.
         [HttpPost("google")]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> LoginGoogle([FromBody] GoogleLoginModel model)
@@ -247,8 +233,7 @@ namespace Churrasdora.Controllers
                 return Unauthorized(new { mensagem = "Token do Google inválido ou expirado. Tente novamente." });
             }
 
-            // E-mail não verificado pelo próprio Google (raro, mas existe pra contas recém-criadas)
-            // -- não confia pra login/cadastro automático.
+            // Não permite login/cadastro automático se o e-mail não foi verificado pelo Google.
             if (!payload.EmailVerified)
             {
                 return Unauthorized(new { mensagem = "Seu e-mail do Google ainda não foi verificado." });
@@ -258,10 +243,7 @@ namespace Churrasdora.Controllers
 
             if (user == null)
             {
-                // Sem senha de propósito -- o Identity aceita usuário sem PasswordHash. O login
-                // dessa conta sempre passa por aqui (Google já provou o e-mail), nunca por
-                // email/senha, a não ser que a pessoa defina uma senha depois (fora de escopo
-                // por enquanto -- ver nota em ExcluirMinhaConta sobre conta sem senha).
+                // Sem senha de propósito — login dessa conta sempre passa pelo Google.
                 user = new Usuario
                 {
                     UserName = payload.Email,
@@ -276,23 +258,12 @@ namespace Churrasdora.Controllers
                 }
                 NotificarNovoCadastro(user);
             }
-            // E-mail já cadastrado (com senha, de um registro normal anterior): entra direto
-            // nessa conta -- o Google já verificou que a pessoa é dona desse e-mail, então não
-            // precisa pedir a senha antiga de novo. Mesmo comportamento de "vincular conta por
-            // e-mail verificado" que a maioria dos apps com login social usa.
 
             var token = GerarJwt(user);
             var temSenha = await _userManager.HasPasswordAsync(user);
-            // "email" precisa vir na resposta (diferente do login por senha, onde o front já
-            // sabe o e-mail porque a pessoa digitou ele no campo) -- sem isso, achado ao vivo:
-            // handleGoogleCredentialResponse guardava string vazia em churras_email, e o menu
-            // lateral ficava mostrando o e-mail de uma sessão anterior (cache antigo no
-            // localStorage) em vez do e-mail da conta Google que acabou de logar.
             return Ok(new { token, nome = user.Nome, temSenha, email = user.Email });
         }
 
-        // Exige a senha atual como confirmação (ação irreversível). Requisito do Google Play para
-        // apps com cadastro: precisa existir uma forma do usuário pedir a exclusão da própria conta.
         [HttpDelete("excluir-conta")]
         [Authorize]
         [EnableRateLimiting("login")]
@@ -308,10 +279,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Usuário não encontrado." });
                 }
 
-                // Conta sem senha (cadastrada via Google, card #11) não tem o que conferir aqui --
-                // o [Authorize] acima já exige um JWT válido, o que já prova quem é a pessoa.
-                // Conta com senha continua exigindo ela de novo, mesmo com token válido: protege
-                // contra um token roubado sendo usado pra excluir a conta sem saber a senha.
+                // Conta com senha exige ela de novo mesmo com token válido — protege contra token roubado.
                 if (await _userManager.HasPasswordAsync(user))
                 {
                     if (string.IsNullOrEmpty(model.Password))
@@ -319,8 +287,7 @@ namespace Churrasdora.Controllers
                         return BadRequest(new { mensagem = "Informe sua senha para confirmar." });
                     }
 
-                    // CheckPasswordSignInAsync (não CheckPasswordAsync) aplica o mesmo Lockout do Identity
-                    // usado no login — sem isso, um token roubado permitiria adivinhar a senha sem bloqueio.
+                    // CheckPasswordSignInAsync (não CheckPasswordAsync) mantém o Lockout do Identity contra tentativas repetidas.
                     var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
                     if (!checkSenha.Succeeded)
                     {
@@ -334,9 +301,7 @@ namespace Churrasdora.Controllers
 
                 await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
 
-                // Guarda nome/e-mail ANTES de excluir — depois do DeleteAsync o registro do
-                // usuário desaparece do banco e não haveria mais como saber quem/quando saiu
-                // (útil pro Super Admin acompanhar churn no painel).
+                // Precisa capturar antes do DeleteAsync — depois o registro do usuário não existe mais.
                 var nomeExcluido = user.Nome;
                 var emailExcluido = user.Email ?? string.Empty;
 
@@ -348,9 +313,6 @@ namespace Churrasdora.Controllers
 
                 await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
 
-                // LGPD: nome/e-mail não podem sobreviver à exclusão da conta em nenhum outro
-                // registro além do log de auditoria acima. O feedback enviado por esse usuário
-                // é mantido (nota/mensagem ajudam a melhorar o produto), mas sem identificá-lo.
                 await _feedbackRepository.AnonimizarPorUsuarioId(userId!);
 
                 return Ok(new { mensagem = "Conta excluída com sucesso." });
@@ -361,8 +323,7 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // SEMPRE responde com a mesma mensagem genérica, exista ou não o e-mail — evita
-        // enumeração de usuários (descobrir quais e-mails têm conta testando o endpoint).
+        // Sempre a mesma mensagem, exista ou não o e-mail — evita enumeração de usuários.
         [HttpPost("esqueci-senha")]
         public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaModel model)
         {
@@ -389,9 +350,7 @@ namespace Churrasdora.Controllers
             }
             catch (Exception ex)
             {
-                // Não expõe o erro real ao cliente (revelaria se o e-mail existe); fica só no log
-                // do servidor. Nota: o SmtpClient sempre lança uma exceção externa genérica
-                // ("Failure sending mail") — o motivo de verdade fica no InnerException.
+                // Não expõe o erro ao cliente (revelaria se o e-mail existe).
                 Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {user.Email}: {ex}");
             }
 
@@ -411,8 +370,6 @@ namespace Churrasdora.Controllers
             var result = await _userManager.ResetPasswordAsync(user, model.Token, model.NovaSenha);
             if (!result.Succeeded)
             {
-                // Diferencia token inválido/expirado (mensagem genérica) de senha que não atende
-                // à política (mostra o motivo real, ex: "precisa de pelo menos um dígito").
                 var tokenInvalido = result.Errors.Any(e => e.Code == "InvalidToken");
                 var mensagem = tokenInvalido
                     ? "Link inválido ou expirado. Solicite um novo."
@@ -423,8 +380,7 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = "Senha redefinida com sucesso." });
         }
 
-        // Comparação em tempo constante: evita ataques de timing contra as credenciais do Super Admin
-        // (uma comparação "==" normal pode revelar, pelo tempo de resposta, quantos caracteres iniciais acertaram).
+        // Comparação em tempo constante — evita ataque de timing contra as credenciais do Super Admin.
         private static bool ComparacaoSegura(string a, string b)
         {
             var bytesA = Encoding.UTF8.GetBytes(a);
@@ -447,9 +403,6 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
-            // 30 dias: o app roda como app nativo (Capacitor) num dispositivo pessoal, não num
-            // navegador compartilhado — o usuário espera continuar logado ao reabrir, como a
-            // maioria dos apps mobile de consumo.
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
@@ -511,9 +464,7 @@ namespace Churrasdora.Controllers
 
     public class ExcluirContaModel
     {
-        // Sem [Required] de propósito -- contas cadastradas via Google (card #11) não têm senha,
-        // então o front manda vazio pra elas. A validação de "precisa de senha" acontece dentro
-        // do endpoint, condicionada a UserManager.HasPasswordAsync.
+        // Sem [Required] de propósito — contas cadastradas via Google não têm senha; a checagem fica no endpoint.
         public string Password { get; set; } = string.Empty;
     }
 

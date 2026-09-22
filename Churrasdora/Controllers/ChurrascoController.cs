@@ -35,7 +35,6 @@ namespace Churrasdora.Controllers
             _logger = logger;
         }
 
-        // O cliente sorteia uma dica aleatória dessa lista.
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -58,14 +57,9 @@ namespace Churrasdora.Controllers
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                // O JWT ainda pode ser válido (assinatura ok, 30 dias de validade) mas a conta já
-                // não existir mais no banco -- ex: exclusão feita em outro dispositivo, ou pelo
-                // Super Admin, enquanto esse token continuava salvo aqui. Checar isso ANTES de
-                // calcular/tentar salvar evita a violação de foreign key em Resultados.UsuarioId
-                // (achado em 2026-09-21: o INSERT fadado ao erro gerava um log de Error do EF Core
-                // que virava ruído no Sentry mesmo com o 401 sendo tratado corretamente -- tentar
-                // filtrar isso via Sentry BeforeSend não funcionou de forma confiável, resolver na
-                // raiz evitando o INSERT é mais simples e também poupa um round-trip fadado a falhar).
+                // Checa se a conta ainda existe antes de calcular/salvar — evita violação de FK em
+                // Resultados.UsuarioId se a conta foi excluída em outro lugar enquanto esse token
+                // (ainda válido) continuava em uso.
                 if (await _userManager.FindByIdAsync(userId!) == null)
                 {
                     return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
@@ -81,8 +75,7 @@ namespace Churrasdora.Controllers
                 resultado.IsNoite = request.IsNoite;
                 resultado.HorarioEvento = request.HorarioEvento;
 
-                // Nunca confia no Id que o cliente mandou dentro de Configuracao/Convidados
-                // (mass assignment) — gera Ids novos sempre, igual já é feito no AtualizarChurrasco.
+                // Nunca confia no Id vindo do cliente (mass assignment) — gera Ids novos sempre.
                 resultado.Id = Guid.NewGuid();
                 resultado.ConfiguracaoId = Guid.NewGuid();
                 resultado.Configuracao.Id = resultado.ConfiguracaoId;
@@ -95,9 +88,7 @@ namespace Churrasdora.Controllers
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == PostgresErrorCodes.ForeignKeyViolation)
             {
-                // Fallback defensivo pra uma janela de corrida bem pequena (conta excluída entre a
-                // checagem acima e este INSERT) -- na prática a checagem de FindByIdAsync acima já
-                // cobre quase todos os casos reais, isso aqui é só rede de segurança.
+                // Rede de segurança para a janela de corrida entre a checagem acima e este INSERT.
                 _logger.LogWarning(ex, "Tentativa de criar churrasco com UsuarioId que não existe mais (conta excluída)");
                 return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
             }
@@ -163,8 +154,8 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                // Remove e recria (em vez de atualizar in-place) para evitar conflitos de
-                // relacionamento do EF Core com as entidades filhas (Configuracao/Convidados/ListaDeCompras).
+                // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
+                // entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
                 var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
@@ -184,7 +175,6 @@ namespace Churrasdora.Controllers
                 novoResultado.ConvidadosId = Guid.NewGuid();
                 novoResultado.Convidados.Id = novoResultado.ConvidadosId;
 
-                // Postgres exige DateTime com Kind Utc para colunas timestamptz
                 novoResultado.DataCriacao = DateTime.UtcNow;
                 novoResultado.Configuracao.DataCriacao = DateTime.UtcNow;
                 novoResultado.Convidados.DataCriacao = DateTime.UtcNow;
@@ -204,8 +194,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Checklist de compras (card #25): marca/desmarca um item da lista já salva, sem precisar
-        // recalcular o churrasco inteiro. Só afeta o campo Comprado, nada mais do item muda.
         [HttpPatch("item/{itemId}/comprado")]
         public async Task<IActionResult> AlternarItemComprado(Guid itemId, [FromBody] AlternarCompradoRequest request)
         {
@@ -229,11 +217,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Ajustar preço de um item da lista de compras SÓ NESSE churrasco (card #22) -- ex: pagou
-        // mais barato numa promoção, ou o preço automático tá desatualizado pro mercado que a
-        // pessoa usa. Diferente do ajuste manual do admin (PrecoProduto.AjustadoManualmente), que
-        // muda o preço de referência pra TODO MUNDO -- esse aqui só sobrescreve o item, sem afetar
-        // o preço padrão do sistema nem outros churrascos.
         [HttpPatch("item/{itemId}/preco")]
         public async Task<IActionResult> AjustarPrecoItem(Guid itemId, [FromBody] AjustarPrecoRequest request)
         {
@@ -262,9 +245,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Checklist de compras (card #25): remove um item de vez da lista, pra quando a pessoa
-        // desiste de comprar algo (viu muito caro no mercado, por exemplo). Diferente de marcar
-        // como comprado -- esse item some da lista e do Total Estimado, não fica só riscado.
         [HttpDelete("item/{itemId}")]
         public async Task<IActionResult> RemoverItemCompra(Guid itemId)
         {

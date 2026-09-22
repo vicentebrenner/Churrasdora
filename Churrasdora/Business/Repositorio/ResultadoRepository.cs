@@ -52,10 +52,7 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync()
         {
-            // Configuracao NÃO é incluído de propósito -- nenhum consumidor atual
-            // (AdminController.GetDashboard/ListarTodosChurrascos) lê essa navegação; confirmado
-            // lendo Models/Resultado.cs (TotalCarneKg/ValorTotal só dependem de ListaDeCompras) e
-            // as duas projeções em AdminController.
+            // Configuracao não é incluído de propósito -- nenhum consumidor lê essa navegação aqui.
             return await _context.Resultados
                 .Include(r => r.Convidados)
                 .Include(r => r.ListaDeCompras)
@@ -64,9 +61,7 @@ namespace Churrasdora.Business.Repositorio
                 .ToListAsync();
         }
 
-        // Só para AdminController.GetDashboard: soma agregados a partir de Convidados e
-        // ListaDeCompras -- não precisa de Usuario (nome/e-mail do dono, usado só na tabela de
-        // ListarTodosChurrascos) nem de Configuracao.
+        // Só para o Dashboard -- não precisa de Usuario nem Configuracao.
         public async Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync()
         {
             return await _context.Resultados
@@ -124,10 +119,8 @@ namespace Churrasdora.Business.Repositorio
             return linhasAfetadas > 0;
         }
 
-        // Remoção definitiva de um item da lista de compras (checklist, card #25) -- usada quando
-        // a pessoa desiste de comprar algo (viu muito caro no mercado, por exemplo). Resultado.ValorTotal
-        // é uma propriedade calculada a partir de ListaDeCompras, então recalcula sozinho sem
-        // precisar atualizar nenhum total guardado à parte.
+        // Resultado.ValorTotal é calculado a partir de ListaDeCompras -- não precisa atualizar
+        // nenhum total guardado à parte.
         public async Task<bool> RemoverItemCompraAsync(Guid itemId, string userId)
         {
             var linhasAfetadas = await _context.ItensCompra
@@ -137,10 +130,8 @@ namespace Churrasdora.Business.Repositorio
             return linhasAfetadas > 0;
         }
 
-        // Ajuste de preço por churrasco (card #22) -- só sobrescreve ValorAproximado e marca
-        // AjustadoPeloUsuario nesse item específico. Resultado.ValorTotal é calculado a partir de
-        // ListaDeCompras (mesmo comentário de RemoverItemCompraAsync acima), então não precisa
-        // atualizar nenhum total guardado à parte aqui.
+        // Só sobrescreve ValorAproximado/AjustadoPeloUsuario -- ValorTotal recalcula sozinho a
+        // partir de ListaDeCompras.
         public async Task<bool> AjustarPrecoItemAsync(Guid itemId, string userId, double novoValor)
         {
             var linhasAfetadas = await _context.ItensCompra

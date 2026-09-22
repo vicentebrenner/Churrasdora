@@ -2,7 +2,7 @@ using System;
 
 namespace Churrasdora.Business.Models
 {
-    /// <summary>Snapshot do estado do feedback ANTES de cada edição (não depois), para consulta no painel admin.</summary>
+    // Snapshot do estado ANTES de cada edição, não depois.
     public class FeedbackHistorico
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -13,7 +13,7 @@ namespace Churrasdora.Business.Models
         public int Estrelas { get; set; }
         public string? Mensagem { get; set; }
 
-        /// <summary>Número sequencial da edição: 0 = Versão Original, 1 = 1ª Edição, 2 = 2ª Edição...</summary>
+        // 0 = Original, 1 = 1ª edição, 2 = 2ª edição...
         public int NumeroEdicao { get; set; }
 
         public DateTime DataRegistro { get; set; } = DateTime.UtcNow;

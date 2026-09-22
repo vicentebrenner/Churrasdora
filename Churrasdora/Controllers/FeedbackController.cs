@@ -20,7 +20,6 @@ namespace Churrasdora.Controllers
         private readonly IEmailSender _emailSender;
         private readonly ILogger<FeedbackController> _logger;
 
-        // Mesma caixa de e-mail interna já usada para os avisos de novo cadastro.
         private const string EmailNotificacaoFeedback = "avisos@example.com";
 
         public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger)
@@ -86,8 +85,6 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // Fire-and-forget (mesmo padrão de NotificarNovoCadastro em AuthController) — nunca deve
-        // atrasar nem falhar o envio do feedback por causa do e-mail de aviso.
         private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem, bool eEdicao)
         {
             _ = Task.Run(async () =>

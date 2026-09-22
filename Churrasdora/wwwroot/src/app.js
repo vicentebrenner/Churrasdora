@@ -1423,12 +1423,12 @@ function switchAuthTab(mode) {
 const CHAVE_RASCUNHO_AUTH = 'churrasdora_auth_rascunho';
 
 function salvarRascunhoAuth() {
+    // Nunca incluir a senha aqui -- só nome/email, mesmo em sessionStorage.
     try {
         sessionStorage.setItem(CHAVE_RASCUNHO_AUTH, JSON.stringify({
             aba: currentAuthMode,
             nome: document.getElementById('auth-name').value,
-            email: document.getElementById('auth-email').value,
-            senha: document.getElementById('auth-password').value
+            email: document.getElementById('auth-email').value
         }));
     } catch (e) {}
 }
@@ -1445,7 +1445,6 @@ function restaurarRascunhoAuth() {
     if (rascunho) {
         if (rascunho.nome) document.getElementById('auth-name').value = rascunho.nome;
         if (rascunho.email) document.getElementById('auth-email').value = rascunho.email;
-        if (rascunho.senha) document.getElementById('auth-password').value = rascunho.senha;
     }
 }
 

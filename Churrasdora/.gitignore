@@ -17,3 +17,7 @@ appsettings.*.json
 
 # Pasta de publish local (build artifact - nunca deve ir para o repositório)
 /publish_test/
+
+# Ferramentas de build do JS (minificação, ver build-js.js) -- node_modules nunca vai pro git,
+# o pacote é reinstalado com "npm install" quando precisar rodar o build de novo.
+node_modules/

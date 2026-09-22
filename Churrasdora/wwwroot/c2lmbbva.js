@@ -39,6 +39,49 @@ function formatarMoeda(valor) {
 
 document.addEventListener('DOMContentLoaded', () => {
     verificarAcesso();
+});
+
+// Achado num QA externo (2026-09-22): antes, essa função só checava o localStorage (que
+// qualquer um falsifica no DevTools) e chamava window.location.href pra redirecionar -- mas isso
+// NÃO interrompe a execução do resto do script, então setupNavigation/carregarDashboard/etc
+// (ver iniciarPainel abaixo) rodavam de qualquer jeito enquanto o redirect ainda nem tinha
+// completado, deixando a estrutura inteira do painel visível por uma fração de segundo pra
+// QUALQUER visitante. Agora: nada do painel roda até o backend confirmar de verdade (token real,
+// role SuperAdmin de verdade) -- o localStorage aqui é só uma saída rápida/barata pra quem
+// claramente nunca logou, não é a prova real. Ver #admin-loading-gate em c2lmbbva.html, que cobre
+// a tela inteira até essa confirmação passar.
+async function verificarAcesso() {
+    const token = localStorage.getItem('churras_token');
+    const isSuperAdmin = localStorage.getItem('isSuperAdmin');
+
+    if (!token || isSuperAdmin !== 'true') {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    try {
+        // Reaproveita o dashboard como "prova de vida" -- é o endpoint mais barato que já exige
+        // [Authorize(Roles = "SuperAdmin")], e o resultado é cacheado pra carregarDashboard() não
+        // precisar buscar de novo.
+        dashboardCache = await fetchAdmin('/dashboard');
+    } catch (error) {
+        // fetchAdmin já limpa o localStorage e redireciona sozinho em 401/403. Pra qualquer outro
+        // erro (rede instável, servidor acordando, etc.) mostra o motivo real em vez de deixar o
+        // Super Admin de verdade preso num "Verificando..." pra sempre, sem nunca revelar o painel.
+        const msg = document.getElementById('admin-loading-gate-msg');
+        if (msg) {
+            msg.innerHTML = `${escapeHtml(error.message)}<br><button onclick="verificarAcesso()" style="margin-top:12px; padding:8px 16px; cursor:pointer; border-radius:8px; border:none; background:var(--admin-accent, #ffb4a1); font-weight:600;">Tentar de novo</button>`;
+        }
+        return;
+    }
+
+    document.getElementById('admin-loading-gate')?.remove();
+    iniciarPainel();
+}
+
+let dashboardCache = null;
+
+function iniciarPainel() {
     setupNavigation();
     carregarDashboard();
     carregarUsuarios();
@@ -57,15 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnAdicionarDica = document.getElementById('btnAdicionarDica');
     if (btnAdicionarDica) btnAdicionarDica.addEventListener('click', adicionarDica);
-});
-
-function verificarAcesso() {
-    const token = localStorage.getItem('churras_token');
-    const isSuperAdmin = localStorage.getItem('isSuperAdmin');
-
-    if (!token || isSuperAdmin !== 'true') {
-        window.location.href = 'index.html';
-    }
 }
 
 // Fallback quando o servidor não manda um "mensagem" próprio no corpo do erro.
@@ -239,7 +273,11 @@ window.addEventListener('resize', () => {
 // Dashboard
 async function carregarDashboard() {
     try {
-        const data = await fetchAdmin('/dashboard');
+        // Reaproveita a resposta já buscada por verificarAcesso() (mesma chamada usada como
+        // "prova de vida" de SuperAdmin) só na primeira vez -- evita um fetch duplicado logo na
+        // entrada do painel. Zera em seguida pra cliques em "Atualizar" sempre buscarem de novo.
+        const data = dashboardCache ?? await fetchAdmin('/dashboard');
+        dashboardCache = null;
 
         definirValorMetrica('dashTotalUsuarios', data.totalUsuarios);
         definirValorMetrica('dashTotalChurrascos', data.totalChurrascos);

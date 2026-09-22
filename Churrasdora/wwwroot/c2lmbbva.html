@@ -45,6 +45,21 @@
 </head>
 <body>
 
+    <!-- Achado num QA externo (2026-09-22): sem isso, qualquer visitante sem sessão via a
+         estrutura inteira do painel (menu, seções, dashboard com "-") por uma fração de segundo
+         antes do redirect de verificarAcesso() completar -- porque o resto do carregamento
+         (setupNavigation/carregarDashboard/etc, em c2lmbbva.js) continuava rodando em paralelo ao
+         redirect, sem esperar ele. Esse overlay cobre a tela inteira até o backend confirmar de
+         verdade (não só o localStorage, que qualquer um falsifica no DevTools) que é Super Admin --
+         só some depois disso, via verificarAcesso() em c2lmbbva.js.
+    -->
+    <div id="admin-loading-gate" style="position:fixed; inset:0; z-index:99999; background:#121212; display:flex; align-items:center; justify-content:center; font-family:'Inter',Roboto,sans-serif; color:#ffffff;">
+        <div style="text-align:center;">
+            <span class="material-symbols-outlined spinning" style="font-size:32px; color:#ffb4a1;">sync</span>
+            <p id="admin-loading-gate-msg" style="margin-top:12px;">Verificando acesso...</p>
+        </div>
+    </div>
+
     <div class="topbar-mobile">
         <button class="menu-toggle" id="btnMenuMobile" aria-label="Abrir Menu">
             <span class="material-symbols-outlined">menu</span>
@@ -638,7 +653,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
-    <script src="c2lmbbva.js?v=1.0.57"></script>
+    <script src="c2lmbbva.js?v=1.0.58"></script>
     <script src="capacitor-bridge.js?v=4"></script>
 </body>
 </html>

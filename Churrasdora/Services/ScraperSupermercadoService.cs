@@ -364,6 +364,7 @@ namespace Churrasdora.Business.Services
             "snack",          // poluía busca de páprica/orégano
             "amendoim",       // poluía busca de molho de pimenta
             "porta",          // porta-papel-toalha poluindo busca de toalha de papel
+            "sobrepaleta",    // corte diferente (mais caro) que "paleta", casava por substring
         };
 
         // Pega o ÚLTIMO peso no nome (costuma vir no final: "Linguiça Paio Aurora 2,5kg");

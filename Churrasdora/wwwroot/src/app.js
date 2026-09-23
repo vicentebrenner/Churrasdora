@@ -275,17 +275,17 @@ async function carregarHistorico() {
 
         if (res.status === 401) {
             logout('Sua sessão expirou. Faça login novamente.');
-            return;
+            return false;
         }
-        
+
         const data = await res.json();
         churrascosCarregados = data;
-        
+
         atualizarDashboardHome(data);
-        
+
         if (data.length === 0) {
             listEl.innerHTML = '<div class="empty-state">Nenhum evento encontrado.<br>Crie sua primeira lista no menu!</div>';
-            return;
+            return true;
         }
 
         listEl.innerHTML = data.map(churras => {
@@ -329,9 +329,12 @@ async function carregarHistorico() {
             `;
         }).join('');
 
+        return true;
+
     } catch (err) {
         listEl.innerHTML = '<div class="empty-state">Erro ao carregar histórico.</div>';
         atualizarDashboardHome([]);
+        return true;
     }
 }
 
@@ -1339,7 +1342,7 @@ function closeModal() {
     document.getElementById('details-modal').classList.remove('active');
 }
 
-function checkAuth() {
+async function checkAuth() {
     currentToken = localStorage.getItem('churras_token');
     currentEmail = localStorage.getItem('churras_email');
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
@@ -1347,36 +1350,47 @@ function checkAuth() {
     if (!currentToken) {
         restaurarRascunhoAuth();
         showView('auth-view');
-    } else {
-        showView('main-view');
-        // Sempre atualiza mesmo se currentEmail vier vazio -- senão um login sem e-mail (ex:
-        // Google antes do fix) deixa o texto de uma sessão anterior na tela.
-        const drawerUserEmail = document.getElementById('drawer-user-email');
-        if (drawerUserEmail) {
-            drawerUserEmail.textContent = currentEmail || '';
-            ajustarFonteEmail(drawerUserEmail);
-        }
-        const greetingEl = document.getElementById('home-greeting');
-        if (greetingEl) {
-            greetingEl.textContent = `Bem-vindo, ${currentName}!`;
-        }
-
-        const drawerAdminLink = document.getElementById('drawer-admin-link');
-        const isSuperAdmin = localStorage.getItem('isSuperAdmin') === 'true';
-        if (drawerAdminLink) {
-            drawerAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
-        }
-
-        const drawerDeleteAccountLink = document.getElementById('drawer-delete-account-link');
-        if (drawerDeleteAccountLink) {
-            drawerDeleteAccountLink.style.display = isSuperAdmin ? 'none' : 'flex';
-        }
-
-        navigate('home-section');
-        carregarHistorico();
-        definirDicaDoDia();
-        atualizarTextoFeedbackDrawer();
+        return;
     }
+
+    // main-view começa "active" no HTML estático (padrão da própria página, antes de qualquer JS
+    // rodar) -- esconde as duas views enquanto valida, senão o padrão estático some por baixo
+    // durante o await e mostra main-view vazia por um instante mesmo com token inválido.
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+
+    // Valida a sessão de verdade (chamada à API) ANTES de mostrar main-view -- um token presente
+    // no localStorage não significa que ainda é válido. Se for inválido, carregarHistorico() já
+    // chama logout(), que re-executa checkAuth() e cai no branch acima.
+    const sessaoValida = await carregarHistorico();
+    if (!sessaoValida) return;
+
+    showView('main-view');
+    // Sempre atualiza mesmo se currentEmail vier vazio -- senão um login sem e-mail (ex:
+    // Google antes do fix) deixa o texto de uma sessão anterior na tela.
+    const drawerUserEmail = document.getElementById('drawer-user-email');
+    if (drawerUserEmail) {
+        drawerUserEmail.textContent = currentEmail || '';
+        ajustarFonteEmail(drawerUserEmail);
+    }
+    const greetingEl = document.getElementById('home-greeting');
+    if (greetingEl) {
+        greetingEl.textContent = `Bem-vindo, ${currentName}!`;
+    }
+
+    const drawerAdminLink = document.getElementById('drawer-admin-link');
+    const isSuperAdmin = localStorage.getItem('isSuperAdmin') === 'true';
+    if (drawerAdminLink) {
+        drawerAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
+    }
+
+    const drawerDeleteAccountLink = document.getElementById('drawer-delete-account-link');
+    if (drawerDeleteAccountLink) {
+        drawerDeleteAccountLink.style.display = isSuperAdmin ? 'none' : 'flex';
+    }
+
+    navigate('home-section');
+    definirDicaDoDia();
+    atualizarTextoFeedbackDrawer();
 }
 
 function switchAuthTab(mode) {

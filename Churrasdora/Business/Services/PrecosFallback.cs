@@ -30,9 +30,10 @@ namespace Churrasdora.Business.Services
             ("BifeAncho",   "Bovino", 75.00m),
             ("BifeChorizo", "Bovino", 65.00m),
             ("Peixinho",    "Bovino", 73.00m),
-            ("LinguaBovina","Bovino", 35.00m),
+            // LinguaBovina sem entrada aqui de propósito (removida da tela, enum mantido).
             // Sem scraper -- preço manual (produto não encontrado).
             ("Lagarto",       "Bovino", 45.00m),
+            ("PaletaBovina",  "Bovino", 42.00m),
 
             ("CostelaDeCordeiro", "Cordeiro", 55.00m),
             ("PernilDeCordeiro",  "Cordeiro", 65.00m),
@@ -49,11 +50,10 @@ namespace Churrasdora.Business.Services
             ("BistecaSuina",    "Suino", 20.00m),
             ("Panceta",         "Suino", 28.00m),
             ("JoelhoSuino",     "Suino", 18.00m),
-            // Sem scraper -- preço manual (produto não encontrado).
-            // PapadaSuina sem entrada aqui de propósito (removida da tela, enum mantido).
-            ("Toucinho",    "Suino", 22.00m),
+            // PapadaSuina e Toucinho sem entrada aqui de propósito (removidas da tela, enum mantido).
             // Sem scraper -- preço manual. Convertido para unidade em CalculadoraService (ver PesoMedioLeitaoKg).
             ("Leitao", "Suino", 35.00m),
+            ("PaletaSuina", "Suino", 18.00m),
 
             ("Coxa",         "Frango", 14.00m),
             ("Sobrecoxa",    "Frango", 16.00m),

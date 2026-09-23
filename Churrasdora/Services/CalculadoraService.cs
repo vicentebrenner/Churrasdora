@@ -764,6 +764,8 @@ namespace Churrasdora.Business.Services
                 "PernilDeCordeiro"  => "Pernil de Cordeiro",
                 "PaletaDeCordeiro"  => "Paleta de Cordeiro",
                 "CarreDeCordeiro"   => "Carré de Cordeiro",
+                "PaletaBovina"      => "Paleta Bovina",
+                "PaletaSuina"       => "Paleta Suína",
                 _               => nomeEnum
             };
         }

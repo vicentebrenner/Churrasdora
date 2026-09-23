@@ -73,15 +73,15 @@ let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina"];
-const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína"];
+const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina", "Paleta Bovina"];
+const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína", "Paleta Suína"];
 const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Peito com Osso"];
 const EnumCordeiro = ["Costela de Cordeiro", "Pernil de Cordeiro", "Paleta de Cordeiro", "Carré de Cordeiro"];
 
 // Cada índice aqui é o ÍNDICE ORIGINAL do array Enum* (== ordinal do enum C#) -- só a ordem de
 // exibição muda. Nunca reordenar os arrays Enum* diretamente, ou o valor salvo no banco desalinha.
-const OrdemExibicaoBovino = [0, 3, 1, 2, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18, 19];
-const OrdemExibicaoSuino = [0, 4, 2, 7, 1, 3, 8, 5, 6, 9, 11, 10];
+const OrdemExibicaoBovino = [0, 3, 1, 2, 20, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18];
+const OrdemExibicaoSuino = [0, 4, 2, 13, 7, 1, 3, 8, 5, 6, 9, 11];
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 9, 4, 5, 6, 11, 10, 12];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
 const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];

@@ -45,7 +45,8 @@ namespace Churrasdora.Business.Services
             ["BifeAncho"]   = ("bife ancho bovino kg", "Bovino", true),
             ["BifeChorizo"] = ("bife chorizo bovino kg", "Bovino", true),
             ["Peixinho"] = ("peixinho bovino kg", "Bovino", true),
-            ["LinguaBovina"] = ("lingua bovina kg", "Bovino", true),
+            ["PaletaBovina"] = ("paleta bovina kg", "Bovino", true),
+            // LinguaBovina sem entrada aqui de propósito (removida da tela, enum mantido).
 
             ["CostelaDeCordeiro"] = ("costela de cordeiro", "Cordeiro", true),
             ["PernilDeCordeiro"]  = ("pernil de cordeiro", "Cordeiro", true),
@@ -62,6 +63,7 @@ namespace Churrasdora.Business.Services
             ["BistecaSuina"]    = ("bisteca suina kg", "Suino", true),
             ["Panceta"]         = ("panceta suina kg", "Suino", true),
             ["JoelhoSuino"]     = ("joelho suino kg", "Suino", true),
+            ["PaletaSuina"]     = ("paleta suina kg", "Suino", true),
 
             ["Coxa"]         = ("coxa frango kg", "Frango", true),
             ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango", true),

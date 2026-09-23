@@ -1296,6 +1296,8 @@ function renderizarLinhasPrecos() {
         'LinguaBovina': 'Língua Bovina',
         'Leitao': 'Leitão',
         'PapadaSuina': 'Papada Suína',
+        'PaletaBovina': 'Paleta Bovina',
+        'PaletaSuina': 'Paleta Suína',
         'FileDeCoxa': 'Filé de Coxa',
         'MeioDaAsa': 'Meio da Asa',
         'PeitoComOsso': 'Peito com Osso',

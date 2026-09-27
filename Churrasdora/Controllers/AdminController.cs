@@ -442,11 +442,14 @@ namespace Churrasdora.Controllers
         }
 
         [HttpGet("churrascos")]
-        public async Task<IActionResult> ListarTodosChurrascos()
+        public async Task<IActionResult> ListarTodosChurrascos([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? usuarioId = null, [FromQuery] string? status = null)
         {
             try
             {
-                var resultados = await _resultadoRepository.ObterTodosOsResultadosComDetalhesAsync();
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+                var (resultados, totalCount) = await _resultadoRepository.ObterResultadosPaginadosAsync(page, pageSize, usuarioId, status);
 
                 var churrascos = resultados
                     .Select(r => new
@@ -481,7 +484,7 @@ namespace Churrasdora.Controllers
                     })
                     .ToList();
 
-                return Ok(churrascos);
+                return Ok(new { items = churrascos, totalCount, page, pageSize });
             }
             catch (Exception ex)
             {

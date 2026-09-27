@@ -538,15 +538,44 @@ async function excluirUsuario(id, nome) {
 }
 
 let todosChurrascos = [];
+let churrascosPaginaAtual = 1;
+let churrascosTotalCount = 0;
+const CHURRASCOS_POR_PAGINA = 20;
 
-async function carregarChurrascos() {
+async function carregarChurrascos(pagina = churrascosPaginaAtual) {
     try {
-        todosChurrascos = await fetchAdmin('/churrascos');
+        const filtroUser = document.getElementById('filtroUsuario');
+        const filtroStatus = document.getElementById('filtroStatus');
+        const params = new URLSearchParams({ page: pagina, pageSize: CHURRASCOS_POR_PAGINA });
+        if (filtroUser && filtroUser.value) params.set('usuarioId', filtroUser.value);
+        if (filtroStatus && filtroStatus.value) params.set('status', filtroStatus.value);
+
+        const data = await fetchAdmin(`/churrascos?${params.toString()}`);
+        todosChurrascos = data.items;
+        churrascosPaginaAtual = data.page;
+        churrascosTotalCount = data.totalCount;
         renderizarChurrascos(todosChurrascos);
+        atualizarPaginacaoChurrascos();
     } catch (error) {
         console.error(error);
         Swal.fire('Erro', error.message || 'Não foi possível carregar a lista de churrascos.', 'error');
     }
+}
+
+function atualizarPaginacaoChurrascos() {
+    const totalPaginas = Math.max(1, Math.ceil(churrascosTotalCount / CHURRASCOS_POR_PAGINA));
+    const info = document.getElementById('paginaChurrascosInfo');
+    const btnAnterior = document.getElementById('btnPaginaAnteriorChurrascos');
+    const btnProxima = document.getElementById('btnProximaPaginaChurrascos');
+    if (!info || !btnAnterior || !btnProxima) return;
+
+    info.textContent = `Página ${churrascosPaginaAtual} de ${totalPaginas} (${churrascosTotalCount} churrascos)`;
+    btnAnterior.disabled = churrascosPaginaAtual <= 1;
+    btnProxima.disabled = churrascosPaginaAtual >= totalPaginas;
+}
+
+function mudarPaginaChurrascos(delta) {
+    carregarChurrascos(churrascosPaginaAtual + delta);
 }
 
 function renderizarChurrascos(churrascos) {
@@ -686,27 +715,7 @@ function setupFilters() {
     const filtroUser = document.getElementById('filtroUsuario');
     const filtroStatus = document.getElementById('filtroStatus');
 
-    const aplicarFiltros = () => {
-        const userVal = filtroUser.value;
-        const statusVal = filtroStatus.value;
-        const hoje = new Date().toISOString().split('T')[0];
-
-        let filtrados = todosChurrascos;
-
-        if (userVal) {
-            filtrados = filtrados.filter(c => c.usuarioId === userVal);
-        }
-
-        if (statusVal) {
-            if (statusVal === 'futuro') {
-                filtrados = filtrados.filter(c => c.dataEvento && c.dataEvento >= hoje);
-            } else if (statusVal === 'passado') {
-                filtrados = filtrados.filter(c => c.dataEvento && c.dataEvento < hoje);
-            }
-        }
-
-        renderizarChurrascos(filtrados);
-    };
+    const aplicarFiltros = () => carregarChurrascos(1);
 
     filtroUser.addEventListener('change', aplicarFiltros);
     filtroStatus.addEventListener('change', aplicarFiltros);
@@ -1611,9 +1620,25 @@ async function carregarFeedbacks() {
     try {
         feedbacksAtuais = await fetchAdmin('/feedbacks');
         renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais));
+        atualizarMediaFeedback(feedbacksAtuais);
     } catch (error) {
         tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar feedbacks: ${escapeHtml(error.message)}</td></tr>`;
     }
+}
+
+function atualizarMediaFeedback(feedbacks) {
+    const card = document.getElementById('feedbackMediaCard');
+    if (!card) return;
+
+    if (!feedbacks || feedbacks.length === 0) {
+        card.style.display = 'none';
+        return;
+    }
+
+    const media = feedbacks.reduce((soma, f) => soma + f.estrelas, 0) / feedbacks.length;
+    document.getElementById('feedbackMediaValor').textContent =
+        `${media.toFixed(1)} ★ (${feedbacks.length} avaliaç${feedbacks.length === 1 ? 'ão' : 'ões'})`;
+    card.style.display = '';
 }
 
 function filtrarFeedbacks(feedbacks) {

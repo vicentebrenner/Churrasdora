@@ -12,12 +12,18 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
         Task RemoverResultadoAsync(Resultado resultado);
 
-        Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync();
+        /// <summary>
+        /// Página de churrascos pra AdminController.ListarTodosChurrascos (card #58) -- filtra e
+        /// pagina no banco (Skip/Take), não carrega tudo pra memória antes. usuarioId/status
+        /// (status: "futuro"/"passado", comparando DataEvento como string "yyyy-MM-dd" contra
+        /// hoje) são opcionais, aplicados como Where antes do Count/Skip/Take.
+        /// </summary>
+        Task<(List<Resultado> Itens, int TotalCount)> ObterResultadosPaginadosAsync(int pagina, int tamanhoPagina, string? usuarioId, string? status);
 
         /// <summary>
-        /// Igual a ObterTodosOsResultadosComDetalhesAsync, mas sem os Includes que o Dashboard
-        /// nunca lê (Usuario, Configuracao) -- GetDashboard só soma agregados a partir de
-        /// Convidados e ListaDeCompras (confirmado lendo Models/Resultado.cs: TotalCarneKg e
+        /// Igual a ObterResultadosPaginadosAsync, mas sem paginação/filtro e sem os Includes que
+        /// o Dashboard nunca lê (Usuario, Configuracao) -- GetDashboard só soma agregados a partir
+        /// de Convidados e ListaDeCompras (confirmado lendo Models/Resultado.cs: TotalCarneKg e
         /// ValorTotal só dependem de ListaDeCompras).
         /// </summary>
         Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync();

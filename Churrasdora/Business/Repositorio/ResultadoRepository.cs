@@ -50,15 +50,34 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<Resultado>> ObterTodosOsResultadosComDetalhesAsync()
+        public async Task<(List<Resultado> Itens, int TotalCount)> ObterResultadosPaginadosAsync(int pagina, int tamanhoPagina, string? usuarioId, string? status)
         {
+            var query = _context.Resultados.AsQueryable();
+
+            if (!string.IsNullOrEmpty(usuarioId))
+                query = query.Where(r => r.UsuarioId == usuarioId);
+
+            if (status == "futuro" || status == "passado")
+            {
+                var hoje = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                query = status == "futuro"
+                    ? query.Where(r => r.DataEvento != null && r.DataEvento.CompareTo(hoje) >= 0)
+                    : query.Where(r => r.DataEvento != null && r.DataEvento.CompareTo(hoje) < 0);
+            }
+
+            var totalCount = await query.CountAsync();
+
             // Configuracao não é incluído de propósito -- nenhum consumidor lê essa navegação aqui.
-            return await _context.Resultados
+            var itens = await query
                 .Include(r => r.Convidados)
                 .Include(r => r.ListaDeCompras)
                 .Include(r => r.Usuario)
                 .OrderByDescending(r => r.DataCriacao)
+                .Skip((pagina - 1) * tamanhoPagina)
+                .Take(tamanhoPagina)
                 .ToListAsync();
+
+            return (itens, totalCount);
         }
 
         // Só para o Dashboard -- não precisa de Usuario nem Configuracao.

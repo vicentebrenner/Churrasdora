@@ -1368,7 +1368,7 @@ function renderizarLinhasPrecos() {
             <tr>
                 <td data-label="Produto"><strong>${nomeExibido}</strong>${manualBadge}</td>
                 <td data-label="Categoria"><span class="cat-badge ${classe}">${escapeHtml(p.categoria)}</span></td>
-                <td data-label="Valor / kg" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
+                <td data-label="Valor" style="font-weight:700; color: var(--admin-accent);">${valor}</td>
                 <td data-label="Atualizado em" style="color:var(--admin-text-secondary); font-size:13px;">${data}</td>
                 <td data-label="Travar">
                     <label class="preco-lock-switch" title="${p.ajustadoManualmente ? 'Travado no valor atual — clique pra deixar o scraper atualizar de novo' : 'Clique pra travar o preço no valor atual (o scraper para de mexer nele)'}">

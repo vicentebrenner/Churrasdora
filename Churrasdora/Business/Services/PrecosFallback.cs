@@ -59,7 +59,7 @@ namespace Churrasdora.Business.Services
             ("Sobrecoxa",    "Frango", 16.00m),
             ("Asa",          "Frango", 18.00m),
             ("Peito",        "Frango", 22.00m),
-            ("Tulipa",       "Frango", 24.00m),
+            ("Tulipa",       "Frango", 24.00m), // Sem produto real em nenhuma fonte -- sem scraper, preço manual.
             ("CoxinhaDaAsa", "Frango", 19.00m),
             ("FileDePeito",  "Frango", 23.00m),
             ("FrangoInteiro", "Frango", 12.00m),

@@ -38,7 +38,7 @@ namespace Churrasdora.Business.Services
             ["Cupim"]       = ("cupim bovino kg", "Bovino", true),
             ["FileMignon"]  = ("file mignon bovino kg", "Bovino", true),
             ["Vazio"]       = ("vazio bovino kg", "Bovino", true),
-            ["Matambre"]    = ("matambre bovino kg", "Bovino", true),
+            ["Matambre"]    = ("matambre bovina kg", "Bovino", true), // produto real da Zaffari usa "Bovina" (concorda com "costela", não com "matambre")
             ["CoxaoMole"]   = ("coxao mole bovino kg", "Bovino", true),
             ["CoxaoDuro"]   = ("coxao duro kg", "Bovino", true), // sem "bovino": Atacadão vende como "Carne Bovina Coxão Duro"
             ["Patinho"]     = ("patinho bovino kg", "Bovino", true),
@@ -68,7 +68,6 @@ namespace Churrasdora.Business.Services
             ["Coxa"]         = ("coxa frango kg", "Frango", true),
             ["Sobrecoxa"]    = ("sobrecoxa frango kg", "Frango", true),
             ["Peito"]        = ("peito frango kg", "Frango", true),
-            ["Tulipa"]       = ("tulipa frango kg", "Frango", true),
             ["Asa"]          = ("asa de frango kg", "Frango", true),
             ["CoxinhaDaAsa"] = ("coxinha da asa frango kg", "Frango", true),
             ["FileDePeito"]  = ("file de peito de frango kg", "Frango", true),

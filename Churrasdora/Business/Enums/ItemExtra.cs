@@ -11,6 +11,8 @@ namespace Churrasdora.Business.Enums
         Alcool,
         FosforoIsqueiro,
         SacoDeLixo,
-        ToalhaDePapel
+        ToalhaDePapel,
+        GarfoDescartavel,
+        FacaDescartavel
     }
 }

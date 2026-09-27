@@ -141,6 +141,8 @@ namespace Churrasdora.Business.Services
             ["FosforoIsqueiro"] = ("fosforo", "Outros", false), // item combinado na tela, busca só o mais barato
             ["SacoDeLixo"] = ("saco de lixo", "Outros", false),
             ["ToalhaDePapel"] = ("toalha de papel", "Outros", false), // "porta" na exclusão global evita casar com porta-papel-toalha
+            ["GarfoDescartavel"] = ("garfo descartavel", "Outros", false),
+            ["FacaDescartavel"] = ("faca descartavel", "Outros", false), // pouca amostra no mercado, a maioria vem só em kit combinado com garfo
 
             ["MolhoBarbecue"] = ("molho barbecue", "Molho", false),
             ["MolhoChimichurri"] = ("molho chimichurri", "Molho", false),

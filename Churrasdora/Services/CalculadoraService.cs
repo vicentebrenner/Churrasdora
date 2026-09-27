@@ -560,6 +560,12 @@ namespace Churrasdora.Business.Services
                     double qtd = Math.Ceiling(totalPessoas / 12.0) * fatorMargem;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
+                else if (nomeExtra == "GarfoDescartavel" || nomeExtra == "FacaDescartavel")
+                {
+                    // 1 pacote (~50 unidades) serve 25 pessoas (2 talheres/pessoa, considera reposição)
+                    double qtd = Math.Ceiling(totalPessoas / 25.0) * fatorMargem;
+                    AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
+                }
             }
 
             foreach (var molho in config.Molhos)

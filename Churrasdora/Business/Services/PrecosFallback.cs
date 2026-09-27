@@ -144,6 +144,8 @@ namespace Churrasdora.Business.Services
             ("FosforoIsqueiro", "Outros", 6.00m),  // caixa
             ("SacoDeLixo", "Outros", 15.00m),      // pacote
             ("ToalhaDePapel", "Outros", 15.00m),   // pacote/rolo
+            ("GarfoDescartavel", "Outros", 11.90m), // pacote (~50un)
+            ("FacaDescartavel", "Outros", 11.00m),  // pacote (~50un)
 
             ("MolhoBarbecue",    "Molho", 18.00m),    // garrafa (280-400g)
             ("MolhoChimichurri", "Molho", 20.00m),    // garrafa (200-310g)

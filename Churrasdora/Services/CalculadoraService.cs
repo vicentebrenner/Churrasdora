@@ -735,6 +735,8 @@ namespace Churrasdora.Business.Services
                 "PratoDescartavel"  => "Prato Descartável",
                 "PapelAluminio"     => "Papel Alumínio",
                 "PalitoDeChurrasco" => "Palito de Churrasco",
+                "GarfoDescartavel"  => "Garfo Descartável",
+                "FacaDescartavel"   => "Faca Descartável",
                 "AneisDeCebola"     => "Anéis de Cebola",
                 "BatataFrita"       => "Batata Frita",
                 "PolentaFrita"      => "Polenta Frita",

@@ -418,12 +418,10 @@
                                 </div>
                                 <div class="input-field">
                                     <label>Não bebem álcool</label>
-                                    <input type="number" id="qtdAdultosSemAlcool" placeholder="0" min="0" max="1000">
+                                    <input type="number" id="qtdAdultosSemAlcool" placeholder="0" min="0" max="1000"
+                                        onfocus="mostrarInfoAdultosSemAlcool()">
                                 </div>
                             </div>
-                            <p style="font-size: 12px; color: var(--md-sys-color-secondary-text); margin: 8px 0 0;">
-                                Contagem adicional — some aos Homens/Mulheres já informados, não é um recorte deles.
-                            </p>
                         </div>
 
                         <div class="material-card section-card">
@@ -721,6 +719,31 @@
         </div>
     </div>
 
+    <div id="info-adultos-sem-alcool-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>Não bebem álcool</h2>
+                <button class="icon-btn" onclick="fecharInfoAdultosSemAlcool()" aria-label="Fechar explicação">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">info</span>
+                </div>
+                <p class="confirm-modal-text">
+                    Esse campo é uma contagem <b>adicional</b>, separada de Homens/Mulheres/Crianças —
+                    não é um recorte deles. Exemplo: se você tem 5 Homens e 2 deles não bebem álcool,
+                    preencha 5 em Homens e 2 aqui (não subtraia dos 5). O total de convidados considera
+                    todos os campos somados.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn primary-btn" onclick="fecharInfoAdultosSemAlcool()">Entendi</button>
+            </div>
+        </div>
+    </div>
+
     <div id="confirm-remover-item-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
             <div class="modal-header">
@@ -923,7 +946,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.99"></script>
+    <script src="app.js?v=1.1.100"></script>
     <script src="capacitor-bridge.js?v=8"></script>
 </body>
 

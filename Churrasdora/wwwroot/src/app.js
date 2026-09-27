@@ -668,6 +668,18 @@ function cancelarEdicao() {
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
 }
 
+let infoAdultosSemAlcoolJaMostrado = false;
+
+function mostrarInfoAdultosSemAlcool() {
+    if (infoAdultosSemAlcoolJaMostrado) return;
+    infoAdultosSemAlcoolJaMostrado = true;
+    document.getElementById('info-adultos-sem-alcool-modal').classList.add('active');
+}
+
+function fecharInfoAdultosSemAlcool() {
+    document.getElementById('info-adultos-sem-alcool-modal').classList.remove('active');
+}
+
 let churrascoParaDeletarId = null;
 
 function abrirConfirmacao(id, nomeEvento) {

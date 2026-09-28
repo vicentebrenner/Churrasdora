@@ -129,6 +129,8 @@ namespace Churrasdora.Business.Services
             ["ChaGelado"] = ("ice tea 1,5l", "Bebida", false), // trava no formato grande pra não misturar tamanhos
             ["Ice"] = ("smirnoff ice", "Bebida", false), // termo usa a marca dominante; item exibido como "Ice" genérico
             ["AguaComGas"] = ("agua mineral com gas", "Bebida", false), // não existe formato galão de água com gás
+            ["Chopp"] = ("chopp 1,5l", "Bebida", false), // trava no formato garrafa 1,5L -- mais consistente entre as 3 fontes que o de 1L
+            ["Beats"] = ("beats 269ml", "Bebida", false), // sem marca: "skol" só aparece no nome da Zaffari, Atacadão/Muffato vendem genérico "Beats"
 
             ["Gelo"] = ("gelo em cubo 5kg", "Outros", false),
             ["CopoDescartavel"] = ("copo descartavel 200ml pacote", "Outros", false),
@@ -366,6 +368,7 @@ namespace Churrasdora.Business.Services
             "amendoim",       // poluía busca de molho de pimenta
             "porta",          // porta-papel-toalha poluindo busca de toalha de papel
             "sobrepaleta",    // corte diferente (mais caro) que "paleta", casava por substring
+            "pack",           // multi-pack (ex: "Pack Chopp Lata 12 Unidades") com preço do pack inteiro, não da unidade
         };
 
         // Pega o ÚLTIMO peso no nome (costuma vir no final: "Linguiça Paio Aurora 2,5kg");

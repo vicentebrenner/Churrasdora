@@ -133,6 +133,8 @@ namespace Churrasdora.Business.Services
             ("ChaGelado",        "Bebida", 8.00m),
             ("Ice",              "Bebida", 7.00m),
             ("AguaComGas",       "Bebida", 2.30m),
+            ("Chopp",            "Bebida", 15.00m),
+            ("Beats",            "Bebida", 7.20m),
 
             ("Gelo", "Outros", 13.00m),                 // saco de 5kg
             ("CopoDescartavel", "Outros", 8.00m),       // pacote (~50un)

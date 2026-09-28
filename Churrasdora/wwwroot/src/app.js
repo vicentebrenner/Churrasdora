@@ -84,8 +84,8 @@ const OrdemExibicaoBovino = [0, 3, 1, 2, 20, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 1
 const OrdemExibicaoSuino = [0, 4, 2, 13, 7, 1, 3, 8, 5, 6, 9, 11];
 const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 9, 4, 5, 6, 11, 10, 12];
 const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
-const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás"];
-const OrdemExibicaoBebida = [0, 8, 10, 1, 11, 5, 2, 9, 3, 4, 6, 7];
+const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás", "Chopp", "Beats"];
+const OrdemExibicaoBebida = [0, 12, 8, 10, 13, 1, 11, 5, 2, 9, 3, 4, 6, 7];
 const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel", "Garfo Descartável", "Faca Descartável"];
 const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde", "Mostarda e Mel"];
 const OrdemExibicaoMolho = [2, 0, 1, 3, 8, 6, 7, 9, 4, 5];
@@ -1315,7 +1315,7 @@ function toggleChildrenInSplit() {
 
 // Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de
 // propósito. Atualizar se um novo tipo alcoólico for adicionado.
-const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice'];
+const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];
 
 function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
     const homens = churras.convidados.homens || 0;

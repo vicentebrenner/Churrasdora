@@ -80,6 +80,12 @@ namespace Churrasdora.Business.Services
         private const double ConsumoAguaComGasPorPessoaMl = 300;
         private const double TamanhoGarrafaAguaComGasMl = 500;
 
+        private const double ConsumoChoppPorAdultoMl = 1000;
+        private const double TamanhoGarrafaChoppMl = 1500;
+
+        private const double ConsumoBeatsPorAdultoMl = 500;
+        private const double TamanhoLataBeatsMl = 269;
+
         private const double ConsumoGeloPorPessoaKg = 0.7;
         private const double PesoSacoGeloKg = 5.0;
 
@@ -490,6 +496,26 @@ namespace Churrasdora.Business.Services
                     double totalMl = totalPessoas * ConsumoAguaComGasPorPessoaMl * fatorMargem;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaComGasMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Chopp")
+                {
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoChoppPorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoGarrafaChoppMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1,5L", qtd * ObterPrecoMedio(nomeBebida));
+                }
+                else if (nomeBebida == "Beats")
+                {
+                    int publico = convidados.Homens + convidados.Mulheres;
+                    if (publico == 0) publico = totalPessoas;
+                    if (publico == 0) continue;
+
+                    double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorMargem;
+                    double qtd = Math.Ceiling(totalMl / TamanhoLataBeatsMl);
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 269ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
             }
 

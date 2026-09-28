@@ -14,6 +14,9 @@ namespace Churrasdora.Business.Enums
         ChaGelado,
         // Ice conta como bebida alcoólica (ver NOMES_BEBIDA_ALCOOLICA em app.js).
         Ice,
-        AguaComGas
+        AguaComGas,
+        // Chopp e Beats também contam como bebida alcoólica (ver NOMES_BEBIDA_ALCOOLICA em app.js).
+        Chopp,
+        Beats
     }
 }

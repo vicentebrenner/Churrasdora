@@ -1599,6 +1599,26 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     margin-top: 16px;
 }
 
+.detalhes-info-linha {
+    margin-bottom: 8px;
+    color: var(--md-sys-color-secondary-text);
+    font-size: 14px;
+}
+
+.detalhes-info-linha:last-child {
+    margin-bottom: 0;
+}
+
+.detalhes-info-linha .material-symbols-outlined {
+    vertical-align: middle;
+    font-size: 18px;
+    margin-right: 4px;
+}
+
+.detalhes-totais {
+    margin-top: 20px;
+}
+
 .detalhes-acoes {
     display: flex;
     justify-content: flex-end;

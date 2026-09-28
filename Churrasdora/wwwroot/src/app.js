@@ -785,18 +785,18 @@ function abrirDetalhes(churras) {
     document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
     
     let html = `
-        <div style="margin-bottom: 24px; color: var(--md-sys-color-secondary-text); font-size: 14px;">
-            <div style="margin-bottom: 8px;">
-                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">event</span> 
-                ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'} 
+        <div class="material-card section-card detalhes-info-card">
+            <div class="detalhes-info-linha">
+                <span class="material-symbols-outlined">event</span>
+                ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'}
                 -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário não informado'}
             </div>
-            <div style="margin-bottom: 8px;">
-                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">location_on</span> 
+            <div class="detalhes-info-linha">
+                <span class="material-symbols-outlined">location_on</span>
                 ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Não Definido'}
             </div>
-            <div>
-                <span class="material-symbols-outlined" style="vertical-align: middle; font-size: 18px;">group</span>
+            <div class="detalhes-info-linha">
+                <span class="material-symbols-outlined">group</span>
                 ${[
                     churras.convidados.homens > 0 ? `${churras.convidados.homens} Homens` : null,
                     churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
@@ -805,25 +805,31 @@ function abrirDetalhes(churras) {
                 ].filter(Boolean).join(', ')}
             </div>
         </div>
-        <h3 style="margin-bottom: 16px;">Lista de Compras</h3>
-        <div id="modal-itens-lista"></div>
-        <div class="modal-totais-fixos">
-            <div class="total-row">
-                <span>Total Estimado</span>
-                <span id="modal-total-estimado">R$ 0,00</span>
-            </div>
-            <div class="per-person-row">
-                <div class="per-person-left">
-                    <span>Por Pessoa</span>
-                    ${churras.convidados.criancas > 0 ? `
-                    <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
-                        <span class="material-symbols-outlined">family_restroom</span>
-                    </button>
-                    ` : ''}
+
+        <div class="material-card section-card">
+            <h3 class="card-title">
+                <span class="material-symbols-outlined">shopping_bag</span>
+                Lista de Compras
+            </h3>
+            <div id="modal-itens-lista"></div>
+            <div class="detalhes-totais">
+                <div class="total-row">
+                    <span>Total Estimado</span>
+                    <span id="modal-total-estimado">R$ 0,00</span>
                 </div>
-                <button type="button" id="modal-per-person-value" onclick="toggleDivisaoBebidaAlcoolica()">R$ 0,00</button>
+                <div class="per-person-row">
+                    <div class="per-person-left">
+                        <span>Por Pessoa</span>
+                        ${churras.convidados.criancas > 0 ? `
+                        <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
+                            <span class="material-symbols-outlined">family_restroom</span>
+                        </button>
+                        ` : ''}
+                    </div>
+                    <button type="button" id="modal-per-person-value" onclick="toggleDivisaoBebidaAlcoolica()">R$ 0,00</button>
+                </div>
+                <div id="modal-per-person-detalhe" class="per-person-detalhe" style="display: none;"></div>
             </div>
-            <div id="modal-per-person-detalhe" class="per-person-detalhe" style="display: none;"></div>
         </div>
     `;
 

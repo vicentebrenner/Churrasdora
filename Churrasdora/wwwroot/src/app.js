@@ -66,6 +66,8 @@ let churrascosCarregados = [];
 let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let churrascoChecklistAtual = null;
+let telaVoltarDetalhes = 'history-section';
+let telaVoltarChecklist = 'history-section';
 let incluirCriancasDivisao = false;
 let mostrarDivisaoBebidaAlcoolica = false;
 
@@ -246,6 +248,10 @@ function showView(viewId) {
     }
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     target.classList.add('active');
+}
+
+function telaAtiva() {
+    return document.querySelector('.content-section.active')?.id || 'history-section';
 }
 
 function navigate(sectionId) {
@@ -778,6 +784,7 @@ function confirmarDeletar() {
 }
 
 function abrirDetalhes(churras) {
+    telaVoltarDetalhes = telaAtiva();
     churrascoExibindoModal = churras;
     incluirCriancasDivisao = false;
     mostrarDivisaoBebidaAlcoolica = false;
@@ -978,6 +985,7 @@ function ordenarItensPorCategoria(itens) {
 }
 
 function abrirChecklist(churras) {
+    telaVoltarChecklist = telaAtiva();
     churrascoChecklistAtual = churras;
     document.getElementById('checklist-titulo').innerText = churras.nomeEvento;
     renderizarChecklist();

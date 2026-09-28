@@ -190,6 +190,15 @@ function formatarMoeda(valor) {
     return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// dataEvento às vezes vem num formato que new Date() não reconhece (ex: digitado direto no campo
+// texto antes de virar type=date) -- sem essa checagem, toLocaleDateString() devolve a string
+// literal "Invalid Date" pro usuário em vez de cair no fallback.
+function formatarDataEvento(dataEvento) {
+    if (!dataEvento) return null;
+    const data = new Date(dataEvento + 'T00:00:00');
+    return isNaN(data.getTime()) ? null : data;
+}
+
 function formatarQuantidade(quantidade, unidadeMedida) {
     const casasDecimais = unidadeMedida === 'kg' ? 1 : 0;
     return quantidade.toFixed(casasDecimais);
@@ -395,9 +404,8 @@ function atualizarProximoEvento(data) {
     hoje.setHours(0, 0, 0, 0);
 
     const futuros = data
-        .filter(c => c.dataEvento)
-        .map(c => ({ churras: c, data: new Date(c.dataEvento + 'T00:00:00') }))
-        .filter(item => item.data >= hoje)
+        .map(c => ({ churras: c, data: formatarDataEvento(c.dataEvento) }))
+        .filter(item => item.data && item.data >= hoje)
         .sort((a, b) => a.data - b.data);
 
     if (futuros.length === 0) {
@@ -790,12 +798,13 @@ function abrirDetalhes(churras) {
     mostrarDivisaoBebidaAlcoolica = false;
     
     document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
-    
+
+    const dataEventoObj = formatarDataEvento(churras.dataEvento);
     let html = `
         <div class="material-card section-card detalhes-info-card">
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">event</span>
-                ${churras.dataEvento ? new Date(churras.dataEvento + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada'}
+                ${dataEventoObj ? dataEventoObj.toLocaleDateString('pt-BR') : 'Data não informada'}
                 -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário não informado'}
             </div>
             <div class="detalhes-info-linha">
@@ -2165,7 +2174,7 @@ function abrirExportacaoWhatsApp() {
     
     const diasSemana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
     let dataStr = 'a definir';
-    if (c.dataEvento) {
+    if (formatarDataEvento(c.dataEvento)) {
         // Correção de timezone para evitar erro no dia
         const d = new Date(c.dataEvento + 'T12:00:00');
         dataStr = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;

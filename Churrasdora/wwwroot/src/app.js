@@ -97,7 +97,6 @@ const OrdemExibicaoPetisco = [0, 3, 13, 14, 16, 15, 1, 2, 6, 21, 19, 28, 4, 12, 
 const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros'];
 
 const FECHAR_MODAL_POR_ID = {
-    'details-modal': () => closeModal(),
     'export-modal': () => fecharExportacao(),
     'confirm-modal': () => fecharConfirmacao(),
     'confirm-remover-item-modal': () => fecharRemoverItem(),
@@ -783,7 +782,7 @@ function abrirDetalhes(churras) {
     incluirCriancasDivisao = false;
     mostrarDivisaoBebidaAlcoolica = false;
     
-    document.getElementById('modal-title').innerText = churras.nomeEvento;
+    document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
     
     let html = `
         <div style="margin-bottom: 24px; color: var(--md-sys-color-secondary-text); font-size: 14px;">
@@ -828,8 +827,8 @@ function abrirDetalhes(churras) {
         </div>
     `;
 
-    document.getElementById('modal-body').innerHTML = html;
-    document.getElementById('details-modal').classList.add('active');
+    document.getElementById('detalhes-body').innerHTML = html;
+    navigate('detalhes-section');
 
     renderizarListaComprasDetalhes();
 }
@@ -1389,10 +1388,6 @@ function atualizarValorDivisaoPessoa() {
             `;
         }
     }
-}
-
-function closeModal() {
-    document.getElementById('details-modal').classList.remove('active');
 }
 
 async function checkAuth() {

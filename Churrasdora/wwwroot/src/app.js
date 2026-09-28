@@ -94,6 +94,8 @@ const OrdemExibicaoTempero = [0, 13, 8, 3, 11, 14, 1, 2, 9, 12, 10, 4, 5, 6];
 
 const OrdemExibicaoPetisco = [0, 3, 13, 14, 16, 15, 1, 2, 6, 21, 19, 28, 4, 12, 9, 29, 20, 10, 23, 18, 32, 30, 33, 31, 22, 24, 34, 25, 35, 17, 5, 37];
 
+const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros'];
+
 const FECHAR_MODAL_POR_ID = {
     'details-modal': () => closeModal(),
     'export-modal': () => fecharExportacao(),
@@ -141,6 +143,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event.key !== 'Enter' || event.target.tagName === 'BUTTON' || event.target.tagName === 'TEXTAREA') return;
             event.preventDefault();
             event.target.blur();
+        });
+        churrascoForm.addEventListener('change', (event) => {
+            if (!event.target.matches('input[type="checkbox"][name^="chk_"]')) return;
+            atualizarContadorAccordion(event.target.name.replace('chk_', ''));
         });
     }
 
@@ -204,6 +210,32 @@ function formatarUnidade(quantidade, unidadeMedida) {
 function obterSelecionados(prefixo) {
     const checkboxes = document.querySelectorAll(`input[name="chk_${prefixo}"]:checked`);
     return Array.from(checkboxes).map(cb => parseInt(cb.value));
+}
+
+function toggleAccordionSection(nome) {
+    const card = document.getElementById(`accordion-${nome}`);
+    if (card) card.classList.toggle('open');
+}
+
+function definirAberturaAccordion(nome, aberto) {
+    const card = document.getElementById(`accordion-${nome}`);
+    if (card) card.classList.toggle('open', aberto);
+}
+
+function atualizarContadorAccordion(nome) {
+    const badge = document.getElementById(`count-${nome}`);
+    if (!badge) return;
+    const total = obterSelecionados(nome).length;
+    badge.textContent = total;
+    badge.classList.toggle('visible', total > 0);
+}
+
+function resetarAccordion() {
+    ACCORDION_SECOES.forEach(nome => {
+        definirAberturaAccordion(nome, false);
+        atualizarContadorAccordion(nome);
+    });
+    definirAberturaAccordion('margem', false);
 }
 
 function showView(viewId) {
@@ -463,6 +495,8 @@ function atualizarMargemExtra(input) {
     const pct = Math.min(100, Math.max(0, parseFloat(input.value) || 0));
     const valorEl = document.getElementById('margemExtraValor');
     if (valorEl) valorEl.textContent = `${pct}%`;
+    const badgeEl = document.getElementById('count-margem');
+    if (badgeEl) badgeEl.textContent = `${pct}%`;
 
     const trackVazio = getComputedStyle(document.body).getPropertyValue('--slider-track-bg').trim() || 'rgba(255,255,255,0.12)';
     const corPrimaria = getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim() || '#FF4E00';
@@ -635,10 +669,16 @@ function editarChurrasco(id) {
         if (cb) cb.checked = true;
     });
 
+    ACCORDION_SECOES.forEach(nome => {
+        atualizarContadorAccordion(nome);
+        definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
+    });
+
     document.getElementById('calcCarvao').checked = churras.configuracao.calcularCarvao;
     const margemInput = document.getElementById('margemExtra');
     margemInput.value = churras.configuracao.margemExtra || 0;
     atualizarMargemExtra(margemInput);
+    definirAberturaAccordion('margem', (churras.configuracao.margemExtra || 0) > 0);
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';
@@ -663,6 +703,7 @@ function cancelarEdicao() {
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    resetarAccordion();
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
@@ -1730,6 +1771,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
 
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
+    resetarAccordion();
 
     const drawer = document.getElementById('nav-drawer');
     if (drawer.classList.contains('open')) {

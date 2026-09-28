@@ -354,7 +354,7 @@ namespace Churrasdora.Business.Services
             "goma",           // poluía busca de mandioca
             "bolo",           // mistura pra bolo
             "pizza",          // poluía busca de pão de queijo
-            "bebida",         // poluía busca de milho
+            "bebida láctea",  // poluía busca de milho -- "bebida" sozinho também excluía o Beats ("Bebida Skol Beats...", "Bebida Alcoólica Mista Beats...")
             "wagyu",          // linha premium, inflava o preço
             "guidara",        // marca de linha importada
             "las piedras",    // marca de linha importada

@@ -515,7 +515,7 @@ namespace Churrasdora.Business.Services
 
                     double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorMargem;
                     double qtd = Math.Ceiling(totalMl / TamanhoLataBeatsMl);
-                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 269ml", qtd * ObterPrecoMedio(nomeBebida));
+                    AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "unidade de 269ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
             }
 

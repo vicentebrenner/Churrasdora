@@ -1284,7 +1284,7 @@ function renderizarLinhasPrecos() {
         'Ice':              ' (lata 269ml)',
         'AguaComGas':       ' (garrafa 500ml)',
         'Chopp':            ' (garrafa 1,5L)',
-        'Beats':            ' (lata 269ml)',
+        'Beats':            ' (269ml)',
     };
 
     const nomeBaseExibicao = {

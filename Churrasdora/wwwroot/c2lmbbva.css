@@ -1522,3 +1522,100 @@ a.sentry-issue-titulo:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* Classe propria (nao reaproveita .metric-card) -- styles.css (carregado nesta pagina so pelas
+   variaveis) tem seu proprio .metric-card com override mobile pra o home do usuario comum
+   (empilha em coluna, centralizado), que vazava pra cá e desmontava o layout no admin. */
+.admin-highlight-card {
+    background-color: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.admin-highlight-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(255, 235, 59, 0.2), rgba(255, 235, 59, 0.05));
+    color: #fff176;
+}
+
+.admin-highlight-icon .material-symbols-outlined {
+    font-size: 24px;
+}
+
+.admin-highlight-info {
+    min-width: 0;
+}
+
+.admin-highlight-info h3 {
+    margin: 0 0 4px 0;
+    font-size: 14px;
+    color: var(--admin-text-secondary);
+    font-weight: 500;
+}
+
+.admin-highlight-info .value {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+@media (max-width: 480px) {
+    .admin-highlight-info .value {
+        font-size: 18px;
+    }
+}
+
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.pagination-info {
+    color: var(--admin-text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.pagination-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--admin-border);
+    background-color: var(--admin-surface);
+    color: var(--admin-text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: var(--admin-accent);
+}
+
+.pagination-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.pagination-btn .material-symbols-outlined {
+    font-size: 18px;
+}

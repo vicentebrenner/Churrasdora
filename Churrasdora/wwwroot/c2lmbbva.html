@@ -27,7 +27,7 @@
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css" rel="stylesheet">
 
     <link rel="stylesheet" href="styles.css?v=1.1.52"> <!-- Para variáveis -->
-    <link rel="stylesheet" href="c2lmbbva.css?v=1.1.21">
+    <link rel="stylesheet" href="c2lmbbva.css?v=1.1.22">
 
     <!-- Evita o "flash" do nome literal do ícone (ex: "outdoor_grill") antes da fonte
          Material Symbols carregar (ver .material-symbols-outlined em styles.css). -->
@@ -298,15 +298,15 @@
                 </table>
             </div>
 
-            <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px;">
-                <button class="btn btn-secondary" id="btnPaginaAnteriorChurrascos" onclick="mudarPaginaChurrascos(-1)">
-                    <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
+            <div class="pagination-bar">
+                <button class="pagination-btn" id="btnPaginaAnteriorChurrascos" onclick="mudarPaginaChurrascos(-1)">
+                    <span class="material-symbols-outlined">chevron_left</span>
                     Anterior
                 </button>
-                <span id="paginaChurrascosInfo" style="color:var(--admin-text-secondary); font-size:14px;">Página 1</span>
-                <button class="btn btn-secondary" id="btnProximaPaginaChurrascos" onclick="mudarPaginaChurrascos(1)">
+                <span class="pagination-info" id="paginaChurrascosInfo">Página 1</span>
+                <button class="pagination-btn" id="btnProximaPaginaChurrascos" onclick="mudarPaginaChurrascos(1)">
                     Próxima
-                    <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
+                    <span class="material-symbols-outlined">chevron_right</span>
                 </button>
             </div>
         </section>
@@ -409,11 +409,11 @@
                 </button>
             </div>
 
-            <div class="metric-card" id="feedbackMediaCard" style="display:none; margin-bottom:24px;">
-                <div class="metric-icon value">
+            <div class="admin-highlight-card" id="feedbackMediaCard" style="display:none;">
+                <div class="admin-highlight-icon">
                     <span class="material-symbols-outlined">star</span>
                 </div>
-                <div class="metric-info">
+                <div class="admin-highlight-info">
                     <h3>Média Geral</h3>
                     <p class="value" id="feedbackMediaValor">—</p>
                 </div>

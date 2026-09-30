@@ -580,9 +580,13 @@ async function criarChurrasco(e) {
 
         if (res.ok) {
             const churras = await res.json();
+            const totalAntesDeCriar = churrascosCarregados.length;
             cancelarEdicao();
             carregarHistorico();
             abrirDetalhes(churras);
+            if (!isEditing) {
+                considerarPopupAvaliacao(totalAntesDeCriar);
+            }
         } else {
             const erroApi = await res.json().catch(() => null);
             console.error(erroApi);
@@ -1919,6 +1923,9 @@ const FEEDBACK_LABELS_ESTRELAS = { 1: 'Muito ruim', 2: 'Ruim', 3: 'Regular', 4: 
 
 let feedbackJaExiste = false;
 
+let feedbackAbertoAutomaticamente = false;
+const COOLDOWN_POPUP_FEEDBACK_MS = 24 * 60 * 60 * 1000;
+
 let meuFeedbackCache = null;
 let meuFeedbackPromise = null;
 
@@ -1992,6 +1999,27 @@ async function abrirFeedback() {
 
 function fecharFeedback() {
     document.getElementById('feedback-modal').classList.remove('active');
+    if (feedbackAbertoAutomaticamente) {
+        localStorage.setItem('churras_feedback_popup_adiado_ate', String(Date.now() + COOLDOWN_POPUP_FEEDBACK_MS));
+        feedbackAbertoAutomaticamente = false;
+    }
+}
+
+async function abrirFeedbackAutomatico() {
+    await abrirFeedback();
+    feedbackAbertoAutomaticamente = true;
+}
+
+async function considerarPopupAvaliacao(totalChurrascosAntesDeCriar) {
+    if (totalChurrascosAntesDeCriar < 1) return;
+
+    const cooldownAte = parseInt(localStorage.getItem('churras_feedback_popup_adiado_ate') || '0', 10);
+    if (Date.now() < cooldownAte) return;
+
+    const feedback = await obterMeuFeedback();
+    if (feedback && feedback.existe) return;
+
+    setTimeout(abrirFeedbackAutomatico, 1500);
 }
 
 let feedbackObrigadoTimeoutId = null;

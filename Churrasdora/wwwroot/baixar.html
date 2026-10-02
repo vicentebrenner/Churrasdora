@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Churrasdora — Baixar App</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='54' font-size='80' text-anchor='middle' dominant-baseline='central'>🔥</text></svg>">
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0A0808;color:#F5F0EE;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+        .card{text-align:center;max-width:360px;width:100%}
+        .logo{font-size:64px;line-height:1;margin-bottom:16px}
+        h1{font-size:20px;font-weight:700;margin-bottom:8px}
+        .sub{font-size:14px;color:rgba(245,240,238,.6);margin-bottom:32px}
+        .spinner{width:32px;height:32px;border:3px solid rgba(255,78,0,.2);border-top-color:#FF4E00;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 32px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .buttons{display:flex;flex-direction:column;gap:12px}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:12px;font-size:15px;font-weight:600;text-decoration:none;transition:transform .15s,box-shadow .15s}
+        .btn:active{transform:scale(.97)}
+        .btn-primary{background:linear-gradient(135deg,#FF4E00,#FFA000);color:#fff;box-shadow:0 4px 16px rgba(255,78,0,.3)}
+        .btn-secondary{background:rgba(255,255,255,.08);color:#F5F0EE;border:1px solid rgba(255,255,255,.12)}
+        noscript .sub{margin-bottom:24px}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">🔥</div>
+        <h1>Churrasdora</h1>
+        <p class="sub" id="msg">Redirecionando...</p>
+        <div class="spinner" id="spinner"></div>
+        <div class="buttons" id="buttons" style="display:none">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.churrasdora.app">Baixar na Play Store</a>
+            <a class="btn btn-secondary" href="./">Usar no navegador</a>
+        </div>
+        <noscript>
+            <p class="sub">Escolha como acessar:</p>
+            <div class="buttons">
+                <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.churrasdora.app">Baixar na Play Store</a>
+                <a class="btn btn-secondary" href="./">Usar no navegador</a>
+            </div>
+        </noscript>
+    </div>
+    <script>
+        (function(){
+            var play='https://play.google.com/store/apps/details?id=com.churrasdora.app';
+            var site='./';
+            var dest=/android/i.test(navigator.userAgent)?play:site;
+            window.location.replace(dest);
+            setTimeout(function(){
+                document.getElementById('spinner').style.display='none';
+                document.getElementById('msg').textContent='Escolha como acessar:';
+                document.getElementById('buttons').style.display='flex';
+            },2000);
+        })();
+    </script>
+</body>
+</html>

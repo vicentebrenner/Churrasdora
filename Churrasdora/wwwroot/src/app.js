@@ -1475,8 +1475,19 @@ async function checkAuth() {
     atualizarTextoFeedbackDrawer();
 }
 
+function definirHintCadastro(visivel) {
+    const hint = document.getElementById('auth-register-hint');
+    if (hint) hint.style.display = visivel ? 'flex' : 'none';
+}
+
+function irParaCadastroComDados() {
+    switchAuthTab('register');
+    document.getElementById('auth-name').focus();
+}
+
 function switchAuthTab(mode) {
     currentAuthMode = mode;
+    definirHintCadastro(false);
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
     const nameContainer = document.getElementById('auth-name-container');
@@ -1732,7 +1743,8 @@ async function handleAuthSubmit(event) {
     const submitBtn = document.getElementById('auth-submit-btn');
     
     errorMsg.textContent = '';
-    
+    definirHintCadastro(false);
+
     let nome = '';
     if (currentAuthMode === 'register') {
         nome = document.getElementById('auth-name').value;
@@ -1774,6 +1786,9 @@ async function handleAuthSubmit(event) {
             }
             errorMsg.textContent = errMsg;
             showToast(errMsg, 'error');
+            // Aparece em TODO 401 de login, não só quando a conta não existe: o backend responde igual
+            // pros dois casos de propósito (evita descobrir quais e-mails têm conta).
+            if (currentAuthMode === 'login' && res.status === 401) definirHintCadastro(true);
         }
     } catch (err) {
         console.error(err);

@@ -481,11 +481,18 @@ body.light-theme .avatar {
     font-weight: 600;
     text-decoration: none;
 }
-a.profile-item {
+a.profile-item,
+button.profile-item {
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
-a.profile-item:hover {
+button.profile-item {
+    border: none;
+    background: none;
+    text-align: left;
+}
+a.profile-item:hover,
+button.profile-item:hover {
     background: rgba(128, 128, 128, 0.08);
 }
 .profile-item + .profile-item {

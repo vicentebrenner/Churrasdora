@@ -105,6 +105,8 @@ const FECHAR_MODAL_POR_ID = {
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
     'ajustar-peso-modal': () => fecharAjustarPeso(),
+    'alterar-nome-modal': () => fecharAlterarNome(),
+    'alterar-senha-modal': () => fecharAlterarSenha(),
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback()
 };
@@ -1661,6 +1663,11 @@ async function checkAuth() {
     if (profileDeleteAccount) {
         profileDeleteAccount.style.display = isSuperAdmin ? 'none' : 'flex';
     }
+    ['profile-conta-titulo', 'profile-conta-lista'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isSuperAdmin ? 'none' : '';
+    });
+    atualizarTextoItemSenha();
 
     atualizarAvatar();
     navigate('home-section');
@@ -2122,6 +2129,202 @@ async function confirmarExclusaoConta() {
     } catch (err) {
         errorMsg.textContent = 'Erro de conexão com o servidor.';
     } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+function cabecalhosAutenticados() {
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` };
+}
+
+function atualizarNomeNaTela(nome) {
+    const profileNome = document.getElementById('profile-nome');
+    if (profileNome) profileNome.textContent = nome;
+    const greetingEl = document.getElementById('home-greeting');
+    if (greetingEl) greetingEl.textContent = `Bem-vindo, ${nome}!`;
+}
+
+function abrirAlterarNome() {
+    document.getElementById('alterar-nome-valor').value = localStorage.getItem('churras_name') || '';
+    document.getElementById('alterar-nome-error-msg').textContent = '';
+    document.getElementById('alterar-nome-modal').classList.add('active');
+}
+
+function fecharAlterarNome() {
+    document.getElementById('alterar-nome-modal').classList.remove('active');
+}
+
+let salvandoNome = false;
+async function confirmarAlterarNome() {
+    if (salvandoNome) return;
+    const nome = document.getElementById('alterar-nome-valor').value.trim();
+    const errorMsg = document.getElementById('alterar-nome-error-msg');
+    errorMsg.textContent = '';
+
+    if (nome.length < 2 || nome.length > 60) {
+        errorMsg.textContent = 'Informe um nome com 2 a 60 caracteres.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-alterar-nome');
+    const originalText = btn.innerHTML;
+    salvandoNome = true;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/auth/nome`, {
+            method: 'PUT',
+            headers: cabecalhosAutenticados(),
+            body: JSON.stringify({ nome })
+        });
+
+        if (res.status === 401) {
+            fecharAlterarNome();
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            currentToken = data.token;
+            localStorage.setItem('churras_token', data.token);
+            localStorage.setItem('churras_name', data.nome);
+            atualizarNomeNaTela(data.nome);
+            fecharAlterarNome();
+            showToast('Nome alterado.', 'success');
+        } else {
+            errorMsg.textContent = data.mensagem || 'Não foi possível alterar o nome.';
+        }
+    } catch (err) {
+        errorMsg.textContent = 'Erro de conexão com o servidor.';
+    } finally {
+        salvandoNome = false;
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+function alternarVisibilidadeSenha(botao) {
+    const input = botao.parentElement.querySelector('input');
+    const icone = botao.querySelector('.material-symbols-outlined');
+    const mostrar = input.type === 'password';
+    input.type = mostrar ? 'text' : 'password';
+    icone.textContent = mostrar ? 'visibility_off' : 'visibility';
+}
+
+function contaTemSenha() {
+    return localStorage.getItem('churras_tem_senha') !== 'false';
+}
+
+function atualizarTextoItemSenha() {
+    const texto = document.getElementById('profile-item-senha-texto');
+    if (texto) texto.textContent = contaTemSenha() ? 'Alterar senha' : 'Definir senha';
+}
+
+function abrirAlterarSenha() {
+    const temSenha = contaTemSenha();
+    ['alterar-senha-atual', 'alterar-senha-nova', 'alterar-senha-confirmar'].forEach(id => {
+        const input = document.getElementById(id);
+        input.value = '';
+        input.type = 'password';
+        input.parentElement.querySelector('.material-symbols-outlined').textContent = 'visibility';
+    });
+    document.getElementById('alterar-senha-error-msg').textContent = '';
+    document.getElementById('alterar-senha-titulo').textContent = temSenha ? 'Alterar Senha' : 'Definir Senha';
+    document.getElementById('alterar-senha-campos').style.display = temSenha ? '' : 'none';
+    document.getElementById('alterar-senha-sem-senha').style.display = temSenha ? 'none' : '';
+    document.getElementById('alterar-senha-email').textContent = currentEmail || '';
+    document.getElementById('btn-confirmar-alterar-senha').textContent = temSenha ? 'Salvar' : 'Enviar link';
+    document.getElementById('alterar-senha-modal').classList.add('active');
+}
+
+function fecharAlterarSenha() {
+    document.getElementById('alterar-senha-modal').classList.remove('active');
+    ['alterar-senha-atual', 'alterar-senha-nova', 'alterar-senha-confirmar'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+}
+
+async function enviarLinkSenhaPeloPerfil() {
+    const errorMsg = document.getElementById('alterar-senha-error-msg');
+    errorMsg.textContent = '';
+    try {
+        const res = await fetch(`${API_URL}/auth/esqueci-senha`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: currentEmail })
+        });
+        const data = await res.json().catch(() => ({}));
+        showToast(data.mensagem || 'Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha.', 'success');
+        fecharAlterarSenha();
+    } catch (err) {
+        errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    }
+}
+
+let salvandoSenha = false;
+async function confirmarAlterarSenha() {
+    if (!contaTemSenha()) {
+        enviarLinkSenhaPeloPerfil();
+        return;
+    }
+    if (salvandoSenha) return;
+
+    const senhaAtual = document.getElementById('alterar-senha-atual').value;
+    const novaSenha = document.getElementById('alterar-senha-nova').value;
+    const confirmar = document.getElementById('alterar-senha-confirmar').value;
+    const errorMsg = document.getElementById('alterar-senha-error-msg');
+    errorMsg.textContent = '';
+
+    if (!senhaAtual) {
+        errorMsg.textContent = 'Digite sua senha atual.';
+        return;
+    }
+    if (!novaSenha) {
+        errorMsg.textContent = 'Digite a nova senha.';
+        return;
+    }
+    if (novaSenha !== confirmar) {
+        errorMsg.textContent = 'As senhas novas não são iguais.';
+        return;
+    }
+    if (novaSenha === senhaAtual) {
+        errorMsg.textContent = 'A nova senha precisa ser diferente da atual.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-alterar-senha');
+    const originalText = btn.innerHTML;
+    salvandoSenha = true;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/auth/alterar-senha`, {
+            method: 'POST',
+            headers: cabecalhosAutenticados(),
+            body: JSON.stringify({ senhaAtual, novaSenha })
+        });
+
+        if (res.status === 401) {
+            fecharAlterarSenha();
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            fecharAlterarSenha();
+            showToast(data.mensagem || 'Senha alterada com sucesso.', 'success');
+        } else {
+            errorMsg.textContent = data.mensagem || 'Não foi possível alterar a senha.';
+        }
+    } catch (err) {
+        errorMsg.textContent = 'Erro de conexão com o servidor.';
+    } finally {
+        salvandoSenha = false;
         btn.innerHTML = originalText;
         btn.disabled = false;
     }

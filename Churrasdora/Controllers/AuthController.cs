@@ -324,6 +324,103 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPut("nome")]
+        [Authorize]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> AlterarNome([FromBody] AlterarNomeModel model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { mensagem = "Usuário não encontrado." });
+            }
+
+            var nome = (model.Nome ?? string.Empty).Trim();
+            if (nome.Length < 2 || nome.Length > 60 || nome.Any(char.IsControl))
+            {
+                return BadRequest(new { mensagem = "Informe um nome com 2 a 60 caracteres." });
+            }
+
+            if (nome != user.Nome)
+            {
+                var nomeAntigo = user.Nome;
+                user.Nome = nome;
+                var result = await _userManager.UpdateAsync(user);
+                if (!result.Succeeded)
+                {
+                    return BadRequest(new { mensagem = "Não foi possível alterar o nome." });
+                }
+
+                await RegistrarAuditoriaContaAsync($"Alterou o próprio nome de \"{nomeAntigo}\" para \"{nome}\"");
+            }
+
+            // O nome vai dentro do JWT (claim "nome"), então devolve um token novo pra ele não ficar desatualizado.
+            return Ok(new { nome = user.Nome, token = GerarJwt(user) });
+        }
+
+        [HttpPost("alterar-senha")]
+        [Authorize]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> AlterarSenha([FromBody] AlterarSenhaModel model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { mensagem = "Usuário não encontrado." });
+            }
+
+            if (!await _userManager.HasPasswordAsync(user))
+            {
+                return BadRequest(new { mensagem = "Sua conta não tem senha. Use o link por e-mail para definir uma." });
+            }
+
+            if (string.IsNullOrEmpty(model.SenhaAtual) || string.IsNullOrEmpty(model.NovaSenha))
+            {
+                return BadRequest(new { mensagem = "Informe a senha atual e a nova senha." });
+            }
+
+            // CheckPasswordSignInAsync (não ChangePasswordAsync direto) mantém o Lockout do Identity contra tentativas repetidas.
+            var checkSenha = await _signInManager.CheckPasswordSignInAsync(user, model.SenhaAtual, lockoutOnFailure: true);
+            if (!checkSenha.Succeeded)
+            {
+                if (checkSenha.IsLockedOut)
+                {
+                    return BadRequest(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+                }
+                return BadRequest(new { mensagem = "Senha atual incorreta." });
+            }
+
+            if (model.SenhaAtual == model.NovaSenha)
+            {
+                return BadRequest(new { mensagem = "A nova senha precisa ser diferente da atual." });
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, model.SenhaAtual, model.NovaSenha);
+            if (!result.Succeeded)
+            {
+                var mensagem = string.Join(" ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { mensagem = string.IsNullOrWhiteSpace(mensagem) ? "Não foi possível alterar a senha." : mensagem });
+            }
+
+            await RegistrarAuditoriaContaAsync("Alterou a própria senha");
+
+            return Ok(new { mensagem = "Senha alterada com sucesso." });
+        }
+
+        private async Task RegistrarAuditoriaContaAsync(string acao)
+        {
+            try
+            {
+                await _auditLogService.RegistrarAsync(HttpContext, "Usuarios", acao);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falha ao registrar o log de auditoria de uma alteração da própria conta");
+            }
+        }
+
         // Sempre a mesma mensagem, exista ou não o e-mail — evita enumeração de usuários.
         [HttpPost("esqueci-senha")]
         public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaModel model)
@@ -467,6 +564,18 @@ namespace Churrasdora.Controllers
     {
         // Sem [Required] de propósito — contas cadastradas via Google não têm senha; a checagem fica no endpoint.
         public string Password { get; set; } = string.Empty;
+    }
+
+    // Sem [Required] de propósito — a validação fica nos endpoints pra sempre devolver { mensagem }.
+    public class AlterarNomeModel
+    {
+        public string? Nome { get; set; }
+    }
+
+    public class AlterarSenhaModel
+    {
+        public string SenhaAtual { get; set; } = string.Empty;
+        public string NovaSenha { get; set; } = string.Empty;
     }
 
     public class GoogleLoginModel

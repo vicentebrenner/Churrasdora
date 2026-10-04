@@ -962,6 +962,10 @@ body.arrastando-scroll-ativo * {
     /* pointer-events:none porque quem recebe o clique de verdade é o overlay do Google por cima
        -- sem isso o clique pararia aqui e nunca chegaria no botão real. */
     pointer-events: none;
+    white-space: nowrap;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: clamp(11px, 3.9vw, 15px);
 }
 .google-btn-visual svg {
     flex-shrink: 0;

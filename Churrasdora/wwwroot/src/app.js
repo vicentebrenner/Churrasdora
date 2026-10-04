@@ -934,7 +934,7 @@ function abrirAjustarPeso(categoria) {
 
     ajustandoPeso = { churrascoId: churras.id, categoria };
     document.getElementById('ajustar-peso-nome').innerText = resumo.label;
-    document.getElementById('ajustar-peso-cortes').innerText = resumo.cortes === 1 ? '1 corte' : `${resumo.cortes} cortes`;
+    document.getElementById('ajustar-peso-cortes').innerText = resumo.cortes;
     document.getElementById('ajustar-peso-valor').value = Number(resumo.kg.toFixed(2));
     document.getElementById('ajustar-peso-error-msg').textContent = '';
     document.getElementById('ajustar-peso-modal').classList.add('active');

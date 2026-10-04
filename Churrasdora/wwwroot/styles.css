@@ -918,6 +918,10 @@ body.arrastando-scroll-ativo * {
     background: transparent;
     color: var(--md-sys-color-primary);
     border: 1px solid var(--md-sys-color-primary);
+    white-space: nowrap;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: clamp(11px, 3.9vw, 15px);
 }
 .auth-register-btn:hover {
     background: var(--md-sys-color-primary-container);

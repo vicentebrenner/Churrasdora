@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 
 namespace Churrasdora.Interfaces.Repositorio
@@ -59,5 +60,13 @@ namespace Churrasdora.Interfaces.Repositorio
         /// não pertence a um Resultado desse usuário.
         /// </summary>
         Task<bool> AjustarPrecoItemAsync(Guid itemId, string userId, double novoValor);
+
+        /// <summary>
+        /// Redefine o total de carne de UMA categoria (bovina/frango/suína/cordeiro) de um churrasco
+        /// (card #62), dividindo igualmente entre os itens dessa categoria que ainda estão na lista
+        /// e recalculando o valor de cada um pelo preço por kg que ele já tinha. Retorna false se
+        /// não houver itens dessa categoria nesse churrasco do usuário.
+        /// </summary>
+        Task<bool> AjustarPesoCategoriaAsync(Guid resultadoId, string userId, CategoriaItem categoria, double pesoKg);
     }
 }

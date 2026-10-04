@@ -46,12 +46,19 @@ namespace Churrasdora.Business.Models
         private const double PesoMedioFrangoInteiroKg = 1.8;
         private const double PesoMedioLeitaoKg = 7.0;
 
+        // ItemCompra.Nome guarda o nome de EXIBIÇÃO ("Frango Inteiro"), não o do enum.
+        public static double? PesoUnidadeKg(string nomeItem) => nomeItem switch
+        {
+            "Frango Inteiro" or "FrangoInteiro" => PesoMedioFrangoInteiroKg,
+            "Leitão" or "Leitao" => PesoMedioLeitaoKg,
+            _ => null
+        };
+
         private static double ConverterParaKg(ItemCompra item)
         {
             if (item.UnidadeMedida == "kg") return item.Quantidade;
-            if (item.Nome == "FrangoInteiro") return item.Quantidade * PesoMedioFrangoInteiroKg;
-            if (item.Nome == "Leitao") return item.Quantidade * PesoMedioLeitaoKg;
-            return 0;
+            var pesoUnidade = PesoUnidadeKg(item.Nome);
+            return pesoUnidade.HasValue ? item.Quantidade * pesoUnidade.Value : 0;
         }
     }
 }

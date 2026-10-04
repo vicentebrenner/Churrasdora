@@ -105,6 +105,7 @@ const FECHAR_MODAL_POR_ID = {
     'forgot-password-modal': () => fecharEsqueciSenha(),
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
+    'ajustar-peso-modal': () => fecharAjustarPeso(),
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback()
 };
@@ -833,6 +834,8 @@ function abrirDetalhes(churras) {
             </div>
         </div>
 
+        <div id="detalhes-resumo-carnes"></div>
+
         <div class="material-card section-card">
             <h3 class="card-title">
                 <span class="material-symbols-outlined">shopping_bag</span>
@@ -863,7 +866,145 @@ function abrirDetalhes(churras) {
     document.getElementById('detalhes-body').innerHTML = html;
     navigate('detalhes-section');
 
+    renderizarResumoCarnes('detalhes-resumo-carnes', churras);
     renderizarListaComprasDetalhes();
+}
+
+// Mesmos pesos médios de Resultado.PesoUnidadeKg (C#) -- itens vendidos em "unidade".
+const PESO_UNIDADE_KG = { 'Frango Inteiro': 1.8, 'Leitão': 7.0 };
+// Ordem de exibição; os números são o ordinal de CategoriaItem (C#): bovina, suína, frango, cordeiro.
+const CATEGORIAS_CARNE = [0, 2, 1, 8];
+
+function formatarKg(kg) {
+    return kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+function calcularResumoCarnes(listaDeCompras) {
+    return CATEGORIAS_CARNE.map(categoria => {
+        const itens = listaDeCompras.filter(i => i.categoria === categoria);
+        if (itens.length === 0) return null;
+        const kg = itens.reduce((soma, i) =>
+            soma + (i.unidadeMedida === 'kg' ? i.quantidade : (PESO_UNIDADE_KG[i.nome] || 0) * i.quantidade), 0);
+        return { categoria, label: CHECKLIST_CATEGORIAS[categoria].label, kg, cortes: itens.length };
+    }).filter(Boolean);
+}
+
+function renderizarResumoCarnes(containerId, churras) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const resumo = churras ? calcularResumoCarnes(churras.listaDeCompras || []) : [];
+    if (resumo.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const totalKg = resumo.reduce((soma, r) => soma + r.kg, 0);
+    container.innerHTML = `
+        <div class="material-card section-card resumo-carnes">
+            <h3 class="card-title">
+                <span class="material-symbols-outlined">kebab_dining</span>
+                Resumo de Carnes
+            </h3>
+            ${resumo.map(r => `
+                <div class="item-row">
+                    <span class="item-row-nome">${r.label}</span>
+                    <b>${formatarKg(r.kg)} kg</b>
+                    <button type="button" class="icon-btn item-preco-editar-btn" title="Ajustar quantidade de ${escapeAttr(r.label)}"
+                        onclick="abrirAjustarPeso(${r.categoria})">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                </div>
+            `).join('')}
+            <div class="item-row resumo-carnes-total">
+                <span class="item-row-nome">Total de carne</span>
+                <b>${formatarKg(totalKg)} kg</b>
+            </div>
+        </div>
+    `;
+}
+
+let ajustandoPeso = null;
+let salvandoPeso = false;
+
+function abrirAjustarPeso(categoria) {
+    const churras = telaAtiva() === 'checklist-section' ? churrascoChecklistAtual : churrascoExibindoModal;
+    const resumo = churras ? calcularResumoCarnes(churras.listaDeCompras || []).find(r => r.categoria === categoria) : null;
+    if (!resumo) return;
+
+    ajustandoPeso = { churrascoId: churras.id, categoria };
+    document.getElementById('ajustar-peso-nome').innerText = resumo.label;
+    document.getElementById('ajustar-peso-cortes').innerText = resumo.cortes === 1 ? '1 corte' : `${resumo.cortes} cortes`;
+    document.getElementById('ajustar-peso-valor').value = Number(resumo.kg.toFixed(2));
+    document.getElementById('ajustar-peso-error-msg').textContent = '';
+    document.getElementById('ajustar-peso-modal').classList.add('active');
+}
+
+function fecharAjustarPeso() {
+    ajustandoPeso = null;
+    document.getElementById('ajustar-peso-modal').classList.remove('active');
+}
+
+function aplicarChurrascoAtualizado(atualizado) {
+    if (churrascoExibindoModal?.id === atualizado.id) {
+        churrascoExibindoModal.listaDeCompras = atualizado.listaDeCompras;
+        renderizarResumoCarnes('detalhes-resumo-carnes', churrascoExibindoModal);
+        renderizarListaComprasDetalhes();
+    }
+    if (churrascoChecklistAtual?.id === atualizado.id) {
+        churrascoChecklistAtual.listaDeCompras = atualizado.listaDeCompras;
+        renderizarChecklist();
+    }
+    carregarHistorico();
+}
+
+async function confirmarAjustarPeso() {
+    if (!ajustandoPeso || salvandoPeso) return;
+    const { churrascoId, categoria } = ajustandoPeso;
+
+    const errorMsg = document.getElementById('ajustar-peso-error-msg');
+    errorMsg.textContent = '';
+
+    const pesoKg = parseFloat(document.getElementById('ajustar-peso-valor').value);
+    if (isNaN(pesoKg) || pesoKg < 0.1 || pesoKg > 1000) {
+        errorMsg.textContent = 'Digite uma quantidade entre 0,1 kg e 1.000 kg.';
+        return;
+    }
+
+    salvandoPeso = true;
+    const btn = document.getElementById('btn-confirmar-ajustar-peso');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/churrasco/${churrascoId}/carne/${categoria}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ pesoKg })
+        });
+
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        if (!res.ok) {
+            const erroApi = await res.json().catch(() => null);
+            errorMsg.textContent = erroApi?.mensagem || 'Não consegui salvar. Tente de novo.';
+            return;
+        }
+
+        aplicarChurrascoAtualizado(await res.json());
+        fecharAjustarPeso();
+        showToast('Quantidade ajustada com sucesso.', 'success');
+    } catch (err) {
+        errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    } finally {
+        salvandoPeso = false;
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
 }
 
 // Não chama abrirDetalhes() de novo -- resetaria o toggle "incluir crianças na divisão".
@@ -1291,6 +1432,8 @@ function confirmarRemoverItem() {
 function atualizarChecklistResumo() {
     const churras = churrascoChecklistAtual;
     if (!churras) return;
+
+    renderizarResumoCarnes('checklist-resumo-carnes', churras);
 
     const itens = churras.listaDeCompras || [];
     const comprados = itens.filter(i => i.comprado);

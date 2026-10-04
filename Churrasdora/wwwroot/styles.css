@@ -1636,6 +1636,17 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     margin-top: 20px;
 }
 
+.resumo-carnes {
+    margin-top: 16px;
+}
+
+.resumo-carnes-total {
+    border-bottom: none;
+    border-top: 1px solid rgba(255, 78, 0, 0.2);
+    font-weight: 700;
+    padding-bottom: 0;
+}
+
 .detalhes-acoes {
     display: flex;
     justify-content: flex-end;

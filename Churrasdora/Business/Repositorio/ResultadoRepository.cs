@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces.Repositorio;
 using Churrasdora.Data;
@@ -160,6 +161,41 @@ namespace Churrasdora.Business.Repositorio
                     .SetProperty(i => i.AjustadoPeloUsuario, true));
 
             return linhasAfetadas > 0;
+        }
+
+        // Mesma divisão igualitária do CalculadoraService.ProcessarCategoria, mas sobre os itens que
+        // ainda estão na lista (o usuário pode ter removido cortes). O preço por kg vem do próprio
+        // item (valor/quantidade), então um preço que o usuário já ajustou à mão é preservado.
+        public async Task<bool> AjustarPesoCategoriaAsync(Guid resultadoId, string userId, CategoriaItem categoria, double pesoKg)
+        {
+            var itens = await _context.ItensCompra
+                .Where(i => i.ResultadoId == resultadoId && i.Resultado.UsuarioId == userId && i.Categoria == categoria)
+                .ToListAsync();
+
+            if (itens.Count == 0) return false;
+
+            double fatiaKg = pesoKg / itens.Count;
+
+            foreach (var item in itens)
+            {
+                var pesoUnidadeKg = Resultado.PesoUnidadeKg(item.Nome);
+
+                if (pesoUnidadeKg.HasValue)
+                {
+                    double precoPorKg = item.Quantidade > 0 ? item.ValorAproximado / (item.Quantidade * pesoUnidadeKg.Value) : 0;
+                    item.Quantidade = Math.Max(1, Math.Ceiling(fatiaKg / pesoUnidadeKg.Value));
+                    item.ValorAproximado = item.Quantidade * pesoUnidadeKg.Value * precoPorKg;
+                }
+                else if (item.UnidadeMedida == "kg")
+                {
+                    double precoPorKg = item.Quantidade > 0 ? item.ValorAproximado / item.Quantidade : 0;
+                    item.Quantidade = Math.Round(fatiaKg, 3);
+                    item.ValorAproximado = item.Quantidade * precoPorKg;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }

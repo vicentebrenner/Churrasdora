@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using System;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
@@ -245,6 +246,40 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPatch("{id}/carne/{categoria}")]
+        public async Task<ActionResult<Resultado>> AjustarPesoCarneCategoria(Guid id, CategoriaItem categoria, [FromBody] AjustarPesoRequest request)
+        {
+            try
+            {
+                if (categoria is not (CategoriaItem.CarneBovina or CategoriaItem.CarneFrango or CategoriaItem.CarneSuina or CategoriaItem.CarneCordeiro))
+                {
+                    return BadRequest(new { mensagem = "Categoria de carne inválida." });
+                }
+
+                if (double.IsNaN(request.PesoKg) || double.IsInfinity(request.PesoKg) || request.PesoKg < 0.1 || request.PesoKg > 1000)
+                {
+                    return BadRequest(new { mensagem = "Informe uma quantidade entre 0,1 kg e 1.000 kg." });
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var ajustado = await _resultadoRepository.AjustarPesoCategoriaAsync(id, userId, categoria, request.PesoKg);
+
+                if (!ajustado)
+                {
+                    return NotFound(new { mensagem = "Churrasco ou categoria não encontrados." });
+                }
+
+                var atualizado = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
+                return Ok(atualizado);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao ajustar peso da categoria {Categoria} do churrasco {Id}", categoria, id);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpDelete("item/{itemId}")]
         public async Task<IActionResult> RemoverItemCompra(Guid itemId)
         {
@@ -313,5 +348,10 @@ namespace Churrasdora.Controllers
     public class AjustarPrecoRequest
     {
         public double NovoValor { get; set; }
+    }
+
+    public class AjustarPesoRequest
+    {
+        public double PesoKg { get; set; }
     }
 }

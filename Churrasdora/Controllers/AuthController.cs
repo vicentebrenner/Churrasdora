@@ -327,7 +327,7 @@ namespace Churrasdora.Controllers
         [HttpPut("nome")]
         [Authorize]
         [EnableRateLimiting("login")]
-        public async Task<IActionResult> AlterarNome([FromBody] AlterarNomeModel model)
+        public async Task<IActionResult> AlterarNome([FromBody] AlterarMeuNomeModel model)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
@@ -362,7 +362,7 @@ namespace Churrasdora.Controllers
         [HttpPost("alterar-senha")]
         [Authorize]
         [EnableRateLimiting("login")]
-        public async Task<IActionResult> AlterarSenha([FromBody] AlterarSenhaModel model)
+        public async Task<IActionResult> AlterarSenha([FromBody] AlterarMinhaSenhaModel model)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
@@ -567,12 +567,12 @@ namespace Churrasdora.Controllers
     }
 
     // Sem [Required] de propósito — a validação fica nos endpoints pra sempre devolver { mensagem }.
-    public class AlterarNomeModel
+    public class AlterarMeuNomeModel
     {
         public string? Nome { get; set; }
     }
 
-    public class AlterarSenhaModel
+    public class AlterarMinhaSenhaModel
     {
         public string SenhaAtual { get; set; } = string.Empty;
         public string NovaSenha { get; set; } = string.Empty;

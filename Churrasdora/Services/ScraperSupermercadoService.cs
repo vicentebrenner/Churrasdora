@@ -95,7 +95,7 @@ namespace Churrasdora.Business.Services
             ["Torresmo"]    = ("torresmo", "Petisco", true),
             ["Mandioca"] = ("mandioca congelada kg", "Petisco", true), // sem "congelada" casava farinha/goma de mandioca
             ["Provolone"] = ("queijo provolone kg", "Petisco", true),
-            ["Coxinha"] = ("coxinha de frango congelada", "Petisco", false),
+            ["Coxinha"] = ("mini coxinha", "Petisco", false), // "coxinha de frango congelada" casava coxinha da asa (frango cru) em 10 de 11 amostras
             ["BananaAssada"] = ("banana prata kg", "Petisco", true),
             ["Kibe"] = ("kibe congelado", "Petisco", false),
             ["BolinhoDeAipim"] = ("bolinho de aipim", "Petisco", true),

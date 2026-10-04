@@ -243,8 +243,8 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nome == "QueijoCoalho")
                 {
-                    // 1 pacote serve 4 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
+                    // Pacote de espetos (~300g) vem com 5 palitos -- 1 palito por pessoa
+                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }

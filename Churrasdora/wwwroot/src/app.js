@@ -49,10 +49,9 @@ function toggleTheme() {
 }
 
 function atualizarCheckboxTema(isLight) {
-    const checkbox = document.getElementById('theme-checkbox');
-    if (checkbox) {
+    document.querySelectorAll('#theme-checkbox, .theme-toggle-input').forEach(checkbox => {
         checkbox.checked = isLight;
-    }
+    });
 }
 
 const savedTheme = localStorage.getItem('churras_theme') || 'dark';
@@ -490,6 +489,21 @@ async function definirDicaDoDia() {
     }
 }
 
+function atualizarEstatisticasPerfil(data) {
+    const convidados = data.reduce((acc, c) => {
+        const g = c.convidados || {};
+        return acc + (g.homens || 0) + (g.mulheres || 0) + (g.adultosSemAlcool || 0) + (g.criancas || 0);
+    }, 0);
+    const carneKg = data.reduce((acc, c) => acc + (c.totalCarneKg || 0), 0);
+    const definir = (id, texto) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = texto;
+    };
+    definir('profile-stat-churras', data.length.toLocaleString('pt-BR'));
+    definir('profile-stat-carne', `${carneKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`);
+    definir('profile-stat-convidados', convidados.toLocaleString('pt-BR'));
+}
+
 function atualizarDashboardHome(data) {
     const totalChurras = data.length;
     const totalCost = data.reduce((acc, c) => acc + (c.valorTotal || 0), 0);
@@ -501,6 +515,7 @@ function atualizarDashboardHome(data) {
     animarNumero(document.getElementById('stat-total-meat'), totalMeat,
         v => `${v.toFixed(1).replace('.', ',')} kg`);
 
+    atualizarEstatisticasPerfil(data);
     atualizarProximoEvento(data);
 
     const recentListEl = document.getElementById('home-recent-list');
@@ -1629,6 +1644,8 @@ async function checkAuth() {
     if (profileEmail) profileEmail.textContent = currentEmail || '';
     const profileNome = document.getElementById('profile-nome');
     if (profileNome) profileNome.textContent = currentName;
+    const profileTag = document.getElementById('profile-tag');
+    if (profileTag) profileTag.textContent = (localStorage.getItem('churras_login_google') === '1' || localStorage.getItem('churras_foto')) ? 'Login com Google' : 'Login com e-mail';
     const greetingEl = document.getElementById('home-greeting');
     if (greetingEl) {
         greetingEl.textContent = `Bem-vindo, ${currentName}!`;
@@ -1889,6 +1906,9 @@ function processarLoginBemSucedido(data, email) {
     localStorage.setItem('churras_tem_senha', data.temSenha === false ? 'false' : 'true');
     if (data.foto) localStorage.setItem('churras_foto', data.foto);
     else localStorage.removeItem('churras_foto');
+    // Só a resposta do login com Google traz a chave "foto" (mesmo null).
+    if ('foto' in data) localStorage.setItem('churras_login_google', '1');
+    else localStorage.removeItem('churras_login_google');
     limparRascunhoAuth();
 
     if (data.isSuperAdmin) {
@@ -1989,6 +2009,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     localStorage.removeItem('churras_name');
     localStorage.removeItem('churras_tem_senha');
     localStorage.removeItem('churras_foto');
+    localStorage.removeItem('churras_login_google');
 
     churrascosCarregados = [];
     churrascoEditandoId = null;
@@ -2144,11 +2165,13 @@ async function obterMeuFeedback() {
 
 async function atualizarTextoFeedbackPerfil() {
     const textoEl = document.getElementById('profile-feedback-text');
+    const subEl = document.getElementById('profile-feedback-sub');
     if (!textoEl) return;
 
     const data = await obterMeuFeedback();
     if (!data) return;
     textoEl.textContent = data.existe ? 'Editar feedback' : 'Enviar feedback';
+    if (subEl) subEl.textContent = data.existe ? 'Obrigado pela avaliação! Quer atualizá-la?' : 'Sua opinião ajuda a melhorar o Churrasdora';
 }
 
 async function abrirFeedback() {

@@ -1658,7 +1658,9 @@ async function checkAuth() {
 
 function definirHintCadastro(visivel) {
     const hint = document.getElementById('auth-register-hint');
-    if (hint) hint.style.display = visivel ? 'flex' : 'none';
+    if (!hint) return;
+    hint.style.display = visivel ? 'block' : 'none';
+    if (visivel) hint.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function irParaCadastroComDados() {

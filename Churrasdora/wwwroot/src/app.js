@@ -516,6 +516,8 @@ function atualizarMargemExtra(input) {
     input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
 }
 
+let salvandoChurrasco = false;
+
 async function criarChurrasco(e) {
     e.preventDefault();
     
@@ -557,6 +559,9 @@ async function criarChurrasco(e) {
         return;
     }
 
+    if (salvandoChurrasco) return;
+    salvandoChurrasco = true;
+    btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Processando...';
 
     const isEditing = churrascoEditandoId !== null;
@@ -606,6 +611,8 @@ async function criarChurrasco(e) {
         console.error(err);
         showToast("Erro de conexão ao salvar/atualizar churrasco.", "error");
     } finally {
+        salvandoChurrasco = false;
+        btn.disabled = false;
         const icon = churrascoEditandoId ? 'update' : 'check_circle';
         const text = churrascoEditandoId ? 'Atualizar Evento' : 'Calcular & Salvar';
         btn.innerHTML = `<span class="material-symbols-outlined">${icon}</span> ${text}`;

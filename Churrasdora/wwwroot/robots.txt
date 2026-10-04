@@ -4,7 +4,5 @@ Disallow: /redefinir-senha.html
 Disallow: /excluir-conta.html
 Disallow: /churrasdora/redefinir-senha.html
 Disallow: /churrasdora/excluir-conta.html
-Disallow: /baixar.html
-Disallow: /churrasdora/baixar.html
 
 Sitemap: https://vicentebrenner.com/churrasdora/sitemap.xml

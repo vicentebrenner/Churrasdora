@@ -296,11 +296,49 @@ function navigate(sectionId) {
         }
     });
 
+    atualizarTabbar(sectionId);
+
     const drawer = document.getElementById('nav-drawer');
     if (drawer && drawer.classList.contains('open')) {
         toggleDrawer();
     }
 }
+
+// Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
+const SECAO_PARA_ABA_TABBAR = {
+    'home-section': 'home-section',
+    'calculator-section': 'calculator-section',
+    'history-section': 'history-section',
+    'detalhes-section': 'history-section',
+    'checklist-section': 'history-section'
+};
+
+function atualizarTabbar(sectionId) {
+    const tabbar = document.getElementById('bottom-tabbar');
+    if (!tabbar) return;
+    const aba = SECAO_PARA_ABA_TABBAR[sectionId];
+    const botoes = Array.from(tabbar.querySelectorAll('.tabbar-item[data-section]'));
+    botoes.forEach((btn, i) => {
+        const ativo = btn.dataset.section === aba;
+        btn.classList.toggle('active', ativo);
+        if (ativo) {
+            btn.setAttribute('aria-current', 'page');
+            tabbar.style.setProperty('--tabbar-indice', i);
+        } else {
+            btn.removeAttribute('aria-current');
+        }
+    });
+}
+
+// Teclado virtual aberto: esconde a barra pra ela não subir junto com o teclado e roubar espaço.
+const INPUT_COM_TECLADO = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea';
+document.addEventListener('focusin', e => {
+    if (e.target.matches?.(INPUT_COM_TECLADO)) document.body.classList.add('teclado-aberto');
+});
+document.addEventListener('focusout', e => {
+    if (e.relatedTarget?.matches?.(INPUT_COM_TECLADO)) return;
+    document.body.classList.remove('teclado-aberto');
+});
 
 function toggleDrawer() {
     const drawer = document.getElementById('nav-drawer');

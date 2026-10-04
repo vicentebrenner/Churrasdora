@@ -17,12 +17,6 @@
                 return;
             }
 
-            var drawer = document.getElementById('nav-drawer');
-            if (drawer && drawer.classList.contains('open') && typeof toggleDrawer === 'function') {
-                toggleDrawer();
-                return;
-            }
-
             if (/admin\.html$/.test(window.location.pathname)) {
                 window.location.href = 'index.html';
                 return;

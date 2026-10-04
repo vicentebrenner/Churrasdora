@@ -38,7 +38,7 @@ function ajustarFonteEmail(el) {
     }
 }
 window.addEventListener('resize', function () {
-    ajustarFonteEmail(document.getElementById('drawer-user-email'));
+    ajustarFonteEmail(document.getElementById('profile-email'));
 });
 
 function toggleTheme() {
@@ -288,44 +288,49 @@ function navigate(sectionId) {
         }, 50);
     }
     
-    document.querySelectorAll('.drawer-item').forEach(item => {
-        item.classList.remove('active');
-        const clickAttr = item.getAttribute('onclick');
-        if (clickAttr && clickAttr.includes(sectionId)) {
-            item.classList.add('active');
-        }
-    });
-
-    atualizarTabbar(sectionId);
-
-    const drawer = document.getElementById('nav-drawer');
-    if (drawer && drawer.classList.contains('open')) {
-        toggleDrawer();
-    }
+    atualizarNavegacao(sectionId);
+    if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
-const SECAO_PARA_ABA_TABBAR = {
+const SECAO_PARA_ABA = {
     'home-section': 'home-section',
     'calculator-section': 'calculator-section',
     'history-section': 'history-section',
     'detalhes-section': 'history-section',
-    'checklist-section': 'history-section'
+    'checklist-section': 'history-section',
+    'profile-section': 'profile-section'
 };
 
-function atualizarTabbar(sectionId) {
-    const tabbar = document.getElementById('bottom-tabbar');
-    if (!tabbar) return;
-    const aba = SECAO_PARA_ABA_TABBAR[sectionId];
-    const botoes = Array.from(tabbar.querySelectorAll('.tabbar-item[data-section]'));
-    botoes.forEach((btn, i) => {
+function atualizarNavegacao(sectionId) {
+    const aba = SECAO_PARA_ABA[sectionId];
+    document.querySelectorAll('.top-nav-item, .avatar-btn, .tabbar-item[data-section]').forEach(btn => {
         const ativo = btn.dataset.section === aba;
         btn.classList.toggle('active', ativo);
-        if (ativo) {
-            btn.setAttribute('aria-current', 'page');
-            tabbar.style.setProperty('--tabbar-indice', i);
+        if (ativo) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+    });
+
+    const tabbar = document.getElementById('bottom-tabbar');
+    const indice = tabbar ? Array.from(tabbar.querySelectorAll('.tabbar-item[data-section]')).findIndex(btn => btn.dataset.section === aba) : -1;
+    if (indice >= 0) tabbar.style.setProperty('--tabbar-indice', indice);
+}
+
+function atualizarAvatar() {
+    const foto = localStorage.getItem('churras_foto');
+    const fotoValida = foto && /^https:\/\//i.test(foto) ? foto : null;
+    document.querySelectorAll('.avatar').forEach(avatar => {
+        const img = avatar.querySelector('.avatar-img');
+        img.onerror = () => {
+            avatar.classList.remove('com-foto');
+            img.removeAttribute('src');
+        };
+        if (fotoValida) {
+            img.src = fotoValida;
+            avatar.classList.add('com-foto');
         } else {
-            btn.removeAttribute('aria-current');
+            img.removeAttribute('src');
+            avatar.classList.remove('com-foto');
         }
     });
 }
@@ -339,13 +344,6 @@ document.addEventListener('focusout', e => {
     if (e.relatedTarget?.matches?.(INPUT_COM_TECLADO)) return;
     document.body.classList.remove('teclado-aberto');
 });
-
-function toggleDrawer() {
-    const drawer = document.getElementById('nav-drawer');
-    const overlay = document.getElementById('drawer-overlay');
-    drawer.classList.toggle('open');
-    overlay.classList.toggle('active');
-}
 
 async function carregarHistorico() {
     const listEl = document.getElementById('historico-list');
@@ -663,9 +661,6 @@ function editarChurrasco(id) {
     if (!churras) return;
 
     navigate('calculator-section');
-
-    document.querySelectorAll('.drawer-item').forEach(i => i.classList.remove('active'));
-    document.querySelector('.drawer-item[onclick="navigate(\'calculator-section\')"]').classList.add('active');
 
     churrascoEditandoId = churras.id;
     document.getElementById('nomeEvento').value = churras.nomeEvento;
@@ -1630,30 +1625,30 @@ async function checkAuth() {
     showView('main-view');
     // Sempre atualiza mesmo se currentEmail vier vazio -- senão um login sem e-mail (ex:
     // Google antes do fix) deixa o texto de uma sessão anterior na tela.
-    const drawerUserEmail = document.getElementById('drawer-user-email');
-    if (drawerUserEmail) {
-        drawerUserEmail.textContent = currentEmail || '';
-        ajustarFonteEmail(drawerUserEmail);
-    }
+    const profileEmail = document.getElementById('profile-email');
+    if (profileEmail) profileEmail.textContent = currentEmail || '';
+    const profileNome = document.getElementById('profile-nome');
+    if (profileNome) profileNome.textContent = currentName;
     const greetingEl = document.getElementById('home-greeting');
     if (greetingEl) {
         greetingEl.textContent = `Bem-vindo, ${currentName}!`;
     }
 
-    const drawerAdminLink = document.getElementById('drawer-admin-link');
+    const profileAdminLink = document.getElementById('profile-admin-link');
     const isSuperAdmin = localStorage.getItem('isSuperAdmin') === 'true';
-    if (drawerAdminLink) {
-        drawerAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
+    if (profileAdminLink) {
+        profileAdminLink.style.display = isSuperAdmin ? 'flex' : 'none';
     }
 
-    const drawerDeleteAccountLink = document.getElementById('drawer-delete-account-link');
-    if (drawerDeleteAccountLink) {
-        drawerDeleteAccountLink.style.display = isSuperAdmin ? 'none' : 'flex';
+    const profileDeleteAccount = document.getElementById('profile-delete-account');
+    if (profileDeleteAccount) {
+        profileDeleteAccount.style.display = isSuperAdmin ? 'none' : 'flex';
     }
 
+    atualizarAvatar();
     navigate('home-section');
     definirDicaDoDia();
-    atualizarTextoFeedbackDrawer();
+    atualizarTextoFeedbackPerfil();
 }
 
 function definirHintCadastro(visivel) {
@@ -1892,6 +1887,8 @@ function processarLoginBemSucedido(data, email) {
     localStorage.setItem('churras_email', email);
     localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
     localStorage.setItem('churras_tem_senha', data.temSenha === false ? 'false' : 'true');
+    if (data.foto) localStorage.setItem('churras_foto', data.foto);
+    else localStorage.removeItem('churras_foto');
     limparRascunhoAuth();
 
     if (data.isSuperAdmin) {
@@ -1991,6 +1988,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     localStorage.removeItem('churras_email');
     localStorage.removeItem('churras_name');
     localStorage.removeItem('churras_tem_senha');
+    localStorage.removeItem('churras_foto');
 
     churrascosCarregados = [];
     churrascoEditandoId = null;
@@ -2000,22 +1998,12 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     document.getElementById('churrasco-form').reset();
     resetarAccordion();
 
-    const drawer = document.getElementById('nav-drawer');
-    if (drawer.classList.contains('open')) {
-        toggleDrawer();
-    }
-
     showToast(mensagem, 'success');
     checkAuth();
 }
 
 function abrirConfirmacaoLogout() {
     document.getElementById('logout-modal').classList.add('active');
-
-    const drawer = document.getElementById('nav-drawer');
-    if (drawer.classList.contains('open')) {
-        toggleDrawer();
-    }
 }
 
 function fecharConfirmacaoLogout() {
@@ -2041,11 +2029,6 @@ function abrirExclusaoConta() {
     atualizarBotaoExcluirConta();
 
     document.getElementById('delete-account-modal').classList.add('active');
-
-    const drawer = document.getElementById('nav-drawer');
-    if (drawer.classList.contains('open')) {
-        toggleDrawer();
-    }
 }
 
 function fecharExclusaoConta() {
@@ -2159,8 +2142,8 @@ async function obterMeuFeedback() {
     return meuFeedbackPromise;
 }
 
-async function atualizarTextoFeedbackDrawer() {
-    const textoEl = document.getElementById('drawer-feedback-text');
+async function atualizarTextoFeedbackPerfil() {
+    const textoEl = document.getElementById('profile-feedback-text');
     if (!textoEl) return;
 
     const data = await obterMeuFeedback();
@@ -2181,11 +2164,6 @@ async function abrirFeedback() {
     if (titleEl) titleEl.textContent = 'Enviar Feedback';
     if (btnSubmit) btnSubmit.innerHTML = 'Enviar';
     feedbackJaExiste = false;
-
-    const drawer = document.getElementById('nav-drawer');
-    if (drawer && drawer.classList.contains('open')) {
-        toggleDrawer();
-    }
 
     document.getElementById('feedback-modal').classList.add('active');
 
@@ -2295,7 +2273,7 @@ async function enviarFeedback() {
                     : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
             }
             meuFeedbackCache = { existe: true, estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null };
-            atualizarTextoFeedbackDrawer();
+            atualizarTextoFeedbackPerfil();
             document.getElementById('feedback-obrigado-modal').classList.add('active');
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);

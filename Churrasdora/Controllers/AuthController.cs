@@ -261,7 +261,8 @@ namespace Churrasdora.Controllers
 
             var token = GerarJwt(user);
             var temSenha = await _userManager.HasPasswordAsync(user);
-            return Ok(new { token, nome = user.Nome, temSenha, email = user.Email });
+            var foto = payload.Picture != null && payload.Picture.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? payload.Picture : null;
+            return Ok(new { token, nome = user.Nome, temSenha, email = user.Email, foto });
         }
 
         [HttpDelete("excluir-conta")]

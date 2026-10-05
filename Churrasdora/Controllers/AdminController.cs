@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -34,6 +35,7 @@ namespace Churrasdora.Controllers
         private readonly IEmailSender _emailSender;
         private readonly SentryMonitorService _sentryMonitorService;
         private readonly GitHubBackupMonitorService _gitHubBackupMonitorService;
+        private readonly IMemoryCache _cache;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -50,7 +52,8 @@ namespace Churrasdora.Controllers
             IPasswordResetService passwordResetService,
             IEmailSender emailSender,
             SentryMonitorService sentryMonitorService,
-            GitHubBackupMonitorService gitHubBackupMonitorService)
+            GitHubBackupMonitorService gitHubBackupMonitorService,
+            IMemoryCache cache)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -66,6 +69,7 @@ namespace Churrasdora.Controllers
             _emailSender = emailSender;
             _sentryMonitorService = sentryMonitorService;
             _gitHubBackupMonitorService = gitHubBackupMonitorService;
+            _cache = cache;
         }
 
         [HttpGet("logs")]
@@ -326,6 +330,9 @@ namespace Churrasdora.Controllers
                 if (!addResult.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
 
+                // O stamp mudou: derruba os logins antigos do usuário na hora (a checagem de sessão guarda o stamp em cache por 1 min).
+                _cache.Remove($"sstamp_{user.Id}");
+
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
                     $"Alterou a senha do usuário \"{user.Email}\"");
 
@@ -428,6 +435,8 @@ namespace Churrasdora.Controllers
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao excluir usuário.", errors = result.Errors });
+
+                _cache.Remove($"sstamp_{id}");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
                     $"Excluiu o usuário \"{nomeExcluido}\" ({emailExcluido}) e {totalChurrascos} churrasco(s) dele(a)");

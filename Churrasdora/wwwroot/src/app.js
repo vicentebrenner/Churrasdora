@@ -306,6 +306,7 @@ const SECAO_PARA_ABA = {
 
 function atualizarNavegacao(sectionId) {
     const aba = SECAO_PARA_ABA[sectionId];
+    try { sessionStorage.setItem('churras_secao', aba); } catch (e) { /* sem sessionStorage: abre no Início */ }
     document.querySelectorAll('.top-nav-item, .avatar-btn, .tabbar-item[data-section]').forEach(btn => {
         const ativo = btn.dataset.section === aba;
         btn.classList.toggle('active', ativo);
@@ -337,6 +338,18 @@ function atualizarTituloTela(sectionId = telaAtiva()) {
     el.classList.remove('troca');
     void el.offsetWidth;
     el.classList.add('troca');
+}
+
+// A Política de Privacidade (e qualquer link pra outra página) recarrega o app ao voltar; sem isso o app
+// sempre reabriria no Início em vez da tela de onde a pessoa saiu.
+function secaoSalva() {
+    let salva = null;
+    try { salva = sessionStorage.getItem('churras_secao'); } catch (e) { /* ignora */ }
+    return ['calculator-section', 'history-section', 'profile-section'].includes(salva) ? salva : 'home-section';
+}
+
+function esquecerSecaoSalva() {
+    try { sessionStorage.removeItem('churras_secao'); } catch (e) { /* ignora */ }
 }
 
 function atualizarAvatar() {
@@ -1693,7 +1706,7 @@ async function checkAuth() {
     atualizarTextoItemSenha();
 
     atualizarAvatar();
-    navigate('home-section');
+    navigate(secaoSalva());
     definirDicaDoDia();
     atualizarTextoFeedbackPerfil();
 }
@@ -1934,6 +1947,7 @@ async function handleGoogleLoginNativo() {
 }
 
 function processarLoginBemSucedido(data, email) {
+    esquecerSecaoSalva();
     localStorage.setItem('churras_token', data.token);
     localStorage.setItem('churras_email', email);
     localStorage.setItem('churras_name', data.nome || 'Churrasqueiro');
@@ -2038,6 +2052,7 @@ async function handleAuthSubmit(event) {
 }
 
 function logout(mensagem = 'Sessão encerrada com sucesso.') {
+    esquecerSecaoSalva();
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
     localStorage.removeItem('churras_name');

@@ -3920,20 +3920,8 @@ body.light-theme .recent-empty-state {
     margin: 4px 2px;
     background: var(--md-sys-color-outline);
 }
-#churrasco-form.modo-edicao .combo-bar,
-#churrasco-form.modo-edicao .combo-salvar {
+#churrasco-form.modo-edicao .combo-bar {
     display: none;
-}
-.combo-salvar {
-    margin: 4px 0 14px;
-}
-.combo-salvar-nome {
-    margin: 12px 0 0;
-}
-.combo-salvar-aviso {
-    font-size: 12px;
-    color: var(--md-sys-color-secondary-text);
-    margin: 8px 2px 0;
 }
 .combo-linha {
     display: flex;
@@ -4033,4 +4021,51 @@ body.light-theme .recent-empty-state {
     #combo-editor-modal .combo-editor-itens {
         margin-top: 10px;
     }
+}
+
+.detalhes-combo {
+    margin-top: 14px;
+}
+.detalhes-combo-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--md-sys-color-primary);
+    border-radius: 12px;
+    background: none;
+    color: var(--md-sys-color-primary);
+    font-family: var(--md-sys-typescale-font);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+.detalhes-combo-btn:hover {
+    background: var(--md-sys-color-primary-container);
+}
+.detalhes-combo-btn .material-symbols-outlined {
+    font-size: 20px;
+}
+.combo-salvar-ajuda {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--md-sys-color-secondary-text);
+    margin: 10px 2px 0;
+}
+#combo-salvar-modal .combo-salvar-rodape {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 16px 24px 20px;
+}
+#combo-salvar-modal .combo-salvar-rodape .btn {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

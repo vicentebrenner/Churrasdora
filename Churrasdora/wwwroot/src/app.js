@@ -88,6 +88,7 @@ const FECHAR_MODAL_POR_ID = {
     'alterar-senha-modal': () => fecharAlterarSenha(),
     'combo-editor-modal': () => fecharEditorCombo(),
     'combo-excluir-modal': () => fecharExcluirCombo(),
+    'combo-salvar-modal': () => fecharSalvarCombo(),
     'link-enviado-modal': () => fecharLinkEnviado(),
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback()
@@ -620,11 +621,7 @@ async function criarChurrasco(e) {
         }
     };
 
-    const comboParaSalvar = churrascoEditandoId === null ? lerComboParaSalvar(payload.configuracao) : null;
-    if (comboParaSalvar && comboParaSalvar.erro) {
-        showToast(comboParaSalvar.erro, 'error');
-        return;
-    }
+    const comboBaseId = comboSelecionadoId;
 
     const btn = document.getElementById('btn-submit-churras');
 
@@ -665,10 +662,10 @@ async function criarChurrasco(e) {
         if (res.ok) {
             const churras = await res.json();
             const totalAntesDeCriar = churrascosCarregados.length;
+            if (!isEditing && comboBaseId) comboBaseDoChurrasco[churras.id] = comboBaseId;
             cancelarEdicao();
             carregarHistorico();
             abrirDetalhes(churras);
-            if (comboParaSalvar) salvarComboDoFormulario(comboParaSalvar);
             if (!isEditing) {
                 considerarPopupAvaliacao(totalAntesDeCriar);
             }
@@ -825,7 +822,6 @@ async function carregarCombos(forcar = false) {
     if (!forcar && combosCache && Date.now() - combosCarregadosEm < COMBOS_CACHE_MS) {
         renderizarChipsCombos();
         renderizarMeusCombos();
-        atualizarCardSalvarCombo();
         return;
     }
     try {
@@ -842,7 +838,6 @@ async function carregarCombos(forcar = false) {
     }
     renderizarChipsCombos();
     renderizarMeusCombos();
-    atualizarCardSalvarCombo();
 }
 
 function todosCombos() {
@@ -861,7 +856,6 @@ function renderizarChipsCombos() {
     if (pessoais.length > 0) {
         html += '<span class="combo-sep" aria-hidden="true"></span>';
         html += pessoais.map(c => chip(c.id, c.nome, '', '')).join('');
-        html += '<button type="button" class="combo-chip combo-chip-gerenciar" data-gerenciar="1"><span class="material-symbols-outlined">bookmarks</span>Meus combos</button>';
     }
     el.innerHTML = html;
 }
@@ -889,8 +883,6 @@ function selecionarCombo(id) {
 function resetarCombosFormulario() {
     comboSelecionadoId = '';
     renderizarChipsCombos();
-    alternarSalvarCombo();
-    atualizarCardSalvarCombo();
 }
 
 function nomeSugeridoCombo() {
@@ -900,61 +892,138 @@ function nomeSugeridoCombo() {
     return `Meu combo ${n}`;
 }
 
-function alternarSalvarCombo() {
-    const marcado = document.getElementById('salvarComoCombo').checked;
-    const bloco = document.getElementById('combo-salvar-nome-bloco');
-    const campo = document.getElementById('comboNome');
-    bloco.style.display = marcado ? '' : 'none';
-    if (marcado && !campo.value.trim()) campo.value = nomeSugeridoCombo();
-    if (!marcado) campo.value = '';
+const comboBaseDoChurrasco = {};
+const SUFIXO_COMBO_MODIFICADO = ' modificado';
+
+function combosIguais(combo, itens) {
+    return CATALOGO_COMBO.every(g => {
+        const a = new Set(combo[g.campo] || []);
+        const b = new Set(itens[g.campo] || []);
+        return a.size === b.size && [...a].every(v => b.has(v));
+    });
 }
 
-function atualizarCardSalvarCombo() {
-    const check = document.getElementById('salvarComoCombo');
-    const aviso = document.getElementById('combo-salvar-aviso');
-    if (!check || !aviso) return;
-    const limite = combosCache ? combosCache.limitePessoais : 10;
-    const atingiu = combosCache ? combosCache.pessoais.length >= limite : false;
-    check.disabled = atingiu;
-    if (atingiu) {
-        check.checked = false;
-        document.getElementById('combo-salvar-nome-bloco').style.display = 'none';
+function nomeUnicoCombo(base) {
+    const usados = new Set(todosCombos().map(c => c.nome.trim().toLowerCase()));
+    let nome = base.slice(0, 30).trim();
+    let n = 2;
+    while (usados.has(nome.toLowerCase())) {
+        const sufixo = ` ${n++}`;
+        nome = base.slice(0, 30 - sufixo.length).trim() + sufixo;
     }
-    aviso.style.display = atingiu ? '' : 'none';
-    aviso.textContent = atingiu ? `Você já tem ${limite} combos salvos. Exclua um em Perfil › Meus combos para salvar outro.` : '';
+    return nome;
 }
 
-function lerComboParaSalvar(configuracao) {
-    const check = document.getElementById('salvarComoCombo');
-    if (!check || !check.checked) return null;
-    const nome = document.getElementById('comboNome').value.trim();
-    if (!nome) return { erro: 'Dê um nome ao combo ou desmarque a opção de salvar.' };
-    const combo = { nome };
+function nomeSugeridoModificado(nomeBase) {
+    const raiz = nomeBase.replace(/\s+modificado(\s+\d+)?$/i, '').trim();
+    return nomeUnicoCombo(raiz.slice(0, 30 - SUFIXO_COMBO_MODIFICADO.length).trim() + SUFIXO_COMBO_MODIFICADO);
+}
+
+let salvarComboCtx = null;
+let salvandoComboDetalhes = false;
+
+async function abrirSalvarComoCombo() {
+    const churras = churrascoExibindoModal;
+    if (!churras || !churras.configuracao) return;
+    if (!combosCache) await carregarCombos(true);
+    if (!combosCache) {
+        showToast('Não foi possível carregar seus combos. Tente de novo.', 'error');
+        return;
+    }
+
+    const itens = {};
     let total = 0;
     CATALOGO_COMBO.forEach(g => {
-        combo[g.campo] = configuracao[g.campo] || [];
-        total += combo[g.campo].length;
+        itens[g.campo] = churras.configuracao[g.campo] || [];
+        total += itens[g.campo].length;
     });
-    if (total === 0) return { erro: 'Selecione pelo menos um item para salvar como combo.' };
-    return combo;
+    if (total === 0) {
+        showToast('Esse churrasco não tem itens para salvar como combo.', 'error');
+        return;
+    }
+
+    const baseId = comboBaseDoChurrasco[churras.id];
+    const base = baseId ? todosCombos().find(c => c.id === baseId) : null;
+    if (base && combosIguais(base, itens)) {
+        showToast(`Essa seleção já é o combo "${base.nome}".`, 'success');
+        return;
+    }
+
+    const limite = combosCache.limitePessoais;
+    const atingiu = combosCache.pessoais.length >= limite;
+    const basePessoal = base && combosCache.pessoais.some(c => c.id === base.id) ? base : null;
+    salvarComboCtx = { itens, basePessoal, atingiu, churrascoId: churras.id };
+
+    document.getElementById('combo-salvar-nome').value = base ? nomeSugeridoModificado(base.nome) : nomeSugeridoCombo();
+    document.getElementById('combo-salvar-erro').textContent = '';
+    document.getElementById('btn-combo-salvar-novo').disabled = atingiu;
+    const btnAtualizar = document.getElementById('btn-combo-atualizar');
+    btnAtualizar.style.display = basePessoal ? '' : 'none';
+    if (basePessoal) btnAtualizar.textContent = `Atualizar "${basePessoal.nome}"`;
+
+    const partes = [];
+    if (base) partes.push(`Baseado em "${base.nome}".`);
+    if (basePessoal) partes.push('Atualizar troca os itens desse combo e mantém o nome.');
+    if (atingiu) partes.push(`Você já tem ${limite} combos salvos${basePessoal ? '.' : '. Exclua um em Perfil › Meus combos para salvar outro.'}`);
+    document.getElementById('combo-salvar-ajuda').textContent = partes.join(' ');
+    document.getElementById('combo-salvar-modal').classList.add('active');
 }
 
-async function salvarComboDoFormulario(combo) {
-    try {
-        const res = await fetch(`${API_URL}/combos`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
-            body: JSON.stringify(combo)
-        });
-        if (res.ok) {
-            showToast(`Combo "${combo.nome}" salvo.`, 'success');
-            carregarCombos(true);
+function fecharSalvarCombo() {
+    document.getElementById('combo-salvar-modal').classList.remove('active');
+    salvarComboCtx = null;
+}
+
+async function confirmarSalvarCombo(modo) {
+    if (salvandoComboDetalhes || !salvarComboCtx) return;
+    const ctx = salvarComboCtx;
+    const erroEl = document.getElementById('combo-salvar-erro');
+    erroEl.textContent = '';
+
+    let nome;
+    let url = `${API_URL}/combos`;
+    let metodo = 'POST';
+    if (modo === 'atualizar') {
+        nome = ctx.basePessoal.nome;
+        url = `${API_URL}/combos/${encodeURIComponent(ctx.basePessoal.id)}`;
+        metodo = 'PUT';
+    } else {
+        nome = document.getElementById('combo-salvar-nome').value.trim();
+        if (!nome) {
+            erroEl.textContent = 'Informe um nome para o combo.';
             return;
         }
-        const erro = await res.json().catch(() => null);
-        showToast((erro && erro.mensagem) || 'O churrasco foi salvo, mas não deu pra salvar o combo.', 'error');
+    }
+
+    const botoes = document.querySelectorAll('#combo-salvar-modal .combo-salvar-rodape .btn');
+    salvandoComboDetalhes = true;
+    botoes.forEach(b => { b.disabled = true; });
+    try {
+        const res = await fetch(url, {
+            method: metodo,
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ nome, ...ctx.itens })
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) {
+            const erro = await res.json().catch(() => null);
+            erroEl.textContent = (erro && erro.mensagem) || 'Não foi possível salvar o combo.';
+            return;
+        }
+        const combo = await res.json();
+        comboBaseDoChurrasco[ctx.churrascoId] = combo.id;
+        fecharSalvarCombo();
+        showToast(modo === 'atualizar' ? `Combo "${nome}" atualizado.` : `Combo "${nome}" salvo.`, 'success');
+        carregarCombos(true);
     } catch (err) {
-        showToast('O churrasco foi salvo, mas não deu pra salvar o combo.', 'error');
+        erroEl.textContent = 'Erro de conexão. Tente novamente.';
+    } finally {
+        salvandoComboDetalhes = false;
+        botoes.forEach(b => { b.disabled = false; });
+        document.getElementById('btn-combo-salvar-novo').disabled = ctx.atingiu;
     }
 }
 
@@ -1096,8 +1165,7 @@ async function confirmarExcluirCombo() {
 document.addEventListener('click', (event) => {
     const chip = event.target.closest('#combo-chips .combo-chip');
     if (chip) {
-        if (chip.dataset.gerenciar) navigate('combos-section');
-        else selecionarCombo(chip.dataset.combo || '');
+        selecionarCombo(chip.dataset.combo || '');
         return;
     }
     const acao = event.target.closest('[data-combo-acao]');
@@ -2354,6 +2422,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     document.getElementById('churrasco-form').reset();
     resetarAccordion();
     combosCache = null;
+    Object.keys(comboBaseDoChurrasco).forEach(k => { delete comboBaseDoChurrasco[k]; });
     resetarCombosFormulario();
 
     showToast(mensagem, 'success');

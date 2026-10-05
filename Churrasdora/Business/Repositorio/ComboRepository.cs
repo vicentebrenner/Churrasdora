@@ -18,11 +18,11 @@ namespace Churrasdora.Business.Repositorio
             _context = context;
         }
 
-        public Task<List<ComboPredefinido>> ListarGerais()
+        public Task<List<ComboPredefinido>> ListarGerais(bool incluirOcultosPeloAdmin = false)
         {
             return _context.CombosPredefinidos
                 .AsNoTracking()
-                .Where(c => c.UsuarioId == null)
+                .Where(c => c.UsuarioId == null && (incluirOcultosPeloAdmin || !c.Oculto))
                 .OrderBy(c => c.Ordem).ThenBy(c => c.DataCriacao)
                 .ToListAsync();
         }

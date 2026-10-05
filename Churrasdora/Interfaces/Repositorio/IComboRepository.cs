@@ -7,8 +7,8 @@ namespace Churrasdora.Interfaces.Repositorio
 {
     public interface IComboRepository
     {
-        /// <summary>Combos gerais (sem dono), ordenados por Ordem.</summary>
-        Task<List<ComboPredefinido>> ListarGerais();
+        /// <summary>Combos gerais (sem dono), ordenados por Ordem. Os ocultados pelo admin só vêm com incluirOcultosPeloAdmin.</summary>
+        Task<List<ComboPredefinido>> ListarGerais(bool incluirOcultosPeloAdmin = false);
 
         /// <summary>Combos pessoais do usuário, do mais antigo pro mais novo.</summary>
         Task<List<ComboPredefinido>> ListarDoUsuario(string usuarioId);

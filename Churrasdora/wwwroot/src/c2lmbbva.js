@@ -1645,14 +1645,17 @@ function renderizarTabelaCombos() {
     }
 
     tbody.innerHTML = combosAtuais.map(c => `
-        <tr>
+        <tr class="${c.oculto ? 'combo-linha-oculta' : ''}">
             <td data-label="Ordem">${c.ordem}</td>
-            <td data-label="Nome">${escapeHtml(c.nome)}</td>
+            <td data-label="Nome">${escapeHtml(c.nome)}${c.oculto ? '<span class="combo-oculto-badge">Oculto</span>' : ''}</td>
             <td data-label="Itens">${c.totalItens}</td>
             <td data-label="Ações">
                 <div class="action-buttons">
                     <button class="btn-icon" title="Editar combo" onclick="abrirEditorCombo('${escapeAttr(c.id)}')">
                         <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="${c.oculto ? 'Mostrar para todos os usuários' : 'Ocultar de todos os usuários'}" onclick="alternarOcultoCombo('${escapeAttr(c.id)}')">
+                        <span class="material-symbols-outlined">${c.oculto ? 'visibility' : 'visibility_off'}</span>
                     </button>
                     <button class="btn-icon" title="Excluir combo" onclick="excluirCombo('${escapeAttr(c.id)}')">
                         <span class="material-symbols-outlined">delete</span>
@@ -1713,6 +1716,36 @@ async function abrirEditorCombo(id) {
             body: JSON.stringify(resultado.value)
         });
         Swal.fire('Salvo!', existente ? 'Combo atualizado.' : 'Combo criado.', 'success');
+        carregarCombos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function alternarOcultoCombo(id) {
+    const combo = combosAtuais.find(c => c.id === id);
+    if (!combo) return;
+    const ocultar = !combo.oculto;
+
+    if (ocultar) {
+        const resultado = await Swal.fire({
+            title: 'Ocultar combo?',
+            text: `O combo "${combo.nome}" deixa de aparecer para todos os usuários. Você continua vendo ele aqui e pode mostrar de novo quando quiser.`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sim, ocultar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+        if (!resultado.isConfirmed) return;
+    }
+
+    try {
+        await fetchAdmin(`/combos/${encodeURIComponent(id)}/oculto`, {
+            method: 'PUT',
+            body: JSON.stringify({ oculto: ocultar })
+        });
+        Swal.fire(ocultar ? 'Oculto!' : 'Visível!', ocultar ? 'O combo saiu do app.' : 'O combo voltou pro app.', 'success');
         carregarCombos();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');

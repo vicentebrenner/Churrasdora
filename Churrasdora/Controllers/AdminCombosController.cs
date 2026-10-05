@@ -30,7 +30,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var gerais = await _comboRepository.ListarGerais();
+                var gerais = await _comboRepository.ListarGerais(incluirOcultosPeloAdmin: true);
                 return Ok(gerais.Select(c => ComboValidacao.Projetar(c)));
             }
             catch (Exception ex)
@@ -86,6 +86,28 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao editar combo geral {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro ao editar o combo." });
+            }
+        }
+
+        [HttpPut("{id}/oculto")]
+        public async Task<IActionResult> Ocultar(Guid id, [FromBody] OcultoModel modelo)
+        {
+            try
+            {
+                var combo = await _comboRepository.ObterGeral(id);
+                if (combo == null) return NotFound(new { mensagem = "Combo não encontrado." });
+
+                combo.Oculto = modelo.Oculto;
+                await _comboRepository.Salvar();
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Combos",
+                    modelo.Oculto ? $"Ocultou o combo geral \"{combo.Nome}\" de todos os usuários" : $"Voltou a mostrar o combo geral \"{combo.Nome}\" para todos os usuários");
+                return Ok(ComboValidacao.Projetar(combo));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao ocultar combo geral {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao ocultar o combo." });
             }
         }
 

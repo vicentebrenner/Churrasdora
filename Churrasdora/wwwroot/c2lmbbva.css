@@ -1645,9 +1645,10 @@ a.sentry-issue-titulo:hover {
 .combo-sel-grupo { border: 1px solid var(--admin-border); border-radius: 10px; margin: 0 0 12px; padding: 8px 12px 12px; text-align: left; min-width: 0; }
 .combo-sel-grupo legend { font-size: 13px; font-weight: 600; padding: 0 6px; color: var(--admin-accent); }
 .combo-sel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
-.combo-sel-item { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; text-align: left; }
+.combo-sel-item { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; text-align: left; }
 .combo-sel-item input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--admin-accent); }
 .combo-editor-campos { display: flex; gap: 12px; margin-bottom: 14px; text-align: left; flex-wrap: wrap; }
 .combo-editor-campos label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; flex: 1 1 160px; }
 .combo-editor-campos input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--admin-border); background: transparent; color: inherit; font-size: 14px; }
 .combo-editor-scroll { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+.combo-sel-item span { min-width: 0; overflow-wrap: anywhere; }

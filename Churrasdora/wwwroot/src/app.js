@@ -166,7 +166,7 @@ function renderizarOpcoes(containerId, opcoesArray, prefixo, ordemExibicao) {
         <label class="md-checkbox">
             <input type="checkbox" name="chk_${prefixo}" value="${index}">
             <span class="checkmark"></span>
-            ${opcoesArray[index]}
+            ${opcoesArray[index].replace(/\//g, '/<wbr>')}
         </label>
     `).join('');
 }
@@ -599,7 +599,7 @@ async function criarChurrasco(e) {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
         localEvento: document.getElementById('localEvento').value || null,
-        horarioEvento: document.getElementById('horarioEvento').value || null,
+        horarioEvento: normalizarHora(document.getElementById('horarioEvento').value) || null,
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
@@ -717,13 +717,7 @@ function editarChurrasco(id) {
     }
     
     const horaEl = document.getElementById('horarioEvento');
-    if (churras.horarioEvento) {
-        horaEl.type = 'time';
-        horaEl.value = churras.horarioEvento;
-    } else {
-        horaEl.type = 'text';
-        horaEl.value = '';
-    }
+    horaEl.value = churras.horarioEvento || '';
 
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
@@ -799,7 +793,6 @@ function cancelarEdicao() {
     const horarioInput = document.getElementById('horarioEvento');
     if (horarioInput) {
         horarioInput.value = '';
-        horarioInput.type = 'text';
     }
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
@@ -811,6 +804,47 @@ function cancelarEdicao() {
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
 }
 
+
+function normalizarHora(valor) {
+    const d = String(valor || '').replace(/\D/g, '').slice(0, 4);
+    if (!d) return '';
+    let h;
+    let m;
+    if (d.length <= 2) { h = parseInt(d, 10); m = 0; }
+    else { h = parseInt(d.length === 3 ? d[0] : d.slice(0, 2), 10); m = parseInt(d.slice(d.length === 3 ? 1 : 2), 10); }
+    if (h > 23 || m > 59) return null;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+document.addEventListener('input', (event) => {
+    const el = event.target;
+    if (el.matches('[data-so-numeros]')) {
+        const limpo = el.value.replace(/\D/g, '');
+        if (limpo !== el.value) el.value = limpo;
+    } else if (el.matches('[data-mascara-hora]')) {
+        const d = el.value.replace(/\D/g, '').slice(0, 4);
+        el.value = d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+    }
+});
+
+document.addEventListener('focusout', (event) => {
+    const el = event.target;
+    if (!el.matches || !el.matches('[data-mascara-hora]') || !el.value) return;
+    const hora = normalizarHora(el.value);
+    if (hora === null) {
+        el.value = '';
+        showToast('Horário inválido. Use o formato 23:30.', 'error');
+    } else {
+        el.value = hora;
+    }
+});
+
+// type="number" aceita "e", "+" e "-" (notação científica); nos campos de valor só faz sentido número positivo.
+document.addEventListener('keydown', (event) => {
+    if (event.target.matches && event.target.matches('input[type="number"]') && ['e', 'E', '+', '-'].includes(event.key)) {
+        event.preventDefault();
+    }
+});
 
 let combosCache = null;
 let comboSelecionadoId = '';
@@ -844,21 +878,50 @@ function todosCombos() {
     return combosCache ? [...combosCache.gerais, ...combosCache.pessoais] : [];
 }
 
+let combosChipsExpandido = false;
+
 function renderizarChipsCombos() {
     const el = document.getElementById('combo-chips');
     if (!el) return;
     const gerais = combosCache ? combosCache.gerais : [];
     const pessoais = combosCache ? combosCache.pessoais : [];
-    const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}${escapeHtml(nome)}</button>`;
+    const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}<span class="combo-chip-nome">${escapeHtml(nome)}</span></button>`;
 
     let html = chip('', 'Do zero', ' combo-chip-zero', 'add');
     html += gerais.map(c => chip(c.id, c.nome, '', '')).join('');
-    if (pessoais.length > 0) {
-        html += '<span class="combo-sep" aria-hidden="true"></span>';
-        html += pessoais.map(c => chip(c.id, c.nome, '', '')).join('');
-    }
+    html += pessoais.map(c => chip(c.id, c.nome, ' combo-chip-pessoal', 'bookmarks')).join('');
     el.innerHTML = html;
+    ajustarRecolhimentoChips();
 }
+
+// Mostra no máximo 2 linhas de chips; o resto fica atrás de "Ver todos". O chip escolhido nunca fica escondido.
+function ajustarRecolhimentoChips() {
+    const el = document.getElementById('combo-chips');
+    const mais = document.getElementById('combo-chips-mais');
+    if (!el || !mais) return;
+
+    el.classList.remove('recolhido');
+    const alturaCheia = el.offsetHeight;
+    el.classList.add('recolhido');
+    const alturaRecolhida = el.offsetHeight;
+    if (alturaCheia <= alturaRecolhida + 1) {
+        el.classList.remove('recolhido');
+        mais.hidden = true;
+        return;
+    }
+
+    const ativo = el.querySelector('.ativo');
+    if (ativo && ativo.offsetTop + ativo.offsetHeight > alturaRecolhida) combosChipsExpandido = true;
+    el.classList.toggle('recolhido', !combosChipsExpandido);
+    mais.hidden = false;
+    mais.textContent = combosChipsExpandido ? 'Ver menos' : `Ver todos (${el.children.length})`;
+}
+
+let temporizadorRecolhimentoChips = null;
+window.addEventListener('resize', () => {
+    clearTimeout(temporizadorRecolhimentoChips);
+    temporizadorRecolhimentoChips = setTimeout(ajustarRecolhimentoChips, 150);
+});
 
 function selecionarCombo(id) {
     if (id === comboSelecionadoId) return;
@@ -1163,6 +1226,11 @@ async function confirmarExcluirCombo() {
 }
 
 document.addEventListener('click', (event) => {
+    if (event.target.closest('#combo-chips-mais')) {
+        combosChipsExpandido = !combosChipsExpandido;
+        ajustarRecolhimentoChips();
+        return;
+    }
     const chip = event.target.closest('#combo-chips .combo-chip');
     if (chip) {
         selecionarCombo(chip.dataset.combo || '');

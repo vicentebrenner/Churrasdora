@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.85">
+    <link rel="stylesheet" href="styles.css?v=1.1.86">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -352,9 +352,10 @@
                             <div class="combo-bar-titulo">Como quer começar?</div>
                             <div class="combo-chips" id="combo-chips" role="group" aria-label="Combos de itens">
                                 <button type="button" class="combo-chip combo-chip-zero ativo" data-combo="" aria-pressed="true">
-                                    <span class="material-symbols-outlined">add</span>Do zero
+                                    <span class="material-symbols-outlined">add</span><span class="combo-chip-nome">Do zero</span>
                                 </button>
                             </div>
+                            <button type="button" class="combo-chips-mais" id="combo-chips-mais" hidden></button>
                         </div>
 
                         <div class="material-card section-card">
@@ -371,8 +372,7 @@
                                 </div>
                                 <div class="input-field campo-horario-evento">
                                     <label for="horarioEvento">Horário</label>
-                                    <input type="text" id="horarioEvento" placeholder="--:--"
-                                        onfocus="(this.type='time')" onblur="if(!this.value) this.type='text'">
+                                    <input type="text" id="horarioEvento" placeholder="--:--" inputmode="numeric" maxlength="5" autocomplete="off" data-mascara-hora>
                                 </div>
                             </div>
 
@@ -389,19 +389,19 @@
                             <div class="guests-grid">
                                 <div class="input-field">
                                     <label>Homens</label>
-                                    <input type="number" id="qtdHomens" placeholder="0" min="0" max="1000">
+                                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdHomens" placeholder="0">
                                 </div>
                                 <div class="input-field">
                                     <label>Mulheres</label>
-                                    <input type="number" id="qtdMulheres" placeholder="0" min="0" max="1000">
+                                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdMulheres" placeholder="0">
                                 </div>
                                 <div class="input-field">
                                     <label>Crianças</label>
-                                    <input type="number" id="qtdCriancas" placeholder="0" min="0" max="1000">
+                                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdCriancas" placeholder="0">
                                 </div>
                                 <div class="input-field">
                                     <label>Sem álcool</label>
-                                    <input type="number" id="qtdAdultosSemAlcool" placeholder="0" min="0" max="1000"
+                                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdAdultosSemAlcool" placeholder="0"
                                         onfocus="mostrarInfoAdultosSemAlcool()">
                                 </div>
                             </div>
@@ -671,16 +671,14 @@
                         <button class="btn secondary-btn" onclick="abrirChecklist(churrascoExibindoModal)">
                             <span class="material-symbols-outlined" style="font-size: 20px;">check_circle</span> Checklist
                         </button>
+                        <button class="btn secondary-btn btn-combo-destaque" onclick="abrirSalvarComoCombo()">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">bookmark_add</span> Salvar como combo
+                        </button>
                         <button class="btn primary-btn" onclick="editarChurrasco(churrascoExibindoModal.id)">
                             <span class="material-symbols-outlined" style="font-size: 20px;">edit</span> Editar
                         </button>
                     </div>
 
-                    <div class="detalhes-combo">
-                        <button type="button" class="detalhes-combo-btn" onclick="abrirSalvarComoCombo()">
-                            <span class="material-symbols-outlined">bookmark_add</span>Salvar itens como combo
-                        </button>
-                    </div>
                 </section>
 
                 <section id="checklist-section" class="content-section">
@@ -1326,8 +1324,8 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="catalogo-itens.js?v=1"></script>
-    <script src="app.js?v=1.1.130"></script>
+    <script src="catalogo-itens.js?v=2"></script>
+    <script src="app.js?v=1.1.131"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

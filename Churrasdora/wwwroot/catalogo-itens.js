@@ -38,7 +38,7 @@ function htmlSeletorCombo(selecao) {
     return CATALOGO_COMBO.map(g => {
         const marcados = new Set(sel[g.campo] || []);
         const indices = g.ordem || g.nomes.map((_, i) => i);
-        const itens = indices.map(i => `<label class="combo-sel-item"><input type="checkbox" data-campo="${g.campo}" value="${i}"${marcados.has(i) ? ' checked' : ''}><span>${g.nomes[i]}</span></label>`).join('');
+        const itens = indices.map(i => `<label class="combo-sel-item"><input type="checkbox" data-campo="${g.campo}" value="${i}"${marcados.has(i) ? ' checked' : ''}><span>${g.nomes[i].replace(/\//g, '/<wbr>')}</span></label>`).join('');
         return `<fieldset class="combo-sel-grupo"><legend>${g.titulo}</legend><div class="combo-sel-grid">${itens}</div></fieldset>`;
     }).join('');
 }

@@ -674,7 +674,8 @@ button.profile-item:hover {
 
 .accordion-card.open .accordion-body {
     max-height: 2400px;
-    margin-top: 20px;
+    margin-top: 16px;
+    padding-top: 4px;
     opacity: 1;
 }
 
@@ -994,6 +995,9 @@ button.profile-item:hover {
     }
 }
 
+.md-checkbox {
+    overflow-wrap: anywhere;
+}
 .checkbox-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -2218,7 +2222,7 @@ body.light-theme .slider::before {
     }
 
     .accordion-card.open .accordion-body {
-        margin-top: 16px;
+        margin-top: 12px;
     }
 
     .accordion-count {
@@ -3864,19 +3868,38 @@ body.light-theme .recent-empty-state {
     margin: 0 2px 8px;
 }
 .combo-chips {
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    overflow-x: auto;
-    padding: 2px 2px 8px;
-    margin: 0 -2px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    padding: 2px;
 }
-.combo-chips::-webkit-scrollbar {
+.combo-chips.recolhido {
+    max-height: 86px;
+    overflow: hidden;
+}
+.combo-chips-mais {
+    margin: 4px 2px 0;
+    padding: 6px 2px;
+    border: none;
+    background: none;
+    color: var(--md-sys-color-primary);
+    font-family: var(--md-sys-typescale-font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.combo-chips-mais[hidden] {
     display: none;
 }
+.combo-chip-nome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .combo-chip {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    max-width: 100%;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -3910,15 +3933,6 @@ body.light-theme .recent-empty-state {
 .combo-chip-zero.ativo {
     background: var(--md-sys-color-primary);
     color: #fff;
-}
-.combo-chip-gerenciar {
-    color: var(--md-sys-color-secondary-text);
-}
-.combo-sep {
-    flex: 0 0 1px;
-    align-self: stretch;
-    margin: 4px 2px;
-    background: var(--md-sys-color-outline);
 }
 #churrasco-form.modo-edicao .combo-bar {
     display: none;
@@ -3985,6 +3999,7 @@ body.light-theme .recent-empty-state {
     gap: 8px 10px;
 }
 .combo-sel-item {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -3992,6 +4007,10 @@ body.light-theme .recent-empty-state {
     font-weight: 600;
     cursor: pointer;
     min-height: 28px;
+}
+.combo-sel-item span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .combo-sel-item input {
     width: 16px;
@@ -4023,31 +4042,9 @@ body.light-theme .recent-empty-state {
     }
 }
 
-.detalhes-combo {
-    margin-top: 14px;
-}
-.detalhes-combo-btn {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px;
+.btn-combo-destaque {
     border: 1px dashed var(--md-sys-color-primary);
-    border-radius: 12px;
-    background: none;
     color: var(--md-sys-color-primary);
-    font-family: var(--md-sys-typescale-font);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-.detalhes-combo-btn:hover {
-    background: var(--md-sys-color-primary-container);
-}
-.detalhes-combo-btn .material-symbols-outlined {
-    font-size: 20px;
 }
 .combo-salvar-ajuda {
     font-size: 12px;

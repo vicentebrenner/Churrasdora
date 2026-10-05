@@ -2978,12 +2978,14 @@ body.light-theme .slider::before {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
 }
 
 .activity-cost {
     font-size: 15px;
     font-weight: 750;
     color: #81C784;
+    white-space: nowrap;
 }
 
 .activity-right span.chevron {

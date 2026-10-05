@@ -425,7 +425,7 @@ async function carregarHistorico() {
                                     <span class="material-symbols-outlined">kebab_dining</span> ${churras.totalCarneKg.toFixed(1)}kg
                                 </span>
                                 <span class="meta-item cost">
-                                    <span class="material-symbols-outlined">payments</span> R$ ${formatarMoeda(churras.valorTotal)}
+                                    <span class="material-symbols-outlined">payments</span> R$\u00A0${formatarMoeda(churras.valorTotal)}
                                 </span>
                             </div>
                         </div>
@@ -548,7 +548,7 @@ function atualizarDashboardHome(data) {
 
     animarNumero(document.getElementById('stat-total-churras'), totalChurras, v => Math.round(v).toString());
     animarNumero(document.getElementById('stat-total-cost'), totalCost,
-        v => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        v => `R$\u00A0${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     animarNumero(document.getElementById('stat-total-meat'), totalMeat,
         v => `${v.toFixed(1).replace('.', ',')} kg`);
 
@@ -585,7 +585,7 @@ function atualizarDashboardHome(data) {
                     </div>
                 </div>
                 <div class="activity-right">
-                    <span class="activity-cost">R$ ${formatarMoeda(churras.valorTotal)}</span>
+                    <span class="activity-cost">R$\u00A0${formatarMoeda(churras.valorTotal)}</span>
                     <span class="material-symbols-outlined chevron">chevron_right</span>
                 </div>
             </div>
@@ -931,7 +931,7 @@ function abrirDetalhes(churras) {
             <div class="detalhes-totais">
                 <div class="total-row">
                     <span>Total Estimado</span>
-                    <span id="modal-total-estimado">R$ 0,00</span>
+                    <span id="modal-total-estimado">R$\u00A00,00</span>
                 </div>
                 <div class="per-person-row">
                     <div class="per-person-left">
@@ -942,7 +942,7 @@ function abrirDetalhes(churras) {
                         </button>
                         ` : ''}
                     </div>
-                    <button type="button" id="modal-per-person-value" onclick="toggleDivisaoBebidaAlcoolica()">R$ 0,00</button>
+                    <button type="button" id="modal-per-person-value" onclick="toggleDivisaoBebidaAlcoolica()">R$\u00A00,00</button>
                 </div>
                 <div id="modal-per-person-detalhe" class="per-person-detalhe" style="display: none;"></div>
             </div>
@@ -1103,7 +1103,7 @@ function renderizarListaComprasDetalhes() {
         container.innerHTML = churras.listaDeCompras.map(item => `
             <div class="item-row">
                 <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                <span>R$ ${formatarMoeda(item.valorAproximado)}</span>
+                <span>R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
                 <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
                     title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
                     onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
@@ -1115,7 +1115,7 @@ function renderizarListaComprasDetalhes() {
 
     churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
     const totalEl = document.getElementById('modal-total-estimado');
-    if (totalEl) totalEl.textContent = `R$ ${formatarMoeda(churras.valorTotal)}`;
+    if (totalEl) totalEl.textContent = `R$\u00A0${formatarMoeda(churras.valorTotal)}`;
 
     atualizarValorDivisaoPessoa();
 }
@@ -1272,7 +1272,7 @@ function renderizarChecklist() {
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                    <span id="checklist-item-preco-${item.id}">R$ ${formatarMoeda(item.valorAproximado)}</span>
+                    <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
                     <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
                         id="checklist-item-editar-btn-${item.id}"
                         title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
@@ -1445,7 +1445,7 @@ function aplicarEstiloItemComprado(itemId, comprado) {
 // ANTIGO (o onclick foi montado na renderização original).
 function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
     const precoEl = document.getElementById(`checklist-item-preco-${itemId}`);
-    if (precoEl) precoEl.textContent = `R$ ${formatarMoeda(novoValor)}`;
+    if (precoEl) precoEl.textContent = `R$\u00A0${formatarMoeda(novoValor)}`;
 
     const btnEl = document.getElementById(`checklist-item-editar-btn-${itemId}`);
     if (btnEl) {
@@ -1533,13 +1533,13 @@ function atualizarChecklistResumo() {
     if (barra) barra.style.width = itens.length > 0 ? `${(comprados.length / itens.length) * 100}%` : '0%';
 
     const estimadoEl = document.getElementById('checklist-total-estimado');
-    if (estimadoEl) estimadoEl.textContent = `R$ ${formatarMoeda(totalEstimado)}`;
+    if (estimadoEl) estimadoEl.textContent = `R$\u00A0${formatarMoeda(totalEstimado)}`;
 
     const compradoEl = document.getElementById('checklist-total-comprado');
-    if (compradoEl) compradoEl.textContent = `R$ ${formatarMoeda(totalComprado)}`;
+    if (compradoEl) compradoEl.textContent = `R$\u00A0${formatarMoeda(totalComprado)}`;
 
     const restanteEl = document.getElementById('checklist-total-restante');
-    if (restanteEl) restanteEl.textContent = `R$ ${formatarMoeda(totalEstimado - totalComprado)}`;
+    if (restanteEl) restanteEl.textContent = `R$\u00A0${formatarMoeda(totalEstimado - totalComprado)}`;
 
     const btnMarcarTodos = document.getElementById('btn-marcar-todos');
     if (btnMarcarTodos) {
@@ -1630,13 +1630,13 @@ function atualizarValorDivisaoPessoa() {
         valueEl.classList.toggle('clickable', temSeparacaoAtiva);
         if (temSeparacaoAtiva) {
             valueEl.setAttribute('data-tooltip', 'Ver divisão por bebida alcoólica');
-            valueEl.innerHTML = `R$ ${formatarMoeda(divisao.valorUnico)} <span class="per-person-media-tag">média <span class="material-symbols-outlined per-person-chevron">chevron_right</span></span>`;
+            valueEl.innerHTML = `R$\u00A0${formatarMoeda(divisao.valorUnico)} <span class="per-person-media-tag">média <span class="material-symbols-outlined per-person-chevron">chevron_right</span></span>`;
         } else if (totalPagantes > 0) {
             valueEl.removeAttribute('data-tooltip');
-            valueEl.innerText = `R$ ${formatarMoeda(divisao.valorUnico)}`;
+            valueEl.innerText = `R$\u00A0${formatarMoeda(divisao.valorUnico)}`;
         } else {
             valueEl.removeAttribute('data-tooltip');
-            valueEl.innerText = `R$ 0,00`;
+            valueEl.innerText = `R$\u00A00,00`;
         }
     }
 
@@ -1646,8 +1646,8 @@ function atualizarValorDivisaoPessoa() {
         detalheEl.style.display = mostrar ? 'flex' : 'none';
         if (mostrar) {
             detalheEl.innerHTML = `
-                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$ ${formatarMoeda(divisao.valorQuemBebe)}</span>
-                <span>não bebe: R$ ${formatarMoeda(divisao.valorQuemNaoBebe)}</span>
+                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$\u00A0${formatarMoeda(divisao.valorQuemBebe)}</span>
+                <span>não bebe: R$\u00A0${formatarMoeda(divisao.valorQuemNaoBebe)}</span>
             `;
         }
     }

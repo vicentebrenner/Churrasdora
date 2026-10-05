@@ -2257,14 +2257,10 @@ let linkEnviadoTimeoutId = null;
 
 // generico = true quando não dá pra afirmar que o e-mail tem conta (fluxo da tela de login).
 function mostrarLinkEnviado(email, generico) {
-    const texto = document.getElementById('link-enviado-texto');
-    const negrito = document.createElement('b');
-    negrito.textContent = email;
-    texto.replaceChildren(
-        generico ? 'Se ' : 'Enviamos um link de redefinição de senha para ',
-        negrito,
-        generico ? ' estiver cadastrado, enviamos um link de redefinição de senha.' : '.'
-    );
+    document.getElementById('link-enviado-texto').textContent = generico
+        ? 'Se o e-mail abaixo estiver cadastrado, enviamos um link de redefinição de senha.'
+        : 'Enviamos um link de redefinição de senha para:';
+    document.getElementById('link-enviado-email').textContent = email;
 
     const barra = document.getElementById('link-enviado-barra');
     barra.classList.remove('rodando');

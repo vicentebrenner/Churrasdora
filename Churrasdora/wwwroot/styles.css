@@ -3735,6 +3735,21 @@ body.light-theme .recent-empty-state {
     text-decoration: underline;
 }
 
+#link-enviado-texto,
+#link-enviado-modal .modal-intro {
+    text-wrap: balance;
+}
+.email-chip {
+    max-width: 100%;
+    margin: 0 0 14px;
+    padding: 6px 14px;
+    border-radius: 14px;
+    background: rgba(128, 128, 128, 0.15);
+    color: var(--md-sys-color-on-surface);
+    font-size: 14px;
+    font-weight: 700;
+    word-break: break-all;
+}
 #link-enviado-modal .modal-body {
     padding: 20px 24px 8px;
 }

@@ -3993,7 +3993,7 @@ body.light-theme .recent-empty-state {
 }
 .combo-sel-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
     gap: 8px 10px;
 }
 .combo-sel-item {

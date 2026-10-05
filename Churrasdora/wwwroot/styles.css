@@ -4090,3 +4090,6 @@ body.light-theme .recent-empty-state {
     background: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-primary);
 }
+#combo-salvar-modal .combo-salvar-rodape .text-btn {
+    order: 3;
+}

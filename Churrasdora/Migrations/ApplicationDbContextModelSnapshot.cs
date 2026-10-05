@@ -51,6 +51,9 @@ namespace Churrasdora.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<bool>("Favorito")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<int[]>("ItensExtras")
                         .IsRequired()
                         .HasColumnType("integer[]");
@@ -73,6 +76,9 @@ namespace Churrasdora.Migrations
                     b.PrimitiveCollection<int[]>("Temperos")
                         .IsRequired()
                         .HasColumnType("integer[]");
+
+                    b.Property<DateTime?>("UltimoUsoEm")
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("UsuarioId")
                         .HasColumnType("text");

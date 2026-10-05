@@ -662,7 +662,10 @@ async function criarChurrasco(e) {
         if (res.ok) {
             const churras = await res.json();
             const totalAntesDeCriar = churrascosCarregados.length;
-            if (!isEditing && comboBaseId) comboBaseDoChurrasco[churras.id] = comboBaseId;
+            if (!isEditing && comboBaseId) {
+                comboBaseDoChurrasco[churras.id] = comboBaseId;
+                registrarUsoCombo(comboBaseId);
+            }
             cancelarEdicao();
             carregarHistorico();
             abrirDetalhes(churras);
@@ -895,6 +898,12 @@ function todosCombos() {
 
 let combosChipsExpandido = false;
 
+// Favoritos primeiro; o resto, do usado mais recentemente pro menos (combo nunca usado conta pela data de criação).
+function ordenarPessoais(lista) {
+    const chave = c => new Date(c.ultimoUsoEm || c.dataCriacao).getTime() || 0;
+    return [...lista].sort((a, b) => (Number(b.favorito) - Number(a.favorito)) || (chave(b) - chave(a)));
+}
+
 function renderizarChipsCombos() {
     const el = document.getElementById('combo-chips');
     if (!el) return;
@@ -903,8 +912,10 @@ function renderizarChipsCombos() {
     const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}<span class="combo-chip-nome">${escapeHtml(nome)}</span></button>`;
 
     let html = chip('', 'Personalizado', ' combo-chip-zero', 'edit');
+    const pessoaisOrdenados = ordenarPessoais(pessoais);
+    html += pessoaisOrdenados.filter(c => c.favorito).map(c => chip(c.id, c.nome, ' combo-chip-favorito', 'star')).join('');
     html += gerais.map(c => chip(c.id, c.nome, '', '')).join('');
-    html += pessoais.map(c => chip(c.id, c.nome, ' combo-chip-pessoal', 'bookmarks')).join('');
+    html += pessoaisOrdenados.filter(c => !c.favorito).map(c => chip(c.id, c.nome, ' combo-chip-pessoal', 'bookmarks')).join('');
     el.innerHTML = html;
     ajustarRecolhimentoChips();
 }
@@ -1165,9 +1176,9 @@ function renderizarMeusCombos() {
     const lista = document.getElementById('meus-combos-lista');
     const limiteEl = document.getElementById('meus-combos-limite');
     if (!lista) return;
-    const pessoais = combosCache ? combosCache.pessoais : [];
+    const pessoais = combosCache ? ordenarPessoais(combosCache.pessoais) : [];
     if (pessoais.length === 0) {
-        lista.innerHTML = '<div class="combo-vazio">Você ainda não salvou nenhum combo.<br>Ao criar um churrasco, marque "Salvar essa seleção como meu combo".</div>';
+        lista.innerHTML = '<div class="combo-vazio">Você ainda não salvou nenhum combo.<br>Depois de calcular um churrasco, toque em "Salvar como combo" na tela do resultado.</div>';
     } else {
         lista.innerHTML = pessoais.map(c => `
             <div class="combo-linha">
@@ -1175,6 +1186,9 @@ function renderizarMeusCombos() {
                     <strong>${escapeHtml(c.nome)}</strong>
                     <span>${c.totalItens} ${c.totalItens === 1 ? 'item' : 'itens'}</span>
                 </div>
+                <button type="button" class="icon-btn${c.favorito ? ' favorito-ativo' : ''}" data-combo-acao="favoritar" data-combo-id="${escapeHtml(c.id)}" aria-pressed="${!!c.favorito}" aria-label="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'} o combo ${escapeHtml(c.nome)}">
+                    <span class="material-symbols-outlined">star</span>
+                </button>
                 <button type="button" class="icon-btn" data-combo-acao="editar" data-combo-id="${escapeHtml(c.id)}" aria-label="Editar combo ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined">edit</span>
                 </button>
@@ -1311,7 +1325,45 @@ document.addEventListener('click', (event) => {
     if (!acao) return;
     if (acao.dataset.comboAcao === 'editar') abrirEditorCombo(acao.dataset.comboId);
     else if (acao.dataset.comboAcao === 'excluir') abrirExcluirCombo(acao.dataset.comboId);
+    else if (acao.dataset.comboAcao === 'favoritar') alternarFavorito(acao.dataset.comboId);
 });
+
+async function alternarFavorito(id) {
+    const combo = combosCache && combosCache.pessoais.find(c => c.id === id);
+    if (!combo) return;
+    const novo = !combo.favorito;
+    const aplicar = valor => {
+        combo.favorito = valor;
+        renderizarMeusCombos();
+        renderizarChipsCombos();
+    };
+    aplicar(novo);
+    try {
+        const res = await fetch(`${API_URL}/combos/${encodeURIComponent(id)}/favorito`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ favorito: novo })
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) throw new Error('falhou');
+    } catch (err) {
+        aplicar(!novo);
+        showToast('Não foi possível atualizar o favorito. Tente de novo.', 'error');
+    }
+}
+
+function registrarUsoCombo(id) {
+    const combo = combosCache && combosCache.pessoais.find(c => c.id === id);
+    if (!combo) return;
+    combo.ultimoUsoEm = new Date().toISOString();
+    fetch(`${API_URL}/combos/${encodeURIComponent(id)}/uso`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${currentToken}` }
+    }).catch(() => {});
+}
 
 let infoAdultosSemAlcoolJaMostrado = false;
 

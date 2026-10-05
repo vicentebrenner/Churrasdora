@@ -11,6 +11,10 @@ namespace Churrasdora.Business.Models
         // null = combo geral (do Super Admin, aparece pra todos); preenchido = combo pessoal desse usuário.
         public string? UsuarioId { get; set; }
 
+        // Só faz sentido nos combos pessoais: favorito sobe pro começo dos chips; UltimoUsoEm ordena o resto (mais recente primeiro).
+        public bool Favorito { get; set; }
+        public DateTime? UltimoUsoEm { get; set; }
+
         public List<CorteBovino> CortesBovinos { get; set; } = new List<CorteBovino>();
         public List<CorteSuino> CortesSuinos { get; set; } = new List<CorteSuino>();
         public List<CorteFrango> CortesFrango { get; set; } = new List<CorteFrango>();

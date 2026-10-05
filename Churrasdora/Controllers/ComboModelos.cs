@@ -21,6 +21,11 @@ namespace Churrasdora.Controllers
         public List<int>? Temperos { get; set; }
     }
 
+    public class FavoritoModel
+    {
+        public bool Favorito { get; set; }
+    }
+
     public static class ComboValidacao
     {
         public const int LimiteNome = 30;
@@ -82,6 +87,9 @@ namespace Churrasdora.Controllers
             nome = c.Nome,
             ordem = c.Ordem,
             totalItens = c.TotalItens,
+            favorito = c.Favorito,
+            ultimoUsoEm = c.UltimoUsoEm,
+            dataCriacao = c.DataCriacao,
             cortesBovinos = c.CortesBovinos.Select(x => (int)x),
             cortesSuinos = c.CortesSuinos.Select(x => (int)x),
             cortesFrango = c.CortesFrango.Select(x => (int)x),

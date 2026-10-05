@@ -103,6 +103,50 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPut("{id}/favorito")]
+        public async Task<IActionResult> Favoritar(Guid id, [FromBody] FavoritoModel modelo)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+
+                var combo = await _comboRepository.ObterDoUsuario(id, usuarioId);
+                if (combo == null) return NotFound(new { mensagem = "Combo não encontrado." });
+
+                combo.Favorito = modelo.Favorito;
+                await _comboRepository.Salvar();
+                return Ok(ComboValidacao.Projetar(combo));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao favoritar combo {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao favoritar o combo." });
+            }
+        }
+
+        [HttpPost("{id}/uso")]
+        public async Task<IActionResult> RegistrarUso(Guid id)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+
+                var combo = await _comboRepository.ObterDoUsuario(id, usuarioId);
+                if (combo == null) return NotFound(new { mensagem = "Combo não encontrado." });
+
+                combo.UltimoUsoEm = DateTime.UtcNow;
+                await _comboRepository.Salvar();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao registrar uso do combo {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao registrar o uso do combo." });
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> Excluir(Guid id)
         {

@@ -4093,3 +4093,19 @@ body.light-theme .recent-empty-state {
 #combo-salvar-modal .combo-salvar-rodape .text-btn {
     order: 3;
 }
+
+.combo-chip-favorito:not(.ativo) {
+    border-color: #E0A800;
+}
+.combo-chip-favorito .material-symbols-outlined {
+    color: #F5B301;
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.icon-btn.favorito-ativo {
+    color: #F5B301;
+    border-color: rgba(245, 179, 1, 0.55);
+    background: rgba(245, 179, 1, 0.12);
+}
+.icon-btn.favorito-ativo .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}

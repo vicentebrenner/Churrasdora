@@ -4073,3 +4073,20 @@ body.light-theme .recent-empty-state {
         padding-right: 10px;
     }
 }
+
+.btn.btn-combo-salvo {
+    border: 1px solid rgba(76, 175, 80, 0.55);
+    background: rgba(76, 175, 80, 0.14);
+    color: #81C784;
+}
+.light-theme .btn.btn-combo-salvo {
+    border-color: rgba(46, 125, 50, 0.5);
+    background: rgba(76, 175, 80, 0.12);
+    color: #2E7D32;
+}
+
+.btn.btn-combo-atualizar {
+    border: 1px solid var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-primary);
+}

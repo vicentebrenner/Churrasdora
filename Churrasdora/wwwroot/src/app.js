@@ -869,6 +869,7 @@ async function carregarCombos(forcar = false) {
     if (!forcar && combosCache && Date.now() - combosCarregadosEm < COMBOS_CACHE_MS) {
         renderizarChipsCombos();
         renderizarMeusCombos();
+        atualizarBotaoSalvarCombo();
         return;
     }
     try {
@@ -885,6 +886,7 @@ async function carregarCombos(forcar = false) {
     }
     renderizarChipsCombos();
     renderizarMeusCombos();
+    atualizarBotaoSalvarCombo();
 }
 
 function todosCombos() {
@@ -983,6 +985,45 @@ function combosIguais(combo, itens) {
     });
 }
 
+function itensDoChurrasco(churras) {
+    const itens = {};
+    CATALOGO_COMBO.forEach(g => { itens[g.campo] = (churras.configuracao && churras.configuracao[g.campo]) || []; });
+    return itens;
+}
+
+function comboPessoalIgual(churras) {
+    if (!combosCache || !churras || !churras.configuracao) return null;
+    const itens = itensDoChurrasco(churras);
+    return combosCache.pessoais.find(c => combosIguais(c, itens)) || null;
+}
+
+// Três estados do botão: já salvo (verde), mexeu num combo seu (Atualizar) ou salvar um novo.
+function atualizarBotaoSalvarCombo() {
+    const btn = document.getElementById('btn-detalhes-salvar-combo');
+    if (!btn) return;
+    const churras = churrascoExibindoModal;
+    const salvo = comboPessoalIgual(churras);
+    const baseId = churras ? comboBaseDoChurrasco[churras.id] : null;
+    const base = !salvo && baseId && combosCache ? combosCache.pessoais.find(c => c.id === baseId) : null;
+
+    btn.classList.toggle('btn-combo-salvo', !!salvo);
+    btn.classList.toggle('btn-combo-atualizar', !!base);
+    let icone = 'bookmark_add';
+    let texto = 'Salvar como combo';
+    let dica = '';
+    if (salvo) {
+        icone = 'check_circle';
+        texto = 'Combo salvo';
+        dica = `Salvo como "${salvo.nome}"`;
+    } else if (base) {
+        icone = 'update';
+        texto = 'Atualizar combo';
+        dica = `Atualizar "${base.nome}"`;
+    }
+    btn.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px;">${icone}</span> ${texto}`;
+    btn.title = dica;
+}
+
 function nomeUnicoCombo(base) {
     const usados = new Set(todosCombos().map(c => c.nome.trim().toLowerCase()));
     let nome = base.slice(0, 30).trim();
@@ -1019,6 +1060,12 @@ async function abrirSalvarComoCombo() {
     });
     if (total === 0) {
         showToast('Esse churrasco não tem itens para salvar como combo.', 'error');
+        return;
+    }
+
+    const jaSalvo = comboPessoalIgual(churras);
+    if (jaSalvo) {
+        showToast(`Já salvo como o combo "${jaSalvo.nome}".`, 'success');
         return;
     }
 
@@ -1393,6 +1440,8 @@ function abrirDetalhes(churras) {
 
     renderizarResumoCarnes('detalhes-resumo-carnes', churras);
     renderizarListaComprasDetalhes();
+    atualizarBotaoSalvarCombo();
+    if (!combosCache) carregarCombos();
 }
 
 // Mesmos pesos médios de Resultado.PesoUnidadeKg (C#) -- itens vendidos em "unidade".

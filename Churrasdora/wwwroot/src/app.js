@@ -1190,13 +1190,13 @@ function renderizarMeusCombos() {
                     <strong>${escapeHtml(c.nome)}</strong>
                     <span>${c.totalItens} ${c.totalItens === 1 ? 'item' : 'itens'}</span>
                 </div>
-                <button type="button" class="icon-btn${c.favorito ? ' favorito-ativo' : ''}" data-combo-acao="favoritar" data-combo-id="${escapeHtml(c.id)}" aria-pressed="${!!c.favorito}" aria-label="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'} o combo ${escapeHtml(c.nome)}">
+                <button type="button" class="icon-btn${c.favorito ? ' favorito-ativo' : ''}" data-combo-acao="favoritar" data-combo-id="${escapeHtml(c.id)}" aria-pressed="${!!c.favorito}" title="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'} o combo ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined">star</span>
                 </button>
-                <button type="button" class="icon-btn" data-combo-acao="editar" data-combo-id="${escapeHtml(c.id)}" aria-label="Editar combo ${escapeHtml(c.nome)}">
+                <button type="button" class="icon-btn" data-combo-acao="editar" data-combo-id="${escapeHtml(c.id)}" title="Editar combo" aria-label="Editar combo ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined">edit</span>
                 </button>
-                <button type="button" class="icon-btn" data-combo-acao="excluir" data-combo-id="${escapeHtml(c.id)}" aria-label="Excluir combo ${escapeHtml(c.nome)}">
+                <button type="button" class="icon-btn" data-combo-acao="excluir" data-combo-id="${escapeHtml(c.id)}" title="Excluir combo" aria-label="Excluir combo ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined">delete</span>
                 </button>
             </div>`).join('');
@@ -1353,6 +1353,7 @@ async function alternarFavorito(id) {
             return;
         }
         if (!res.ok) throw new Error('falhou');
+        showToast(novo ? `Combo "${combo.nome}" favoritado.` : `Combo "${combo.nome}" desfavoritado.`, 'success');
     } catch (err) {
         aplicar(!novo);
         showToast('Não foi possível atualizar o favorito. Tente de novo.', 'error');

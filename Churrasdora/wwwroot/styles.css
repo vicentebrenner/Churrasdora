@@ -3684,3 +3684,29 @@ body.light-theme .recent-empty-state {
         --topbar-h: 64px;
     }
 }
+
+/* Celular deitado: barras mais baixas pra sobrar espaço pro conteúdo */
+@media (max-width: 768px) and (max-height: 500px) {
+    :root {
+        --topbar-h: 52px;
+        --tabbar-altura: 48px;
+    }
+
+    .top-app-bar {
+        height: calc(var(--topbar-h) + env(safe-area-inset-top));
+    }
+
+    .bottom-tabbar {
+        border-radius: 16px 16px 0 0;
+    }
+
+    .tabbar-item {
+        flex-direction: row;
+        gap: 6px;
+        padding-top: 3px;
+    }
+
+    .tabbar-label {
+        font-size: 12px;
+    }
+}

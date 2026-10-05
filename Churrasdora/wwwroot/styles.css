@@ -3875,7 +3875,6 @@ body.light-theme .recent-empty-state {
     padding: 2px;
 }
 .combo-chips.recolhido {
-    max-height: 86px;
     overflow: hidden;
 }
 .combo-chips-mais {

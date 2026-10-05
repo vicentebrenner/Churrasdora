@@ -907,27 +907,31 @@ function renderizarChipsCombos() {
     ajustarRecolhimentoChips();
 }
 
-// Mostra no máximo 2 linhas de chips; o resto fica atrás de "Ver todos". O chip escolhido nunca fica escondido.
+// Mostra no máximo 2 linhas de chips; o que passar disso fica atrás de "Ver mais". Só aparece quando há chips escondidos,
+// e o chip escolhido nunca fica escondido.
 function ajustarRecolhimentoChips() {
     const el = document.getElementById('combo-chips');
     const mais = document.getElementById('combo-chips-mais');
     if (!el || !mais) return;
 
     el.classList.remove('recolhido');
-    const alturaCheia = el.offsetHeight;
-    el.classList.add('recolhido');
-    const alturaRecolhida = el.offsetHeight;
-    if (alturaCheia <= alturaRecolhida + 1) {
-        el.classList.remove('recolhido');
+    el.style.maxHeight = '';
+    const linhas = [...new Set([...el.children].map(c => c.offsetTop))].sort((a, b) => a - b);
+    if (linhas.length <= 2) {
         mais.hidden = true;
         return;
     }
 
+    const inicioTerceiraLinha = linhas[2];
     const ativo = el.querySelector('.ativo');
-    if (ativo && ativo.offsetTop + ativo.offsetHeight > alturaRecolhida) combosChipsExpandido = true;
-    el.classList.toggle('recolhido', !combosChipsExpandido);
+    if (ativo && ativo.offsetTop >= inicioTerceiraLinha) combosChipsExpandido = true;
+    if (!combosChipsExpandido) {
+        el.classList.add('recolhido');
+        el.style.maxHeight = `${inicioTerceiraLinha - 6}px`;
+    }
+    const escondidos = [...el.children].filter(c => c.offsetTop >= inicioTerceiraLinha).length;
     mais.hidden = false;
-    mais.textContent = combosChipsExpandido ? 'Ver menos' : `Ver todos (${el.children.length})`;
+    mais.textContent = combosChipsExpandido ? 'Ver menos' : `Ver mais (${escondidos})`;
 }
 
 let temporizadorRecolhimentoChips = null;

@@ -40,6 +40,8 @@ namespace Churrasdora.Controllers
         private const int SUPERADMIN_MAX_TENTATIVAS = 5;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
+        private const int DEFINIR_SENHA_LOGIN_RECENTE_SEGUNDOS = 600;
+
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
@@ -357,7 +359,7 @@ namespace Churrasdora.Controllers
             }
 
             // O nome vai dentro do JWT (claim "nome"), então devolve um token novo pra ele não ficar desatualizado.
-            return Ok(new { nome = user.Nome, token = GerarJwt(user) });
+            return Ok(new { nome = user.Nome, token = GerarJwt(user, ObterEmitidoEm() ?? 0) });
         }
 
         [HttpPost("alterar-senha")]
@@ -410,6 +412,51 @@ namespace Churrasdora.Controllers
             // O stamp mudou: derruba os outros tokens já (sem esperar o cache expirar) e devolve um novo pra este aparelho.
             _cache.Remove($"sstamp_{user.Id}");
             return Ok(new { mensagem = "Senha alterada com sucesso.", token = GerarJwt(user) });
+        }
+
+        private long? ObterEmitidoEm() => long.TryParse(User.FindFirstValue("emitido"), out var valor) ? valor : null;
+
+        // Conta que só entra com Google não tem senha pra provar quem é: exige login recente (token emitido há
+        // pouco) pra que um token roubado e antigo não consiga criar uma senha e se perpetuar na conta.
+        [HttpPost("definir-senha")]
+        [Authorize]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> DefinirSenha([FromBody] DefinirSenhaModel model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { mensagem = "Usuário não encontrado." });
+            }
+
+            if (await _userManager.HasPasswordAsync(user))
+            {
+                return BadRequest(new { mensagem = "Sua conta já tem senha. Use a opção Alterar senha." });
+            }
+
+            var emitidoEm = ObterEmitidoEm();
+            if (emitidoEm == null || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - emitidoEm.Value > DEFINIR_SENHA_LOGIN_RECENTE_SEGUNDOS)
+            {
+                return BadRequest(new { mensagem = "Por segurança, saia e entre de novo com o Google e tente em seguida (vale por 10 minutos).", loginRecenteNecessario = true });
+            }
+
+            if (string.IsNullOrEmpty(model.NovaSenha))
+            {
+                return BadRequest(new { mensagem = "Digite a nova senha." });
+            }
+
+            var result = await _userManager.AddPasswordAsync(user, model.NovaSenha);
+            if (!result.Succeeded)
+            {
+                var mensagem = string.Join(" ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { mensagem = string.IsNullOrWhiteSpace(mensagem) ? "Não foi possível definir a senha." : mensagem });
+            }
+
+            await RegistrarAuditoriaContaAsync("Definiu uma senha para a própria conta (login com Google)");
+
+            _cache.Remove($"sstamp_{user.Id}");
+            return Ok(new { mensagem = "Senha definida com sucesso.", token = GerarJwt(user, emitidoEm) });
         }
 
         private async Task RegistrarAuditoriaContaAsync(string acao)
@@ -491,7 +538,9 @@ namespace Churrasdora.Controllers
             return CryptographicOperations.FixedTimeEquals(bytesA, bytesB);
         }
 
-        private string GerarJwt(Usuario user)
+        // emitidoEm: quando o login aconteceu de verdade. Null = agora (login novo); ao renovar o token
+        // sem login (ex: trocar o nome) passe o valor original, senao um token roubado ganharia "login recente".
+        private string GerarJwt(Usuario user, long? emitidoEm = null)
         {
             var jwtKey = _configuration["Jwt:Key"];
             var key = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey!));
@@ -503,6 +552,7 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Email, user.Email!),
                 new Claim("nome", user.Nome),
                 new Claim("sstamp", user.SecurityStamp ?? string.Empty),
+                new Claim("emitido", (emitidoEm ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
@@ -580,6 +630,11 @@ namespace Churrasdora.Controllers
     public class AlterarMinhaSenhaModel
     {
         public string SenhaAtual { get; set; } = string.Empty;
+        public string NovaSenha { get; set; } = string.Empty;
+    }
+
+    public class DefinirSenhaModel
+    {
         public string NovaSenha { get; set; } = string.Empty;
     }
 

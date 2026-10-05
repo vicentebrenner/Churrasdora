@@ -316,6 +316,27 @@ function atualizarNavegacao(sectionId) {
     const tabbar = document.getElementById('bottom-tabbar');
     const indice = tabbar ? Array.from(tabbar.querySelectorAll('.tabbar-item[data-section]')).findIndex(btn => btn.dataset.section === aba) : -1;
     if (indice >= 0) tabbar.style.setProperty('--tabbar-indice', indice);
+    atualizarTituloTela(sectionId);
+}
+
+const TITULO_TELA = {
+    'home-section': 'Início',
+    'calculator-section': 'Novo churrasco',
+    'history-section': 'Histórico',
+    'detalhes-section': 'Detalhes',
+    'checklist-section': 'Checklist',
+    'profile-section': 'Perfil'
+};
+
+function atualizarTituloTela(sectionId = telaAtiva()) {
+    const el = document.getElementById('top-titulo-tela');
+    if (!el) return;
+    const titulo = sectionId === 'calculator-section' && churrascoEditandoId ? 'Editar churrasco' : (TITULO_TELA[sectionId] || '');
+    if (el.textContent === titulo) return;
+    el.textContent = titulo;
+    el.classList.remove('troca');
+    void el.offsetWidth;
+    el.classList.add('troca');
 }
 
 function atualizarAvatar() {
@@ -681,6 +702,7 @@ function editarChurrasco(id) {
     navigate('calculator-section');
 
     churrascoEditandoId = churras.id;
+    atualizarTituloTela('calculator-section');
     document.getElementById('nomeEvento').value = churras.nomeEvento;
     document.getElementById('localEvento').value = churras.localEvento || '';
     const dataEl = document.getElementById('dataEvento');
@@ -2238,10 +2260,12 @@ function abrirAlterarSenha() {
     });
     document.getElementById('alterar-senha-error-msg').textContent = '';
     document.getElementById('alterar-senha-titulo').textContent = temSenha ? 'Alterar Senha' : 'Definir Senha';
-    document.getElementById('alterar-senha-campos').style.display = temSenha ? '' : 'none';
-    document.getElementById('alterar-senha-sem-senha').style.display = temSenha ? 'none' : '';
-    document.getElementById('alterar-senha-email').textContent = currentEmail || '';
-    document.getElementById('btn-confirmar-alterar-senha').textContent = temSenha ? 'Salvar' : 'Enviar link';
+    document.getElementById('alterar-senha-intro').textContent = temSenha
+        ? 'Por segurança, confirme sua senha atual antes de escolher a nova.'
+        : 'Sua conta usa login com Google e ainda não tem senha. Escolha uma pra também poder entrar com e-mail e senha.';
+    document.getElementById('alterar-senha-atual-bloco').style.display = temSenha ? '' : 'none';
+    document.getElementById('btn-definir-por-email').style.display = temSenha ? 'none' : '';
+    document.getElementById('btn-confirmar-alterar-senha').textContent = temSenha ? 'Salvar' : 'Definir senha';
     document.getElementById('alterar-senha-modal').classList.add('active');
 }
 
@@ -2300,19 +2324,16 @@ async function enviarLinkSenhaPeloPerfil() {
 
 let salvandoSenha = false;
 async function confirmarAlterarSenha() {
-    if (!contaTemSenha()) {
-        enviarLinkSenhaPeloPerfil();
-        return;
-    }
     if (salvandoSenha) return;
 
+    const temSenha = contaTemSenha();
     const senhaAtual = document.getElementById('alterar-senha-atual').value;
     const novaSenha = document.getElementById('alterar-senha-nova').value;
     const confirmar = document.getElementById('alterar-senha-confirmar').value;
     const errorMsg = document.getElementById('alterar-senha-error-msg');
     errorMsg.textContent = '';
 
-    if (!senhaAtual) {
+    if (temSenha && !senhaAtual) {
         errorMsg.textContent = 'Digite sua senha atual.';
         return;
     }
@@ -2324,7 +2345,7 @@ async function confirmarAlterarSenha() {
         errorMsg.textContent = 'As senhas novas não são iguais.';
         return;
     }
-    if (novaSenha === senhaAtual) {
+    if (temSenha && novaSenha === senhaAtual) {
         errorMsg.textContent = 'A nova senha precisa ser diferente da atual.';
         return;
     }
@@ -2336,10 +2357,10 @@ async function confirmarAlterarSenha() {
     btn.disabled = true;
 
     try {
-        const res = await fetch(`${API_URL}/auth/alterar-senha`, {
+        const res = await fetch(`${API_URL}/auth/${temSenha ? 'alterar-senha' : 'definir-senha'}`, {
             method: 'POST',
             headers: cabecalhosAutenticados(),
-            body: JSON.stringify({ senhaAtual, novaSenha })
+            body: JSON.stringify(temSenha ? { senhaAtual, novaSenha } : { novaSenha })
         });
 
         if (res.status === 401) {
@@ -2354,10 +2375,16 @@ async function confirmarAlterarSenha() {
                 currentToken = data.token;
                 localStorage.setItem('churras_token', data.token);
             }
+            if (!temSenha) {
+                localStorage.setItem('churras_tem_senha', 'true');
+                atualizarTextoItemSenha();
+            }
             fecharAlterarSenha();
-            showToast('Senha alterada. Seus outros aparelhos foram desconectados.', 'success');
+            showToast(temSenha
+                ? 'Senha alterada. Seus outros aparelhos foram desconectados.'
+                : 'Senha definida. Agora você também pode entrar com e-mail e senha.', 'success');
         } else {
-            errorMsg.textContent = data.mensagem || 'Não foi possível alterar a senha.';
+            errorMsg.textContent = data.mensagem || 'Não foi possível salvar a senha.';
         }
     } catch (err) {
         errorMsg.textContent = 'Erro de conexão com o servidor.';

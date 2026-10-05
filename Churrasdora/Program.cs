@@ -182,6 +182,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.Converters.Add(new DataUtcJsonConverter());
     });
 
 // Limite global generoso cobre qualquer endpoint sem precisar configurar rota por rota; a

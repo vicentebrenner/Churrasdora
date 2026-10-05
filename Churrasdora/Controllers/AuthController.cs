@@ -447,7 +447,7 @@ namespace Churrasdora.Controllers
 
             try
             {
-                await _passwordResetService.EnviarLinkRedefinicaoAsync(user);
+                await _passwordResetService.EnviarLinkRedefinicaoEmSegundoPlanoAsync(user);
             }
             catch (Exception ex)
             {

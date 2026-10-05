@@ -22,6 +22,28 @@ namespace Churrasdora.Business.Services
 
         public async Task EnviarLinkRedefinicaoAsync(Usuario usuario)
         {
+            var (destino, assunto, corpoHtml) = await MontarEmailAsync(usuario);
+            await _emailSender.EnviarAsync(destino, assunto, corpoHtml);
+        }
+
+        public async Task EnviarLinkRedefinicaoEmSegundoPlanoAsync(Usuario usuario)
+        {
+            var (destino, assunto, corpoHtml) = await MontarEmailAsync(usuario);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _emailSender.EnviarAsync(destino, assunto, corpoHtml);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"[EsqueciSenha] Falha ao enviar e-mail para {destino}: {ex}");
+                }
+            });
+        }
+
+        private async Task<(string Destino, string Assunto, string CorpoHtml)> MontarEmailAsync(Usuario usuario)
+        {
             var token = await _userManager.GeneratePasswordResetTokenAsync(usuario);
             var baseUrl = _configuration["App:BaseUrl"] ?? "https://churrasdora-cigf.onrender.com";
             var link = $"{baseUrl}/churrasdora/redefinir-senha.html?email={WebUtility.UrlEncode(usuario.Email)}&token={WebUtility.UrlEncode(token)}";
@@ -37,7 +59,7 @@ namespace Churrasdora.Business.Services
                     <p style=""font-size: 13px; color: #888;"">Se você não pediu essa redefinição, ignore este e-mail com segurança — sua senha atual continua a mesma. Este link expira em 24 horas.</p>
                 </div>";
 
-            await _emailSender.EnviarAsync(usuario.Email!, "Redefinir sua senha - Churrasdora", corpoHtml);
+            return (usuario.Email!, "Redefinir sua senha - Churrasdora", corpoHtml);
         }
     }
 }

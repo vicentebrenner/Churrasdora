@@ -22,6 +22,21 @@ namespace Churrasdora.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Churrasdora.Business.Models.ComboOcultoUsuario", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ComboId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UsuarioId", "ComboId");
+
+                    b.HasIndex("ComboId");
+
+                    b.ToTable("CombosOcultosUsuario");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.ComboPredefinido", b =>
                 {
                     b.Property<Guid>("Id")
@@ -65,6 +80,9 @@ namespace Churrasdora.Migrations
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("Oculto")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Ordem")
                         .HasColumnType("integer");
@@ -652,6 +670,21 @@ namespace Churrasdora.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ComboOcultoUsuario", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.ComboPredefinido", null)
+                        .WithMany()
+                        .HasForeignKey("ComboId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.ComboPredefinido", b =>

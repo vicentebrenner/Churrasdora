@@ -4109,3 +4109,157 @@ body.light-theme .recent-empty-state {
 .icon-btn.favorito-ativo .material-symbols-outlined {
     font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
+
+.combos-resumo {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-sys-color-secondary-text);
+    margin: 0 2px 12px;
+}
+.combos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.combos-lista[hidden] {
+    display: none;
+}
+.combo-card {
+    background-color: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 16px;
+    padding: 14px 16px;
+}
+.combo-card-topo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.combo-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.combo-card-info strong {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.combo-card-sub {
+    font-size: 12px;
+    color: var(--md-sys-color-secondary-text);
+}
+.combo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.combo-tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.12);
+    color: var(--md-sys-color-on-surface);
+    white-space: nowrap;
+}
+.combo-card-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+.combo-usar-btn {
+    flex: 1 1 90px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--md-sys-color-primary);
+    color: #fff;
+    font-family: var(--md-sys-typescale-font);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.combo-acao-texto {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 12px;
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--md-sys-typescale-font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.combo-acao-texto .material-symbols-outlined {
+    font-size: 18px;
+}
+.combo-vazio-card {
+    text-align: center;
+    padding: 24px 18px;
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: 16px;
+    color: var(--md-sys-color-secondary-text);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.combo-vazio-card .material-symbols-outlined {
+    font-size: 40px;
+    color: var(--md-sys-color-primary);
+    margin-bottom: 6px;
+}
+.combo-vazio-card .combo-usar-btn {
+    margin-top: 14px;
+    width: 100%;
+}
+.combos-ocultos {
+    margin-top: 18px;
+}
+.combos-ocultos-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 2px;
+    border: none;
+    background: none;
+    color: var(--md-sys-color-secondary-text);
+    font-family: var(--md-sys-typescale-font);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+.combos-ocultos-toggle .material-symbols-outlined {
+    font-size: 20px;
+    transition: transform 0.2s ease;
+}
+.combos-ocultos-toggle[aria-expanded="true"] .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+.combos-ocultos[hidden] {
+    display: none;
+}
+.combos-lista-aviso {
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+    padding: 4px 2px;
+}
+@media (max-width: 360px) {
+    .combo-card {
+        padding: 12px;
+    }
+}

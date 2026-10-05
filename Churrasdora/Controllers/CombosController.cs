@@ -37,10 +37,14 @@ namespace Churrasdora.Controllers
                     ? new List<ComboPredefinido>()
                     : await _comboRepository.ListarDoUsuario(usuarioId);
 
+                var ocultosGerais = usuarioId == null
+                    ? new HashSet<Guid>()
+                    : await _comboRepository.IdsGeraisOcultosPor(usuarioId);
+
                 return Ok(new
                 {
-                    gerais = gerais.Select(ComboValidacao.Projetar),
-                    pessoais = pessoais.Select(ComboValidacao.Projetar),
+                    gerais = gerais.Select(c => ComboValidacao.Projetar(c, ocultosGerais.Contains(c.Id))),
+                    pessoais = pessoais.Select(c => ComboValidacao.Projetar(c)),
                     limitePessoais = ComboValidacao.LimitePessoais
                 });
             }
@@ -122,6 +126,38 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao favoritar combo {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro ao favoritar o combo." });
+            }
+        }
+
+        [HttpPut("{id}/oculto")]
+        public async Task<IActionResult> Ocultar(Guid id, [FromBody] OcultoModel modelo)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+
+                if (User.IsInRole("SuperAdmin"))
+                    return BadRequest(new { mensagem = "O Super Admin gerencia os combos pelo painel admin." });
+
+                var pessoal = await _comboRepository.ObterDoUsuario(id, usuarioId);
+                if (pessoal != null)
+                {
+                    pessoal.Oculto = modelo.Oculto;
+                    await _comboRepository.Salvar();
+                    return Ok(ComboValidacao.Projetar(pessoal));
+                }
+
+                var geral = await _comboRepository.ObterGeral(id);
+                if (geral == null) return NotFound(new { mensagem = "Combo não encontrado." });
+
+                await _comboRepository.DefinirOcultoGeral(usuarioId, id, modelo.Oculto);
+                return Ok(ComboValidacao.Projetar(geral, modelo.Oculto));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao ocultar combo {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao ocultar o combo." });
             }
         }
 

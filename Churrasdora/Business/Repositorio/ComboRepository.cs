@@ -60,6 +60,30 @@ namespace Churrasdora.Business.Repositorio
             return (maior ?? 0) + 1;
         }
 
+        public async Task<HashSet<Guid>> IdsGeraisOcultosPor(string usuarioId)
+        {
+            var ids = await _context.CombosOcultosUsuario
+                .AsNoTracking()
+                .Where(o => o.UsuarioId == usuarioId)
+                .Select(o => o.ComboId)
+                .ToListAsync();
+            return ids.ToHashSet();
+        }
+
+        public async Task DefinirOcultoGeral(string usuarioId, Guid comboId, bool oculto)
+        {
+            var existente = await _context.CombosOcultosUsuario.FindAsync(usuarioId, comboId);
+            if (oculto && existente == null)
+            {
+                _context.CombosOcultosUsuario.Add(new ComboOcultoUsuario { UsuarioId = usuarioId, ComboId = comboId });
+            }
+            else if (!oculto && existente != null)
+            {
+                _context.CombosOcultosUsuario.Remove(existente);
+            }
+            await _context.SaveChangesAsync();
+        }
+
         public async Task ReposicionarGeral(Guid id, int posicao)
         {
             var gerais = await _context.CombosPredefinidos

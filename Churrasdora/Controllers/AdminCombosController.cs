@@ -31,7 +31,7 @@ namespace Churrasdora.Controllers
             try
             {
                 var gerais = await _comboRepository.ListarGerais();
-                return Ok(gerais.Select(ComboValidacao.Projetar));
+                return Ok(gerais.Select(c => ComboValidacao.Projetar(c)));
             }
             catch (Exception ex)
             {

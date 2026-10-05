@@ -911,8 +911,9 @@ function ordenarPessoais(lista) {
 function renderizarChipsCombos() {
     const el = document.getElementById('combo-chips');
     if (!el) return;
-    const gerais = combosCache ? combosCache.gerais : [];
-    const pessoais = combosCache ? combosCache.pessoais : [];
+    const visivel = c => !c.oculto || c.id === comboSelecionadoId;
+    const gerais = combosCache ? combosCache.gerais.filter(visivel) : [];
+    const pessoais = combosCache ? combosCache.pessoais.filter(visivel) : [];
     const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}<span class="combo-chip-nome">${escapeHtml(nome)}</span></button>`;
 
     let html = chip('', 'Personalizado', ' combo-chip-zero', 'edit');
@@ -1176,34 +1177,187 @@ async function confirmarSalvarCombo(modo) {
     }
 }
 
-function renderizarMeusCombos() {
-    const lista = document.getElementById('meus-combos-lista');
-    const limiteEl = document.getElementById('meus-combos-limite');
-    if (!lista) return;
-    const pessoais = combosCache ? ordenarPessoais(combosCache.pessoais) : [];
-    if (pessoais.length === 0) {
-        lista.innerHTML = '<div class="combo-vazio">Você ainda não salvou nenhum combo.<br>Depois de calcular um churrasco, toque em "Salvar como combo" na tela do resultado.</div>';
-    } else {
-        lista.innerHTML = pessoais.map(c => `
-            <div class="combo-linha">
-                <div class="combo-linha-texto">
-                    <strong>${escapeHtml(c.nome)}</strong>
-                    <span>${c.totalItens} ${c.totalItens === 1 ? 'item' : 'itens'}</span>
+// A API devolve datas UTC com "Z"; sem ele (cache antigo) o navegador leria como horário local.
+function lerDataUtc(texto) {
+    const s = String(texto || '');
+    return new Date(/(Z|[+-]\d\d:?\d\d)$/.test(s) ? s : s + 'Z');
+}
+
+function textoPlural(n, singular, plural) {
+    return `${n} ${n === 1 ? singular : plural}`;
+}
+
+function textoUltimoUso(combo) {
+    if (!combo.ultimoUsoEm) return 'Nunca usado';
+    const dias = Math.floor((Date.now() - lerDataUtc(combo.ultimoUsoEm).getTime()) / 86400000);
+    if (dias <= 0) return 'Usado hoje';
+    if (dias === 1) return 'Usado ontem';
+    if (dias < 30) return `Usado há ${dias} dias`;
+    const meses = Math.floor(dias / 30);
+    return meses === 1 ? 'Usado há 1 mês' : `Usado há ${meses} meses`;
+}
+
+function etiquetasCombo(c) {
+    const carnes = c.cortesBovinos.length + c.cortesSuinos.length + c.cortesFrango.length + c.cortesCordeiro.length;
+    return [
+        [carnes, 'carne', 'carnes'],
+        [c.petiscos.length, 'acompanhamento', 'acompanhamentos'],
+        [c.molhos.length + c.temperos.length, 'molho ou tempero', 'molhos e temperos'],
+        [c.bebidas.length, 'bebida', 'bebidas'],
+        [c.itensExtras.length, 'extra', 'extras']
+    ].filter(p => p[0] > 0).map(p => textoPlural(p[0], p[1], p[2]));
+}
+
+function botaoIcone(acao, id, icone, titulo, extraClasse = '', pressionado = null) {
+    const aria = pressionado === null ? '' : ` aria-pressed="${pressionado}"`;
+    return `<button type="button" class="icon-btn${extraClasse}" data-combo-acao="${acao}" data-combo-id="${id}" title="${titulo}" aria-label="${titulo}"${aria}><span class="material-symbols-outlined">${icone}</span></button>`;
+}
+
+function cartaoCombo(c, pessoal) {
+    const id = escapeHtml(c.id);
+    const nome = escapeHtml(c.nome);
+    const sub = pessoal ? textoUltimoUso(c) : textoPlural(c.totalItens, 'item', 'itens');
+    const estrela = pessoal
+        ? botaoIcone('favoritar', id, 'star', c.favorito ? 'Remover dos favoritos' : 'Favoritar', c.favorito ? ' favorito-ativo' : '', !!c.favorito)
+        : '';
+    const tags = etiquetasCombo(c).map(t => `<span class="combo-tag">${t}</span>`).join('');
+    const ocultar = c.oculto
+        ? botaoIcone('mostrar', id, 'visibility', 'Mostrar de novo nos chips')
+        : botaoIcone('ocultar', id, 'visibility_off', 'Ocultar dos chips');
+    const acoes = pessoal
+        ? `${botaoIcone('editar', id, 'edit', 'Editar combo')}${ocultar}${botaoIcone('excluir', id, 'delete', 'Excluir combo')}`
+        : `<button type="button" class="combo-acao-texto" data-combo-acao="copiar" data-combo-id="${id}" title="Criar uma cópia sua pra ajustar"><span class="material-symbols-outlined">content_copy</span>Copiar</button>${ocultar}`;
+    return `
+        <div class="combo-card">
+            <div class="combo-card-topo">
+                <div class="combo-card-info">
+                    <strong>${nome}</strong>
+                    <span class="combo-card-sub">${sub}</span>
                 </div>
-                <button type="button" class="icon-btn${c.favorito ? ' favorito-ativo' : ''}" data-combo-acao="favoritar" data-combo-id="${escapeHtml(c.id)}" aria-pressed="${!!c.favorito}" title="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'}" aria-label="${c.favorito ? 'Remover dos favoritos' : 'Favoritar'} o combo ${escapeHtml(c.nome)}">
-                    <span class="material-symbols-outlined">star</span>
-                </button>
-                <button type="button" class="icon-btn" data-combo-acao="editar" data-combo-id="${escapeHtml(c.id)}" title="Editar combo" aria-label="Editar combo ${escapeHtml(c.nome)}">
-                    <span class="material-symbols-outlined">edit</span>
-                </button>
-                <button type="button" class="icon-btn" data-combo-acao="excluir" data-combo-id="${escapeHtml(c.id)}" title="Excluir combo" aria-label="Excluir combo ${escapeHtml(c.nome)}">
-                    <span class="material-symbols-outlined">delete</span>
-                </button>
-            </div>`).join('');
+                ${estrela}
+            </div>
+            <div class="combo-tags">${tags}</div>
+            <div class="combo-card-acoes">
+                <button type="button" class="combo-usar-btn" data-combo-acao="usar" data-combo-id="${id}">Usar</button>
+                ${acoes}
+            </div>
+        </div>`;
+}
+
+let combosOcultosAberto = false;
+
+function renderizarMeusCombos() {
+    const listaPessoais = document.getElementById('meus-combos-lista');
+    if (!listaPessoais) return;
+    const listaApp = document.getElementById('combos-app-lista');
+    const blocoOcultos = document.getElementById('combos-ocultos-bloco');
+    const listaOcultos = document.getElementById('combos-ocultos-lista');
+    const toggleOcultos = document.getElementById('combos-ocultos-toggle');
+    const resumo = document.getElementById('meus-combos-resumo');
+
+    const pessoais = combosCache ? ordenarPessoais(combosCache.pessoais) : [];
+    const gerais = combosCache ? combosCache.gerais : [];
+    const limite = combosCache ? combosCache.limitePessoais : 15;
+    const pessoaisVisiveis = pessoais.filter(c => !c.oculto);
+    const geraisVisiveis = gerais.filter(c => !c.oculto);
+    const ocultos = [...pessoais.filter(c => c.oculto).map(c => [c, true]), ...gerais.filter(c => c.oculto).map(c => [c, false])];
+
+    const favoritos = pessoais.filter(c => c.favorito).length;
+    resumo.textContent = `${pessoais.length} de ${limite} combos${favoritos ? ` · ${textoPlural(favoritos, 'favorito', 'favoritos')}` : ''}${ocultos.length ? ` · ${textoPlural(ocultos.length, 'oculto', 'ocultos')}` : ''}`;
+
+    if (pessoais.length === 0) {
+        listaPessoais.innerHTML = `
+            <div class="combo-vazio-card">
+                <span class="material-symbols-outlined">bookmarks</span>
+                <div>Você ainda não tem combos seus.<br>Monte um churrasco e salve a seleção na tela do resultado, ou copie um combo do app abaixo e ajuste do seu jeito.</div>
+                <button type="button" class="combo-usar-btn" data-combo-acao="novo-churrasco">Montar meu primeiro churrasco</button>
+            </div>`;
+    } else if (pessoaisVisiveis.length === 0) {
+        listaPessoais.innerHTML = '<div class="combos-lista-aviso">Todos os seus combos estão ocultos.</div>';
+    } else {
+        listaPessoais.innerHTML = pessoaisVisiveis.map(c => cartaoCombo(c, true)).join('');
     }
-    if (limiteEl) {
-        const limite = combosCache ? combosCache.limitePessoais : 10;
-        limiteEl.textContent = `${pessoais.length} de ${limite} combos`;
+
+    listaApp.innerHTML = geraisVisiveis.length
+        ? geraisVisiveis.map(c => cartaoCombo(c, false)).join('')
+        : '<div class="combos-lista-aviso">Nenhum combo do app visível.</div>';
+
+    blocoOcultos.hidden = ocultos.length === 0;
+    if (ocultos.length > 0) {
+        listaOcultos.innerHTML = ocultos.map(([c, pessoal]) => cartaoCombo(c, pessoal)).join('');
+        listaOcultos.hidden = !combosOcultosAberto;
+        toggleOcultos.setAttribute('aria-expanded', String(combosOcultosAberto));
+        toggleOcultos.innerHTML = `<span>Ocultos (${ocultos.length})</span><span class="material-symbols-outlined">expand_more</span>`;
+    }
+}
+
+function usarCombo(id) {
+    const combo = todosCombos().find(c => c.id === id);
+    if (!combo) return;
+    if (churrascoEditandoId !== null) cancelarEdicao();
+    navigate('calculator-section');
+    comboSelecionadoId = '';
+    selecionarCombo(id);
+}
+
+async function copiarComboDoApp(id) {
+    const base = combosCache && combosCache.gerais.find(c => c.id === id);
+    if (!base) return;
+    const limite = combosCache.limitePessoais;
+    if (combosCache.pessoais.length >= limite) {
+        showToast(`Você já tem ${limite} combos. Exclua um pra copiar outro.`, 'error');
+        return;
+    }
+    const corpo = { nome: nomeUnicoCombo(`${base.nome} (meu)`) };
+    CATALOGO_COMBO.forEach(g => { corpo[g.campo] = base[g.campo] || []; });
+    try {
+        const res = await fetch(`${API_URL}/combos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify(corpo)
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) {
+            const erro = await res.json().catch(() => null);
+            showToast((erro && erro.mensagem) || 'Não foi possível copiar o combo.', 'error');
+            return;
+        }
+        const novo = await res.json();
+        await carregarCombos(true);
+        showToast('Copiado para os seus combos. Ajuste do seu jeito.', 'success');
+        abrirEditorCombo(novo.id);
+    } catch (err) {
+        showToast('Erro de conexão. Tente novamente.', 'error');
+    }
+}
+
+async function definirOcultoCombo(id, oculto) {
+    const combo = todosCombos().find(c => c.id === id);
+    if (!combo) return;
+    const aplicar = valor => {
+        combo.oculto = valor;
+        renderizarMeusCombos();
+        renderizarChipsCombos();
+    };
+    aplicar(oculto);
+    try {
+        const res = await fetch(`${API_URL}/combos/${encodeURIComponent(id)}/oculto`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ oculto })
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) throw new Error('falhou');
+        showToast(oculto ? `Combo "${combo.nome}" oculto. Você o encontra em "Ocultos".` : `Combo "${combo.nome}" voltou pros chips.`, 'success');
+    } catch (err) {
+        aplicar(!oculto);
+        showToast('Não foi possível atualizar o combo. Tente de novo.', 'error');
     }
 }
 
@@ -1315,6 +1469,11 @@ async function confirmarExcluirCombo() {
 }
 
 document.addEventListener('click', (event) => {
+    if (event.target.closest('#combos-ocultos-toggle')) {
+        combosOcultosAberto = !combosOcultosAberto;
+        renderizarMeusCombos();
+        return;
+    }
     if (event.target.closest('#combo-chips-mais')) {
         combosChipsExpandido = !combosChipsExpandido;
         ajustarRecolhimentoChips();
@@ -1330,6 +1489,14 @@ document.addEventListener('click', (event) => {
     if (acao.dataset.comboAcao === 'editar') abrirEditorCombo(acao.dataset.comboId);
     else if (acao.dataset.comboAcao === 'excluir') abrirExcluirCombo(acao.dataset.comboId);
     else if (acao.dataset.comboAcao === 'favoritar') alternarFavorito(acao.dataset.comboId);
+    else if (acao.dataset.comboAcao === 'usar') usarCombo(acao.dataset.comboId);
+    else if (acao.dataset.comboAcao === 'copiar') copiarComboDoApp(acao.dataset.comboId);
+    else if (acao.dataset.comboAcao === 'ocultar') definirOcultoCombo(acao.dataset.comboId, true);
+    else if (acao.dataset.comboAcao === 'mostrar') definirOcultoCombo(acao.dataset.comboId, false);
+    else if (acao.dataset.comboAcao === 'novo-churrasco') {
+        if (churrascoEditandoId !== null) cancelarEdicao();
+        navigate('calculator-section');
+    }
 });
 
 async function alternarFavorito(id) {

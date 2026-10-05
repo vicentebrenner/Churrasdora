@@ -26,10 +26,15 @@ namespace Churrasdora.Controllers
         public bool Favorito { get; set; }
     }
 
+    public class OcultoModel
+    {
+        public bool Oculto { get; set; }
+    }
+
     public static class ComboValidacao
     {
         public const int LimiteNome = 30;
-        public const int LimitePessoais = 10;
+        public const int LimitePessoais = 15;
 
         // Copia nome e itens do modelo pro combo, rejeitando nome inválido, valor fora do enum ou combo vazio.
         public static string? Aplicar(ComboModel modelo, ComboPredefinido combo)
@@ -81,8 +86,12 @@ namespace Churrasdora.Controllers
             return true;
         }
 
-        public static object Projetar(ComboPredefinido c) => new
+        public static object Projetar(ComboPredefinido c) => Projetar(c, c.Oculto);
+
+        // Pros combos gerais, "oculto" vem da tabela por usuário, não da coluna do combo.
+        public static object Projetar(ComboPredefinido c, bool oculto) => new
         {
+            oculto,
             id = c.Id,
             nome = c.Nome,
             ordem = c.Ordem,

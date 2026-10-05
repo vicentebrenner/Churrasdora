@@ -15,6 +15,9 @@ namespace Churrasdora.Business.Models
         public bool Favorito { get; set; }
         public DateTime? UltimoUsoEm { get; set; }
 
+        // Combo pessoal escondido dos chips do formulário (continua listado em Meus combos).
+        public bool Oculto { get; set; }
+
         public List<CorteBovino> CortesBovinos { get; set; } = new List<CorteBovino>();
         public List<CorteSuino> CortesSuinos { get; set; } = new List<CorteSuino>();
         public List<CorteFrango> CortesFrango { get; set; } = new List<CorteFrango>();

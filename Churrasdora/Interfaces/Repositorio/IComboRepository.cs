@@ -23,6 +23,12 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task<int> ProximaOrdemGeral();
 
+        /// <summary>Ids dos combos gerais que esse usuário ocultou.</summary>
+        Task<HashSet<Guid>> IdsGeraisOcultosPor(string usuarioId);
+
+        /// <summary>Oculta ou mostra de novo um combo geral só pra esse usuário (idempotente).</summary>
+        Task DefinirOcultoGeral(string usuarioId, Guid comboId, bool oculto);
+
         /// <summary>Move o combo geral pra posição (1 = primeiro) e renumera os outros de 1 a N, sem buracos nem repetidos.</summary>
         Task ReposicionarGeral(Guid id, int posicao);
 

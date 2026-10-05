@@ -4069,3 +4069,11 @@ body.light-theme .recent-empty-state {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+@media (max-width: 360px) {
+    #combo-salvar-modal .combo-salvar-rodape .btn {
+        font-size: 13px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}

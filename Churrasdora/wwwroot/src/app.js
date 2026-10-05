@@ -393,7 +393,7 @@ async function carregarHistorico() {
         }
 
         listEl.innerHTML = data.map(churras => {
-            const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
+            const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data não informada';
             return `
                 <div class="history-item" data-churrasco-id="${churras.id}">
                     <div class="history-left">
@@ -557,7 +557,7 @@ function atualizarDashboardHome(data) {
     const recentItems = sortedData.slice(0, 2);
 
     recentListEl.innerHTML = recentItems.map(churras => {
-        const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data Indefinida';
+        const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data não informada';
         return `
             <div class="recent-activity-item" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})'>
                 <div class="activity-left">
@@ -1083,14 +1083,21 @@ async function abrirSalvarComoCombo() {
 
     document.getElementById('combo-salvar-nome').value = base ? nomeSugeridoModificado(base.nome) : nomeSugeridoCombo();
     document.getElementById('combo-salvar-erro').textContent = '';
-    document.getElementById('btn-combo-salvar-novo').disabled = atingiu;
+    const btnNovo = document.getElementById('btn-combo-salvar-novo');
     const btnAtualizar = document.getElementById('btn-combo-atualizar');
+    btnNovo.disabled = atingiu;
     btnAtualizar.style.display = basePessoal ? '' : 'none';
+    // Mexendo num combo seu, "Atualizar" é a ação principal (em cima); "Salvar como novo" vira a alternativa.
+    btnAtualizar.className = 'btn primary-btn';
+    btnAtualizar.style.order = '1';
+    btnNovo.className = basePessoal ? 'btn secondary-btn' : 'btn primary-btn';
+    btnNovo.style.order = '2';
     if (basePessoal) btnAtualizar.textContent = 'Atualizar este combo';
+    document.querySelector('label[for="combo-salvar-nome"]').textContent = basePessoal ? 'Nome, se salvar como novo' : 'Nome do combo';
 
     const partes = [];
     if (base) partes.push(`Baseado em "${base.nome}".`);
-    if (basePessoal) partes.push('Atualizar troca os itens desse combo e mantém o nome.');
+    if (basePessoal) partes.push('Atualizar troca os itens desse combo e mantém o nome dele.');
     if (atingiu) partes.push(`Você já tem ${limite} combos salvos${basePessoal ? '.' : '. Exclua um em Perfil › Meus combos para salvar outro.'}`);
     document.getElementById('combo-salvar-ajuda').textContent = partes.join(' ');
     document.getElementById('combo-salvar-modal').classList.add('active');
@@ -1393,7 +1400,7 @@ function abrirDetalhes(churras) {
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">location_on</span>
-                ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Não Definido'}
+                ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Local não informado'}
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">group</span>
@@ -3189,7 +3196,7 @@ function abrirExportacaoWhatsApp() {
     }
     
     const horario = c.horarioEvento ? `${c.horarioEvento}h` : 'a definir';
-    const local = c.localEvento || 'Não Definido';
+    const local = c.localEvento || 'a definir';
     
     const convidados = [];
     if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);

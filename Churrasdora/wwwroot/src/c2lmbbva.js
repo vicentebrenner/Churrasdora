@@ -608,7 +608,7 @@ function renderizarChurrascos(churrascos) {
         tr.innerHTML = `
             <td data-label="Evento">
                 <div style="font-weight: 500;">${escapeHtml(c.nomeEvento)}</div>
-                <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.localEvento ? escapeHtml(c.localEvento) : 'Local não definido'}</div>
+                <div style="font-size: 12px; color: var(--admin-text-secondary);">${c.localEvento ? escapeHtml(c.localEvento) : 'Local não informado'}</div>
             </td>
             <td data-label="Dono (Usuário)">
                 <div style="font-weight: 500;">${escapeHtml(c.usuarioNome)}</div>

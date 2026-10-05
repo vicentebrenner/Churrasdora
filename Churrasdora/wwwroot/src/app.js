@@ -817,9 +817,17 @@ function cancelarEdicao() {
 
 let combosCache = null;
 let comboSelecionadoId = '';
+let combosCarregadosEm = 0;
+const COMBOS_CACHE_MS = 5 * 60 * 1000;
 
-async function carregarCombos() {
+async function carregarCombos(forcar = false) {
     if (!currentToken) return;
+    if (!forcar && combosCache && Date.now() - combosCarregadosEm < COMBOS_CACHE_MS) {
+        renderizarChipsCombos();
+        renderizarMeusCombos();
+        atualizarCardSalvarCombo();
+        return;
+    }
     try {
         const res = await fetch(`${API_URL}/combos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
         if (res.status === 401) {
@@ -828,6 +836,7 @@ async function carregarCombos() {
         }
         if (!res.ok) return;
         combosCache = await res.json();
+        combosCarregadosEm = Date.now();
     } catch (err) {
         return;
     }
@@ -939,7 +948,7 @@ async function salvarComboDoFormulario(combo) {
         });
         if (res.ok) {
             showToast(`Combo "${combo.nome}" salvo.`, 'success');
-            carregarCombos();
+            carregarCombos(true);
             return;
         }
         const erro = await res.json().catch(() => null);
@@ -1031,7 +1040,7 @@ async function confirmarEditorCombo() {
         }
         fecharEditorCombo();
         showToast('Combo atualizado.', 'success');
-        carregarCombos();
+        carregarCombos(true);
     } catch (err) {
         erroEl.textContent = 'Erro de conexão. Tente novamente.';
     } finally {
@@ -1076,7 +1085,7 @@ async function confirmarExcluirCombo() {
         }
         if (comboSelecionadoId === id) comboSelecionadoId = '';
         showToast('Combo excluído.', 'success');
-        carregarCombos();
+        carregarCombos(true);
     } catch (err) {
         showToast('Erro de conexão. Tente novamente.', 'error');
     } finally {

@@ -900,7 +900,11 @@ let combosChipsExpandido = false;
 
 // Favoritos primeiro; o resto, do usado mais recentemente pro menos (combo nunca usado conta pela data de criação).
 function ordenarPessoais(lista) {
-    const chave = c => new Date(c.ultimoUsoEm || c.dataCriacao).getTime() || 0;
+    // A API devolve datas UTC sem o "Z"; sem ele o navegador lê como horário local e a comparação com a data local do uso erra.
+    const chave = c => {
+        const texto = String(c.ultimoUsoEm || c.dataCriacao || '');
+        return new Date(/(Z|[+-]\d\d:?\d\d)$/.test(texto) ? texto : texto + 'Z').getTime() || 0;
+    };
     return [...lista].sort((a, b) => (Number(b.favorito) - Number(a.favorito)) || (chave(b) - chave(a)));
 }
 

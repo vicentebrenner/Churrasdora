@@ -33,7 +33,7 @@ namespace Churrasdora.Controllers
 
     public static class ComboValidacao
     {
-        public const int LimiteNome = 30;
+        public const int LimiteNome = 40;
         public const int LimitePessoais = 15;
 
         // Copia nome e itens do modelo pro combo, rejeitando nome inválido, valor fora do enum ou combo vazio.

@@ -992,6 +992,7 @@ function nomeSugeridoCombo() {
 
 const comboBaseDoChurrasco = {};
 const SUFIXO_COMBO_MODIFICADO = ' modificado';
+const LIMITE_NOME_COMBO = 40;
 
 function combosIguais(combo, itens) {
     return CATALOGO_COMBO.every(g => {
@@ -1042,18 +1043,18 @@ function atualizarBotaoSalvarCombo() {
 
 function nomeUnicoCombo(base) {
     const usados = new Set(todosCombos().map(c => c.nome.trim().toLowerCase()));
-    let nome = base.slice(0, 30).trim();
+    let nome = base.slice(0, LIMITE_NOME_COMBO).trim();
     let n = 2;
     while (usados.has(nome.toLowerCase())) {
         const sufixo = ` ${n++}`;
-        nome = base.slice(0, 30 - sufixo.length).trim() + sufixo;
+        nome = base.slice(0, LIMITE_NOME_COMBO - sufixo.length).trim() + sufixo;
     }
     return nome;
 }
 
 function nomeSugeridoModificado(nomeBase) {
     const raiz = nomeBase.replace(/\s+modificado(\s+\d+)?$/i, '').trim();
-    return nomeUnicoCombo(raiz.slice(0, 30 - SUFIXO_COMBO_MODIFICADO.length).trim() + SUFIXO_COMBO_MODIFICADO);
+    return nomeUnicoCombo(raiz.slice(0, LIMITE_NOME_COMBO - SUFIXO_COMBO_MODIFICADO.length).trim() + SUFIXO_COMBO_MODIFICADO);
 }
 
 let salvarComboCtx = null;
@@ -1309,7 +1310,7 @@ async function copiarComboDoApp(id) {
         showToast(`Você já tem ${limite} combos. Exclua um pra copiar outro.`, 'error');
         return;
     }
-    const corpo = { nome: nomeUnicoCombo(`${base.nome} (meu)`) };
+    const corpo = { nome: nomeUnicoCombo(`${base.nome} (personalizado)`) };
     CATALOGO_COMBO.forEach(g => { corpo[g.campo] = base[g.campo] || []; });
     try {
         const res = await fetch(`${API_URL}/combos`, {

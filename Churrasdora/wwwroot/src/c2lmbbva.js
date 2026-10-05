@@ -1680,7 +1680,7 @@ async function abrirEditorCombo(id) {
         html: `
             <div class="combo-editor-campos">
                 <label>Nome
-                    <input type="text" id="combo-nome" maxlength="30" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Churrasco simples">
+                    <input type="text" id="combo-nome" maxlength="40" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Churrasco simples">
                 </label>
                 <label>Posição na lista
                     <select id="combo-ordem">${opcoesPosicao}</select>

@@ -4011,3 +4011,26 @@ body.light-theme .recent-empty-state {
     flex-shrink: 0;
     accent-color: var(--md-sys-color-primary);
 }
+
+@media (max-width: 400px) {
+    #combo-editor-modal .modal-body {
+        padding: 16px;
+    }
+    .combo-sel-grupo {
+        padding: 4px 10px 10px;
+    }
+}
+@media (max-height: 500px) {
+    #combo-editor-modal .modal-header {
+        padding: 10px 20px;
+    }
+    #combo-editor-modal .modal-body {
+        padding: 12px 20px;
+    }
+    #combo-editor-modal .modal-footer {
+        padding: 10px 20px;
+    }
+    #combo-editor-modal .combo-editor-itens {
+        margin-top: 10px;
+    }
+}

@@ -3739,6 +3739,10 @@ body.light-theme .recent-empty-state {
 #link-enviado-modal .modal-intro {
     text-wrap: balance;
 }
+#alterar-senha-intro {
+    text-align: center;
+    text-wrap: balance;
+}
 .email-chip {
     max-width: 100%;
     margin: 0 0 14px;
@@ -3783,6 +3787,7 @@ body.light-theme .recent-empty-state {
     .modal-footer.modal-footer-lado-a-lado .btn {
         flex: 1;
         width: auto;
+        white-space: nowrap;
     }
 }
 

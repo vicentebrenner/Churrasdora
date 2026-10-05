@@ -2265,7 +2265,7 @@ function abrirAlterarSenha() {
         : 'Sua conta usa login com Google e ainda não tem senha. Escolha uma pra também poder entrar com e-mail e senha.';
     document.getElementById('alterar-senha-atual-bloco').style.display = temSenha ? '' : 'none';
     document.getElementById('btn-definir-por-email').style.display = temSenha ? 'none' : '';
-    document.getElementById('btn-confirmar-alterar-senha').textContent = temSenha ? 'Salvar' : 'Definir senha';
+    document.getElementById('btn-confirmar-alterar-senha').textContent = 'Salvar';
     document.getElementById('alterar-senha-modal').classList.add('active');
 }
 

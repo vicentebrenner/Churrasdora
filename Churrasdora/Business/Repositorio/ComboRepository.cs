@@ -60,6 +60,25 @@ namespace Churrasdora.Business.Repositorio
             return (maior ?? 0) + 1;
         }
 
+        public async Task ReposicionarGeral(Guid id, int posicao)
+        {
+            var gerais = await _context.CombosPredefinidos
+                .Where(c => c.UsuarioId == null)
+                .OrderBy(c => c.Ordem).ThenBy(c => c.DataCriacao)
+                .ToListAsync();
+
+            var alvo = gerais.FirstOrDefault(c => c.Id == id);
+            if (alvo == null) return;
+
+            gerais.Remove(alvo);
+            gerais.Insert(Math.Clamp(posicao - 1, 0, gerais.Count), alvo);
+            for (var i = 0; i < gerais.Count; i++)
+            {
+                gerais[i].Ordem = i + 1;
+            }
+            await _context.SaveChangesAsync();
+        }
+
         public async Task Adicionar(ComboPredefinido combo)
         {
             _context.CombosPredefinidos.Add(combo);

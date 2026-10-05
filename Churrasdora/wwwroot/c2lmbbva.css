@@ -1652,3 +1652,4 @@ a.sentry-issue-titulo:hover {
 .combo-editor-campos input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--admin-border); background: transparent; color: inherit; font-size: 14px; }
 .combo-editor-scroll { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
 .combo-sel-item span { min-width: 0; overflow-wrap: anywhere; }
+.combo-editor-campos select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--admin-border); background: var(--admin-surface); color: inherit; font-size: 14px; }

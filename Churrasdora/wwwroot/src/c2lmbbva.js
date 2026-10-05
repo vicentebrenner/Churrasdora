@@ -1665,7 +1665,14 @@ function renderizarTabelaCombos() {
 async function abrirEditorCombo(id) {
     const existente = id ? combosAtuais.find(c => c.id === id) : null;
     if (id && !existente) return;
-    const proximaOrdem = combosAtuais.reduce((m, c) => Math.max(m, c.ordem), 0) + 1;
+    // Posição = lugar na lista (a API já devolve ordenado); novo combo começa na última posição.
+    const totalPosicoes = combosAtuais.length + (existente ? 0 : 1);
+    const posicaoAtual = existente ? combosAtuais.indexOf(existente) + 1 : totalPosicoes;
+    const opcoesPosicao = Array.from({ length: totalPosicoes }, (_, i) => {
+        const n = i + 1;
+        const rotulo = totalPosicoes === 1 ? '1º (único)' : n === 1 ? '1º (primeiro)' : n === totalPosicoes ? `${n}º (último)` : `${n}º`;
+        return `<option value="${n}"${n === posicaoAtual ? ' selected' : ''}>${rotulo}</option>`;
+    }).join('');
 
     const resultado = await Swal.fire({
         title: existente ? 'Editar combo' : 'Novo combo',
@@ -1675,8 +1682,8 @@ async function abrirEditorCombo(id) {
                 <label>Nome
                     <input type="text" id="combo-nome" maxlength="30" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Churrasco simples">
                 </label>
-                <label>Ordem
-                    <input type="number" id="combo-ordem" min="1" max="999" value="${existente ? existente.ordem : proximaOrdem}">
+                <label>Posição na lista
+                    <select id="combo-ordem">${opcoesPosicao}</select>
                 </label>
             </div>
             <div class="combo-editor-scroll" id="combo-seletor">${htmlSeletorCombo(existente)}</div>`,

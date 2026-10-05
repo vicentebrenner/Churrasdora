@@ -23,6 +23,9 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task<int> ProximaOrdemGeral();
 
+        /// <summary>Move o combo geral pra posição (1 = primeiro) e renumera os outros de 1 a N, sem buracos nem repetidos.</summary>
+        Task ReposicionarGeral(Guid id, int posicao);
+
         Task Adicionar(ComboPredefinido combo);
 
         Task Salvar();

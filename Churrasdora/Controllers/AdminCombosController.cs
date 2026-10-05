@@ -49,8 +49,9 @@ namespace Churrasdora.Controllers
                 var erro = ComboValidacao.Aplicar(modelo, combo);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
-                combo.Ordem = modelo.Ordem ?? await _comboRepository.ProximaOrdemGeral();
+                combo.Ordem = await _comboRepository.ProximaOrdemGeral();
                 await _comboRepository.Adicionar(combo);
+                if (modelo.Ordem.HasValue) await _comboRepository.ReposicionarGeral(combo.Id, modelo.Ordem.Value);
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Combos", $"Criou o combo geral \"{combo.Nome}\"");
                 return Ok(ComboValidacao.Projetar(combo));
@@ -73,9 +74,9 @@ namespace Churrasdora.Controllers
                 var nomeAntigo = combo.Nome;
                 var erro = ComboValidacao.Aplicar(modelo, combo);
                 if (erro != null) return BadRequest(new { mensagem = erro });
-                if (modelo.Ordem.HasValue) combo.Ordem = modelo.Ordem.Value;
 
                 await _comboRepository.Salvar();
+                if (modelo.Ordem.HasValue) await _comboRepository.ReposicionarGeral(combo.Id, modelo.Ordem.Value);
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Combos",
                     nomeAntigo == combo.Nome ? $"Editou o combo geral \"{combo.Nome}\"" : $"Editou o combo geral \"{nomeAntigo}\" (agora \"{combo.Nome}\")");

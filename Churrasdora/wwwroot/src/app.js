@@ -2252,7 +2252,7 @@ function fecharAlterarSenha() {
     });
 }
 
-const LINK_ENVIADO_FECHA_MS = 8000;
+const LINK_ENVIADO_FECHA_MS = 10000;
 let linkEnviadoTimeoutId = null;
 
 // generico = true quando não dá pra afirmar que o e-mail tem conta (fluxo da tela de login).

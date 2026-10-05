@@ -312,6 +312,7 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
                 }
 
+                _cache.Remove($"sstamp_{userId}");
                 await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
 
                 await _feedbackRepository.AnonimizarPorUsuarioId(userId!);

@@ -3753,7 +3753,7 @@ body.light-theme .recent-empty-state {
     transform-origin: left;
 }
 .auto-close-bar.rodando {
-    animation: linkEnviadoBarra 8s linear forwards;
+    animation: linkEnviadoBarra 10s linear forwards;
 }
 @keyframes linkEnviadoBarra {
     from { transform: scaleX(1); }

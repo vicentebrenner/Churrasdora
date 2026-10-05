@@ -1262,6 +1262,7 @@ function renderizarMeusCombos() {
     const geraisVisiveis = gerais.filter(c => !c.oculto);
     const ocultos = [...pessoais.filter(c => c.oculto).map(c => [c, true]), ...gerais.filter(c => c.oculto).map(c => [c, false])];
 
+    document.getElementById('combos-app-resumo').textContent = textoPlural(gerais.length, 'combo', 'combos');
     const favoritos = pessoais.filter(c => c.favorito).length;
     resumo.textContent = `${pessoais.length} de ${limite} combos${favoritos ? ` · ${textoPlural(favoritos, 'favorito', 'favoritos')}` : ''}${ocultos.length ? ` · ${textoPlural(ocultos.length, 'oculto', 'ocultos')}` : ''}`;
 

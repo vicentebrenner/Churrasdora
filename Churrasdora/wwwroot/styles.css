@@ -4279,3 +4279,37 @@ body.light-theme .recent-empty-state {
         grid-column: 1 / -1;
     }
 }
+
+.combos-secao-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 36px 2px 14px;
+}
+.combos-secao-cab-primeira {
+    margin-top: 8px;
+}
+.combos-secao-cab .combos-resumo {
+    margin: 0;
+}
+.combos-secao-titulo {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface);
+}
+.combos-ocultos {
+    margin-top: 28px;
+}
+.combos-lista {
+    gap: 12px;
+}
+@media (min-width: 769px) {
+    .combos-lista {
+        gap: 14px;
+    }
+}

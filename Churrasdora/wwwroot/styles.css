@@ -4313,3 +4313,9 @@ body.light-theme .recent-empty-state {
         gap: 14px;
     }
 }
+body.light-theme .icon-btn.favorito-ativo,
+body.light-theme .icon-btn.favorito-ativo:hover {
+    color: #B88400;
+    border-color: rgba(184, 132, 0, 0.55);
+    background: rgba(245, 179, 1, 0.18);
+}

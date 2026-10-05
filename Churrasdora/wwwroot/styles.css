@@ -391,6 +391,8 @@ body.light-theme .avatar {
 }
 .profile-stat span {
     font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
     color: var(--md-sys-color-secondary-text);
 }
 
@@ -3682,6 +3684,90 @@ body.light-theme .recent-empty-state {
 @media (max-width: 600px) {
     :root {
         --topbar-h: 64px;
+    }
+}
+
+/* Modais de conta (alterar nome/senha, link enviado): mais compactos, sem sobrar espaço em branco */
+#alterar-nome-modal .modal-header,
+#alterar-senha-modal .modal-header,
+#link-enviado-modal .modal-header {
+    padding: 16px 20px;
+}
+#alterar-nome-modal .modal-body,
+#alterar-senha-modal .modal-body {
+    padding: 16px 20px 8px;
+}
+#alterar-nome-modal .modal-footer,
+#alterar-senha-modal .modal-footer {
+    padding: 12px 20px 16px;
+}
+#alterar-senha-modal .input-field {
+    margin-bottom: 14px;
+}
+#alterar-senha-modal .input-field label {
+    margin-bottom: 6px;
+}
+.modal-intro {
+    margin: 0 0 14px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--md-sys-color-secondary-text);
+}
+.field-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--md-sys-color-secondary-text);
+}
+.link-btn {
+    display: block;
+    margin: 6px 0 0 auto;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--md-sys-color-primary);
+    font-family: var(--md-sys-typescale-font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+#link-enviado-modal .modal-body {
+    padding: 20px 24px 8px;
+}
+#link-enviado-modal .modal-footer {
+    padding: 12px 20px 16px;
+}
+#link-enviado-modal .modal-surface {
+    position: relative;
+    overflow: hidden;
+}
+.auto-close-bar {
+    height: 3px;
+    width: 100%;
+    flex-shrink: 0;
+    background: var(--md-sys-color-primary);
+    transform-origin: left;
+}
+.auto-close-bar.rodando {
+    animation: linkEnviadoBarra 8s linear forwards;
+}
+@keyframes linkEnviadoBarra {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@media (max-width: 600px) {
+    .modal-footer.modal-footer-lado-a-lado {
+        flex-direction: row;
+        gap: 12px;
+    }
+    .modal-footer.modal-footer-lado-a-lado .btn {
+        flex: 1;
+        width: auto;
     }
 }
 

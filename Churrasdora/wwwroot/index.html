@@ -85,12 +85,12 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.66">
+    <link rel="stylesheet" href="styles.css?v=1.1.67">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -721,9 +721,9 @@
                     </div>
 
                     <div class="profile-stats">
-                        <div class="profile-stat"><strong id="profile-stat-churras">0</strong><span>churrascos</span></div>
-                        <div class="profile-stat"><strong id="profile-stat-carne">0 kg</strong><span>de carne</span></div>
-                        <div class="profile-stat"><strong id="profile-stat-convidados">0</strong><span>convidados</span></div>
+                        <div class="profile-stat"><strong id="profile-stat-churras">0</strong><span>Total de churrascos</span></div>
+                        <div class="profile-stat"><strong id="profile-stat-carne">0 kg</strong><span>Total de carne calculada</span></div>
+                        <div class="profile-stat"><strong id="profile-stat-convidados">0</strong><span>Total de convidados</span></div>
                     </div>
 
                     <button type="button" class="profile-feedback-card" onclick="abrirFeedback()">
@@ -1050,15 +1050,16 @@
     </div>
 
     <div id="alterar-senha-modal" class="modal">
-        <div class="modal-surface material-card confirm-card" style="max-width: 420px;">
+        <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
             <div class="modal-header">
-                <h2 id="alterar-senha-titulo">Alterar Senha</h2>
+                <h2 id="alterar-senha-titulo">Alterar senha</h2>
                 <button class="icon-btn" onclick="fecharAlterarSenha()" aria-label="Fechar">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
-            <div class="modal-body confirm-modal-body">
+            <div class="modal-body">
                 <div id="alterar-senha-campos">
+                    <p class="modal-intro">Por segurança, confirme sua senha atual antes de escolher a nova.</p>
                     <div class="input-field">
                         <label for="alterar-senha-atual">Senha atual</label>
                         <div class="password-input-wrapper">
@@ -1067,17 +1068,19 @@
                                 <span class="material-symbols-outlined">visibility</span>
                             </button>
                         </div>
+                        <button type="button" class="link-btn" id="btn-alterar-senha-esqueci" onclick="enviarLinkSenhaPeloPerfil()">Esqueci minha senha atual</button>
                     </div>
                     <div class="input-field">
                         <label for="alterar-senha-nova">Nova senha</label>
                         <div class="password-input-wrapper">
-                            <input type="password" id="alterar-senha-nova" autocomplete="new-password" placeholder="8+ caracteres e um número">
+                            <input type="password" id="alterar-senha-nova" autocomplete="new-password" placeholder="Sua nova senha">
                             <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha(this)" aria-label="Alternar visibilidade da senha">
                                 <span class="material-symbols-outlined">visibility</span>
                             </button>
                         </div>
+                        <span class="field-hint">Mínimo de 8 caracteres, com pelo menos um número.</span>
                     </div>
-                    <div class="input-field" style="margin-bottom: 0;">
+                    <div class="input-field">
                         <label for="alterar-senha-confirmar">Repita a nova senha</label>
                         <div class="password-input-wrapper">
                             <input type="password" id="alterar-senha-confirmar" autocomplete="new-password" placeholder="Repita a nova senha">
@@ -1086,22 +1089,41 @@
                             </button>
                         </div>
                     </div>
-                    <div style="margin-top: 10px;">
-                        <button type="button" class="btn text-btn" id="btn-alterar-senha-esqueci" onclick="enviarLinkSenhaPeloPerfil()">Esqueci minha senha atual</button>
-                    </div>
                 </div>
                 <div id="alterar-senha-sem-senha" style="display: none;">
-                    <p class="confirm-modal-text">
+                    <p class="modal-intro" style="margin-bottom: 0;">
                         Sua conta usa login com Google e ainda não tem senha. Vamos enviar um link pro seu
                         e-mail (<b id="alterar-senha-email"></b>) pra você definir uma.
                     </p>
                 </div>
-                <div id="alterar-senha-error-msg" class="error-msg" style="margin-top: 8px; margin-bottom: 0;"></div>
+                <div id="alterar-senha-error-msg" class="error-msg" style="margin-top: 4px; margin-bottom: 0;"></div>
             </div>
-            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+            <div class="modal-footer modal-footer-confirm modal-footer-lado-a-lado">
                 <button class="btn text-btn" onclick="fecharAlterarSenha()">Cancelar</button>
                 <button class="btn primary-btn" id="btn-confirmar-alterar-senha" onclick="confirmarAlterarSenha()">Salvar</button>
             </div>
+        </div>
+    </div>
+
+    <div id="link-enviado-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2>Verifique seu e-mail</h2>
+                <button class="icon-btn" onclick="fecharLinkEnviado()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">mark_email_read</span>
+                </div>
+                <p class="confirm-modal-text" id="link-enviado-texto"></p>
+                <p class="modal-intro" style="margin-bottom: 0;">Pode levar alguns minutos. Se não encontrar, olhe também a caixa de spam ou lixo eletrônico.</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center;">
+                <button class="btn primary-btn" onclick="fecharLinkEnviado()">Entendi</button>
+            </div>
+            <div class="auto-close-bar" id="link-enviado-barra" aria-hidden="true"></div>
         </div>
     </div>
 
@@ -1203,7 +1225,7 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.117"></script>
+    <script src="app.js?v=1.1.118"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

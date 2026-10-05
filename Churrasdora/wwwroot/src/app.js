@@ -107,6 +107,7 @@ const FECHAR_MODAL_POR_ID = {
     'ajustar-peso-modal': () => fecharAjustarPeso(),
     'alterar-nome-modal': () => fecharAlterarNome(),
     'alterar-senha-modal': () => fecharAlterarSenha(),
+    'link-enviado-modal': () => fecharLinkEnviado(),
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback()
 };
@@ -1793,9 +1794,13 @@ async function enviarEsqueciSenha() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email })
         });
-        const data = await res.json().catch(() => ({}));
-        showToast(data.mensagem || 'Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha.', 'success');
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            msgEl.textContent = data.mensagem || 'Não foi possível enviar o link. Tente de novo.';
+            return;
+        }
         fecharEsqueciSenha();
+        mostrarLinkEnviado(email, true);
     } catch (err) {
         msgEl.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
     } finally {
@@ -2247,6 +2252,35 @@ function fecharAlterarSenha() {
     });
 }
 
+const LINK_ENVIADO_FECHA_MS = 8000;
+let linkEnviadoTimeoutId = null;
+
+// generico = true quando não dá pra afirmar que o e-mail tem conta (fluxo da tela de login).
+function mostrarLinkEnviado(email, generico) {
+    const texto = document.getElementById('link-enviado-texto');
+    const negrito = document.createElement('b');
+    negrito.textContent = email;
+    texto.replaceChildren(
+        generico ? 'Se ' : 'Enviamos um link de redefinição de senha para ',
+        negrito,
+        generico ? ' estiver cadastrado, enviamos um link de redefinição de senha.' : '.'
+    );
+
+    const barra = document.getElementById('link-enviado-barra');
+    barra.classList.remove('rodando');
+    void barra.offsetWidth;
+    barra.classList.add('rodando');
+
+    document.getElementById('link-enviado-modal').classList.add('active');
+    clearTimeout(linkEnviadoTimeoutId);
+    linkEnviadoTimeoutId = setTimeout(fecharLinkEnviado, LINK_ENVIADO_FECHA_MS);
+}
+
+function fecharLinkEnviado() {
+    clearTimeout(linkEnviadoTimeoutId);
+    document.getElementById('link-enviado-modal').classList.remove('active');
+}
+
 async function enviarLinkSenhaPeloPerfil() {
     const errorMsg = document.getElementById('alterar-senha-error-msg');
     errorMsg.textContent = '';
@@ -2256,9 +2290,13 @@ async function enviarLinkSenhaPeloPerfil() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: currentEmail })
         });
-        const data = await res.json().catch(() => ({}));
-        showToast(data.mensagem || 'Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha.', 'success');
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            errorMsg.textContent = data.mensagem || 'Não foi possível enviar o link. Tente de novo.';
+            return;
+        }
         fecharAlterarSenha();
+        mostrarLinkEnviado(currentEmail, false);
     } catch (err) {
         errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
     }

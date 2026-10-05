@@ -3736,7 +3736,8 @@ body.light-theme .recent-empty-state {
 }
 
 #link-enviado-texto,
-#link-enviado-modal .modal-intro {
+#link-enviado-modal .modal-intro,
+.alterar-senha-sem-senha p {
     text-wrap: balance;
 }
 .email-chip {
@@ -3749,6 +3750,16 @@ body.light-theme .recent-empty-state {
     font-size: 14px;
     font-weight: 700;
     word-break: break-all;
+}
+.alterar-senha-sem-senha {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+.alterar-senha-sem-senha .modal-intro {
+    margin-bottom: 10px;
 }
 #link-enviado-modal .modal-body {
     padding: 20px 24px 8px;

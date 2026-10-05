@@ -510,8 +510,9 @@ function atualizarProximoEvento(data) {
     const horario = proximo.instante ? ` às ${proximo.churras.horarioEvento}h` : '';
 
     document.getElementById('proximo-evento-nome').textContent = proximo.churras.nomeEvento;
-    document.getElementById('proximo-evento-quando').textContent =
-        `${quando} — ${proximo.dia.toLocaleDateString('pt-BR')}${horario}`;
+    // Data e horário ficam juntos (nowrap): se não couber na linha, quebra antes deles, nunca no meio.
+    document.getElementById('proximo-evento-quando').innerHTML =
+        `${escapeHtml(quando)} — <span style="white-space: nowrap;">${escapeHtml(proximo.dia.toLocaleDateString('pt-BR') + horario)}</span>`;
     container.style.display = 'flex';
     container.onclick = () => {
         try {

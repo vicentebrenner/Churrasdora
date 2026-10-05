@@ -3936,45 +3936,6 @@ body.light-theme .recent-empty-state {
 #churrasco-form.modo-edicao .combo-bar {
     display: none;
 }
-.combo-linha {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 10px 10px 18px;
-}
-.combo-linha + .combo-linha {
-    border-top: 1px solid var(--md-sys-color-outline);
-}
-.combo-linha-texto {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-.combo-linha-texto strong {
-    font-size: 15px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.combo-linha-texto span {
-    font-size: 12px;
-    color: var(--md-sys-color-secondary-text);
-}
-.combo-vazio {
-    padding: 26px 20px;
-    text-align: center;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--md-sys-color-secondary-text);
-}
-.combos-limite {
-    font-size: 12px;
-    text-align: center;
-    color: var(--md-sys-color-secondary-text);
-    margin: 10px 4px 0;
-}
 .combo-editor-itens {
     margin-top: 16px;
 }

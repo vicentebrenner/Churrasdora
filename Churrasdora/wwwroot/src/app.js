@@ -454,17 +454,51 @@ function animarNumero(elemento, valorFinal, formatarFn, duracaoMs = 800) {
     requestAnimationFrame(passo);
 }
 
+// Depois do horário, o churrasco continua como "Acontecendo agora" por esse tempo e então sai do card.
+const JANELA_EVENTO_EM_ANDAMENTO_MS = 6 * 60 * 60 * 1000;
+
+// Data e horário do churrasco são "hora de relógio de parede" (sem fuso): valem no relógio de quem está vendo.
+function instanteDoEvento(churras) {
+    const dia = formatarDataEvento(churras.dataEvento);
+    if (!dia) return null;
+    const partes = /^(\d{1,2}):(\d{2})$/.exec(churras.horarioEvento || '');
+    if (!partes) return { dia, instante: null };
+    const instante = new Date(dia);
+    instante.setHours(Number(partes[1]), Number(partes[2]), 0, 0);
+    return { dia, instante };
+}
+
+function textoQuandoEvento(evento, agora, hoje) {
+    if (evento.instante) {
+        const ms = evento.instante - agora;
+        if (ms <= 0) return 'Acontecendo agora!';
+        const diffDias = Math.round((evento.dia - hoje) / 86400000);
+        if (diffDias === 0) {
+            const minutos = Math.ceil(ms / 60000);
+            if (minutos < 60) return minutos <= 1 ? 'Daqui a 1 minuto' : `Daqui a ${minutos} minutos`;
+            const horas = Math.floor(minutos / 60);
+            return horas === 1 ? 'Daqui a 1 hora' : `Daqui a ${horas} horas`;
+        }
+    }
+    const diffDias = Math.round((evento.dia - hoje) / 86400000);
+    if (diffDias === 0) return 'É hoje!';
+    if (diffDias === 1) return 'É amanhã!';
+    return `Daqui a ${diffDias} dias`;
+}
+
 function atualizarProximoEvento(data) {
     const container = document.getElementById('home-proximo-evento');
     if (!container) return;
 
-    const hoje = new Date();
+    const agora = new Date();
+    const hoje = new Date(agora);
     hoje.setHours(0, 0, 0, 0);
 
     const futuros = data
-        .map(c => ({ churras: c, data: formatarDataEvento(c.dataEvento) }))
-        .filter(item => item.data && item.data >= hoje)
-        .sort((a, b) => a.data - b.data);
+        .map(c => ({ churras: c, ...instanteDoEvento(c) }))
+        .filter(e => e.dia)
+        .filter(e => e.instante ? agora - e.instante <= JANELA_EVENTO_EM_ANDAMENTO_MS : e.dia >= hoje)
+        .sort((a, b) => (a.instante || a.dia) - (b.instante || b.dia));
 
     if (futuros.length === 0) {
         container.style.display = 'none';
@@ -472,15 +506,12 @@ function atualizarProximoEvento(data) {
     }
 
     const proximo = futuros[0];
-    const diffDias = Math.round((proximo.data - hoje) / (1000 * 60 * 60 * 24));
-    let quando;
-    if (diffDias === 0) quando = 'É hoje!';
-    else if (diffDias === 1) quando = 'É amanhã!';
-    else quando = `Daqui a ${diffDias} dias`;
+    const quando = textoQuandoEvento(proximo, agora, hoje);
+    const horario = proximo.instante ? ` às ${proximo.churras.horarioEvento}h` : '';
 
     document.getElementById('proximo-evento-nome').textContent = proximo.churras.nomeEvento;
     document.getElementById('proximo-evento-quando').textContent =
-        `${quando} — ${proximo.data.toLocaleDateString('pt-BR')}`;
+        `${quando} — ${proximo.dia.toLocaleDateString('pt-BR')}${horario}`;
     container.style.display = 'flex';
     container.onclick = () => {
         try {

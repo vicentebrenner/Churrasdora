@@ -959,7 +959,7 @@ async function abrirSalvarComoCombo() {
     document.getElementById('btn-combo-salvar-novo').disabled = atingiu;
     const btnAtualizar = document.getElementById('btn-combo-atualizar');
     btnAtualizar.style.display = basePessoal ? '' : 'none';
-    if (basePessoal) btnAtualizar.textContent = `Atualizar "${basePessoal.nome}"`;
+    if (basePessoal) btnAtualizar.textContent = 'Atualizar este combo';
 
     const partes = [];
     if (base) partes.push(`Baseado em "${base.nome}".`);

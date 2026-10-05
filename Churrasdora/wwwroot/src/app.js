@@ -805,15 +805,29 @@ function cancelarEdicao() {
 }
 
 
+// Separa os dígitos digitados em hora e minutos: 3-9 no começo já é hora de 1 dígito (930 = 9:30),
+// e 24-29 no começo também (2 seguido de 4-9 = hora 2).
+function separarHoraMinutos(digitos) {
+    const d = digitos.slice(0, 4);
+    if (!d) return null;
+    const umDigito = d[0] >= '3' || (d[0] === '2' && d.length > 1 && d[1] > '3');
+    const tamanhoHora = umDigito ? 1 : Math.min(2, d.length);
+    return { hora: d.slice(0, tamanhoHora), minutos: d.slice(tamanhoHora, tamanhoHora + 2), horaCompleta: umDigito || d.length >= 2 };
+}
+
 function normalizarHora(valor) {
-    const d = String(valor || '').replace(/\D/g, '').slice(0, 4);
-    if (!d) return '';
-    let h;
-    let m;
-    if (d.length <= 2) { h = parseInt(d, 10); m = 0; }
-    else { h = parseInt(d.length === 3 ? d[0] : d.slice(0, 2), 10); m = parseInt(d.slice(d.length === 3 ? 1 : 2), 10); }
+    const partes = separarHoraMinutos(String(valor || '').replace(/\D/g, ''));
+    if (!partes) return '';
+    const h = parseInt(partes.hora, 10);
+    const m = partes.minutos ? parseInt(partes.minutos.padEnd(2, '0'), 10) : 0;
     if (h > 23 || m > 59) return null;
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function mascararHora(valor) {
+    const partes = separarHoraMinutos(String(valor || '').replace(/\D/g, ''));
+    if (!partes) return '';
+    return partes.minutos ? `${partes.hora}:${partes.minutos}` : partes.hora;
 }
 
 document.addEventListener('input', (event) => {
@@ -822,8 +836,7 @@ document.addEventListener('input', (event) => {
         const limpo = el.value.replace(/\D/g, '');
         if (limpo !== el.value) el.value = limpo;
     } else if (el.matches('[data-mascara-hora]')) {
-        const d = el.value.replace(/\D/g, '').slice(0, 4);
-        el.value = d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+        el.value = mascararHora(el.value);
     }
 });
 

@@ -1639,7 +1639,7 @@ function renderizarTabelaCombos() {
         tbody.innerHTML = `
             <tr><td colspan="4" class="table-empty-state">
                 <span class="material-symbols-outlined">bookmarks</span>
-                Nenhum combo geral cadastrado. Os usuários só verão a opção "Do zero".
+                Nenhum combo geral cadastrado. Os usuários só verão a opção "Personalizado".
             </td></tr>`;
         return;
     }

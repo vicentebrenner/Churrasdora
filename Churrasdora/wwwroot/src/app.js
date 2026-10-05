@@ -902,7 +902,7 @@ function renderizarChipsCombos() {
     const pessoais = combosCache ? combosCache.pessoais : [];
     const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}<span class="combo-chip-nome">${escapeHtml(nome)}</span></button>`;
 
-    let html = chip('', 'Do zero', ' combo-chip-zero', 'add');
+    let html = chip('', 'Personalizado', ' combo-chip-zero', 'edit');
     html += gerais.map(c => chip(c.id, c.nome, '', '')).join('');
     html += pessoais.map(c => chip(c.id, c.nome, ' combo-chip-pessoal', 'bookmarks')).join('');
     el.innerHTML = html;

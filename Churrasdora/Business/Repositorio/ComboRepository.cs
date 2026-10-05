@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Churrasdora.Business.Models;
+using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
+using Microsoft.EntityFrameworkCore;
+
+namespace Churrasdora.Business.Repositorio
+{
+    public class ComboRepository : IComboRepository
+    {
+        private readonly ApplicationDbContext _context;
+
+        public ComboRepository(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public Task<List<ComboPredefinido>> ListarGerais()
+        {
+            return _context.CombosPredefinidos
+                .AsNoTracking()
+                .Where(c => c.UsuarioId == null)
+                .OrderBy(c => c.Ordem).ThenBy(c => c.DataCriacao)
+                .ToListAsync();
+        }
+
+        public Task<List<ComboPredefinido>> ListarDoUsuario(string usuarioId)
+        {
+            return _context.CombosPredefinidos
+                .AsNoTracking()
+                .Where(c => c.UsuarioId == usuarioId)
+                .OrderBy(c => c.DataCriacao)
+                .ToListAsync();
+        }
+
+        public Task<int> ContarDoUsuario(string usuarioId)
+        {
+            return _context.CombosPredefinidos.CountAsync(c => c.UsuarioId == usuarioId);
+        }
+
+        public Task<ComboPredefinido?> ObterGeral(Guid id)
+        {
+            return _context.CombosPredefinidos.FirstOrDefaultAsync(c => c.Id == id && c.UsuarioId == null);
+        }
+
+        public Task<ComboPredefinido?> ObterDoUsuario(Guid id, string usuarioId)
+        {
+            return _context.CombosPredefinidos.FirstOrDefaultAsync(c => c.Id == id && c.UsuarioId == usuarioId);
+        }
+
+        public async Task<int> ProximaOrdemGeral()
+        {
+            var maior = await _context.CombosPredefinidos
+                .Where(c => c.UsuarioId == null)
+                .Select(c => (int?)c.Ordem)
+                .MaxAsync();
+            return (maior ?? 0) + 1;
+        }
+
+        public async Task Adicionar(ComboPredefinido combo)
+        {
+            _context.CombosPredefinidos.Add(combo);
+            await _context.SaveChangesAsync();
+        }
+
+        public Task Salvar()
+        {
+            return _context.SaveChangesAsync();
+        }
+
+        public async Task Remover(ComboPredefinido combo)
+        {
+            _context.CombosPredefinidos.Remove(combo);
+            await _context.SaveChangesAsync();
+        }
+    }
+}

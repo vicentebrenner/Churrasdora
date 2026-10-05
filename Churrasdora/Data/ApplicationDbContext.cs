@@ -20,6 +20,7 @@ namespace Churrasdora.Data
         public DbSet<Feedback> Feedbacks { get; set; }
         public DbSet<FeedbackHistorico> FeedbacksHistorico { get; set; }
         public DbSet<LogAuditoria> LogsAuditoria { get; set; }
+        public DbSet<ComboPredefinido> CombosPredefinidos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -53,6 +54,12 @@ namespace Churrasdora.Data
                 .HasMany(r => r.ListaDeCompras)
                 .WithOne(i => i.Resultado)
                 .HasForeignKey(i => i.ResultadoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ComboPredefinido>()
+                .HasOne<Usuario>()
+                .WithMany()
+                .HasForeignKey(c => c.UsuarioId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // PrecoProdutoRepository trata NomeProduto como chave de negócio única em todo

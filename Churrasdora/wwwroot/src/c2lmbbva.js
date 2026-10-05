@@ -65,6 +65,7 @@ function iniciarPainel() {
     carregarUsuarios();
     carregarContasExcluidas();
     carregarChurrascos();
+    carregarCombos();
     carregarDicas();
     carregarFeedbacks();
     carregarLogs();
@@ -78,6 +79,9 @@ function iniciarPainel() {
 
     const btnAdicionarDica = document.getElementById('btnAdicionarDica');
     if (btnAdicionarDica) btnAdicionarDica.addEventListener('click', adicionarDica);
+
+    const btnAdicionarCombo = document.getElementById('btnAdicionarCombo');
+    if (btnAdicionarCombo) btnAdicionarCombo.addEventListener('click', () => abrirEditorCombo(null));
 }
 
 const MENSAGENS_POR_STATUS = {
@@ -1613,6 +1617,126 @@ async function excluirDica(id) {
     }
 }
 
+let combosAtuais = [];
+
+async function carregarCombos() {
+    const tbody = document.getElementById('listaCombos');
+    if (!tbody) return;
+
+    try {
+        combosAtuais = await fetchAdmin('/combos');
+        renderizarTabelaCombos();
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar combos: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+function renderizarTabelaCombos() {
+    const tbody = document.getElementById('listaCombos');
+    if (!tbody) return;
+
+    if (combosAtuais.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="4" class="table-empty-state">
+                <span class="material-symbols-outlined">bookmarks</span>
+                Nenhum combo geral cadastrado. Os usuários só verão a opção "Do zero".
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = combosAtuais.map(c => `
+        <tr>
+            <td data-label="Ordem">${c.ordem}</td>
+            <td data-label="Nome">${escapeHtml(c.nome)}</td>
+            <td data-label="Itens">${c.totalItens}</td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Editar combo" onclick="abrirEditorCombo('${escapeAttr(c.id)}')">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="Excluir combo" onclick="excluirCombo('${escapeAttr(c.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+async function abrirEditorCombo(id) {
+    const existente = id ? combosAtuais.find(c => c.id === id) : null;
+    if (id && !existente) return;
+    const proximaOrdem = combosAtuais.reduce((m, c) => Math.max(m, c.ordem), 0) + 1;
+
+    const resultado = await Swal.fire({
+        title: existente ? 'Editar combo' : 'Novo combo',
+        width: 'min(760px, 96vw)',
+        html: `
+            <div class="combo-editor-campos">
+                <label>Nome
+                    <input type="text" id="combo-nome" maxlength="30" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Churrasco simples">
+                </label>
+                <label>Ordem
+                    <input type="number" id="combo-ordem" min="1" max="999" value="${existente ? existente.ordem : proximaOrdem}">
+                </label>
+            </div>
+            <div class="combo-editor-scroll" id="combo-seletor">${htmlSeletorCombo(existente)}</div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        focusConfirm: false,
+        preConfirm: () => {
+            const nome = document.getElementById('combo-nome').value.trim();
+            if (!nome) { Swal.showValidationMessage('Informe um nome para o combo.'); return false; }
+            const itens = lerSeletorCombo(document.getElementById('combo-seletor'));
+            if (Object.values(itens).every(lista => lista.length === 0)) {
+                Swal.showValidationMessage('Selecione pelo menos um item.');
+                return false;
+            }
+            const ordem = parseInt(document.getElementById('combo-ordem').value, 10);
+            return { nome, ordem: Number.isFinite(ordem) ? ordem : undefined, ...itens };
+        }
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(existente ? `/combos/${encodeURIComponent(existente.id)}` : '/combos', {
+            method: existente ? 'PUT' : 'POST',
+            body: JSON.stringify(resultado.value)
+        });
+        Swal.fire('Salvo!', existente ? 'Combo atualizado.' : 'Combo criado.', 'success');
+        carregarCombos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function excluirCombo(id) {
+    const combo = combosAtuais.find(c => c.id === id);
+    if (!combo) return;
+
+    const resultado = await Swal.fire({
+        title: 'Excluir combo?',
+        text: `O combo "${combo.nome}" deixa de aparecer para todos os usuários. Churrascos já salvos não mudam.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/combos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        Swal.fire('Excluído!', 'Combo removido.', 'success');
+        carregarCombos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
 let feedbacksAtuais = [];
 
 async function carregarFeedbacks() {
@@ -1783,6 +1907,7 @@ const LOG_CATEGORIA_LABEL = {
     Churrascos: 'Churrascos',
     Precos: 'Preços',
     Dicas: 'Dicas',
+    Combos: 'Combos',
     Feedback: 'Feedback',
     Sistema: 'Sistema'
 };

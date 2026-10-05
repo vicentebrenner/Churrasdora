@@ -85,12 +85,12 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.79">
+    <link rel="stylesheet" href="styles.css?v=1.1.80">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -347,6 +347,15 @@
                     </div>
 
                     <form id="churrasco-form" onsubmit="criarChurrasco(event)">
+
+                        <div class="combo-bar" id="combo-bar">
+                            <div class="combo-bar-titulo">Como quer começar?</div>
+                            <div class="combo-chips" id="combo-chips" role="group" aria-label="Combos de itens">
+                                <button type="button" class="combo-chip combo-chip-zero ativo" data-combo="" aria-pressed="true">
+                                    <span class="material-symbols-outlined">add</span>Do zero
+                                </button>
+                            </div>
+                        </div>
 
                         <div class="material-card section-card">
                             <div class="input-field" style="margin-bottom: 16px;">
@@ -615,6 +624,21 @@
                             </div>
                         </div>
 
+                        <div class="combo-salvar" id="combo-salvar-card">
+                            <label class="md-checkbox">
+                                <input type="checkbox" id="salvarComoCombo" onchange="alternarSalvarCombo()">
+                                <span class="checkmark"></span>
+                                <span class="material-symbols-outlined"
+                                    style="font-size: 18px; margin-right: 6px; color: var(--md-sys-color-primary);">bookmark_add</span>
+                                Salvar essa seleção como meu combo
+                            </label>
+                            <div class="input-field combo-salvar-nome" id="combo-salvar-nome-bloco" style="display: none;">
+                                <label for="comboNome">Nome do combo</label>
+                                <input type="text" id="comboNome" maxlength="30" placeholder="Meu combo 1" autocomplete="off">
+                            </div>
+                            <p class="combo-salvar-aviso" id="combo-salvar-aviso" style="display: none;"></p>
+                        </div>
+
                         <div class="form-actions">
                             <label class="md-checkbox">
                                 <input type="checkbox" id="calcCarvao" checked>
@@ -754,6 +778,11 @@
 
                     <div class="profile-section-title">Preferências</div>
                     <div class="profile-list">
+                        <button type="button" class="profile-item" onclick="navigate('combos-section')">
+                            <span class="material-symbols-outlined">bookmarks</span>
+                            <span class="pi-text">Meus combos</span>
+                            <span class="material-symbols-outlined">chevron_right</span>
+                        </button>
                         <div class="profile-item">
                             <span class="material-symbols-outlined">dark_mode</span>
                             <span class="pi-text">Tema do app</span>
@@ -782,6 +811,22 @@
                     </div>
 
                     <div class="profile-footer"><a href="privacidade.html">Política de Privacidade</a></div>
+                </section>
+
+                <section id="combos-section" class="content-section">
+                    <div class="page-header">
+                        <h2>Meus combos</h2>
+                        <p class="subtitle">Seleções de itens que você salvou. Elas aparecem no topo do Novo churrasco.</p>
+                    </div>
+
+                    <div class="profile-list" id="meus-combos-lista"></div>
+                    <p class="combos-limite" id="meus-combos-limite"></p>
+
+                    <div class="profile-actions">
+                        <button type="button" class="profile-btn" onclick="navigate('profile-section')">
+                            <span class="material-symbols-outlined">arrow_back</span>Voltar ao perfil
+                        </button>
+                    </div>
                 </section>
 
             </main>
@@ -1028,6 +1073,50 @@
         </div>
     </div>
 
+    <div id="combo-editor-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 560px;">
+            <div class="modal-header">
+                <h2>Editar combo</h2>
+                <button class="icon-btn" onclick="fecharEditorCombo()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="input-field" style="margin-bottom: 0;">
+                    <label for="combo-editor-nome">Nome do combo</label>
+                    <input type="text" id="combo-editor-nome" maxlength="30" autocomplete="off" placeholder="Nome do combo">
+                </div>
+                <div class="combo-editor-itens" id="combo-editor-itens"></div>
+                <div id="combo-editor-erro" class="error-msg" style="margin-top: 8px; margin-bottom: 0;"></div>
+            </div>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharEditorCombo()">Cancelar</button>
+                <button class="btn primary-btn" id="btn-confirmar-editor-combo" onclick="confirmarEditorCombo()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="combo-excluir-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2>Excluir combo</h2>
+                <button class="icon-btn" onclick="fecharExcluirCombo()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">delete</span>
+                </div>
+                <p class="confirm-modal-text" id="combo-excluir-texto"></p>
+            </div>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharExcluirCombo()">Cancelar</button>
+                <button class="btn primary-btn" id="btn-confirmar-excluir-combo" onclick="confirmarExcluirCombo()">Excluir</button>
+            </div>
+        </div>
+    </div>
+
     <div id="alterar-nome-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
             <div class="modal-header">
@@ -1222,7 +1311,8 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=1.1.126"></script>
+    <script src="catalogo-itens.js?v=1"></script>
+    <script src="app.js?v=1.1.127"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

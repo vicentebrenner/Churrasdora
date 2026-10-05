@@ -74,27 +74,6 @@ let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-const EnumBovino = ["Picanha", "Costela", "Fraldinha", "Alcatra", "Contra Filé", "Maminha", "Vazio", "Entrecot", "Chuleta", "Cupim", "Filé Mignon", "Matambre", "Coxão Mole", "Coxão Duro", "Patinho", "Bife Ancho", "Bife Chorizo", "Peixinho", "Lagarto", "Língua Bovina", "Paleta Bovina"];
-const EnumSuino = ["Costelinha", "Lombo", "Pernil", "Barriga", "Picanha Suína", "Copa Lombo", "Filé Mignon Suíno", "Bisteca Suína", "Panceta", "Joelho Suíno", "Toucinho", "Leitão", "Papada Suína", "Paleta Suína"];
-const EnumFrango = ["Coxa", "Sobrecoxa", "Asa", "Peito", "Tulipa", "Coxinha da Asa", "Filé de Peito", "Frango Inteiro", "Sassami", "Frango a Passarinho", "Filé de Coxa", "Meio da Asa", "Peito com Osso"];
-const EnumCordeiro = ["Costela de Cordeiro", "Pernil de Cordeiro", "Paleta de Cordeiro", "Carré de Cordeiro"];
-
-// Cada índice aqui é o ÍNDICE ORIGINAL do array Enum* (== ordinal do enum C#) -- só a ordem de
-// exibição muda. Nunca reordenar os arrays Enum* diretamente, ou o valor salvo no banco desalinha.
-const OrdemExibicaoBovino = [0, 3, 1, 2, 20, 5, 4, 9, 8, 10, 7, 12, 13, 14, 6, 15, 16, 11, 17, 18];
-const OrdemExibicaoSuino = [0, 4, 2, 13, 7, 1, 3, 8, 5, 6, 9, 11];
-const OrdemExibicaoFrango = [0, 1, 2, 3, 7, 9, 4, 5, 6, 11, 10, 12];
-const EnumPetisco = ["Pão de Alho", "Coraçãozinho", "Salsichão", "Linguiça", "Farofa", "Pão", "Queijo Coalho", "Maionese", "Vinagrete", "Batata Assada", "Abacaxi Assado", "Sal Grosso", "Arroz", "Linguiça Calabresa", "Linguiça Toscana", "Linguiça Suína", "Linguiça Cuiabana", "Pão de Queijo", "Milho Assado", "Torresmo", "Mandioca", "Provolone", "Coxinha", "Banana Assada", "Kibe", "Bolinho de Aipim", "Pimenta Biquinho", "Alho Frito", "Bacon", "Batata Frita", "Anéis de Cebola", "Polenta Frita", "Cebola Assada", "Pimentão Assado", "Croquete", "Bolinho de Queijo", "Bolinho de Bacalhau", "Maionese de Batata"];
-const EnumBebida = ["Cerveja", "Água", "Refrigerante", "Suco", "Vinho", "Água de Coco", "Isotônico", "Energético", "Cerveja Sem Álcool", "Chá Gelado", "Ice", "Água com Gás", "Chopp", "Beats"];
-const OrdemExibicaoBebida = [0, 12, 8, 10, 13, 1, 11, 5, 2, 9, 3, 4, 6, 7];
-const EnumOutros = ["Gelo", "Copo Descartável", "Prato Descartável", "Guardanapo", "Papel Alumínio", "Palito de Churrasco", "Álcool", "Fósforo/Isqueiro", "Saco de Lixo", "Toalha de Papel", "Garfo Descartável", "Faca Descartável"];
-const EnumMolho = ["Molho Barbecue", "Molho Chimichurri", "Vinagrete", "Maionese", "Molho de Alho", "Molho de Pimenta", "Ketchup", "Mostarda", "Maionese Verde", "Mostarda e Mel"];
-const OrdemExibicaoMolho = [2, 0, 1, 3, 8, 6, 7, 9, 4, 5];
-const EnumTempero = ["Sal Grosso", "Pimenta do Reino", "Pimenta Biquinho", "Alho Frito", "Páprica", "Alecrim", "Orégano", "Cominho", "Alho Picado", "Tempero Pronto para Carne", "Molho Inglês", "Limão", "Tempero Verde", "Sal de Parrilla", "Azeite de Oliva"];
-const OrdemExibicaoTempero = [0, 13, 8, 3, 11, 14, 1, 2, 9, 12, 10, 4, 5, 6];
-
-const OrdemExibicaoPetisco = [0, 3, 13, 14, 16, 15, 1, 2, 6, 21, 19, 28, 4, 12, 9, 29, 20, 10, 23, 18, 32, 30, 33, 31, 22, 24, 34, 25, 35, 17, 5, 37];
-
 const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros'];
 
 const FECHAR_MODAL_POR_ID = {
@@ -107,6 +86,8 @@ const FECHAR_MODAL_POR_ID = {
     'ajustar-peso-modal': () => fecharAjustarPeso(),
     'alterar-nome-modal': () => fecharAlterarNome(),
     'alterar-senha-modal': () => fecharAlterarSenha(),
+    'combo-editor-modal': () => fecharEditorCombo(),
+    'combo-excluir-modal': () => fecharExcluirCombo(),
     'link-enviado-modal': () => fecharLinkEnviado(),
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback()
@@ -292,6 +273,7 @@ function navigate(sectionId) {
     
     atualizarNavegacao(sectionId);
     if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
+    if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
@@ -301,7 +283,8 @@ const SECAO_PARA_ABA = {
     'history-section': 'history-section',
     'detalhes-section': 'history-section',
     'checklist-section': 'history-section',
-    'profile-section': 'profile-section'
+    'profile-section': 'profile-section',
+    'combos-section': 'profile-section'
 };
 
 function atualizarNavegacao(sectionId) {
@@ -326,7 +309,8 @@ const TITULO_TELA = {
     'history-section': 'Histórico',
     'detalhes-section': 'Detalhes',
     'checklist-section': 'Checklist',
-    'profile-section': 'Perfil'
+    'profile-section': 'Perfil',
+    'combos-section': 'Meus combos'
 };
 
 function atualizarTituloTela(sectionId = telaAtiva()) {
@@ -636,6 +620,12 @@ async function criarChurrasco(e) {
         }
     };
 
+    const comboParaSalvar = churrascoEditandoId === null ? lerComboParaSalvar(payload.configuracao) : null;
+    if (comboParaSalvar && comboParaSalvar.erro) {
+        showToast(comboParaSalvar.erro, 'error');
+        return;
+    }
+
     const btn = document.getElementById('btn-submit-churras');
 
     const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.adultosSemAlcool;
@@ -678,6 +668,7 @@ async function criarChurrasco(e) {
             cancelarEdicao();
             carregarHistorico();
             abrirDetalhes(churras);
+            if (comboParaSalvar) salvarComboDoFormulario(comboParaSalvar);
             if (!isEditing) {
                 considerarPopupAvaliacao(totalAntesDeCriar);
             }
@@ -715,6 +706,7 @@ function editarChurrasco(id) {
     navigate('calculator-section');
 
     churrascoEditandoId = churras.id;
+    document.getElementById('churrasco-form').classList.add('modo-edicao');
     atualizarTituloTela('calculator-section');
     document.getElementById('nomeEvento').value = churras.nomeEvento;
     document.getElementById('localEvento').value = churras.localEvento || '';
@@ -806,6 +798,7 @@ function editarChurrasco(id) {
 
 function cancelarEdicao() {
     churrascoEditandoId = null;
+    document.getElementById('churrasco-form').classList.remove('modo-edicao');
     const horarioInput = document.getElementById('horarioEvento');
     if (horarioInput) {
         horarioInput.value = '';
@@ -815,10 +808,294 @@ function cancelarEdicao() {
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
     resetarAccordion();
+    resetarCombosFormulario();
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
 }
+
+
+let combosCache = null;
+let comboSelecionadoId = '';
+
+async function carregarCombos() {
+    if (!currentToken) return;
+    try {
+        const res = await fetch(`${API_URL}/combos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) return;
+        combosCache = await res.json();
+    } catch (err) {
+        return;
+    }
+    renderizarChipsCombos();
+    renderizarMeusCombos();
+    atualizarCardSalvarCombo();
+}
+
+function todosCombos() {
+    return combosCache ? [...combosCache.gerais, ...combosCache.pessoais] : [];
+}
+
+function renderizarChipsCombos() {
+    const el = document.getElementById('combo-chips');
+    if (!el) return;
+    const gerais = combosCache ? combosCache.gerais : [];
+    const pessoais = combosCache ? combosCache.pessoais : [];
+    const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}${escapeHtml(nome)}</button>`;
+
+    let html = chip('', 'Do zero', ' combo-chip-zero', 'add');
+    html += gerais.map(c => chip(c.id, c.nome, '', '')).join('');
+    if (pessoais.length > 0) {
+        html += '<span class="combo-sep" aria-hidden="true"></span>';
+        html += pessoais.map(c => chip(c.id, c.nome, '', '')).join('');
+        html += '<button type="button" class="combo-chip combo-chip-gerenciar" data-gerenciar="1"><span class="material-symbols-outlined">bookmarks</span>Meus combos</button>';
+    }
+    el.innerHTML = html;
+}
+
+function selecionarCombo(id) {
+    if (id === comboSelecionadoId) return;
+    if (id === '') {
+        document.querySelectorAll('#churrasco-form input[type="checkbox"][name^="chk_"]').forEach(cb => { cb.checked = false; });
+    } else {
+        const combo = todosCombos().find(c => c.id === id);
+        if (!combo) return;
+        CATALOGO_COMBO.forEach(g => {
+            const marcados = new Set(combo[g.campo] || []);
+            document.querySelectorAll(`input[name="chk_${g.prefixo}"]`).forEach(cb => { cb.checked = marcados.has(parseInt(cb.value, 10)); });
+        });
+    }
+    ACCORDION_SECOES.forEach(nome => {
+        atualizarContadorAccordion(nome);
+        definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
+    });
+    comboSelecionadoId = id;
+    renderizarChipsCombos();
+}
+
+function resetarCombosFormulario() {
+    comboSelecionadoId = '';
+    renderizarChipsCombos();
+    alternarSalvarCombo();
+    atualizarCardSalvarCombo();
+}
+
+function nomeSugeridoCombo() {
+    const usados = new Set((combosCache ? combosCache.pessoais : []).map(c => c.nome.trim().toLowerCase()));
+    let n = (combosCache ? combosCache.pessoais.length : 0) + 1;
+    while (usados.has(`meu combo ${n}`)) n++;
+    return `Meu combo ${n}`;
+}
+
+function alternarSalvarCombo() {
+    const marcado = document.getElementById('salvarComoCombo').checked;
+    const bloco = document.getElementById('combo-salvar-nome-bloco');
+    const campo = document.getElementById('comboNome');
+    bloco.style.display = marcado ? '' : 'none';
+    if (marcado && !campo.value.trim()) campo.value = nomeSugeridoCombo();
+    if (!marcado) campo.value = '';
+}
+
+function atualizarCardSalvarCombo() {
+    const check = document.getElementById('salvarComoCombo');
+    const aviso = document.getElementById('combo-salvar-aviso');
+    if (!check || !aviso) return;
+    const limite = combosCache ? combosCache.limitePessoais : 10;
+    const atingiu = combosCache ? combosCache.pessoais.length >= limite : false;
+    check.disabled = atingiu;
+    if (atingiu) {
+        check.checked = false;
+        document.getElementById('combo-salvar-nome-bloco').style.display = 'none';
+    }
+    aviso.style.display = atingiu ? '' : 'none';
+    aviso.textContent = atingiu ? `Você já tem ${limite} combos salvos. Exclua um em Perfil › Meus combos para salvar outro.` : '';
+}
+
+function lerComboParaSalvar(configuracao) {
+    const check = document.getElementById('salvarComoCombo');
+    if (!check || !check.checked) return null;
+    const nome = document.getElementById('comboNome').value.trim();
+    if (!nome) return { erro: 'Dê um nome ao combo ou desmarque a opção de salvar.' };
+    const combo = { nome };
+    let total = 0;
+    CATALOGO_COMBO.forEach(g => {
+        combo[g.campo] = configuracao[g.campo] || [];
+        total += combo[g.campo].length;
+    });
+    if (total === 0) return { erro: 'Selecione pelo menos um item para salvar como combo.' };
+    return combo;
+}
+
+async function salvarComboDoFormulario(combo) {
+    try {
+        const res = await fetch(`${API_URL}/combos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify(combo)
+        });
+        if (res.ok) {
+            showToast(`Combo "${combo.nome}" salvo.`, 'success');
+            carregarCombos();
+            return;
+        }
+        const erro = await res.json().catch(() => null);
+        showToast((erro && erro.mensagem) || 'O churrasco foi salvo, mas não deu pra salvar o combo.', 'error');
+    } catch (err) {
+        showToast('O churrasco foi salvo, mas não deu pra salvar o combo.', 'error');
+    }
+}
+
+function renderizarMeusCombos() {
+    const lista = document.getElementById('meus-combos-lista');
+    const limiteEl = document.getElementById('meus-combos-limite');
+    if (!lista) return;
+    const pessoais = combosCache ? combosCache.pessoais : [];
+    if (pessoais.length === 0) {
+        lista.innerHTML = '<div class="combo-vazio">Você ainda não salvou nenhum combo.<br>Ao criar um churrasco, marque "Salvar essa seleção como meu combo".</div>';
+    } else {
+        lista.innerHTML = pessoais.map(c => `
+            <div class="combo-linha">
+                <div class="combo-linha-texto">
+                    <strong>${escapeHtml(c.nome)}</strong>
+                    <span>${c.totalItens} ${c.totalItens === 1 ? 'item' : 'itens'}</span>
+                </div>
+                <button type="button" class="icon-btn" data-combo-acao="editar" data-combo-id="${escapeHtml(c.id)}" aria-label="Editar combo ${escapeHtml(c.nome)}">
+                    <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button type="button" class="icon-btn" data-combo-acao="excluir" data-combo-id="${escapeHtml(c.id)}" aria-label="Excluir combo ${escapeHtml(c.nome)}">
+                    <span class="material-symbols-outlined">delete</span>
+                </button>
+            </div>`).join('');
+    }
+    if (limiteEl) {
+        const limite = combosCache ? combosCache.limitePessoais : 10;
+        limiteEl.textContent = `${pessoais.length} de ${limite} combos`;
+    }
+}
+
+let comboEditandoId = null;
+let salvandoCombo = false;
+
+function abrirEditorCombo(id) {
+    const combo = combosCache && combosCache.pessoais.find(c => c.id === id);
+    if (!combo) return;
+    comboEditandoId = id;
+    document.getElementById('combo-editor-nome').value = combo.nome;
+    document.getElementById('combo-editor-itens').innerHTML = htmlSeletorCombo(combo);
+    document.getElementById('combo-editor-erro').textContent = '';
+    document.getElementById('combo-editor-modal').classList.add('active');
+}
+
+function fecharEditorCombo() {
+    document.getElementById('combo-editor-modal').classList.remove('active');
+    comboEditandoId = null;
+}
+
+async function confirmarEditorCombo() {
+    if (salvandoCombo || !comboEditandoId) return;
+    const erroEl = document.getElementById('combo-editor-erro');
+    erroEl.textContent = '';
+    const nome = document.getElementById('combo-editor-nome').value.trim();
+    if (!nome) {
+        erroEl.textContent = 'Informe um nome para o combo.';
+        return;
+    }
+    const itens = lerSeletorCombo(document.getElementById('combo-editor-itens'));
+    if (Object.values(itens).every(lista => lista.length === 0)) {
+        erroEl.textContent = 'Selecione pelo menos um item.';
+        return;
+    }
+
+    const btn = document.getElementById('btn-confirmar-editor-combo');
+    const textoOriginal = btn.innerHTML;
+    salvandoCombo = true;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    try {
+        const res = await fetch(`${API_URL}/combos/${encodeURIComponent(comboEditandoId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ nome, ...itens })
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) {
+            const erro = await res.json().catch(() => null);
+            erroEl.textContent = (erro && erro.mensagem) || 'Não foi possível salvar o combo.';
+            return;
+        }
+        fecharEditorCombo();
+        showToast('Combo atualizado.', 'success');
+        carregarCombos();
+    } catch (err) {
+        erroEl.textContent = 'Erro de conexão. Tente novamente.';
+    } finally {
+        salvandoCombo = false;
+        btn.innerHTML = textoOriginal;
+    }
+}
+
+let comboExcluindoId = null;
+
+function abrirExcluirCombo(id) {
+    const combo = combosCache && combosCache.pessoais.find(c => c.id === id);
+    if (!combo) return;
+    comboExcluindoId = id;
+    document.getElementById('combo-excluir-texto').textContent = `Excluir o combo "${combo.nome}"? Seus churrascos já salvos não mudam.`;
+    document.getElementById('combo-excluir-modal').classList.add('active');
+}
+
+function fecharExcluirCombo() {
+    document.getElementById('combo-excluir-modal').classList.remove('active');
+    comboExcluindoId = null;
+}
+
+async function confirmarExcluirCombo() {
+    if (!comboExcluindoId) return;
+    const id = comboExcluindoId;
+    const btn = document.getElementById('btn-confirmar-excluir-combo');
+    btn.disabled = true;
+    try {
+        const res = await fetch(`${API_URL}/combos/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        fecharExcluirCombo();
+        if (!res.ok && res.status !== 404) {
+            showToast('Não foi possível excluir o combo.', 'error');
+            return;
+        }
+        if (comboSelecionadoId === id) comboSelecionadoId = '';
+        showToast('Combo excluído.', 'success');
+        carregarCombos();
+    } catch (err) {
+        showToast('Erro de conexão. Tente novamente.', 'error');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+document.addEventListener('click', (event) => {
+    const chip = event.target.closest('#combo-chips .combo-chip');
+    if (chip) {
+        if (chip.dataset.gerenciar) navigate('combos-section');
+        else selecionarCombo(chip.dataset.combo || '');
+        return;
+    }
+    const acao = event.target.closest('[data-combo-acao]');
+    if (!acao) return;
+    if (acao.dataset.comboAcao === 'editar') abrirEditorCombo(acao.dataset.comboId);
+    else if (acao.dataset.comboAcao === 'excluir') abrirExcluirCombo(acao.dataset.comboId);
+});
 
 let infoAdultosSemAlcoolJaMostrado = false;
 
@@ -2067,6 +2344,8 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
     resetarAccordion();
+    combosCache = null;
+    resetarCombosFormulario();
 
     showToast(mensagem, 'success');
     checkAuth();

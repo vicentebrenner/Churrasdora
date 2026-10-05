@@ -125,6 +125,43 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         RoleClaimType = System.Security.Claims.ClaimTypes.Role
     };
+
+    // Token de usuário carrega o SecurityStamp (claim "sstamp"); trocar/redefinir a senha renova o stamp
+    // no banco e derruba todos os tokens emitidos antes. Sem a claim (Super Admin e tokens anteriores a
+    // essa checagem) o token segue valendo normalmente.
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var stampDoToken = context.Principal?.FindFirst("sstamp")?.Value;
+            if (stampDoToken == null) return;
+
+            var userId = context.Principal!.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? context.Principal.FindFirst("sub")?.Value;
+            if (userId == null)
+            {
+                context.Fail("Token sem usuário.");
+                return;
+            }
+
+            var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+            var chave = $"sstamp_{userId}";
+            if (!cache.TryGetValue(chave, out string? stampAtual) || stampAtual == null)
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var stampsDoUsuario = await db.Users.AsNoTracking()
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.SecurityStamp ?? string.Empty)
+                    .ToListAsync();
+                stampAtual = stampsDoUsuario.Count == 0 ? "__usuario_inexistente__" : stampsDoUsuario[0];
+                cache.Set(chave, stampAtual, TimeSpan.FromMinutes(1));
+            }
+
+            if (stampAtual != stampDoToken)
+            {
+                context.Fail("Sessão encerrada.");
+            }
+        }
+    };
 });
 
 // Inclui o app mobile, que carrega essa mesma URL via Capacitor (mesma origem).

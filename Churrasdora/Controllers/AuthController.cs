@@ -406,7 +406,9 @@ namespace Churrasdora.Controllers
 
             await RegistrarAuditoriaContaAsync("Alterou a própria senha");
 
-            return Ok(new { mensagem = "Senha alterada com sucesso." });
+            // O stamp mudou: derruba os outros tokens já (sem esperar o cache expirar) e devolve um novo pra este aparelho.
+            _cache.Remove($"sstamp_{user.Id}");
+            return Ok(new { mensagem = "Senha alterada com sucesso.", token = GerarJwt(user) });
         }
 
         private async Task RegistrarAuditoriaContaAsync(string acao)
@@ -475,6 +477,7 @@ namespace Churrasdora.Controllers
                 return BadRequest(new { mensagem, errors = result.Errors });
             }
 
+            _cache.Remove($"sstamp_{user.Id}");
             return Ok(new { mensagem = "Senha redefinida com sucesso." });
         }
 
@@ -498,6 +501,7 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email!),
                 new Claim("nome", user.Nome),
+                new Claim("sstamp", user.SecurityStamp ?? string.Empty),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 

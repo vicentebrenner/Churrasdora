@@ -2354,8 +2354,12 @@ async function confirmarAlterarSenha() {
 
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+            if (data.token) {
+                currentToken = data.token;
+                localStorage.setItem('churras_token', data.token);
+            }
             fecharAlterarSenha();
-            showToast(data.mensagem || 'Senha alterada com sucesso.', 'success');
+            showToast('Senha alterada. Seus outros aparelhos foram desconectados.', 'success');
         } else {
             errorMsg.textContent = data.mensagem || 'Não foi possível alterar a senha.';
         }

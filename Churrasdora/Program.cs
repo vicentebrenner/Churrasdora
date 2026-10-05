@@ -418,15 +418,16 @@ using (var scope = app.Services.CreateScope())
 // 'unsafe-inline' até esse código ser refatorado (card #73). O ganho está no resto: connect-src
 // impede um script injetado de mandar o token pra outro domínio, e object-src/base-uri/
 // form-action/frame-ancestors fecham os demais vetores. Origens externas: fontes do Google, login
-// com Google (GSI) e SweetAlert2 (jsdelivr, só no painel admin). Violações vão pra /api/csp-report.
+// com Google (GSI), Google Analytics (carregado pelo consent.js após o aceite de cookies) e SweetAlert2
+// (jsdelivr, só no painel admin). Violações vão pra /api/csp-report.
 const string politicaCsp =
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net; " +
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net https://*.googletagmanager.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style https://cdn.jsdelivr.net; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data: https:; " +
     "frame-src https://accounts.google.com/gsi/; " +
-    "connect-src 'self' https://accounts.google.com/gsi/; " +
+    "connect-src 'self' https://accounts.google.com/gsi/ https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; " +
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
     "report-uri /churrasdora/api/csp-report";
 

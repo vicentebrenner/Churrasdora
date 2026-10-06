@@ -661,6 +661,7 @@ async function criarChurrasco(e) {
         dataEvento: document.getElementById('dataEvento').value || null,
         localEvento: document.getElementById('localEvento').value || null,
         horarioEvento: normalizarHora(document.getElementById('horarioEvento').value) || null,
+        duracaoHoras: parseInt(document.getElementById('duracaoEvento').value, 10) || null,
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
@@ -693,6 +694,10 @@ async function criarChurrasco(e) {
     }
     if (totalPessoas > 1000) {
         showToast("A quantidade máxima permitida é de 1.000 convidados.", "error");
+        return;
+    }
+    if (payload.duracaoHoras !== null && (payload.duracaoHoras < 1 || payload.duracaoHoras > 72)) {
+        showToast("A duração deve ficar entre 1 e 72 horas.", "error");
         return;
     }
 
@@ -782,6 +787,7 @@ function editarChurrasco(id) {
     
     const horaEl = document.getElementById('horarioEvento');
     horaEl.value = churras.horarioEvento || '';
+    document.getElementById('duracaoEvento').value = churras.duracaoHoras || '';
 
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
@@ -1684,6 +1690,10 @@ function abrirDetalhes(churras) {
                 <span class="material-symbols-outlined">event</span>
                 ${dataEventoObj ? dataEventoObj.toLocaleDateString('pt-BR') : 'Data não informada'}
                 -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário não informado'}
+            </div>
+            <div class="detalhes-info-linha">
+                <span class="material-symbols-outlined">hourglass_top</span>
+                ${churras.duracaoHoras ? `${Number(churras.duracaoHoras)}h de duração` : 'Duração padrão (4h)'}
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">location_on</span>

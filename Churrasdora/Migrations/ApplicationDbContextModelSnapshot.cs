@@ -509,6 +509,9 @@ namespace Churrasdora.Migrations
                     b.Property<string>("DataEvento")
                         .HasColumnType("text");
 
+                    b.Property<int?>("DuracaoHoras")
+                        .HasColumnType("integer");
+
                     b.Property<string>("HorarioEvento")
                         .HasColumnType("text");
 

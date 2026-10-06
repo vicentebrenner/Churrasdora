@@ -5,6 +5,6 @@ namespace Churrasdora.Interfaces
 {
     public interface ICalculadoraService
     {
-        Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento);
+        Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null);
     }
 }

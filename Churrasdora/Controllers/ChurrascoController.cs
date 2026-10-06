@@ -10,6 +10,7 @@ using System.Linq;
 using System;
 using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Churrasdora.Interfaces;
 using Churrasdora.Data;
 using Churrasdora.Interfaces.Repositorio;
@@ -74,6 +75,11 @@ namespace Churrasdora.Controllers
             }
         }
 
+        private static readonly string DuracaoInvalidaMensagem = $"A duração deve ficar entre {CalculadoraService.DuracaoMinimaHoras} e {CalculadoraService.DuracaoMaximaHoras} horas.";
+
+        private static bool DuracaoValida(int? horas) =>
+            horas == null || (horas >= CalculadoraService.DuracaoMinimaHoras && horas <= CalculadoraService.DuracaoMaximaHoras);
+
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -104,7 +110,12 @@ namespace Churrasdora.Controllers
                     return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
                 }
 
-                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                if (!DuracaoValida(request.DuracaoHoras))
+                {
+                    return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
+                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
 
                 resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
@@ -113,6 +124,7 @@ namespace Churrasdora.Controllers
                 resultado.DataEvento = request.DataEvento;
                 resultado.IsNoite = request.IsNoite;
                 resultado.HorarioEvento = request.HorarioEvento;
+                resultado.DuracaoHoras = request.DuracaoHoras;
 
                 // Nunca confia no Id vindo do cliente (mass assignment) — gera Ids novos sempre.
                 resultado.Id = Guid.NewGuid();
@@ -185,6 +197,11 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                if (!DuracaoValida(request.DuracaoHoras))
+                {
+                    return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 var churrascoExistente = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
@@ -198,7 +215,7 @@ namespace Churrasdora.Controllers
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento);
+                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
 
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
@@ -207,6 +224,7 @@ namespace Churrasdora.Controllers
                 novoResultado.DataEvento = request.DataEvento;
                 novoResultado.IsNoite = request.IsNoite;
                 novoResultado.HorarioEvento = request.HorarioEvento;
+                novoResultado.DuracaoHoras = request.DuracaoHoras;
 
                 // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;
@@ -435,6 +453,7 @@ namespace Churrasdora.Controllers
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }
+        public int? DuracaoHoras { get; set; }
         public Convidados Convidados { get; set; } = new();
         public Configuracao Configuracao { get; set; } = new();
     }

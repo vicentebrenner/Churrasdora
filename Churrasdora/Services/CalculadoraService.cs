@@ -122,6 +122,12 @@ namespace Churrasdora.Business.Services
 
         private const double TamanhoGalaoAguaMl = 5000;
 
+        public const double DuracaoBaselineHoras = 4;
+        public const int DuracaoMinimaHoras = 1;
+        public const int DuracaoMaximaHoras = 72;
+        // Cada vez que a duração dobra depois do baseline, o consumo cresce só 50% do baseline (a pessoa vai ficando cheia).
+        private const double CrescimentoPorDobroDeDuracao = 0.5;
+
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
 
         private static readonly Dictionary<string, double> PrecosMediosFallback =
@@ -134,7 +140,16 @@ namespace Churrasdora.Business.Services
             _precoProdutoRepository = precoProdutoRepository;
         }
 
-        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento)
+        // 1 no baseline (o cálculo de antes da duração existir); abaixo dele cai pela raiz, acima cresce em log.
+        public static double FatorDuracao(double? duracaoHoras)
+        {
+            double horas = Math.Clamp(duracaoHoras ?? DuracaoBaselineHoras, DuracaoMinimaHoras, DuracaoMaximaHoras);
+            return horas < DuracaoBaselineHoras
+                ? Math.Sqrt(horas / DuracaoBaselineHoras)
+                : 1 + CrescimentoPorDobroDeDuracao * Math.Log2(horas / DuracaoBaselineHoras);
+        }
+
+        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null)
         {
             await CarregarPrecosAsync();
 
@@ -146,10 +161,12 @@ namespace Churrasdora.Business.Services
             double redutorPetisco = config.Petiscos.Count > 3 ? RedutorPetisco : 1.0;
 
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
+            double fatorDuracao = FatorDuracao(duracaoHoras);
+            double fatorBebida = fatorMargem * fatorDuracao;
 
             // pesoTotalCarne é o orçamento teórico baseado em convidados; o carvão mais abaixo usa
             // resultado.TotalCarneKg (carne realmente selecionada), não este valor.
-            double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem;
+            double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem * fatorDuracao;
 
             bool temBovino = config.CortesBovinos.Count > 0;
             bool temFrango = config.CortesFrango.Count > 0;
@@ -368,7 +385,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoCervejaPorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoCervejaPorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoLataCervejaMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 350ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -380,7 +397,7 @@ namespace Churrasdora.Business.Services
                     int adultosQueBebem = convidados.Homens + convidados.Mulheres;
                     int restante = totalPessoas - adultosQueBebem;
                     double totalMl = ((adultosQueBebem * ConsumoAguaReduzidoPorPessoaMl) +
-                                       (restante * ConsumoAguaPorPessoaMl)) * fatorMargem;
+                                       (restante * ConsumoAguaPorPessoaMl)) * fatorBebida;
 
                     // Só troca para galão de 5L quando a necessidade já bate o galão inteiro.
                     if (totalMl > TamanhoGalaoAguaMl)
@@ -400,7 +417,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoRefrigerantePorPessoaMl * fatorMargem;
+                    double totalMl = publico * ConsumoRefrigerantePorPessoaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaRefrigeranteMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 2L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -412,7 +429,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoSucoPorCriancaMl * fatorMargem;
+                    double totalMl = publico * ConsumoSucoPorCriancaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaSucoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -422,7 +439,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoVinhoPorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoVinhoPorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaVinhoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 750ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -430,7 +447,7 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoAguaDeCocoPorPessoaMl * fatorMargem;
+                    double totalMl = totalPessoas * ConsumoAguaDeCocoPorPessoaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaDeCocoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -438,7 +455,7 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoIsotonicoPorPessoaMl * fatorMargem;
+                    double totalMl = totalPessoas * ConsumoIsotonicoPorPessoaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaIsotonicoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -446,7 +463,7 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoEnergeticoPorPessoaMl * fatorMargem;
+                    double totalMl = totalPessoas * ConsumoEnergeticoPorPessoaMl * fatorBebida;
 
                     // A lata de 250ml já custa quase o preço da garrafa de 2L -- troca pra garrafa
                     // assim que passar de 1 lata.
@@ -467,7 +484,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoCervejaSemAlcoolPorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoCervejaSemAlcoolPorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoLataCervejaSemAlcoolMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 350ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -475,7 +492,7 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoChaGeladoPorPessoaMl * fatorMargem;
+                    double totalMl = totalPessoas * ConsumoChaGeladoPorPessoaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaChaGeladoMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1,5L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -485,7 +502,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoIcePorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoIcePorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoLataIceMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "lata de 269ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -493,7 +510,7 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    double totalMl = totalPessoas * ConsumoAguaComGasPorPessoaMl * fatorMargem;
+                    double totalMl = totalPessoas * ConsumoAguaComGasPorPessoaMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaAguaComGasMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 500ml", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -503,7 +520,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoChoppPorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoChoppPorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaChoppMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 1,5L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -513,7 +530,7 @@ namespace Churrasdora.Business.Services
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
-                    double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorMargem;
+                    double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoLataBeatsMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "unidade de 269ml", qtd * ObterPrecoMedio(nomeBebida));
                 }

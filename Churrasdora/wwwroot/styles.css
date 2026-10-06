@@ -918,6 +918,10 @@ button.profile-item:hover {
     min-width: 110px;
 }
 
+.campo-duracao-evento {
+    min-width: 110px;
+}
+
 /* Depois que uma data é escolhida, o campo <input type="date"> some com o placeholder
    "DD/MM/AAAA" e passa a mostrar o texto formatado pelo NAVEGADOR (ex: "18 de set. de
    2026" no iOS) -- bem mais largo que o placeholder, e o campo nunca mais volta pra
@@ -930,7 +934,8 @@ button.profile-item:hover {
     }
 
     .campo-data-evento,
-    .campo-horario-evento {
+    .campo-horario-evento,
+    .campo-duracao-evento {
         min-width: 0;
         width: 100%;
     }

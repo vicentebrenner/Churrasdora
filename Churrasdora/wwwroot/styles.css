@@ -919,7 +919,33 @@ button.profile-item:hover {
 }
 
 .campo-duracao-evento {
-    min-width: 110px;
+    margin-bottom: 16px;
+}
+
+.duracao-valor {
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    margin-left: 6px;
+}
+
+.duracao-marcas {
+    position: relative;
+    height: 16px;
+    font-size: 11px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.duracao-marcas span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.duracao-marcas span:first-child {
+    transform: none;
+}
+
+.duracao-marcas span:last-child {
+    transform: translateX(-100%);
 }
 
 /* Depois que uma data é escolhida, o campo <input type="date"> some com o placeholder
@@ -934,8 +960,7 @@ button.profile-item:hover {
     }
 
     .campo-data-evento,
-    .campo-horario-evento,
-    .campo-duracao-evento {
+    .campo-horario-evento {
         min-width: 0;
         width: 100%;
     }

@@ -181,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    atualizarDuracaoEvento(document.getElementById('duracaoEvento'));
 
     atualizarCheckboxTema(savedTheme === 'light');
 
@@ -651,6 +652,46 @@ function atualizarMargemExtra(input) {
     input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
 }
 
+// Degraus do controle de duração: finos nas primeiras horas, espaçados depois (um slider linear de 1 a 72 não deixa escolher 4h x 8h no celular).
+const DURACOES_EVENTO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 30, 36, 48, 72];
+
+function nomeDuracaoEvento(h) {
+    if (h <= 2) return 'Aperitivo rápido';
+    if (h <= 4) return 'Churrasco padrão';
+    if (h <= 7) return 'Tarde inteira';
+    if (h <= 12) return 'Dia todo';
+    if (h <= 30) return 'Madrugada adentro';
+    return 'Fim de semana';
+}
+
+function duracaoDoSlider() {
+    const input = document.getElementById('duracaoEvento');
+    return DURACOES_EVENTO[parseInt(input.value, 10)] || 4;
+}
+
+function atualizarDuracaoEvento(input) {
+    const horas = DURACOES_EVENTO[parseInt(input.value, 10)] || 4;
+    const texto = `${horas}h · ${nomeDuracaoEvento(horas)}`;
+    document.getElementById('duracaoEventoValor').textContent = texto;
+    input.setAttribute('aria-valuetext', texto);
+
+    const pct = (parseInt(input.value, 10) / (DURACOES_EVENTO.length - 1)) * 100;
+    const trackVazio = getComputedStyle(document.body).getPropertyValue('--slider-track-bg').trim() || 'rgba(255,255,255,0.12)';
+    const corPrimaria = getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim() || '#FF4E00';
+    input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
+}
+
+function definirDuracaoEvento(horas) {
+    const alvo = Number(horas) || 4;
+    let melhor = 0;
+    DURACOES_EVENTO.forEach((h, i) => {
+        if (Math.abs(h - alvo) < Math.abs(DURACOES_EVENTO[melhor] - alvo)) melhor = i;
+    });
+    const input = document.getElementById('duracaoEvento');
+    input.value = melhor;
+    atualizarDuracaoEvento(input);
+}
+
 let salvandoChurrasco = false;
 
 async function criarChurrasco(e) {
@@ -661,7 +702,7 @@ async function criarChurrasco(e) {
         dataEvento: document.getElementById('dataEvento').value || null,
         localEvento: document.getElementById('localEvento').value || null,
         horarioEvento: normalizarHora(document.getElementById('horarioEvento').value) || null,
-        duracaoHoras: parseInt(document.getElementById('duracaoEvento').value, 10) || null,
+        duracaoHoras: duracaoDoSlider(),
         convidados: {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
@@ -694,10 +735,6 @@ async function criarChurrasco(e) {
     }
     if (totalPessoas > 1000) {
         showToast("A quantidade máxima permitida é de 1.000 convidados.", "error");
-        return;
-    }
-    if (payload.duracaoHoras !== null && (payload.duracaoHoras < 1 || payload.duracaoHoras > 72)) {
-        showToast("A duração deve ficar entre 1 e 72 horas.", "error");
         return;
     }
 
@@ -787,7 +824,7 @@ function editarChurrasco(id) {
     
     const horaEl = document.getElementById('horarioEvento');
     horaEl.value = churras.horarioEvento || '';
-    document.getElementById('duracaoEvento').value = churras.duracaoHoras || '';
+    definirDuracaoEvento(churras.duracaoHoras);
 
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
@@ -867,6 +904,7 @@ function cancelarEdicao() {
     document.getElementById('churrasco-form').reset();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    definirDuracaoEvento(4);
     resetarAccordion();
     resetarCombosFormulario();
     const btn = document.getElementById('btn-submit-churras');
@@ -3041,6 +3079,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
 
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
+    definirDuracaoEvento(4);
     resetarAccordion();
     combosCache = null;
     Object.keys(comboBaseDoChurrasco).forEach(k => { delete comboBaseDoChurrasco[k]; });

@@ -1845,6 +1845,64 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     }
 }
 
+/* Hover sem "pulinho" (o .icon-btn global cresce 5%) e com uma cor por ação. */
+.item-row-acoes .icon-btn:hover,
+.resumo-carnes .icon-btn:hover {
+    transform: none;
+}
+.item-row-acoes .item-editar-btn:hover,
+.resumo-carnes .item-editar-btn:hover {
+    color: #5AB0FF;
+    border-color: rgba(90, 176, 255, 0.45);
+    background-color: rgba(90, 176, 255, 0.1);
+}
+.item-row-acoes .item-preco-editar-btn:hover {
+    color: #4CD97B;
+    border-color: rgba(76, 217, 123, 0.45);
+    background-color: rgba(76, 217, 123, 0.1);
+}
+.item-row-acoes .item-reset-btn:hover {
+    color: #FFB84D;
+    border-color: rgba(255, 184, 77, 0.45);
+    background-color: rgba(255, 184, 77, 0.1);
+}
+.item-row-acoes .checklist-remover-btn:hover {
+    color: #FF7B90;
+    border-color: rgba(207, 102, 121, 0.45);
+    background-color: rgba(207, 102, 121, 0.1);
+}
+body.light-theme .item-row-acoes .item-editar-btn:hover,
+body.light-theme .resumo-carnes .item-editar-btn:hover {
+    color: #1565C0;
+    border-color: rgba(21, 101, 192, 0.35);
+    background-color: rgba(21, 101, 192, 0.08);
+}
+body.light-theme .item-row-acoes .item-preco-editar-btn:hover {
+    color: #1B8F4E;
+    border-color: rgba(27, 143, 78, 0.35);
+    background-color: rgba(27, 143, 78, 0.08);
+}
+body.light-theme .item-row-acoes .item-reset-btn:hover {
+    color: #B26A00;
+    border-color: rgba(178, 106, 0, 0.35);
+    background-color: rgba(178, 106, 0, 0.08);
+}
+body.light-theme .item-row-acoes .checklist-remover-btn:hover {
+    color: #C62828;
+    border-color: rgba(198, 40, 40, 0.35);
+    background-color: rgba(198, 40, 40, 0.08);
+}
+
+/* Redefinir só aparece em item alterado; nas telas largas guarda o lugar pra os ícones não pularem de linha pra linha. */
+.item-reset-btn.oculto {
+    visibility: hidden;
+}
+@media (max-width: 480px) {
+    .item-reset-btn.oculto {
+        display: none;
+    }
+}
+
 .ajustar-quantidade-previa {
     margin-top: 8px;
     font-size: 13px;

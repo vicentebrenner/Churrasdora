@@ -85,6 +85,7 @@ const FECHAR_MODAL_POR_ID = {
     'delete-account-modal': () => fecharExclusaoConta(),
     'ajustar-peso-modal': () => fecharAjustarPeso(),
     'ajustar-quantidade-modal': () => fecharAjustarQuantidade(),
+    'redefinir-item-modal': () => fecharRedefinirItem(),
     'alterar-nome-modal': () => fecharAlterarNome(),
     'alterar-senha-modal': () => fecharAlterarSenha(),
     'combo-editor-modal': () => fecharEditorCombo(),
@@ -1752,7 +1753,7 @@ function renderizarResumoCarnes(containerId, churras) {
                 <div class="item-row">
                     <span class="item-row-nome">${r.label}</span>
                     <b>${formatarKg(r.kg)} kg</b>
-                    <button type="button" class="icon-btn item-preco-editar-btn" title="Ajustar quantidade de ${escapeAttr(r.label)}"
+                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeAttr(r.label)}"
                         onclick="abrirAjustarPeso(${r.categoria})">
                         <span class="material-symbols-outlined">edit</span>
                     </button>
@@ -1873,11 +1874,25 @@ function renderizarListaComprasDetalhes() {
 }
 
 // Lápis = quantidade, saco de dinheiro = valor; coloridos quando o item já foi ajustado nesse churrasco.
+// Item sem os valores originais salvos (ajustado antes do botão existir) não tem como voltar.
+function itemFoiAlterado(item) {
+    if (item.quantidadeOriginal == null || item.valorOriginal == null) return false;
+    return Math.abs(item.quantidade - item.quantidadeOriginal) > 1e-9 || Math.abs(item.valorAproximado - item.valorOriginal) > 0.005;
+}
+
 function htmlBotoesAjusteItem(item, comIds = false) {
     const nome = escapeAttr(item.nome);
     const qtdAjustada = item.quantidadeAjustadaPeloUsuario;
     const valorAjustado = item.ajustadoPeloUsuario;
+    const alterado = itemFoiAlterado(item);
     return `
+        <button type="button" class="icon-btn item-reset-btn${alterado ? '' : ' oculto'}"
+            ${alterado ? '' : 'tabindex="-1" aria-hidden="true"'}
+            title="Redefinir para o valor calculado pelo sistema"
+            aria-label="Redefinir ${nome} para o valor calculado pelo sistema"
+            onclick="abrirRedefinirItem('${item.id}')">
+            <span class="material-symbols-outlined">restart_alt</span>
+        </button>
         <button type="button" class="icon-btn item-editar-btn${qtdAjustada ? ' item-editar-btn-ajustado' : ''}"
             title="${qtdAjustada ? 'Quantidade ajustada por você -- clique pra mudar de novo' : 'Ajustar quantidade'}"
             aria-label="Ajustar quantidade de ${nome}"
@@ -1891,6 +1906,85 @@ function htmlBotoesAjusteItem(item, comIds = false) {
             onclick="abrirAjustarPreco('${item.id}', '${nome}', ${item.valorAproximado})">
             <span class="material-symbols-outlined">money_bag</span>
         </button>`;
+}
+
+// Aplica no churrasco aberto (Detalhes e/ou Checklist) o que a API devolveu e redesenha as telas.
+function aplicarItemAtualizado(itemId, dados) {
+    [churrascoExibindoModal, churrascoChecklistAtual].forEach(churras => {
+        const alvo = churras?.listaDeCompras?.find(i => i.id === itemId);
+        if (!alvo) return;
+        ['quantidade', 'valorAproximado', 'quantidadeAjustadaPeloUsuario', 'ajustadoPeloUsuario'].forEach(campo => {
+            if (dados[campo] !== undefined) alvo[campo] = dados[campo];
+        });
+    });
+
+    if (churrascoExibindoModal?.listaDeCompras?.some(i => i.id === itemId)) {
+        renderizarResumoCarnes('detalhes-resumo-carnes', churrascoExibindoModal);
+        renderizarListaComprasDetalhes();
+    }
+    if (churrascoChecklistAtual?.listaDeCompras?.some(i => i.id === itemId)) renderizarChecklist();
+}
+
+let itemParaRedefinirId = null;
+let redefinindoItem = false;
+
+function abrirRedefinirItem(itemId) {
+    const item = itemDaTelaAtual(itemId);
+    if (!item || !itemFoiAlterado(item)) return;
+
+    itemParaRedefinirId = itemId;
+    document.getElementById('redefinir-item-nome').innerText = item.nome;
+    document.getElementById('redefinir-item-padrao').innerHTML =
+        `<b>${formatarQuantidade(item.quantidadeOriginal, item.unidadeMedida)} ${escapeHtml(formatarUnidade(item.quantidadeOriginal, item.unidadeMedida))}</b> por <b>R$\u00A0${formatarMoeda(item.valorOriginal)}</b>`;
+    document.getElementById('redefinir-item-error-msg').textContent = '';
+    document.getElementById('redefinir-item-modal').classList.add('active');
+}
+
+function fecharRedefinirItem() {
+    itemParaRedefinirId = null;
+    document.getElementById('redefinir-item-modal').classList.remove('active');
+}
+
+async function confirmarRedefinirItem() {
+    if (!itemParaRedefinirId || redefinindoItem) return;
+    const itemId = itemParaRedefinirId;
+    const errorMsg = document.getElementById('redefinir-item-error-msg');
+    errorMsg.textContent = '';
+
+    redefinindoItem = true;
+    const btn = document.getElementById('btn-confirmar-redefinir-item');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Redefinindo...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/churrasco/item/${itemId}/redefinir`, {
+            method: 'PATCH',
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        if (!res.ok) {
+            const erroApi = await res.json().catch(() => null);
+            errorMsg.textContent = erroApi?.mensagem || 'Não consegui redefinir. Tente de novo.';
+            return;
+        }
+
+        aplicarItemAtualizado(itemId, await res.json());
+        carregarHistorico();
+        fecharRedefinirItem();
+        showToast('Item redefinido para o valor calculado.', 'success');
+    } catch (err) {
+        errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    } finally {
+        redefinindoItem = false;
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
 }
 
 let itemParaAjustarQuantidadeId = null;
@@ -1983,21 +2077,7 @@ async function confirmarAjustarQuantidade() {
             return;
         }
 
-        const dados = await res.json();
-        [churrascoExibindoModal, churrascoChecklistAtual].forEach(churras => {
-            const alvo = churras?.listaDeCompras?.find(i => i.id === itemId);
-            if (!alvo) return;
-            alvo.quantidade = dados.quantidade;
-            alvo.valorAproximado = dados.valorAproximado;
-            alvo.quantidadeAjustadaPeloUsuario = dados.quantidadeAjustadaPeloUsuario;
-        });
-
-        if (churrascoExibindoModal?.listaDeCompras?.some(i => i.id === itemId)) {
-            renderizarResumoCarnes('detalhes-resumo-carnes', churrascoExibindoModal);
-            renderizarListaComprasDetalhes();
-        }
-        if (churrascoChecklistAtual?.listaDeCompras?.some(i => i.id === itemId)) renderizarChecklist();
-
+        aplicarItemAtualizado(itemId, await res.json());
         carregarHistorico();
         fecharAjustarQuantidade();
         showToast('Quantidade ajustada com sucesso.', 'success');
@@ -2063,19 +2143,7 @@ async function confirmarAjustarPreco() {
             return;
         }
 
-        const item = churrascoExibindoModal?.listaDeCompras?.find(i => i.id === itemId);
-        if (item) {
-            item.valorAproximado = novoValor;
-            item.ajustadoPeloUsuario = true;
-        }
-        renderizarListaComprasDetalhes();
-
-        const itemChecklist = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
-        if (itemChecklist) {
-            itemChecklist.valorAproximado = novoValor;
-            itemChecklist.ajustadoPeloUsuario = true;
-            atualizarLinhaChecklistPreco(itemId, novoValor, true);
-        }
+        aplicarItemAtualizado(itemId, { valorAproximado: novoValor, ajustadoPeloUsuario: true });
 
         // Recarrega o Histórico em bg -- o card "Ver Lista" grava o churrasco antigo no onclick via
         // JSON.stringify no momento da renderização; sem isso o valor antigo continua lá até
@@ -2326,23 +2394,6 @@ function aplicarEstiloItemComprado(itemId, comprado) {
 
     const checkbox = document.getElementById(`item-comprado-${itemId}`);
     if (checkbox) checkbox.checked = comprado;
-}
-
-// Reescreve o onclick com o valor novo -- sem isso, abrir "ajustar" de novo mostraria o valor
-// ANTIGO (o onclick foi montado na renderização original).
-function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
-    const precoEl = document.getElementById(`checklist-item-preco-${itemId}`);
-    if (precoEl) precoEl.textContent = `R$\u00A0${formatarMoeda(novoValor)}`;
-
-    const btnEl = document.getElementById(`checklist-item-editar-btn-${itemId}`);
-    if (btnEl) {
-        const nome = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId)?.nome || '';
-        btnEl.classList.toggle('item-preco-editar-btn-ajustado', ajustado);
-        btnEl.title = ajustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor';
-        btnEl.setAttribute('onclick', `abrirAjustarPreco('${itemId}', '${escapeAttr(nome)}', ${novoValor})`);
-    }
-
-    atualizarChecklistResumo();
 }
 
 let itemParaRemoverId = null;

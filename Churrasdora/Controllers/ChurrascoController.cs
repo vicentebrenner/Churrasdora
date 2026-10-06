@@ -315,6 +315,34 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPatch("item/{itemId}/redefinir")]
+        public async Task<IActionResult> RedefinirItem(Guid itemId)
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var (item, erro) = await _resultadoRepository.RedefinirItemAsync(itemId, userId);
+
+                if (erro != null)
+                {
+                    return BadRequest(new { mensagem = erro });
+                }
+
+                if (item == null)
+                {
+                    return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = false, ajustadoPeloUsuario = false });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao redefinir item {ItemId}", itemId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpPatch("{id}/carne/{categoria}")]
         public async Task<ActionResult<Resultado>> AjustarPesoCarneCategoria(Guid id, CategoriaItem categoria, [FromBody] AjustarPesoRequest request)
         {

@@ -21,6 +21,12 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task AdicionarResultadoAsync(Resultado resultado)
         {
+            foreach (var item in resultado.ListaDeCompras)
+            {
+                item.QuantidadeOriginal ??= item.Quantidade;
+                item.ValorOriginal ??= item.ValorAproximado;
+            }
+
             _context.Resultados.Add(resultado);
             await _context.SaveChangesAsync();
         }
@@ -190,6 +196,24 @@ namespace Churrasdora.Business.Repositorio
             item.Quantidade = novaQuantidade;
             item.ValorAproximado = valorUnitario * novaQuantidade;
             item.QuantidadeAjustadaPeloUsuario = true;
+
+            await _context.SaveChangesAsync();
+            return (item, null);
+        }
+
+        public async Task<(ItemCompra? Item, string? Erro)> RedefinirItemAsync(Guid itemId, string userId)
+        {
+            var item = await _context.ItensCompra
+                .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+            if (item == null) return (null, null);
+
+            if (item.QuantidadeOriginal == null || item.ValorOriginal == null)
+                return (null, "Esse item não tem os valores originais salvos.");
+
+            item.Quantidade = item.QuantidadeOriginal.Value;
+            item.ValorAproximado = item.ValorOriginal.Value;
+            item.QuantidadeAjustadaPeloUsuario = false;
+            item.AjustadoPeloUsuario = false;
 
             await _context.SaveChangesAsync();
             return (item, null);

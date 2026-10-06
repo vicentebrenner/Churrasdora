@@ -23,5 +23,10 @@ namespace Churrasdora.Business.Models
 
         // Só indicador visual do botão de quantidade; o valor acompanha a quantidade pelo preço unitário.
         public bool QuantidadeAjustadaPeloUsuario { get; set; } = false;
+
+        // O que o sistema calculou na criação do churrasco (botão "Redefinir"). Nulo nos itens que já
+        // tinham sido ajustados antes dessas colunas existirem -- esses não têm como voltar.
+        public double? QuantidadeOriginal { get; set; }
+        public double? ValorOriginal { get; set; }
     }
 }

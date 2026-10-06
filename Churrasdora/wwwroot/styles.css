@@ -4727,3 +4727,65 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
         max-height: calc(100dvh - var(--topbar-h, 72px) - env(safe-area-inset-top) - var(--tabbar-altura, 64px) - env(safe-area-inset-bottom) - 24px);
     }
 }
+
+/* Cabeçalho no celular: respiro entre logo, título da tela e sino (em 360px os três ficavam colados) */
+@media (max-width: 768px) {
+    .top-app-bar {
+        gap: 12px;
+        padding-left: 14px;
+        padding-right: 8px;
+    }
+    .app-title {
+        flex-shrink: 0;
+    }
+    .top-bar-right {
+        gap: 8px;
+        min-width: 0;
+    }
+    .top-titulo-tela {
+        max-width: none;
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .sino-bell {
+        width: 36px;
+        height: 36px;
+        margin-left: 0;
+    }
+    .sino-bell .material-symbols-outlined {
+        font-size: 22px;
+    }
+}
+
+/* Chips de combo no celular: grade de 2 colunas, todos do mesmo tamanho */
+@media (max-width: 600px) {
+    .combo-chips {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .combo-chip {
+        justify-content: center;
+        gap: 5px;
+        min-height: 40px;
+        padding: 8px 6px;
+        max-width: none;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.15;
+    }
+    .combo-chip-nome {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+}
+
+@media (max-width: 340px) {
+    .app-title {
+        font-size: 16px;
+        gap: 4px;
+    }
+    .app-title .material-symbols-outlined {
+        font-size: 20px;
+    }
+}

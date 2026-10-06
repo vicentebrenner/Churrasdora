@@ -653,16 +653,7 @@ function atualizarMargemExtra(input) {
 }
 
 // Degraus do controle de duração: finos nas primeiras horas, espaçados depois (um slider linear de 1 a 72 não deixa escolher 4h x 8h no celular).
-const DURACOES_EVENTO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 30, 36, 48, 72];
-
-function nomeDuracaoEvento(h) {
-    if (h <= 2) return 'Aperitivo rápido';
-    if (h <= 4) return 'Churrasco padrão';
-    if (h <= 7) return 'Tarde inteira';
-    if (h <= 12) return 'Dia todo';
-    if (h <= 30) return 'Madrugada adentro';
-    return 'Fim de semana';
-}
+const DURACOES_EVENTO = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 36, 48, 72];
 
 function duracaoDoSlider() {
     const input = document.getElementById('duracaoEvento');
@@ -671,7 +662,7 @@ function duracaoDoSlider() {
 
 function atualizarDuracaoEvento(input) {
     const horas = DURACOES_EVENTO[parseInt(input.value, 10)] || 4;
-    const texto = `${horas}h · ${nomeDuracaoEvento(horas)}`;
+    const texto = `${horas} ${horas === 1 ? 'hora' : 'horas'}`;
     document.getElementById('duracaoEventoValor').textContent = texto;
     input.setAttribute('aria-valuetext', texto);
 

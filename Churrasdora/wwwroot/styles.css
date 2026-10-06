@@ -923,7 +923,7 @@ button.profile-item:hover {
 }
 
 .duracao-dica {
-    margin: 2px 0 0;
+    margin: 10px 0 0;
     font-size: 11px;
     color: var(--md-sys-color-secondary-text);
 }

@@ -181,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    montarMarcasDuracao();
     atualizarDuracaoEvento(document.getElementById('duracaoEvento'));
 
     atualizarCheckboxTema(savedTheme === 'light');
@@ -653,7 +654,19 @@ function atualizarMargemExtra(input) {
 }
 
 // Degraus do controle de duração: finos nas primeiras horas, espaçados depois (um slider linear de 1 a 72 não deixa escolher 4h x 8h no celular).
-const DURACOES_EVENTO = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 36, 48, 72];
+const DURACOES_EVENTO = [1, 2, 3, 4, 5, 6, 8, 10, 12, 24, 48, 72];
+
+// Um rótulo por degrau, todos à mesma distância (o slider anda em passos iguais).
+function montarMarcasDuracao() {
+    const marcas = document.getElementById('duracaoMarcas');
+    if (!marcas || marcas.childElementCount) return;
+    DURACOES_EVENTO.forEach((h, i) => {
+        const marca = document.createElement('span');
+        marca.textContent = `${h}h`;
+        marca.style.setProperty('--p', i / (DURACOES_EVENTO.length - 1));
+        marcas.appendChild(marca);
+    });
+}
 
 function duracaoDoSlider() {
     const input = document.getElementById('duracaoEvento');

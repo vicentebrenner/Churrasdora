@@ -52,6 +52,7 @@ namespace Churrasdora.Controllers
                     Texto = NotificacaoValidacao.TextoDoChurrasco(nomeEvento, horario),
                     Destino = churrascoId.HasValue ? $"churrasco:{churrascoId}" : null
                 });
+                await _notificacaoRepository.LimparExcedentes(userId);
             }
             catch (Exception ex)
             {

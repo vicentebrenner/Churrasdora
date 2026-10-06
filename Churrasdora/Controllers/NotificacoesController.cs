@@ -39,7 +39,6 @@ namespace Churrasdora.Controllers
                     return Ok(new { itens = Array.Empty<object>(), naoLidas = 0 });
 
                 await GerarLembretes(usuarioId);
-                await _notificacaoRepository.LimparExcedentes(usuarioId);
 
                 var itens = await _notificacaoRepository.ListarDoUsuario(usuarioId);
                 return Ok(new
@@ -142,6 +141,7 @@ namespace Churrasdora.Controllers
                 var hoje = agoraBr.ToString("yyyy-MM-dd");
                 var amanha = agoraBr.AddDays(1).ToString("yyyy-MM-dd");
 
+                var criouAlgum = false;
                 foreach (var c in await _notificacaoRepository.ChurrascosEntre(usuarioId, hoje, amanha))
                 {
                     var ehHoje = c.DataEvento == hoje;
@@ -149,7 +149,7 @@ namespace Churrasdora.Controllers
 
                     if (ehHoje && temHorario && agoraBr.TimeOfDay > horario + TimeSpan.FromHours(6)) continue;
 
-                    await _notificacaoRepository.AdicionarSeNaoExiste(new Notificacao
+                    var criou = await _notificacaoRepository.AdicionarSeNaoExiste(new Notificacao
                     {
                         UsuarioId = usuarioId,
                         Tipo = TipoNotificacao.Lembrete,
@@ -158,7 +158,10 @@ namespace Churrasdora.Controllers
                         Destino = $"churrasco:{c.Id}",
                         Chave = $"lembrete-{(ehHoje ? "hoje" : "amanha")}:{c.Id}"
                     });
+                    criouAlgum |= criou;
                 }
+
+                if (criouAlgum) await _notificacaoRepository.LimparExcedentes(usuarioId);
             }
             catch (Exception ex)
             {

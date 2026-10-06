@@ -29,7 +29,7 @@ namespace Churrasdora.Business.Repositorio
 
             var pessoais = await _context.Notificacoes
                 .AsNoTracking()
-                .Where(n => n.UsuarioId == usuarioId && !n.Dispensada)
+                .Where(n => n.UsuarioId == usuarioId && !n.Dispensada && n.DataCriacao >= desde)
                 .ToListAsync();
 
             // DataCriacao de uma novidade é o momento da publicação: no futuro, ela está agendada e ninguém vê ainda.

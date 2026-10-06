@@ -99,7 +99,7 @@ let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
-const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros'];
+const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros', 'generico'];
 
 const FECHAR_MODAL_POR_ID = {
     'export-modal': () => fecharExportacao(),
@@ -161,6 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
         churrascoForm.addEventListener('change', (event) => {
             if (!event.target.matches('input[type="checkbox"][name^="chk_"]')) return;
             atualizarContadorAccordion(event.target.name.replace('chk_', ''));
+            if (event.target.name === 'chk_generico') sincronizarSelecaoGenericos();
         });
     }
 
@@ -234,7 +235,8 @@ function formatarUnidade(quantidade, unidadeMedida) {
 
 function obterSelecionados(prefixo) {
     const checkboxes = document.querySelectorAll(`input[name="chk_${prefixo}"]:checked`);
-    return Array.from(checkboxes).map(cb => parseInt(cb.value));
+    // Produtos genéricos têm Guid como valor: parseInt devolveria só o começo numérico dele.
+    return Array.from(checkboxes).map(cb => prefixo === 'generico' ? cb.value : parseInt(cb.value));
 }
 
 function toggleAccordionSection(nome) {
@@ -305,6 +307,7 @@ function navigate(sectionId) {
     atualizarNavegacao(sectionId);
     if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
+    if (sectionId === 'calculator-section') carregarProdutosGenericos();
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
@@ -720,6 +723,7 @@ async function criarChurrasco(e) {
             itensExtras: obterSelecionados('outros'),
             molhos: obterSelecionados('molho'),
             temperos: obterSelecionados('tempero'),
+            produtosGenericos: obterSelecionados('generico'),
             margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
         }
     };
@@ -870,6 +874,8 @@ function editarChurrasco(id) {
         if (cb) cb.checked = true;
     });
 
+    definirSelecaoGenericos(churras.configuracao.produtosGenericos || []);
+
     ACCORDION_SECOES.forEach(nome => {
         atualizarContadorAccordion(nome);
         definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
@@ -905,6 +911,7 @@ function cancelarEdicao() {
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
     definirDuracaoEvento(4);
+    definirSelecaoGenericos([]);
     resetarAccordion();
     resetarCombosFormulario();
     const btn = document.getElementById('btn-submit-churras');
@@ -966,6 +973,56 @@ document.addEventListener('keydown', (event) => {
         event.preventDefault();
     }
 });
+
+let produtosGenericosCache = null;
+let produtosGenericosCarregadosEm = 0;
+let selecaoGenericos = new Set();
+
+async function carregarProdutosGenericos(forcar = false) {
+    if (!currentToken) return;
+    if (!forcar && produtosGenericosCache && Date.now() - produtosGenericosCarregadosEm < COMBOS_CACHE_MS) {
+        renderizarProdutosGenericos();
+        return;
+    }
+    try {
+        const res = await fetch(`${API_URL}/produtos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+        if (!res.ok) return;
+        produtosGenericosCache = await res.json();
+        produtosGenericosCarregadosEm = Date.now();
+    } catch (err) {
+        return;
+    }
+    renderizarProdutosGenericos();
+}
+
+// A seção "Outros produtos" só aparece quando o admin tem pelo menos um produto ativo.
+function renderizarProdutosGenericos() {
+    const card = document.getElementById('accordion-generico');
+    const grid = document.getElementById('grid-generico');
+    if (!card || !grid) return;
+    const produtos = produtosGenericosCache || [];
+    card.style.display = produtos.length ? '' : 'none';
+    grid.innerHTML = produtos.map(p => `
+        <label class="md-checkbox">
+            <input type="checkbox" name="chk_generico" value="${escapeHtml(p.id)}"${selecaoGenericos.has(p.id) ? ' checked' : ''}>
+            <span class="checkmark"></span>
+            ${escapeHtml(p.nome)}
+        </label>`).join('');
+    atualizarContadorAccordion('generico');
+}
+
+function sincronizarSelecaoGenericos() {
+    selecaoGenericos = new Set(obterSelecionados('generico'));
+}
+
+function definirSelecaoGenericos(ids) {
+    selecaoGenericos = new Set(ids);
+    renderizarProdutosGenericos();
+}
 
 let combosCache = null;
 let comboSelecionadoId = '';
@@ -1080,6 +1137,7 @@ function selecionarCombo(id) {
         definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
     });
     comboSelecionadoId = id;
+    sincronizarSelecaoGenericos();
     renderizarChipsCombos();
 }
 
@@ -3082,6 +3140,8 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     definirDuracaoEvento(4);
     resetarAccordion();
     combosCache = null;
+    produtosGenericosCache = null;
+    definirSelecaoGenericos([]);
     Object.keys(comboBaseDoChurrasco).forEach(k => { delete comboBaseDoChurrasco[k]; });
     resetarCombosFormulario();
 

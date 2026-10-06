@@ -85,7 +85,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
@@ -609,6 +609,22 @@
                             </button>
                             <div class="accordion-body">
                                 <div class="checkbox-grid" id="grid-outros"></div>
+                            </div>
+                        </div>
+
+                        <div class="material-card section-card accordion-card" id="accordion-generico" style="display: none;">
+                            <button type="button" class="accordion-header" onclick="toggleAccordionSection('generico')">
+                                <h3 class="card-title">
+                                    <span class="material-symbols-outlined">inventory_2</span>
+                                    Outros produtos
+                                </h3>
+                                <span class="accordion-header-right">
+                                    <span class="accordion-count" id="count-generico">0</span>
+                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                </span>
+                            </button>
+                            <div class="accordion-body">
+                                <div class="checkbox-grid" id="grid-generico"></div>
                             </div>
                         </div>
 
@@ -1427,7 +1443,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=2"></script>
-    <script src="app.js?v=1.1.157"></script>
+    <script src="app.js?v=1.1.158"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

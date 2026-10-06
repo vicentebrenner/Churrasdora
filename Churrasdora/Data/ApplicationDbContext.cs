@@ -15,6 +15,7 @@ namespace Churrasdora.Data
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
         public DbSet<PrecoProduto> PrecosProdutos { get; set; }
+        public DbSet<ProdutoGenerico> ProdutosGenericos { get; set; }
         public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
         public DbSet<ContaExcluida> ContasExcluidas { get; set; }
         public DbSet<Feedback> Feedbacks { get; set; }
@@ -112,6 +113,10 @@ namespace Churrasdora.Data
             // upsert/leitura -- índice único torna essa invariante explícita em schema.
             builder.Entity<PrecoProduto>()
                 .HasIndex(p => p.NomeProduto)
+                .IsUnique();
+
+            builder.Entity<ProdutoGenerico>()
+                .HasIndex(p => p.Nome)
                 .IsUnique();
 
             // EF Core 8+ mapeia coleções primitivas (ex: listas de Enums) para JSON automaticamente,

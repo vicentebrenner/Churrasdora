@@ -16,6 +16,7 @@ namespace Churrasdora.Business.Models
 
         public List<Molho> Molhos { get; set; } = new List<Molho>();
         public List<Tempero> Temperos { get; set; } = new List<Tempero>();
+        public List<Guid> ProdutosGenericos { get; set; } = new List<Guid>();
 
         public bool CalcularCarvao { get; set; } = true;
         public double MargemExtra { get; set; } = 0;

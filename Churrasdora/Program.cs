@@ -285,6 +285,7 @@ builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
 builder.Services.AddScoped<IComboRepository, ComboRepository>();
+builder.Services.AddScoped<IProdutoGenericoRepository, ProdutoGenericoRepository>();
 builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
 builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();

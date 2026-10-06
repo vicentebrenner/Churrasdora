@@ -128,16 +128,20 @@ namespace Churrasdora.Business.Services
         // Cada vez que a duração dobra depois do baseline, o consumo cresce só 50% do baseline (a pessoa vai ficando cheia).
         private const double CrescimentoPorDobroDeDuracao = 0.5;
 
+        private const int LimiteProdutosGenericos = 100;
+
         private readonly IPrecoProdutoRepository _precoProdutoRepository;
+        private readonly IProdutoGenericoRepository _produtoGenericoRepository;
 
         private static readonly Dictionary<string, double> PrecosMediosFallback =
             PrecosFallback.Itens.ToDictionary(item => item.Nome, item => (double)item.Valor);
 
         private Dictionary<string, double>? _precosCache;
 
-        public CalculadoraService(IPrecoProdutoRepository precoProdutoRepository)
+        public CalculadoraService(IPrecoProdutoRepository precoProdutoRepository, IProdutoGenericoRepository produtoGenericoRepository)
         {
             _precoProdutoRepository = precoProdutoRepository;
+            _produtoGenericoRepository = produtoGenericoRepository;
         }
 
         // 1 no baseline (o cálculo de antes da duração existir); abaixo dele cai pela raiz, acima cresce em log.
@@ -675,7 +679,55 @@ namespace Churrasdora.Business.Services
                 }
             }
 
+            await AdicionarProdutosGenericos(config, convidados, resultado, totalPessoas, fatorMargem, fatorBebida);
+
             return resultado;
+        }
+
+        // Produtos cadastrados pelo admin. Id desconhecido, inativo ou repetido é descartado (e some da Configuracao salva).
+        private async Task AdicionarProdutosGenericos(Configuracao config, Convidados convidados, Resultado resultado, int totalPessoas, double fatorMargem, double fatorBebida)
+        {
+            var ids = (config.ProdutosGenericos ?? new List<Guid>()).Distinct().Take(LimiteProdutosGenericos).ToList();
+            var produtos = ids.Count == 0 ? new List<ProdutoGenerico>() : await _produtoGenericoRepository.ObterAtivosPorIds(ids);
+            produtos = produtos.OrderBy(p => p.Ordem).ThenBy(p => p.Nome).ToList();
+            config.ProdutosGenericos = produtos.Select(p => p.Id).ToList();
+
+            foreach (var produto in produtos)
+            {
+                double pessoas = produto.Publico switch
+                {
+                    PublicoProduto.Adultos => convidados.Homens + convidados.Mulheres,
+                    PublicoProduto.CriancasESemAlcool => convidados.Criancas + convidados.AdultosSemAlcool,
+                    _ => totalPessoas
+                };
+                if (pessoas == 0) pessoas = totalPessoas;
+                if (pessoas == 0) continue;
+
+                double fator = produto.Categoria == CategoriaItem.Bebida ? fatorBebida : fatorMargem;
+                double quantidade;
+                string unidade;
+                switch (produto.Unidade)
+                {
+                    case UnidadeProduto.Kg:
+                        quantidade = Math.Max(0.01, Math.Round(pessoas * produto.Rendimento * fator, 2));
+                        unidade = "kg";
+                        break;
+                    case UnidadeProduto.Litro:
+                        quantidade = Math.Max(1, Math.Ceiling(pessoas * produto.Rendimento * fator));
+                        unidade = "litro";
+                        break;
+                    case UnidadeProduto.Pacote:
+                        quantidade = Math.Max(1, Math.Ceiling(pessoas / produto.Rendimento * fator));
+                        unidade = "pacote";
+                        break;
+                    default:
+                        quantidade = Math.Max(1, Math.Ceiling(pessoas / produto.Rendimento * fator));
+                        unidade = "unidade";
+                        break;
+                }
+
+                AdicionarItemCompra(resultado, produto.Nome, produto.Categoria, quantidade, unidade, quantidade * (double)produto.Preco);
+            }
         }
 
         private async Task CarregarPrecosAsync()

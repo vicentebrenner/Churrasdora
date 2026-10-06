@@ -66,6 +66,7 @@ function iniciarPainel() {
     carregarContasExcluidas();
     carregarChurrascos();
     carregarCombos();
+    carregarProdutos();
     carregarNovidades();
     carregarDicas();
     carregarFeedbacks();
@@ -83,6 +84,9 @@ function iniciarPainel() {
 
     const btnAdicionarCombo = document.getElementById('btnAdicionarCombo');
     if (btnAdicionarCombo) btnAdicionarCombo.addEventListener('click', () => abrirEditorCombo(null));
+
+    const btnAdicionarProduto = document.getElementById('btnAdicionarProduto');
+    if (btnAdicionarProduto) btnAdicionarProduto.addEventListener('click', () => abrirEditorProduto(null));
 
     const btnAdicionarNovidade = document.getElementById('btnAdicionarNovidade');
     if (btnAdicionarNovidade) btnAdicionarNovidade.addEventListener('click', () => abrirEditorNovidade(null));
@@ -1781,6 +1785,183 @@ async function excluirCombo(id) {
     }
 }
 
+let produtosAtuais = [];
+
+const PRODUTO_CATEGORIAS = [[3, 'Petisco'], [5, 'Bebida'], [6, 'Molho'], [7, 'Tempero'], [4, 'Outros']];
+const PRODUTO_UNIDADES = [[0, 'kg'], [1, 'litro'], [2, 'unidade'], [3, 'pacote']];
+const PRODUTO_PUBLICOS = [[0, 'Todos os convidados'], [1, 'Só adultos (homens e mulheres)'], [2, 'Só crianças e adultos sem álcool']];
+const rotuloProduto = (pares, valor) => (pares.find(([v]) => v === valor) || [0, '?'])[1];
+
+function textoRendimentoProduto(p) {
+    const n = Number(p.rendimento).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    const unidade = rotuloProduto(PRODUTO_UNIDADES, p.unidade);
+    if (p.unidade <= 1) return `${n} ${unidade} por pessoa`;
+    return `1 ${unidade} serve ${n} ${Number(p.rendimento) === 1 ? 'pessoa' : 'pessoas'}`;
+}
+
+async function carregarProdutos() {
+    const tbody = document.getElementById('listaProdutos');
+    if (!tbody) return;
+
+    try {
+        produtosAtuais = await fetchAdmin('/produtos');
+        renderizarTabelaProdutos();
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar produtos: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+function renderizarTabelaProdutos() {
+    const tbody = document.getElementById('listaProdutos');
+    if (!tbody) return;
+
+    if (produtosAtuais.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="5" class="table-empty-state">
+                <span class="material-symbols-outlined">inventory_2</span>
+                Nenhum produto novo cadastrado. A seção "Outros produtos" não aparece para os usuários enquanto não houver um ativo.
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = produtosAtuais.map(p => `
+        <tr class="${p.ativo ? '' : 'combo-linha-oculta'}">
+            <td data-label="Nome">${escapeHtml(p.nome)}${p.ativo ? '' : '<span class="combo-oculto-badge">Desativado</span>'}</td>
+            <td data-label="Categoria">${escapeHtml(rotuloProduto(PRODUTO_CATEGORIAS, p.categoria))}</td>
+            <td data-label="Rendimento">${escapeHtml(textoRendimentoProduto(p))}</td>
+            <td data-label="Preço">R$ ${formatarMoeda(Number(p.preco))} / ${escapeHtml(rotuloProduto(PRODUTO_UNIDADES, p.unidade))}</td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Editar produto" onclick="abrirEditorProduto('${escapeAttr(p.id)}')">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="${p.ativo ? 'Desativar (tira do formulário dos usuários)' : 'Ativar (volta pro formulário dos usuários)'}" onclick="alternarAtivoProduto('${escapeAttr(p.id)}')">
+                        <span class="material-symbols-outlined">${p.ativo ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+function lerNumeroProduto(texto) {
+    const n = parseFloat(String(texto).trim().replace(',', '.'));
+    return Number.isFinite(n) ? n : null;
+}
+
+async function abrirEditorProduto(id) {
+    const existente = id ? produtosAtuais.find(p => p.id === id) : null;
+    if (id && !existente) return;
+    const opcoes = (pares, atual) => pares.map(([v, r]) => `<option value="${v}"${v === atual ? ' selected' : ''}>${r}</option>`).join('');
+    const numeroTexto = n => (n === undefined || n === null ? '' : String(n).replace('.', ','));
+
+    const resultado = await Swal.fire({
+        title: existente ? 'Editar produto' : 'Novo produto',
+        width: 'min(620px, 96vw)',
+        html: `
+            <div class="combo-editor-campos">
+                <label>Nome
+                    <input type="text" id="produto-nome" maxlength="40" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Guaraná 2L">
+                </label>
+                <label>Categoria
+                    <select id="produto-categoria">${opcoes(PRODUTO_CATEGORIAS, existente ? existente.categoria : 3)}</select>
+                </label>
+                <label>Unidade de compra
+                    <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
+                </label>
+                <label>Quem consome
+                    <select id="produto-publico">${opcoes(PRODUTO_PUBLICOS, existente ? existente.publico : 0)}</select>
+                </label>
+                <label><span id="produto-rendimento-rotulo"></span>
+                    <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}" placeholder="Ex: 10">
+                </label>
+                <label><span id="produto-preco-rotulo"></span>
+                    <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}" placeholder="Ex: 9,90">
+                </label>
+            </div>
+            <div class="novidade-dica" id="produto-dica" style="text-align:left;"></div>`,
+        didOpen: () => {
+            const selUnidade = document.getElementById('produto-unidade');
+            const atualizar = () => {
+                const unidade = parseInt(selUnidade.value, 10);
+                const nomeUnidade = rotuloProduto(PRODUTO_UNIDADES, unidade);
+                document.getElementById('produto-rendimento-rotulo').textContent = unidade <= 1
+                    ? `Consumo por pessoa (${nomeUnidade})`
+                    : `Quantas pessoas 1 ${nomeUnidade} serve`;
+                document.getElementById('produto-preco-rotulo').textContent = `Preço (R$ por ${nomeUnidade})`;
+                document.getElementById('produto-dica').textContent = unidade <= 1
+                    ? `Quantidade comprada = pessoas x consumo por pessoa, arredondada pra cima em litros. Preço é o de 1 ${nomeUnidade}.`
+                    : `Quantidade comprada = pessoas / quantas pessoas 1 ${nomeUnidade} serve, arredondada pra cima. Aceita decimal (0,5 = 2 por pessoa).`;
+            };
+            selUnidade.addEventListener('change', atualizar);
+            atualizar();
+        },
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        focusConfirm: false,
+        preConfirm: () => {
+            const nome = document.getElementById('produto-nome').value.trim();
+            if (!nome) { Swal.showValidationMessage('Informe o nome do produto.'); return false; }
+            const rendimento = lerNumeroProduto(document.getElementById('produto-rendimento').value);
+            if (rendimento === null || rendimento <= 0) { Swal.showValidationMessage('Informe o rendimento (maior que zero).'); return false; }
+            const preco = lerNumeroProduto(document.getElementById('produto-preco').value);
+            if (preco === null || preco < 0) { Swal.showValidationMessage('Informe o preço.'); return false; }
+            return {
+                nome,
+                categoria: parseInt(document.getElementById('produto-categoria').value, 10),
+                unidade: parseInt(document.getElementById('produto-unidade').value, 10),
+                publico: parseInt(document.getElementById('produto-publico').value, 10),
+                rendimento,
+                preco
+            };
+        }
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(existente ? `/produtos/${encodeURIComponent(existente.id)}` : '/produtos', {
+            method: existente ? 'PUT' : 'POST',
+            body: JSON.stringify(resultado.value)
+        });
+        Swal.fire('Salvo!', existente ? 'Produto atualizado.' : 'Produto cadastrado.', 'success');
+        carregarProdutos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function alternarAtivoProduto(id) {
+    const produto = produtosAtuais.find(p => p.id === id);
+    if (!produto) return;
+    const ativar = !produto.ativo;
+
+    if (!ativar) {
+        const resultado = await Swal.fire({
+            title: 'Desativar produto?',
+            text: `"${produto.nome}" deixa de aparecer no formulário dos usuários. Você pode ativar de novo quando quiser; churrascos já salvos mantêm a lista até serem editados.`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sim, desativar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: 'var(--admin-accent)'
+        });
+        if (!resultado.isConfirmed) return;
+    }
+
+    try {
+        await fetchAdmin(`/produtos/${encodeURIComponent(id)}/ativo`, {
+            method: 'PUT',
+            body: JSON.stringify({ ativo: ativar })
+        });
+        Swal.fire(ativar ? 'Ativado!' : 'Desativado!', ativar ? 'O produto voltou pro formulário.' : 'O produto saiu do formulário.', 'success');
+        carregarProdutos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
 let novidadesAtuais = [];
 let totalUsuariosNovidades = 0;
 
@@ -2174,6 +2355,7 @@ const LOG_CATEGORIA_LABEL = {
     Precos: 'Preços',
     Dicas: 'Dicas',
     Combos: 'Combos',
+    Produtos: 'Produtos',
     Novidades: 'Novidades',
     Feedback: 'Feedback',
     Sistema: 'Sistema'

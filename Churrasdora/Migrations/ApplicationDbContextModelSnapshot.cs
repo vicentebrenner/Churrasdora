@@ -155,6 +155,10 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.PrimitiveCollection<List<Guid>>("ProdutosGenericos")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
                     b.PrimitiveCollection<int[]>("Temperos")
                         .IsRequired()
                         .HasColumnType("integer[]");
@@ -489,6 +493,48 @@ namespace Churrasdora.Migrations
                         .IsUnique();
 
                     b.ToTable("PrecosProdutos");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ProdutoGenerico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Categoria")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Preco")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("Publico")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Rendimento")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Unidade")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("ProdutosGenericos");
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.Resultado", b =>

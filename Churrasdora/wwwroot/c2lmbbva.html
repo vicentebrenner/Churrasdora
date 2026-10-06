@@ -19,7 +19,7 @@
          o painel admin -- ver nota de segurança no CLAUDE.md sobre esse nome ofuscado),
          em vez da fonte completa (milhares de ícones) — reduz bastante o payload da página. -->
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_left,chevron_right,child_care,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,favorite,filter_list,forward_to_inbox,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_left,chevron_right,child_care,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,favorite,filter_list,forward_to_inbox,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_left,chevron_right,child_care,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,favorite,filter_list,forward_to_inbox,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off&display=block"></noscript>
@@ -111,6 +111,10 @@
                 <a class="nav-item" data-target="precos">
                     <span class="material-symbols-outlined">payments</span>
                     Preços dos itens
+                </a>
+                <a class="nav-item" data-target="produtos">
+                    <span class="material-symbols-outlined">inventory_2</span>
+                    Produtos novos
                 </a>
                 <a class="nav-item" data-target="dicas">
                     <span class="material-symbols-outlined">lightbulb</span>
@@ -407,6 +411,43 @@
             </div>
         </section>
 
+        <section id="sec-produtos" class="admin-section">
+            <div class="section-header">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2>Produtos novos</h2>
+                        <p>Produtos cadastrados por você que aparecem para todos os usuários em "Outros produtos", no formulário Novo Churrasco, e entram na lista de compras. O preço é fixo (o scraper não mexe). Desativar tira o produto do formulário; churrascos já salvos mantêm a lista deles até serem editados.</p>
+                    </div>
+                    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                        <button class="btn-icon section-refresh-btn" id="btnRefreshProdutos" title="Atualizar" onclick="atualizarSecao('btnRefreshProdutos', carregarProdutos)">
+                            <span class="material-symbols-outlined">refresh</span>
+                        </button>
+                        <button class="btn btn-primary" id="btnAdicionarProduto" style="display:flex; align-items:center; gap:8px; padding:10px 20px;">
+                            <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+                            Novo produto
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Categoria</th>
+                            <th>Rendimento</th>
+                            <th>Preço</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaProdutos">
+                        <tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Carregando produtos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section id="sec-combos" class="admin-section">
             <div class="section-header">
                 <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
@@ -678,6 +719,8 @@
                     <option value="Churrascos">Churrascos</option>
                     <option value="Precos">Preços</option>
                     <option value="Dicas">Dicas</option>
+                    <option value="Combos">Combos</option>
+                    <option value="Produtos">Produtos</option>
                     <option value="Novidades">Novidades</option>
                     <option value="Feedback">Feedback</option>
                     <option value="Sistema">Sistema</option>
@@ -760,7 +803,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js"></script>
     <script src="catalogo-itens.js?v=2"></script>
-    <script src="c2lmbbva.js?v=1.0.77"></script>
+    <script src="c2lmbbva.js?v=1.0.78"></script>
     <script src="capacitor-bridge.js?v=4"></script>
 </body>
 </html>

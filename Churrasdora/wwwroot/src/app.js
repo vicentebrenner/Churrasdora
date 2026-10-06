@@ -307,7 +307,7 @@ function navigate(sectionId) {
     atualizarNavegacao(sectionId);
     if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
-    if (sectionId === 'calculator-section') carregarProdutosGenericos();
+    if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarProdutosGenericos();
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
@@ -1131,6 +1131,7 @@ function selecionarCombo(id) {
             const marcados = new Set(combo[g.campo] || []);
             document.querySelectorAll(`input[name="chk_${g.prefixo}"]`).forEach(cb => { cb.checked = marcados.has(parseInt(cb.value, 10)); });
         });
+        definirSelecaoGenericos(combo.produtosGenericos || []);
     }
     ACCORDION_SECOES.forEach(nome => {
         atualizarContadorAccordion(nome);
@@ -1157,17 +1158,28 @@ const comboBaseDoChurrasco = {};
 const SUFIXO_COMBO_MODIFICADO = ' modificado';
 const LIMITE_NOME_COMBO = 40;
 
+function mesmosItens(x, y) {
+    const a = new Set(x || []);
+    const b = new Set(y || []);
+    return a.size === b.size && [...a].every(v => b.has(v));
+}
+
 function combosIguais(combo, itens) {
-    return CATALOGO_COMBO.every(g => {
-        const a = new Set(combo[g.campo] || []);
-        const b = new Set(itens[g.campo] || []);
-        return a.size === b.size && [...a].every(v => b.has(v));
-    });
+    return CATALOGO_COMBO.every(g => mesmosItens(combo[g.campo], itens[g.campo])) && mesmosItens(combo.produtosGenericos, itens.produtosGenericos);
+}
+
+// Descarta ids de produtos que o admin já desativou ou excluiu (quando a lista dos ativos já foi carregada).
+function produtosGenericosVigentes(ids) {
+    const lista = ids || [];
+    if (!produtosGenericosCache) return lista;
+    const ativos = new Set(produtosGenericosCache.map(p => p.id));
+    return lista.filter(id => ativos.has(id));
 }
 
 function itensDoChurrasco(churras) {
     const itens = {};
     CATALOGO_COMBO.forEach(g => { itens[g.campo] = (churras.configuracao && churras.configuracao[g.campo]) || []; });
+    itens.produtosGenericos = produtosGenericosVigentes(churras.configuracao && churras.configuracao.produtosGenericos);
     return itens;
 }
 
@@ -1238,6 +1250,8 @@ async function abrirSalvarComoCombo() {
         itens[g.campo] = churras.configuracao[g.campo] || [];
         total += itens[g.campo].length;
     });
+    itens.produtosGenericos = produtosGenericosVigentes(churras.configuracao.produtosGenericos);
+    total += itens.produtosGenericos.length;
     if (total === 0) {
         showToast('Esse churrasco não tem itens para salvar como combo.', 'error');
         return;
@@ -1475,6 +1489,7 @@ async function copiarComboDoApp(id) {
     }
     const corpo = { nome: nomeUnicoCombo(`${base.nome} (personalizado)`) };
     CATALOGO_COMBO.forEach(g => { corpo[g.campo] = base[g.campo] || []; });
+    corpo.produtosGenericos = base.produtosGenericos || [];
     try {
         const res = await fetch(`${API_URL}/combos`, {
             method: 'POST',
@@ -1534,7 +1549,7 @@ function abrirEditorCombo(id) {
     if (!combo) return;
     comboEditandoId = id;
     document.getElementById('combo-editor-nome').value = combo.nome;
-    document.getElementById('combo-editor-itens').innerHTML = htmlSeletorCombo(combo);
+    document.getElementById('combo-editor-itens').innerHTML = htmlSeletorCombo(combo, produtosGenericosCache || []);
     document.getElementById('combo-editor-erro').textContent = '';
     document.getElementById('combo-editor-modal').classList.add('active');
 }

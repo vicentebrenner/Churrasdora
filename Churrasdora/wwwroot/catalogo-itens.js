@@ -33,21 +33,33 @@ const CATALOGO_COMBO = [
     { campo: 'itensExtras', prefixo: 'outros', titulo: 'Itens Extras', nomes: EnumOutros }
 ];
 
-function htmlSeletorCombo(selecao) {
+function escaparTexto(texto) {
+    return String(texto ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// "produtos" são os cadastrados pelo admin (opcional): ganham um grupo "Outros produtos" no fim.
+function htmlSeletorCombo(selecao, produtos) {
     const sel = selecao || {};
-    return CATALOGO_COMBO.map(g => {
+    const grupos = CATALOGO_COMBO.map(g => {
         const marcados = new Set(sel[g.campo] || []);
         const indices = g.ordem || g.nomes.map((_, i) => i);
         const itens = indices.map(i => `<label class="combo-sel-item"><input type="checkbox" data-campo="${g.campo}" value="${i}"${marcados.has(i) ? ' checked' : ''}><span>${g.nomes[i].replace(/\//g, '/<wbr>')}</span></label>`).join('');
         return `<fieldset class="combo-sel-grupo"><legend>${g.titulo}</legend><div class="combo-sel-grid">${itens}</div></fieldset>`;
     }).join('');
+
+    if (!produtos || produtos.length === 0) return grupos;
+    const marcadosProdutos = new Set(sel.produtosGenericos || []);
+    const itensProdutos = produtos.map(p => `<label class="combo-sel-item"><input type="checkbox" data-campo="produtosGenericos" value="${escaparTexto(p.id)}"${marcadosProdutos.has(p.id) ? ' checked' : ''}><span>${escaparTexto(p.nome)}${p.ativo === false ? ' (desativado)' : ''}</span></label>`).join('');
+    return grupos + `<fieldset class="combo-sel-grupo"><legend>Outros produtos</legend><div class="combo-sel-grid">${itensProdutos}</div></fieldset>`;
 }
 
 function lerSeletorCombo(raiz) {
     const resultado = {};
     CATALOGO_COMBO.forEach(g => { resultado[g.campo] = []; });
+    // Só manda os produtos se o grupo apareceu na tela; sem ele o servidor mantém os que o combo já tem.
+    if (raiz.querySelector('input[data-campo="produtosGenericos"]')) resultado.produtosGenericos = [];
     raiz.querySelectorAll('input[data-campo]:checked').forEach(cb => {
-        resultado[cb.dataset.campo].push(parseInt(cb.value, 10));
+        resultado[cb.dataset.campo].push(cb.dataset.campo === 'produtosGenericos' ? cb.value : parseInt(cb.value, 10));
     });
     return resultado;
 }

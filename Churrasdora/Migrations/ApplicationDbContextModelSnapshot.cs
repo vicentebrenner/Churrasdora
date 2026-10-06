@@ -91,6 +91,10 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.PrimitiveCollection<List<Guid>>("ProdutosGenericos")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
                     b.PrimitiveCollection<int[]>("Temperos")
                         .IsRequired()
                         .HasColumnType("integer[]");

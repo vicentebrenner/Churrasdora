@@ -27,9 +27,10 @@ namespace Churrasdora.Business.Models
         public List<ItemExtra> ItensExtras { get; set; } = new List<ItemExtra>();
         public List<Molho> Molhos { get; set; } = new List<Molho>();
         public List<Tempero> Temperos { get; set; } = new List<Tempero>();
+        public List<Guid> ProdutosGenericos { get; set; } = new List<Guid>();
 
         public int TotalItens =>
             CortesBovinos.Count + CortesSuinos.Count + CortesFrango.Count + CortesCordeiro.Count +
-            Petiscos.Count + Bebidas.Count + ItensExtras.Count + Molhos.Count + Temperos.Count;
+            Petiscos.Count + Bebidas.Count + ItensExtras.Count + Molhos.Count + Temperos.Count + ProdutosGenericos.Count;
     }
 }

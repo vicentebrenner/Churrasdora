@@ -19,6 +19,9 @@ namespace Churrasdora.Controllers
         public List<int>? ItensExtras { get; set; }
         public List<int>? Molhos { get; set; }
         public List<int>? Temperos { get; set; }
+
+        // Diferente das outras listas, null aqui significa "manter": um app com cache antigo não conhece o campo e não pode apagar os produtos do combo.
+        public List<Guid>? ProdutosGenericos { get; set; }
     }
 
     public class FavoritoModel
@@ -41,6 +44,7 @@ namespace Churrasdora.Controllers
         {
             var nome = (modelo.Nome ?? string.Empty).Trim();
             if (nome.Length == 0) return "Informe um nome para o combo.";
+            if (modelo.ProdutosGenericos != null && modelo.ProdutosGenericos.Count > 100) return "O combo tem itens inválidos.";
             if (nome.Length > LimiteNome) return $"O nome pode ter no máximo {LimiteNome} caracteres.";
             if (nome.Any(char.IsControl)) return "O nome contém caracteres inválidos.";
 
@@ -67,6 +71,7 @@ namespace Churrasdora.Controllers
             combo.ItensExtras = extras;
             combo.Molhos = molhos;
             combo.Temperos = temperos;
+            if (modelo.ProdutosGenericos != null) combo.ProdutosGenericos = modelo.ProdutosGenericos.Distinct().ToList();
 
             if (combo.TotalItens == 0) return "Selecione pelo menos um item para o combo.";
             return null;
@@ -107,7 +112,8 @@ namespace Churrasdora.Controllers
             bebidas = c.Bebidas.Select(x => (int)x),
             itensExtras = c.ItensExtras.Select(x => (int)x),
             molhos = c.Molhos.Select(x => (int)x),
-            temperos = c.Temperos.Select(x => (int)x)
+            temperos = c.Temperos.Select(x => (int)x),
+            produtosGenericos = c.ProdutosGenericos
         };
     }
 }

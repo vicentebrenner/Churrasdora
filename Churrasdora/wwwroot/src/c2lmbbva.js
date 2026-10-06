@@ -1697,7 +1697,7 @@ async function abrirEditorCombo(id) {
                     <select id="combo-ordem">${opcoesPosicao}</select>
                 </label>
             </div>
-            <div class="combo-editor-scroll" id="combo-seletor">${htmlSeletorCombo(existente)}</div>`,
+            <div class="combo-editor-scroll" id="combo-seletor">${htmlSeletorCombo(existente, produtosAtuais)}</div>`,
         showCancelButton: true,
         confirmButtonText: 'Salvar',
         cancelButtonText: 'Cancelar',

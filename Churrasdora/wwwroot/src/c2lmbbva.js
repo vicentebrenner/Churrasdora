@@ -1847,6 +1847,35 @@ function renderizarTabelaNovidades() {
         </tr>`).join('');
 }
 
+// Rótulos de ação iguais aos do sino do app (DESTINOS_NOTIFICACAO em app.js).
+const ACOES_PREVIA_NOVIDADE = { home: 'Ver Início', calculadora: 'Criar churrasco', historico: 'Ver histórico', perfil: 'Ver perfil', combos: 'Ver Meus combos' };
+
+function atualizarPreviaNovidade() {
+    const tituloEl = document.getElementById('previa-titulo');
+    const textoEl = document.getElementById('previa-texto');
+    const acaoEl = document.getElementById('previa-acao');
+    if (!tituloEl || !textoEl || !acaoEl) return;
+
+    const titulo = document.getElementById('novidade-titulo').value.trim();
+    const texto = document.getElementById('novidade-texto').value.trim();
+    tituloEl.textContent = titulo || 'Título da novidade';
+    tituloEl.classList.toggle('novidade-previa-vazio', !titulo);
+    textoEl.textContent = texto || 'Texto da novidade';
+    textoEl.classList.toggle('novidade-previa-vazio', !texto);
+
+    const acao = ACOES_PREVIA_NOVIDADE[document.getElementById('novidade-destino').value];
+    acaoEl.hidden = !acao;
+    acaoEl.innerHTML = acao ? `${escapeHtml(acao)}<span class="material-symbols-outlined">chevron_right</span>` : '';
+
+    // Mesma regra do app: o título nunca quebra, a fonte encolhe até 11px.
+    tituloEl.style.fontSize = '';
+    let tamanho = parseFloat(getComputedStyle(tituloEl).fontSize);
+    while (tituloEl.scrollWidth > tituloEl.clientWidth && tamanho > 11) {
+        tamanho -= 0.5;
+        tituloEl.style.fontSize = `${tamanho}px`;
+    }
+}
+
 function paraValorDatetimeLocal(iso) {
     const d = new Date(iso);
     const dois = v => String(v).padStart(2, '0');
@@ -1886,6 +1915,21 @@ async function abrirEditorNovidade(id) {
                     <input type="datetime-local" id="novidade-agendar" min="${paraValorDatetimeLocal(new Date())}" value="${existente && existente.agendada ? paraValorDatetimeLocal(existente.data) : ''}">
                     <span class="novidade-dica">Deixe em branco para publicar agora. Os apps atualizam o sino a cada 5 minutos.</span>
                 </label>` : ''}
+            </div>
+            <div class="novidade-previa">
+                <span class="novidade-previa-rotulo">Prévia no sino do usuário</span>
+                <div class="novidade-previa-card">
+                    <div class="sino-item sino-tipo-novidade nao-lida">
+                        <span class="sino-icone"><span class="material-symbols-outlined">celebration</span></span>
+                        <div class="sino-corpo">
+                            <span class="sino-etiqueta">Novidade</span>
+                            <div class="sino-titulo"><span class="sino-ponto"></span><span class="sino-titulo-texto" id="previa-titulo"></span></div>
+                            <div class="sino-texto" id="previa-texto"></div>
+                            <div class="sino-rodape-item"><span>agora</span><span class="sino-acao" id="previa-acao" hidden></span></div>
+                        </div>
+                        <span class="sino-remover"><span class="material-symbols-outlined">close</span></span>
+                    </div>
+                </div>
             </div>`,
         showCancelButton: true,
         confirmButtonText: rotuloBotao(!!(existente && existente.agendada)),
@@ -1893,6 +1937,10 @@ async function abrirEditorNovidade(id) {
         confirmButtonColor: 'var(--admin-accent)',
         focusConfirm: false,
         didOpen: () => {
+            ['novidade-titulo', 'novidade-texto'].forEach(campoId => document.getElementById(campoId).addEventListener('input', atualizarPreviaNovidade));
+            document.getElementById('novidade-destino').addEventListener('change', atualizarPreviaNovidade);
+            atualizarPreviaNovidade();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(atualizarPreviaNovidade);
             const campo = document.getElementById('novidade-agendar');
             if (campo) campo.addEventListener('input', () => { Swal.getConfirmButton().textContent = rotuloBotao(!!campo.value); });
         },

@@ -3412,7 +3412,7 @@ function acaoDaNotificacao(n) {
 
 // O título nunca quebra: encolhe a fonte até caber (até um mínimo) e só então corta com reticências.
 function ajustarTitulosNotificacoes() {
-    document.querySelectorAll('#notif-lista .notif-titulo-texto').forEach(el => {
+    document.querySelectorAll('#sino-lista .sino-titulo-texto').forEach(el => {
         el.style.fontSize = '';
         el.removeAttribute('title');
         let tamanho = parseFloat(getComputedStyle(el).fontSize);
@@ -3443,28 +3443,28 @@ async function carregarNotificacoes() {
 }
 
 function atualizarBadgeNotificacoes() {
-    const badge = document.getElementById('notif-badge');
+    const badge = document.getElementById('sino-badge');
     if (!badge) return;
     const naoLidas = notificacoes.filter(n => !n.lida).length;
     badge.hidden = naoLidas === 0;
     badge.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
-    document.getElementById('notif-bell')?.setAttribute('aria-label', naoLidas ? `Notificações (${naoLidas} não lidas)` : 'Notificações');
+    document.getElementById('sino-bell')?.setAttribute('aria-label', naoLidas ? `Notificações (${naoLidas} não lidas)` : 'Notificações');
 }
 
 function painelNotificacoesAberto() {
-    return document.getElementById('notif-panel')?.classList.contains('aberto') === true;
+    return document.getElementById('sino-panel')?.classList.contains('aberto') === true;
 }
 
 function renderizarPainelNotificacoes() {
-    const lista = document.getElementById('notif-lista');
+    const lista = document.getElementById('sino-lista');
     if (!lista) return;
     const naoLidas = notificacoes.filter(n => !n.lida).length;
-    document.getElementById('notif-marcar-lidas').hidden = naoLidas === 0;
-    document.getElementById('notif-footer').hidden = notificacoes.length === 0;
+    document.getElementById('sino-marcar-lidas').hidden = naoLidas === 0;
+    document.getElementById('sino-footer').hidden = notificacoes.length === 0;
 
     if (notificacoes.length === 0) {
         lista.innerHTML = `
-            <div class="notif-vazio">
+            <div class="sino-vazio">
                 <span class="material-symbols-outlined">notifications</span>
                 <strong>Nenhuma notificação por aqui</strong>
                 Avisos dos seus churrascos e novidades do Churrasdora aparecem aqui.
@@ -3476,15 +3476,15 @@ function renderizarPainelNotificacoes() {
         const tipo = ICONE_NOTIFICACAO[n.tipo] ? n.tipo : 'churrasco';
         const acao = acaoDaNotificacao(n);
         return `
-            <div class="notif-item notif-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-notif-id="${escapeAttr(n.id)}"${acao ? ` title="${escapeAttr(acao.dica)}"` : ''}>
-                <span class="notif-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
-                <div class="notif-corpo">
-                    ${tipo === 'novidade' ? '<span class="notif-etiqueta">Novidade</span>' : ''}
-                    <div class="notif-titulo">${n.lida ? '' : '<span class="notif-ponto"></span>'}<span class="notif-titulo-texto">${escapeHtml(n.titulo)}</span></div>
-                    <div class="notif-texto">${escapeHtml(n.texto)}</div>
-                    <div class="notif-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="notif-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined">chevron_right</span></span>` : ''}</div>
+            <div class="sino-item sino-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-sino-id="${escapeAttr(n.id)}"${acao ? ` title="${escapeAttr(acao.dica)}"` : ''}>
+                <span class="sino-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
+                <div class="sino-corpo">
+                    ${tipo === 'novidade' ? '<span class="sino-etiqueta">Novidade</span>' : ''}
+                    <div class="sino-titulo">${n.lida ? '' : '<span class="sino-ponto"></span>'}<span class="sino-titulo-texto">${escapeHtml(n.titulo)}</span></div>
+                    <div class="sino-texto">${escapeHtml(n.texto)}</div>
+                    <div class="sino-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="sino-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined">chevron_right</span></span>` : ''}</div>
                 </div>
-                <button type="button" class="notif-remover" data-notif-remover="${escapeAttr(n.id)}" aria-label="Remover notificação" title="Remover">
+                <button type="button" class="sino-remover" data-sino-remover="${escapeAttr(n.id)}" aria-label="Remover notificação" title="Remover">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>`;
@@ -3493,19 +3493,19 @@ function renderizarPainelNotificacoes() {
 }
 
 function abrirPainelNotificacoes() {
-    const painel = document.getElementById('notif-panel');
+    const painel = document.getElementById('sino-panel');
     if (!painel) return;
     renderizarPainelNotificacoes();
     painel.classList.add('aberto');
-    const sino = document.getElementById('notif-bell');
+    const sino = document.getElementById('sino-bell');
     sino?.classList.add('aberto');
     sino?.setAttribute('aria-expanded', 'true');
     carregarNotificacoes();
 }
 
 function fecharPainelNotificacoes() {
-    document.getElementById('notif-panel')?.classList.remove('aberto');
-    const sino = document.getElementById('notif-bell');
+    document.getElementById('sino-panel')?.classList.remove('aberto');
+    const sino = document.getElementById('sino-bell');
     sino?.classList.remove('aberto');
     sino?.setAttribute('aria-expanded', 'false');
 }
@@ -3591,36 +3591,36 @@ async function limparNotificacoes() {
 }
 
 function configurarNotificacoes() {
-    const lista = document.getElementById('notif-lista');
+    const lista = document.getElementById('sino-lista');
     if (lista) {
         lista.addEventListener('click', (event) => {
-            const remover = event.target.closest('[data-notif-remover]');
+            const remover = event.target.closest('[data-sino-remover]');
             if (remover) {
                 event.stopPropagation();
-                removerNotificacao(remover.dataset.notifRemover);
+                removerNotificacao(remover.dataset.sinoRemover);
                 return;
             }
-            const item = event.target.closest('[data-notif-id]');
-            if (item) abrirNotificacao(item.dataset.notifId);
+            const item = event.target.closest('[data-sino-id]');
+            if (item) abrirNotificacao(item.dataset.sinoId);
         });
         lista.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
-            const item = event.target.closest('[data-notif-id]');
+            const item = event.target.closest('[data-sino-id]');
             if (!item || event.target !== item) return;
             event.preventDefault();
-            abrirNotificacao(item.dataset.notifId);
+            abrirNotificacao(item.dataset.sinoId);
         });
     }
 
     document.addEventListener('click', (event) => {
         if (!painelNotificacoesAberto()) return;
-        if (event.target.closest('#notif-panel') || event.target.closest('#notif-bell')) return;
+        if (event.target.closest('#sino-panel') || event.target.closest('#sino-bell')) return;
         fecharPainelNotificacoes();
     });
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && painelNotificacoesAberto()) {
             fecharPainelNotificacoes();
-            document.getElementById('notif-bell')?.focus();
+            document.getElementById('sino-bell')?.focus();
         }
     });
     document.addEventListener('visibilitychange', () => {
@@ -3629,7 +3629,7 @@ function configurarNotificacoes() {
 }
 
 function iniciarNotificacoes() {
-    const sino = document.getElementById('notif-bell');
+    const sino = document.getElementById('sino-bell');
     if (sino) sino.hidden = !notificacoesDisponiveis();
     clearInterval(timerNotificacoes);
     timerNotificacoes = null;

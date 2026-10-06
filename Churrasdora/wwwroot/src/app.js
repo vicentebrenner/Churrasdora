@@ -3382,6 +3382,7 @@ const INTERVALO_NOTIFICACOES_MS = 5 * 60 * 1000;
 
 let notificacoes = [];
 let notificacoesCarregadasEm = 0;
+let versaoNotificacoes = 0;
 let timerNotificacoes = null;
 
 function notificacoesDisponiveis() {
@@ -3409,11 +3410,14 @@ function acaoDaNotificacao(n) {
 
 async function carregarNotificacoes() {
     if (!notificacoesDisponiveis()) return;
+    // Uma remoção/leitura feita enquanto a resposta viaja deixaria essa resposta desatualizada.
+    const versao = versaoNotificacoes;
     try {
         const res = await fetch(`${API_URL}/notificacoes`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
         if (!res.ok) return;
         const data = await res.json();
-        notificacoes = Array.isArray(data.itens) ? data.itens : [];
+        if (versao !== versaoNotificacoes) return;
+        notificacoes =Array.isArray(data.itens) ? data.itens : [];
         notificacoesCarregadasEm = Date.now();
     } catch (err) {
         return;
@@ -3508,6 +3512,7 @@ async function abrirNotificacao(id) {
     if (!n) return;
     if (!n.lida) {
         n.lida = true;
+        versaoNotificacoes++;
         atualizarBadgeNotificacoes();
         chamarApiNotificacoes(`/${encodeURIComponent(id)}/lida`, 'POST');
     }
@@ -3543,6 +3548,7 @@ async function abrirChurrascoPorId(id) {
 
 async function removerNotificacao(id) {
     notificacoes = notificacoes.filter(n => n.id !== id);
+    versaoNotificacoes++;
     atualizarBadgeNotificacoes();
     renderizarPainelNotificacoes();
     if (!await chamarApiNotificacoes(`/${encodeURIComponent(id)}`, 'DELETE')) carregarNotificacoes();
@@ -3550,6 +3556,7 @@ async function removerNotificacao(id) {
 
 async function marcarTodasNotificacoesLidas() {
     notificacoes.forEach(n => { n.lida = true; });
+    versaoNotificacoes++;
     atualizarBadgeNotificacoes();
     renderizarPainelNotificacoes();
     if (!await chamarApiNotificacoes('/lidas', 'POST')) carregarNotificacoes();
@@ -3557,6 +3564,7 @@ async function marcarTodasNotificacoesLidas() {
 
 async function limparNotificacoes() {
     notificacoes = [];
+    versaoNotificacoes++;
     atualizarBadgeNotificacoes();
     renderizarPainelNotificacoes();
     if (!await chamarApiNotificacoes('', 'DELETE')) carregarNotificacoes();

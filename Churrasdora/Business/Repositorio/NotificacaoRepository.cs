@@ -120,6 +120,14 @@ namespace Churrasdora.Business.Repositorio
                 .ExecuteDeleteAsync();
         }
 
+        public Task DesvincularChurrasco(string usuarioId, Guid churrascoId)
+        {
+            var destino = $"churrasco:{churrascoId}";
+            return _context.Notificacoes
+                .Where(n => n.UsuarioId == usuarioId && n.Destino == destino)
+                .ExecuteUpdateAsync(s => s.SetProperty(n => n.Destino, (string?)null));
+        }
+
         public async Task<bool> MarcarLida(string usuarioId, Guid id)
         {
             var agora = DateTime.UtcNow;

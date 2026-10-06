@@ -59,12 +59,13 @@ namespace Churrasdora.Controllers
             }
         }
 
-        private async Task LimparLembretes(string? userId, Guid churrascoId)
+        private async Task LimparLembretes(string? userId, Guid churrascoId, bool churrascoExcluido = false)
         {
             if (userId == null || User.IsInRole("SuperAdmin")) return;
             try
             {
                 await _notificacaoRepository.RemoverLembretesDoChurrasco(userId, churrascoId);
+                if (churrascoExcluido) await _notificacaoRepository.DesvincularChurrasco(userId, churrascoId);
             }
             catch (Exception ex)
             {
@@ -357,7 +358,7 @@ namespace Churrasdora.Controllers
                 }
 
                 await _resultadoRepository.RemoverResultadoAsync(resultado);
-                await LimparLembretes(userId, id);
+                await LimparLembretes(userId, id, churrascoExcluido: true);
                 await AvisarChurrasco(userId, "Churrasco excluído", resultado.NomeEvento, null, null);
 
                 return Ok(new { mensagem = "Churrasco deletado com sucesso" });

@@ -25,6 +25,9 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task RemoverLembretesDoChurrasco(string usuarioId, Guid churrascoId);
 
+        /// <summary>Tira o link dos avisos que apontam pra um churrasco que foi excluído.</summary>
+        Task DesvincularChurrasco(string usuarioId, Guid churrascoId);
+
         Task<bool> MarcarLida(string usuarioId, Guid id);
         Task MarcarTodasLidas(string usuarioId);
         Task<bool> Dispensar(string usuarioId, Guid id);

@@ -941,17 +941,11 @@ button.profile-item:hover {
     color: var(--md-sys-color-secondary-text);
 }
 
+/* A bolinha (22px) percorre a linha só do centro de uma ponta ao da outra: as marcas seguem o mesmo trajeto. */
 .duracao-marcas span {
     position: absolute;
+    left: calc(11px + (100% - 22px) * var(--p));
     transform: translateX(-50%);
-}
-
-.duracao-marcas span:first-child {
-    transform: none;
-}
-
-.duracao-marcas span:last-child {
-    transform: translateX(-100%);
 }
 
 /* Depois que uma data é escolhida, o campo <input type="date"> some com o placeholder

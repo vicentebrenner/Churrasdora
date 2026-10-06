@@ -3528,16 +3528,18 @@ async function chamarApiNotificacoes(caminho, metodo) {
 async function abrirNotificacao(id) {
     const n = notificacoes.find(item => item.id === id);
     if (!n) return;
-    if (!n.lida) {
-        n.lida = true;
-        versaoNotificacoes++;
-        atualizarBadgeNotificacoes();
-        chamarApiNotificacoes(`/${encodeURIComponent(id)}/lida`, 'POST');
-    }
     if (!n.destino) {
+        if (!n.lida) {
+            n.lida = true;
+            versaoNotificacoes++;
+            atualizarBadgeNotificacoes();
+            chamarApiNotificacoes(`/${encodeURIComponent(id)}/lida`, 'POST');
+        }
         renderizarPainelNotificacoes();
         return;
     }
+    // Quem clicou para ir até a tela já viu o aviso: ele sai do painel.
+    removerNotificacao(id);
     fecharPainelNotificacoes();
 
     if (n.destino.startsWith('churrasco:')) {

@@ -1660,7 +1660,9 @@ a.sentry-issue-titulo:hover {
 .novidade-dica { font-size: 12px; color: var(--admin-text-secondary); }
 .novidade-data-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .novidade-agendada-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255, 78, 0, 0.18); color: var(--admin-accent); }
-.novidade-alcance { display: inline-flex; flex-direction: column; gap: 2px; }
+.novidade-alcance { display: flex; flex-direction: column; gap: 2px; min-width: 130px; }
+.novidade-alcance-linha, .novidade-nowrap { white-space: nowrap; }
+.combo-editor-campos input:focus, .combo-editor-campos textarea:focus, .combo-editor-campos select:focus { outline: none; border-color: var(--admin-accent); box-shadow: 0 0 0 2px rgba(255, 78, 0, 0.25); }
 .novidade-alcance-info { display: block; font-size: 12px; color: var(--admin-text-secondary); }
 .combo-oculto-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.12); color: var(--admin-text-secondary); vertical-align: middle; }
 .combo-linha-oculta td:not(:last-child) { opacity: 0.6; }

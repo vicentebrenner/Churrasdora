@@ -1810,8 +1810,8 @@ async function carregarNovidades() {
 function htmlAlcanceNovidade(n) {
     if (n.agendada) return '<span class="novidade-alcance-info">Ainda não publicada</span>';
     const pct = totalUsuariosNovidades ? Math.round((n.lidas / totalUsuariosNovidades) * 100) : 0;
-    const removidas = n.removidas ? `<span class="novidade-alcance-info">${n.removidas} removeram do sino</span>` : '';
-    return `<span class="novidade-alcance"><strong>${n.lidas}</strong> de ${totalUsuariosNovidades} leram (${pct}%)${removidas}</span>`;
+    const removidas = n.removidas ? ` · ${n.removidas} ${n.removidas === 1 ? 'removeu' : 'removeram'} do sino` : '';
+    return `<span class="novidade-alcance"><span class="novidade-alcance-linha"><strong>${n.lidas}</strong> de ${totalUsuariosNovidades} leram</span><span class="novidade-alcance-info">${pct}%${removidas}</span></span>`;
 }
 
 function renderizarTabelaNovidades() {
@@ -1831,8 +1831,8 @@ function renderizarTabelaNovidades() {
         <tr>
             <td data-label="Título">${escapeHtml(n.titulo)}</td>
             <td data-label="Texto">${escapeHtml(n.texto)}</td>
-            <td data-label="Leva para">${escapeHtml(DESTINOS_NOVIDADE[n.destino || ''] || '—')}</td>
-            <td data-label="Publicação"><span class="novidade-data-cell">${n.agendada ? '<span class="novidade-agendada-badge">Agendada</span>' : ''}${formatarDataHora(n.data)}</span></td>
+            <td data-label="Leva para" class="novidade-nowrap">${escapeHtml(DESTINOS_NOVIDADE[n.destino || ''] || '—')}</td>
+            <td data-label="Publicação"><span class="novidade-data-cell">${n.agendada ? '<span class="novidade-agendada-badge">Agendada</span>' : ''}<span class="novidade-nowrap">${formatarDataHora(n.data)}</span></span></td>
             <td data-label="Alcance">${htmlAlcanceNovidade(n)}</td>
             <td data-label="Ações">
                 <div class="action-buttons">

@@ -65,5 +65,11 @@ namespace Churrasdora.Business.Repositorio
         {
             return _context.SaveChangesAsync();
         }
+
+        public async Task Remover(ProdutoGenerico produto)
+        {
+            _context.ProdutosGenericos.Remove(produto);
+            await _context.SaveChangesAsync();
+        }
     }
 }

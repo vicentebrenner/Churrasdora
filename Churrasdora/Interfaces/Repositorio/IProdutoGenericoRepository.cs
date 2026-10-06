@@ -23,5 +23,7 @@ namespace Churrasdora.Interfaces.Repositorio
         Task Adicionar(ProdutoGenerico produto);
 
         Task Salvar();
+
+        Task Remover(ProdutoGenerico produto);
     }
 }

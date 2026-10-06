@@ -89,6 +89,26 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Excluir(Guid id)
+        {
+            try
+            {
+                var produto = await _produtoRepository.Obter(id);
+                if (produto == null) return NotFound(new { mensagem = "Produto não encontrado." });
+
+                await _produtoRepository.Remover(produto);
+
+                await _auditLogService.RegistrarAsync(HttpContext, "Produtos", $"Excluiu o produto \"{produto.Nome}\"");
+                return Ok(new { mensagem = "Produto excluído." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao excluir produto genérico {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao excluir o produto." });
+            }
+        }
+
         [HttpPut("{id}/ativo")]
         public async Task<IActionResult> DefinirAtivo(Guid id, [FromBody] AtivoModel modelo)
         {

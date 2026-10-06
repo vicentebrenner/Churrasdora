@@ -1838,6 +1838,9 @@ function renderizarTabelaProdutos() {
                     <button class="btn-icon" title="${p.ativo ? 'Desativar (tira do formulário dos usuários)' : 'Ativar (volta pro formulário dos usuários)'}" onclick="alternarAtivoProduto('${escapeAttr(p.id)}')">
                         <span class="material-symbols-outlined">${p.ativo ? 'visibility_off' : 'visibility'}</span>
                     </button>
+                    <button class="btn-icon" title="Excluir produto" onclick="excluirProduto('${escapeAttr(p.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
                 </div>
             </td>
         </tr>`).join('');
@@ -1956,6 +1959,30 @@ async function alternarAtivoProduto(id) {
             body: JSON.stringify({ ativo: ativar })
         });
         Swal.fire(ativar ? 'Ativado!' : 'Desativado!', ativar ? 'O produto voltou pro formulário.' : 'O produto saiu do formulário.', 'success');
+        carregarProdutos();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function excluirProduto(id) {
+    const produto = produtosAtuais.find(p => p.id === id);
+    if (!produto) return;
+
+    const resultado = await Swal.fire({
+        title: 'Excluir produto?',
+        text: `"${produto.nome}" some do formulário e de qualquer churrasco que for editado depois. Churrascos já salvos mantêm a lista de compras até serem editados. Se for voltar a usar, prefira desativar.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/produtos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        Swal.fire('Excluído!', 'Produto removido.', 'success');
         carregarProdutos();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');

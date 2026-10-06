@@ -80,9 +80,19 @@ if (string.IsNullOrWhiteSpace(superAdminPassword))
     throw new InvalidOperationException("ERRO FATAL: A variável 'SuperAdmin:Password' (ou SuperAdmin__Password) não foi configurada. Configure-a no painel do Render.");
 }
 
+// O pooler do Supabase (modo sessão, plano grátis) aceita só 15 conexões no total e o Npgsql abriria até 100 por padrão
+// (EMAXCONNSESSION = erro 500). Limitar aqui faz o excesso esperar na fila (até Timeout) em vez de falhar; o ocioso
+// fecha logo pra um deploy novo (que roda junto com a instância antiga por um tempo) não estourar o limite.
+var conexaoBanco = new Npgsql.NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"))
+{
+    MaxPoolSize = 8,
+    Timeout = 30,
+    ConnectionIdleLifetime = 60
+}.ConnectionString;
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(conexaoBanco);
     options.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
 });
 

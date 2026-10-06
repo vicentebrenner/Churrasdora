@@ -43,6 +43,7 @@ namespace Churrasdora.Business.Repositorio
         public async Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId)
         {
             return await _context.Resultados
+                .AsNoTracking()
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)

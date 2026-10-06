@@ -1,5 +1,30 @@
 const API_URL = '/api';
 
+// No plano grátis a instância pode estar acordando (ou acabou de subir um deploy): se uma chamada à API passa de
+// 5 s, mostra o aviso até que nenhuma chamada fique pendente.
+(function instalarAvisoServidorLento() {
+    const ATRASO_MS = 5000;
+    const fetchOriginal = window.fetch.bind(window);
+    let pendentes = 0;
+    let timer = null;
+    const aviso = () => document.getElementById('aviso-servidor-lento');
+
+    window.fetch = function (entrada, opcoes) {
+        const url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
+        if (!url.includes('/api/')) return fetchOriginal(entrada, opcoes);
+
+        pendentes++;
+        if (!timer) timer = setTimeout(() => aviso()?.classList.add('visivel'), ATRASO_MS);
+        return fetchOriginal(entrada, opcoes).finally(() => {
+            pendentes--;
+            if (pendentes > 0) return;
+            clearTimeout(timer);
+            timer = null;
+            aviso()?.classList.remove('visivel');
+        });
+    };
+})();
+
 window.addEventListener('unhandledrejection', (event) => {
     console.error('Erro não tratado:', event.reason);
     if (typeof showToast === 'function') {

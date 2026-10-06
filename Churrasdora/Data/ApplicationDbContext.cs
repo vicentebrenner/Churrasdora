@@ -22,6 +22,8 @@ namespace Churrasdora.Data
         public DbSet<LogAuditoria> LogsAuditoria { get; set; }
         public DbSet<ComboPredefinido> CombosPredefinidos { get; set; }
         public DbSet<ComboOcultoUsuario> CombosOcultosUsuario { get; set; }
+        public DbSet<Notificacao> Notificacoes { get; set; }
+        public DbSet<NotificacaoUsuario> NotificacoesUsuario { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -76,6 +78,34 @@ namespace Churrasdora.Data
                 .HasOne<ComboPredefinido>()
                 .WithMany()
                 .HasForeignKey(o => o.ComboId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Notificacao>()
+                .HasOne<Usuario>()
+                .WithMany()
+                .HasForeignKey(n => n.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Notificacao>()
+                .HasIndex(n => new { n.UsuarioId, n.DataCriacao });
+
+            builder.Entity<Notificacao>()
+                .HasIndex(n => new { n.UsuarioId, n.Chave })
+                .IsUnique();
+
+            builder.Entity<NotificacaoUsuario>()
+                .HasKey(e => new { e.UsuarioId, e.NotificacaoId });
+
+            builder.Entity<NotificacaoUsuario>()
+                .HasOne<Usuario>()
+                .WithMany()
+                .HasForeignKey(e => e.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<NotificacaoUsuario>()
+                .HasOne<Notificacao>()
+                .WithMany()
+                .HasForeignKey(e => e.NotificacaoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // PrecoProdutoRepository trata NomeProduto como chave de negócio única em todo

@@ -102,6 +102,7 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    configurarNotificacoes();
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
     renderizarOpcoes('grid-frango', EnumFrango, 'frango', OrdemExibicaoFrango);
@@ -386,6 +387,7 @@ async function carregarHistorico() {
         churrascosCarregados = data;
 
         atualizarDashboardHome(data);
+        carregarNotificacoes();
 
         if (data.length === 0) {
             listEl.innerHTML = '<div class="empty-state">Nenhum evento encontrado.<br>Crie sua primeira lista no menu!</div>';
@@ -2429,6 +2431,7 @@ async function checkAuth() {
     if (!sessaoValida) return;
 
     showView('main-view');
+    iniciarNotificacoes();
     // Sempre atualiza mesmo se currentEmail vier vazio -- senão um login sem e-mail (ex:
     // Google antes do fix) deixa o texto de uma sessão anterior na tela.
     const profileEmail = document.getElementById('profile-email');
@@ -2816,6 +2819,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     churrascosCarregados = [];
     churrascoEditandoId = null;
     meuFeedbackCache = null;
+    limparEstadoNotificacoes();
 
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
@@ -3363,6 +3367,257 @@ function togglePasswordVisibility() {
             toggleIcon.textContent = 'visibility';
         }
     }
+}
+
+const DESTINOS_NOTIFICACAO = {
+    home: { secao: 'home-section', acao: 'Ir para o Início' },
+    calculadora: { secao: 'calculator-section', acao: 'Criar um churrasco' },
+    historico: { secao: 'history-section', acao: 'Ver histórico' },
+    perfil: { secao: 'profile-section', acao: 'Ver perfil' },
+    combos: { secao: 'combos-section', acao: 'Ver Meus combos' }
+};
+
+const ICONE_NOTIFICACAO = { churrasco: 'check_circle', lembrete: 'event', novidade: 'celebration' };
+const INTERVALO_NOTIFICACOES_MS = 5 * 60 * 1000;
+
+let notificacoes = [];
+let notificacoesCarregadasEm = 0;
+let timerNotificacoes = null;
+
+function notificacoesDisponiveis() {
+    return !!currentToken && localStorage.getItem('isSuperAdmin') !== 'true';
+}
+
+function tempoRelativo(iso) {
+    const data = new Date(iso);
+    if (isNaN(data.getTime())) return '';
+    const minutos = Math.floor((Date.now() - data.getTime()) / 60000);
+    if (minutos < 1) return 'agora';
+    if (minutos < 60) return `há ${minutos} min`;
+    const horas = Math.floor(minutos / 60);
+    if (horas < 24) return `há ${horas} h`;
+    const dias = Math.floor(horas / 24);
+    if (dias < 7) return `há ${dias} d`;
+    return data.toLocaleDateString('pt-BR');
+}
+
+function acaoDaNotificacao(n) {
+    if (!n.destino) return null;
+    if (n.destino.startsWith('churrasco:')) return 'Ver churrasco';
+    return DESTINOS_NOTIFICACAO[n.destino]?.acao || null;
+}
+
+async function carregarNotificacoes() {
+    if (!notificacoesDisponiveis()) return;
+    try {
+        const res = await fetch(`${API_URL}/notificacoes`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (!res.ok) return;
+        const data = await res.json();
+        notificacoes = Array.isArray(data.itens) ? data.itens : [];
+        notificacoesCarregadasEm = Date.now();
+    } catch (err) {
+        return;
+    }
+    atualizarBadgeNotificacoes();
+    if (painelNotificacoesAberto()) renderizarPainelNotificacoes();
+}
+
+function atualizarBadgeNotificacoes() {
+    const badge = document.getElementById('notif-badge');
+    if (!badge) return;
+    const naoLidas = notificacoes.filter(n => !n.lida).length;
+    badge.hidden = naoLidas === 0;
+    badge.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
+    document.getElementById('notif-bell')?.setAttribute('aria-label', naoLidas ? `Notificações (${naoLidas} não lidas)` : 'Notificações');
+}
+
+function painelNotificacoesAberto() {
+    return document.getElementById('notif-panel')?.classList.contains('aberto') === true;
+}
+
+function renderizarPainelNotificacoes() {
+    const lista = document.getElementById('notif-lista');
+    if (!lista) return;
+    const naoLidas = notificacoes.filter(n => !n.lida).length;
+    document.getElementById('notif-marcar-lidas').hidden = naoLidas === 0;
+    document.getElementById('notif-footer').hidden = notificacoes.length === 0;
+
+    if (notificacoes.length === 0) {
+        lista.innerHTML = `
+            <div class="notif-vazio">
+                <span class="material-symbols-outlined">notifications</span>
+                <strong>Nenhuma notificação por aqui</strong>
+                Avisos dos seus churrascos e novidades do Churrasdora aparecem aqui.
+            </div>`;
+        return;
+    }
+
+    lista.innerHTML = notificacoes.map(n => {
+        const tipo = ICONE_NOTIFICACAO[n.tipo] ? n.tipo : 'churrasco';
+        const acao = acaoDaNotificacao(n);
+        return `
+            <div class="notif-item notif-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-notif-id="${escapeAttr(n.id)}">
+                <span class="notif-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
+                <div class="notif-corpo">
+                    <div class="notif-titulo">${n.lida ? '' : '<span class="notif-ponto"></span>'}${escapeHtml(n.titulo)}</div>
+                    <div class="notif-texto">${escapeHtml(n.texto)}</div>
+                    <div class="notif-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="notif-acao">${escapeHtml(acao)}</span>` : ''}</div>
+                </div>
+                <button type="button" class="notif-remover" data-notif-remover="${escapeAttr(n.id)}" aria-label="Remover notificação" title="Remover">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>`;
+    }).join('');
+}
+
+function abrirPainelNotificacoes() {
+    const painel = document.getElementById('notif-panel');
+    if (!painel) return;
+    renderizarPainelNotificacoes();
+    painel.classList.add('aberto');
+    const sino = document.getElementById('notif-bell');
+    sino?.classList.add('aberto');
+    sino?.setAttribute('aria-expanded', 'true');
+    carregarNotificacoes();
+}
+
+function fecharPainelNotificacoes() {
+    document.getElementById('notif-panel')?.classList.remove('aberto');
+    const sino = document.getElementById('notif-bell');
+    sino?.classList.remove('aberto');
+    sino?.setAttribute('aria-expanded', 'false');
+}
+
+function alternarPainelNotificacoes(event) {
+    event?.stopPropagation();
+    if (painelNotificacoesAberto()) fecharPainelNotificacoes();
+    else abrirPainelNotificacoes();
+}
+
+async function chamarApiNotificacoes(caminho, metodo) {
+    try {
+        const res = await fetch(`${API_URL}/notificacoes${caminho}`, { method: metodo, headers: { 'Authorization': `Bearer ${currentToken}` } });
+        return res.ok;
+    } catch (err) {
+        return false;
+    }
+}
+
+async function abrirNotificacao(id) {
+    const n = notificacoes.find(item => item.id === id);
+    if (!n) return;
+    if (!n.lida) {
+        n.lida = true;
+        atualizarBadgeNotificacoes();
+        chamarApiNotificacoes(`/${encodeURIComponent(id)}/lida`, 'POST');
+    }
+    if (!n.destino) {
+        renderizarPainelNotificacoes();
+        return;
+    }
+    fecharPainelNotificacoes();
+
+    if (n.destino.startsWith('churrasco:')) {
+        await abrirChurrascoPorId(n.destino.slice('churrasco:'.length));
+    } else if (DESTINOS_NOTIFICACAO[n.destino]) {
+        navigate(DESTINOS_NOTIFICACAO[n.destino].secao);
+    }
+}
+
+async function abrirChurrascoPorId(id) {
+    let churras = churrascosCarregados.find(c => c.id === id);
+    if (!churras) {
+        try {
+            const res = await fetch(`${API_URL}/churrasco/${encodeURIComponent(id)}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+            if (res.ok) churras = await res.json();
+        } catch (err) {
+            churras = null;
+        }
+    }
+    if (!churras) {
+        showToast('Esse churrasco não existe mais.', 'error');
+        return;
+    }
+    abrirDetalhes(churras);
+}
+
+async function removerNotificacao(id) {
+    notificacoes = notificacoes.filter(n => n.id !== id);
+    atualizarBadgeNotificacoes();
+    renderizarPainelNotificacoes();
+    if (!await chamarApiNotificacoes(`/${encodeURIComponent(id)}`, 'DELETE')) carregarNotificacoes();
+}
+
+async function marcarTodasNotificacoesLidas() {
+    notificacoes.forEach(n => { n.lida = true; });
+    atualizarBadgeNotificacoes();
+    renderizarPainelNotificacoes();
+    if (!await chamarApiNotificacoes('/lidas', 'POST')) carregarNotificacoes();
+}
+
+async function limparNotificacoes() {
+    notificacoes = [];
+    atualizarBadgeNotificacoes();
+    renderizarPainelNotificacoes();
+    if (!await chamarApiNotificacoes('', 'DELETE')) carregarNotificacoes();
+}
+
+function configurarNotificacoes() {
+    const lista = document.getElementById('notif-lista');
+    if (lista) {
+        lista.addEventListener('click', (event) => {
+            const remover = event.target.closest('[data-notif-remover]');
+            if (remover) {
+                event.stopPropagation();
+                removerNotificacao(remover.dataset.notifRemover);
+                return;
+            }
+            const item = event.target.closest('[data-notif-id]');
+            if (item) abrirNotificacao(item.dataset.notifId);
+        });
+        lista.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const item = event.target.closest('[data-notif-id]');
+            if (!item || event.target !== item) return;
+            event.preventDefault();
+            abrirNotificacao(item.dataset.notifId);
+        });
+    }
+
+    document.addEventListener('click', (event) => {
+        if (!painelNotificacoesAberto()) return;
+        if (event.target.closest('#notif-panel') || event.target.closest('#notif-bell')) return;
+        fecharPainelNotificacoes();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && painelNotificacoesAberto()) {
+            fecharPainelNotificacoes();
+            document.getElementById('notif-bell')?.focus();
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && notificacoesDisponiveis() && Date.now() - notificacoesCarregadasEm > 60000) carregarNotificacoes();
+    });
+}
+
+function iniciarNotificacoes() {
+    const sino = document.getElementById('notif-bell');
+    if (sino) sino.hidden = !notificacoesDisponiveis();
+    clearInterval(timerNotificacoes);
+    timerNotificacoes = null;
+    if (!notificacoesDisponiveis()) return;
+    timerNotificacoes = setInterval(() => {
+        if (document.visibilityState === 'visible') carregarNotificacoes();
+    }, INTERVALO_NOTIFICACOES_MS);
+}
+
+function limparEstadoNotificacoes() {
+    clearInterval(timerNotificacoes);
+    timerNotificacoes = null;
+    notificacoes = [];
+    notificacoesCarregadasEm = 0;
+    fecharPainelNotificacoes();
+    atualizarBadgeNotificacoes();
 }
 
 function showToast(message, type = 'success') {

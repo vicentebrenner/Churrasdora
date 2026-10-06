@@ -24,16 +24,52 @@ namespace Churrasdora.Controllers
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IDicaRepository _dicaRepository;
+        private readonly INotificacaoRepository _notificacaoRepository;
         private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
             _dicaRepository = dicaRepository;
+            _notificacaoRepository = notificacaoRepository;
             _userManager = userManager;
             _logger = logger;
+        }
+
+        // O aviso é só um complemento: se falhar, a ação do churrasco já aconteceu e não pode virar erro.
+        private async Task AvisarChurrasco(string? userId, string titulo, string nomeEvento, string? horario, Guid? churrascoId)
+        {
+            if (userId == null || User.IsInRole("SuperAdmin")) return;
+            try
+            {
+                await _notificacaoRepository.Adicionar(new Notificacao
+                {
+                    UsuarioId = userId,
+                    Tipo = TipoNotificacao.Churrasco,
+                    Titulo = titulo,
+                    Texto = NotificacaoValidacao.TextoDoChurrasco(nomeEvento, horario),
+                    Destino = churrascoId.HasValue ? $"churrasco:{churrascoId}" : null
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível registrar a notificação do churrasco");
+            }
+        }
+
+        private async Task LimparLembretes(string? userId, Guid churrascoId)
+        {
+            if (userId == null || User.IsInRole("SuperAdmin")) return;
+            try
+            {
+                await _notificacaoRepository.RemoverLembretesDoChurrasco(userId, churrascoId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível limpar os lembretes do churrasco {Id}", churrascoId);
+            }
         }
 
         [HttpGet("dicas")]
@@ -84,6 +120,7 @@ namespace Churrasdora.Controllers
                 resultado.Convidados.Id = resultado.ConvidadosId;
 
                 await _resultadoRepository.AdicionarResultadoAsync(resultado);
+                await AvisarChurrasco(userId, "Churrasco criado", resultado.NomeEvento, resultado.HorarioEvento, resultado.Id);
 
                 return Ok(resultado);
             }
@@ -185,6 +222,8 @@ namespace Churrasdora.Controllers
                 }
 
                 await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
+                await LimparLembretes(userId, id);
+                await AvisarChurrasco(userId, "Churrasco atualizado", novoResultado.NomeEvento, novoResultado.HorarioEvento, id);
 
                 return Ok(novoResultado);
             }
@@ -318,6 +357,8 @@ namespace Churrasdora.Controllers
                 }
 
                 await _resultadoRepository.RemoverResultadoAsync(resultado);
+                await LimparLembretes(userId, id);
+                await AvisarChurrasco(userId, "Churrasco excluído", resultado.NomeEvento, null, null);
 
                 return Ok(new { mensagem = "Churrasco deletado com sucesso" });
             }

@@ -66,6 +66,7 @@ function iniciarPainel() {
     carregarContasExcluidas();
     carregarChurrascos();
     carregarCombos();
+    carregarNovidades();
     carregarDicas();
     carregarFeedbacks();
     carregarLogs();
@@ -82,6 +83,9 @@ function iniciarPainel() {
 
     const btnAdicionarCombo = document.getElementById('btnAdicionarCombo');
     if (btnAdicionarCombo) btnAdicionarCombo.addEventListener('click', () => abrirEditorCombo(null));
+
+    const btnAdicionarNovidade = document.getElementById('btnAdicionarNovidade');
+    if (btnAdicionarNovidade) btnAdicionarNovidade.addEventListener('click', () => abrirEditorNovidade(null));
 }
 
 const MENSAGENS_POR_STATUS = {
@@ -1777,6 +1781,136 @@ async function excluirCombo(id) {
     }
 }
 
+let novidadesAtuais = [];
+
+const DESTINOS_NOVIDADE = {
+    '': 'Nenhuma (só informativa)',
+    home: 'Início',
+    calculadora: 'Novo churrasco',
+    historico: 'Histórico',
+    perfil: 'Perfil',
+    combos: 'Meus combos'
+};
+
+async function carregarNovidades() {
+    const tbody = document.getElementById('listaNovidades');
+    if (!tbody) return;
+
+    try {
+        novidadesAtuais = await fetchAdmin('/novidades');
+        renderizarTabelaNovidades();
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar novidades: ${escapeHtml(error.message)}</td></tr>`;
+    }
+}
+
+function renderizarTabelaNovidades() {
+    const tbody = document.getElementById('listaNovidades');
+    if (!tbody) return;
+
+    if (novidadesAtuais.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="5" class="table-empty-state">
+                <span class="material-symbols-outlined">celebration</span>
+                Nenhuma novidade publicada ainda.
+            </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = novidadesAtuais.map(n => `
+        <tr>
+            <td data-label="Título">${escapeHtml(n.titulo)}</td>
+            <td data-label="Texto">${escapeHtml(n.texto)}</td>
+            <td data-label="Leva para">${escapeHtml(DESTINOS_NOVIDADE[n.destino || ''] || '—')}</td>
+            <td data-label="Publicada em">${formatarDataHora(n.data)}</td>
+            <td data-label="Ações">
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Editar novidade" onclick="abrirEditorNovidade('${escapeAttr(n.id)}')">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-icon" title="Excluir novidade" onclick="excluirNovidade('${escapeAttr(n.id)}')">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+async function abrirEditorNovidade(id) {
+    const existente = id ? novidadesAtuais.find(n => n.id === id) : null;
+    if (id && !existente) return;
+
+    const opcoesDestino = Object.entries(DESTINOS_NOVIDADE).map(([valor, rotulo]) =>
+        `<option value="${valor}"${(existente?.destino || '') === valor ? ' selected' : ''}>${rotulo}</option>`).join('');
+
+    const resultado = await Swal.fire({
+        title: existente ? 'Editar novidade' : 'Nova novidade',
+        width: 'min(520px, 96vw)',
+        html: `
+            <div class="combo-editor-campos novidade-campos">
+                <label>Título
+                    <input type="text" id="novidade-titulo" maxlength="60" value="${escapeHtml(existente ? existente.titulo : '')}" placeholder="Ex: Novidade: combos">
+                </label>
+                <label>Texto
+                    <textarea id="novidade-texto" maxlength="200" rows="3" placeholder="Ex: Agora dá pra salvar seus combos favoritos.">${escapeHtml(existente ? existente.texto : '')}</textarea>
+                </label>
+                <label>Leva para
+                    <select id="novidade-destino">${opcoesDestino}</select>
+                </label>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: existente ? 'Salvar' : 'Publicar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'var(--admin-accent)',
+        focusConfirm: false,
+        preConfirm: () => {
+            const titulo = document.getElementById('novidade-titulo').value.trim();
+            const texto = document.getElementById('novidade-texto').value.trim();
+            if (!titulo) { Swal.showValidationMessage('Informe o título.'); return false; }
+            if (!texto) { Swal.showValidationMessage('Informe o texto.'); return false; }
+            return { titulo, texto, destino: document.getElementById('novidade-destino').value || null };
+        }
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(existente ? `/novidades/${encodeURIComponent(existente.id)}` : '/novidades', {
+            method: existente ? 'PUT' : 'POST',
+            body: JSON.stringify(resultado.value)
+        });
+        Swal.fire(existente ? 'Salvo!' : 'Publicada!', existente ? 'Novidade atualizada.' : 'Os usuários verão no sino de notificações.', 'success');
+        carregarNovidades();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
+async function excluirNovidade(id) {
+    const novidade = novidadesAtuais.find(n => n.id === id);
+    if (!novidade) return;
+
+    const resultado = await Swal.fire({
+        title: 'Excluir novidade?',
+        text: `"${novidade.titulo}" some do sino de todos os usuários.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#ff5252'
+    });
+
+    if (!resultado.isConfirmed) return;
+
+    try {
+        await fetchAdmin(`/novidades/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        Swal.fire('Excluída!', 'Novidade removida.', 'success');
+        carregarNovidades();
+    } catch (error) {
+        Swal.fire('Erro', error.message, 'error');
+    }
+}
+
 let feedbacksAtuais = [];
 
 async function carregarFeedbacks() {
@@ -1948,6 +2082,7 @@ const LOG_CATEGORIA_LABEL = {
     Precos: 'Preços',
     Dicas: 'Dicas',
     Combos: 'Combos',
+    Novidades: 'Novidades',
     Feedback: 'Feedback',
     Sistema: 'Sistema'
 };

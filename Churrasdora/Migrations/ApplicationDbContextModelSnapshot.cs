@@ -384,6 +384,73 @@ namespace Churrasdora.Migrations
                     b.ToTable("LogsAuditoria");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.Notificacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Chave")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Destino")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Dispensada")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LidaEm")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "Chave")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId", "DataCriacao");
+
+                    b.ToTable("Notificacoes");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.NotificacaoUsuario", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("NotificacaoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Dispensada")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LidaEm")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("UsuarioId", "NotificacaoId");
+
+                    b.HasIndex("NotificacaoId");
+
+                    b.ToTable("NotificacoesUsuario");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.PrecoProduto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -715,6 +782,29 @@ namespace Churrasdora.Migrations
                         .IsRequired();
 
                     b.Navigation("Resultado");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.Notificacao", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.NotificacaoUsuario", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Notificacao", null)
+                        .WithMany()
+                        .HasForeignKey("NotificacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.Resultado", b =>

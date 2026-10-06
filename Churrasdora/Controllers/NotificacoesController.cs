@@ -1,0 +1,216 @@
+using System;
+using System.Linq;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using Churrasdora.Business.Models;
+using Churrasdora.Interfaces.Repositorio;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Churrasdora.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    public class NotificacoesController : ControllerBase
+    {
+        private const string MensagemSuperAdmin = "O Super Admin não usa as notificações do app.";
+
+        private readonly INotificacaoRepository _notificacaoRepository;
+        private readonly ILogger<NotificacoesController> _logger;
+
+        public NotificacoesController(INotificacaoRepository notificacaoRepository, ILogger<NotificacoesController> logger)
+        {
+            _notificacaoRepository = notificacaoRepository;
+            _logger = logger;
+        }
+
+        private string? UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        [HttpGet]
+        public async Task<IActionResult> Listar()
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+
+                if (User.IsInRole("SuperAdmin"))
+                    return Ok(new { itens = Array.Empty<object>(), naoLidas = 0 });
+
+                await GerarLembretes(usuarioId);
+                await _notificacaoRepository.LimparExcedentes(usuarioId);
+
+                var itens = await _notificacaoRepository.ListarDoUsuario(usuarioId);
+                return Ok(new
+                {
+                    itens = itens.Select(i => new { id = i.Id, tipo = i.Tipo, titulo = i.Titulo, texto = i.Texto, destino = i.Destino, data = i.Data, lida = i.Lida }),
+                    naoLidas = itens.Count(i => !i.Lida)
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar notificações");
+                return StatusCode(500, new { mensagem = "Erro ao carregar as notificações." });
+            }
+        }
+
+        [HttpPost("{id}/lida")]
+        public async Task<IActionResult> MarcarLida(Guid id)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+                if (User.IsInRole("SuperAdmin")) return BadRequest(new { mensagem = MensagemSuperAdmin });
+
+                if (!await _notificacaoRepository.MarcarLida(usuarioId, id))
+                    return NotFound(new { mensagem = "Notificação não encontrada." });
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao marcar notificação {Id} como lida", id);
+                return StatusCode(500, new { mensagem = "Erro ao atualizar a notificação." });
+            }
+        }
+
+        [HttpPost("lidas")]
+        public async Task<IActionResult> MarcarTodasLidas()
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+                if (User.IsInRole("SuperAdmin")) return BadRequest(new { mensagem = MensagemSuperAdmin });
+
+                await _notificacaoRepository.MarcarTodasLidas(usuarioId);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao marcar notificações como lidas");
+                return StatusCode(500, new { mensagem = "Erro ao atualizar as notificações." });
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Dispensar(Guid id)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+                if (User.IsInRole("SuperAdmin")) return BadRequest(new { mensagem = MensagemSuperAdmin });
+
+                if (!await _notificacaoRepository.Dispensar(usuarioId, id))
+                    return NotFound(new { mensagem = "Notificação não encontrada." });
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover notificação {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro ao remover a notificação." });
+            }
+        }
+
+        [HttpDelete]
+        public async Task<IActionResult> DispensarTodas()
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+                if (User.IsInRole("SuperAdmin")) return BadRequest(new { mensagem = MensagemSuperAdmin });
+
+                await _notificacaoRepository.DispensarTodas(usuarioId);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao limpar notificações");
+                return StatusCode(500, new { mensagem = "Erro ao limpar as notificações." });
+            }
+        }
+
+        // Data e horário do churrasco são relógio de parede brasileiro (sem fuso); o servidor roda em UTC e o Brasil não tem horário de verão.
+        private async Task GerarLembretes(string usuarioId)
+        {
+            try
+            {
+                var agoraBr = DateTime.UtcNow.AddHours(-3);
+                var hoje = agoraBr.ToString("yyyy-MM-dd");
+                var amanha = agoraBr.AddDays(1).ToString("yyyy-MM-dd");
+
+                foreach (var c in await _notificacaoRepository.ChurrascosEntre(usuarioId, hoje, amanha))
+                {
+                    var ehHoje = c.DataEvento == hoje;
+                    var temHorario = TimeSpan.TryParse(c.HorarioEvento, out var horario);
+
+                    if (ehHoje && temHorario && agoraBr.TimeOfDay > horario + TimeSpan.FromHours(6)) continue;
+
+                    await _notificacaoRepository.AdicionarSeNaoExiste(new Notificacao
+                    {
+                        UsuarioId = usuarioId,
+                        Tipo = TipoNotificacao.Lembrete,
+                        Titulo = ehHoje ? "Seu churrasco é hoje!" : "Seu churrasco é amanhã!",
+                        Texto = NotificacaoValidacao.TextoDoChurrasco(c.NomeEvento, temHorario ? c.HorarioEvento : null),
+                        Destino = $"churrasco:{c.Id}",
+                        Chave = $"lembrete-{(ehHoje ? "hoje" : "amanha")}:{c.Id}"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível gerar os lembretes de churrasco");
+            }
+        }
+    }
+
+    public class NovidadeModel
+    {
+        public string? Titulo { get; set; }
+        public string? Texto { get; set; }
+        public string? Destino { get; set; }
+    }
+
+    public static class NotificacaoValidacao
+    {
+        public const int LimiteTitulo = 60;
+        public const int LimiteTexto = 200;
+        public const int LimiteNovidades = 100;
+
+        // Telas do app pra onde uma novidade pode levar (o app mapeia cada nome pra uma seção); nunca link livre.
+        public static readonly string[] DestinosPermitidos = { "home", "calculadora", "historico", "perfil", "combos" };
+
+        public static string TextoDoChurrasco(string nomeEvento, string? horario)
+        {
+            var nome = nomeEvento.Trim();
+            if (nome.Length > 80) nome = nome.Substring(0, 80) + "…";
+            return string.IsNullOrWhiteSpace(horario) ? nome : $"{nome} · {horario}h";
+        }
+
+        public static string? Aplicar(NovidadeModel modelo, Notificacao novidade)
+        {
+            var titulo = (modelo.Titulo ?? string.Empty).Trim();
+            var texto = (modelo.Texto ?? string.Empty).Trim();
+            var destino = string.IsNullOrWhiteSpace(modelo.Destino) ? null : modelo.Destino.Trim();
+
+            if (titulo.Length == 0 || titulo.Length > LimiteTitulo)
+                return $"O título deve ter de 1 a {LimiteTitulo} caracteres.";
+            if (texto.Length == 0 || texto.Length > LimiteTexto)
+                return $"O texto deve ter de 1 a {LimiteTexto} caracteres.";
+            if (destino != null && !DestinosPermitidos.Contains(destino))
+                return "Tela de destino inválida.";
+
+            novidade.Titulo = titulo;
+            novidade.Texto = texto;
+            novidade.Destino = destino;
+            novidade.Tipo = TipoNotificacao.Novidade;
+            novidade.UsuarioId = null;
+            return null;
+        }
+
+        public static object Projetar(Notificacao n) => new { id = n.Id, titulo = n.Titulo, texto = n.Texto, destino = n.Destino, data = n.DataCriacao };
+    }
+}

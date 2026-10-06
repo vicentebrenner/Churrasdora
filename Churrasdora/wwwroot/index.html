@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,notifications,open_in_new,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.95">
+    <link rel="stylesheet" href="styles.css?v=1.1.96">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -226,11 +226,26 @@
                             <span class="material-symbols-outlined icon-moon">dark_mode</span>
                         </span>
                     </label>
+                    <button type="button" class="notif-bell" id="notif-bell" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" onclick="alternarPainelNotificacoes(event)">
+                        <span class="material-symbols-outlined">notifications</span>
+                        <span class="notif-badge" id="notif-badge" hidden>0</span>
+                    </button>
                     <button type="button" class="avatar-btn" data-section="profile-section" onclick="navigate('profile-section')" aria-label="Meu perfil">
                         <span class="avatar"><span class="material-symbols-outlined avatar-icon">person</span><img class="avatar-img" alt="" referrerpolicy="no-referrer"></span>
                     </button>
                 </div>
             </header>
+
+            <div class="notif-panel" id="notif-panel" role="dialog" aria-label="Notificações">
+                <div class="notif-panel-header">
+                    <strong>Notificações</strong>
+                    <button type="button" class="notif-link" id="notif-marcar-lidas" onclick="marcarTodasNotificacoesLidas()" hidden>Marcar como lidas</button>
+                </div>
+                <div class="notif-lista" id="notif-lista"></div>
+                <div class="notif-panel-footer" id="notif-footer" hidden>
+                    <button type="button" class="notif-link" onclick="limparNotificacoes()">Limpar tudo</button>
+                </div>
+            </div>
 
             <main class="main-content">
 
@@ -1339,7 +1354,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=2"></script>
-    <script src="app.js?v=1.1.144"></script>
+    <script src="app.js?v=1.1.145"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

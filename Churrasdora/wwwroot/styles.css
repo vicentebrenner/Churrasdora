@@ -1894,8 +1894,10 @@ body.light-theme .item-row-acoes .checklist-remover-btn:hover {
 }
 
 /* Redefinir só aparece em item alterado; nas telas largas guarda o lugar pra os ícones não pularem de linha pra linha. */
-.item-reset-btn.oculto {
+.item-reset-btn.oculto,
+.item-reset-btn.oculto * {
     visibility: hidden;
+    pointer-events: none;
 }
 @media (max-width: 480px) {
     .item-reset-btn.oculto {

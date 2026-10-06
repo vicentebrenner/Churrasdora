@@ -1849,10 +1849,10 @@ async function abrirEditorNovidade(id) {
         html: `
             <div class="combo-editor-campos novidade-campos">
                 <label>Título
-                    <input type="text" id="novidade-titulo" maxlength="60" value="${escapeHtml(existente ? existente.titulo : '')}" placeholder="Ex: Novidade: combos">
+                    <input type="text" id="novidade-titulo" maxlength="60" value="${escapeHtml(existente ? existente.titulo : '')}">
                 </label>
                 <label>Texto
-                    <textarea id="novidade-texto" maxlength="200" rows="3" placeholder="Ex: Agora dá pra salvar seus combos favoritos.">${escapeHtml(existente ? existente.texto : '')}</textarea>
+                    <textarea id="novidade-texto" maxlength="200" rows="3">${escapeHtml(existente ? existente.texto : '')}</textarea>
                 </label>
                 <label>Leva para
                     <select id="novidade-destino">${opcoesDestino}</select>

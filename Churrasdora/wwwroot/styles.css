@@ -4470,8 +4470,35 @@ body.light-theme .notif-tipo-churrasco .notif-icone {
     color: var(--md-sys-color-secondary-text);
 }
 .notif-acao {
+    display: inline-flex;
+    align-items: center;
     color: var(--md-sys-color-primary);
     font-weight: 600;
+}
+.notif-acao .material-symbols-outlined {
+    font-size: 16px;
+    margin-left: 1px;
+    transition: transform 0.15s ease;
+}
+.notif-item:hover .notif-acao {
+    text-decoration: underline;
+}
+.notif-item:hover .notif-acao .material-symbols-outlined {
+    transform: translateX(2px);
+}
+.notif-etiqueta {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--md-sys-color-primary);
+}
+.notif-titulo-texto {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .notif-remover {
     flex-shrink: 0;

@@ -3370,12 +3370,13 @@ function togglePasswordVisibility() {
 }
 
 const DESTINOS_NOTIFICACAO = {
-    home: { secao: 'home-section', acao: 'Ir para o Início' },
-    calculadora: { secao: 'calculator-section', acao: 'Criar um churrasco' },
-    historico: { secao: 'history-section', acao: 'Ver histórico' },
-    perfil: { secao: 'profile-section', acao: 'Ver perfil' },
-    combos: { secao: 'combos-section', acao: 'Ver Meus combos' }
+    home: { secao: 'home-section', acao: 'Ver Início', dica: 'Ir para o Início' },
+    calculadora: { secao: 'calculator-section', acao: 'Criar churrasco', dica: 'Ir para Novo churrasco' },
+    historico: { secao: 'history-section', acao: 'Ver histórico', dica: 'Ir para o Histórico' },
+    perfil: { secao: 'profile-section', acao: 'Ver perfil', dica: 'Ir para o Perfil' },
+    combos: { secao: 'combos-section', acao: 'Ver Meus combos', dica: 'Ir para Meus combos' }
 };
+const TAMANHO_MINIMO_TITULO_NOTIF = 11;
 
 const ICONE_NOTIFICACAO = { churrasco: 'check_circle', lembrete: 'event', novidade: 'celebration' };
 const INTERVALO_NOTIFICACOES_MS = 5 * 60 * 1000;
@@ -3404,8 +3405,23 @@ function tempoRelativo(iso) {
 
 function acaoDaNotificacao(n) {
     if (!n.destino) return null;
-    if (n.destino.startsWith('churrasco:')) return 'Ver churrasco';
-    return DESTINOS_NOTIFICACAO[n.destino]?.acao || null;
+    if (n.destino.startsWith('churrasco:')) return { texto: 'Ver churrasco', dica: 'Abrir os detalhes do churrasco' };
+    const destino = DESTINOS_NOTIFICACAO[n.destino];
+    return destino ? { texto: destino.acao, dica: destino.dica } : null;
+}
+
+// O título nunca quebra: encolhe a fonte até caber (até um mínimo) e só então corta com reticências.
+function ajustarTitulosNotificacoes() {
+    document.querySelectorAll('#notif-lista .notif-titulo-texto').forEach(el => {
+        el.style.fontSize = '';
+        el.removeAttribute('title');
+        let tamanho = parseFloat(getComputedStyle(el).fontSize);
+        while (el.scrollWidth > el.clientWidth && tamanho > TAMANHO_MINIMO_TITULO_NOTIF) {
+            tamanho -= 0.5;
+            el.style.fontSize = `${tamanho}px`;
+        }
+        if (el.scrollWidth > el.clientWidth) el.title = el.textContent;
+    });
 }
 
 async function carregarNotificacoes() {
@@ -3460,18 +3476,20 @@ function renderizarPainelNotificacoes() {
         const tipo = ICONE_NOTIFICACAO[n.tipo] ? n.tipo : 'churrasco';
         const acao = acaoDaNotificacao(n);
         return `
-            <div class="notif-item notif-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-notif-id="${escapeAttr(n.id)}">
+            <div class="notif-item notif-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-notif-id="${escapeAttr(n.id)}"${acao ? ` title="${escapeAttr(acao.dica)}"` : ''}>
                 <span class="notif-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
                 <div class="notif-corpo">
-                    <div class="notif-titulo">${n.lida ? '' : '<span class="notif-ponto"></span>'}${escapeHtml(n.titulo)}</div>
+                    ${tipo === 'novidade' ? '<span class="notif-etiqueta">Novidade</span>' : ''}
+                    <div class="notif-titulo">${n.lida ? '' : '<span class="notif-ponto"></span>'}<span class="notif-titulo-texto">${escapeHtml(n.titulo)}</span></div>
                     <div class="notif-texto">${escapeHtml(n.texto)}</div>
-                    <div class="notif-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="notif-acao">${escapeHtml(acao)}</span>` : ''}</div>
+                    <div class="notif-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="notif-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined">chevron_right</span></span>` : ''}</div>
                 </div>
                 <button type="button" class="notif-remover" data-notif-remover="${escapeAttr(n.id)}" aria-label="Remover notificação" title="Remover">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>`;
     }).join('');
+    ajustarTitulosNotificacoes();
 }
 
 function abrirPainelNotificacoes() {

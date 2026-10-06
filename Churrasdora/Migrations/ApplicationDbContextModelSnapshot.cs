@@ -313,6 +313,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("AjustadoPeloUsuario")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("BebidaAlcoolica")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Categoria")
                         .HasColumnType("integer");
 
@@ -504,6 +507,9 @@ namespace Churrasdora.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("Alcoolico")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Ativo")
                         .HasColumnType("boolean");

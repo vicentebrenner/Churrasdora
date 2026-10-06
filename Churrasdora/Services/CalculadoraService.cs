@@ -726,7 +726,8 @@ namespace Churrasdora.Business.Services
                         break;
                 }
 
-                AdicionarItemCompra(resultado, produto.Nome, produto.Categoria, quantidade, unidade, quantidade * (double)produto.Preco);
+                AdicionarItemCompra(resultado, produto.Nome, produto.Categoria, quantidade, unidade, quantidade * (double)produto.Preco,
+                    bebidaAlcoolica: produto.Categoria == CategoriaItem.Bebida && produto.Alcoolico);
             }
         }
 
@@ -766,7 +767,7 @@ namespace Churrasdora.Business.Services
                     (c.Criancas * ConsumoCrianca));
         }
 
-        private void AdicionarItemCompra(Resultado resultado, string nome, CategoriaItem categoria, double quantidade, string unidade, double valorAproximado)
+        private void AdicionarItemCompra(Resultado resultado, string nome, CategoriaItem categoria, double quantidade, string unidade, double valorAproximado, bool bebidaAlcoolica = false)
         {
             resultado.ListaDeCompras.Add(new ItemCompra
             {
@@ -776,7 +777,8 @@ namespace Churrasdora.Business.Services
                 Quantidade = quantidade,
                 UnidadeMedida = unidade,
                 ValorAproximado = valorAproximado,
-                Comprado = false
+                Comprado = false,
+                BebidaAlcoolica = bebidaAlcoolica
             });
         }
 

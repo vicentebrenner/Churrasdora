@@ -1826,7 +1826,7 @@ function renderizarTabelaProdutos() {
 
     tbody.innerHTML = produtosAtuais.map(p => `
         <tr class="${p.ativo ? '' : 'combo-linha-oculta'}">
-            <td data-label="Nome">${escapeHtml(p.nome)}${p.ativo ? '' : '<span class="combo-oculto-badge">Desativado</span>'}</td>
+            <td data-label="Nome">${escapeHtml(p.nome)}${p.alcoolico ? '<span class="combo-oculto-badge">Alcoólica</span>' : ''}${p.ativo ? '' : '<span class="combo-oculto-badge">Desativado</span>'}</td>
             <td data-label="Categoria">${escapeHtml(rotuloProduto(PRODUTO_CATEGORIAS, p.categoria))}</td>
             <td data-label="Rendimento">${escapeHtml(textoRendimentoProduto(p))}</td>
             <td data-label="Preço">R$ ${formatarMoeda(Number(p.preco))} / ${escapeHtml(rotuloProduto(PRODUTO_UNIDADES, p.unidade))}</td>
@@ -1868,6 +1868,14 @@ async function abrirEditorProduto(id) {
                 <label>Categoria
                     <select id="produto-categoria">${opcoes(PRODUTO_CATEGORIAS, existente ? existente.categoria : 3)}</select>
                 </label>
+                <label id="produto-alcool-campo" style="display:none;">Essa bebida é alcoólica?
+                    <select id="produto-alcoolico">
+                        <option value="">Selecione</option>
+                        <option value="nao"${existente && existente.categoria === 5 && !existente.alcoolico ? ' selected' : ''}>Não</option>
+                        <option value="sim"${existente && existente.categoria === 5 && existente.alcoolico ? ' selected' : ''}>Sim</option>
+                    </select>
+                    <span class="novidade-dica">Alcoólica entra na divisão do valor só entre quem bebe.</span>
+                </label>
                 <label>Unidade de compra
                     <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
                 </label>
@@ -1897,6 +1905,16 @@ async function abrirEditorProduto(id) {
             };
             selUnidade.addEventListener('change', atualizar);
             atualizar();
+
+            const selCategoria = document.getElementById('produto-categoria');
+            const selAlcool = document.getElementById('produto-alcoolico');
+            const selPublico = document.getElementById('produto-publico');
+            const campoAlcool = document.getElementById('produto-alcool-campo');
+            const mostrarPergunta = () => { campoAlcool.style.display = parseInt(selCategoria.value, 10) === 5 ? '' : 'none'; };
+            selCategoria.addEventListener('change', mostrarPergunta);
+            // Quem bebe álcool são os adultos: sugere esse público, que o admin ainda pode trocar.
+            selAlcool.addEventListener('change', () => { if (selAlcool.value === 'sim' && selPublico.value === '0') selPublico.value = '1'; });
+            mostrarPergunta();
         },
         showCancelButton: true,
         confirmButtonText: 'Salvar',
@@ -1910,9 +1928,13 @@ async function abrirEditorProduto(id) {
             if (rendimento === null || rendimento <= 0) { Swal.showValidationMessage('Informe o rendimento (maior que zero).'); return false; }
             const preco = lerNumeroProduto(document.getElementById('produto-preco').value);
             if (preco === null || preco < 0) { Swal.showValidationMessage('Informe o preço.'); return false; }
+            const categoria = parseInt(document.getElementById('produto-categoria').value, 10);
+            const respostaAlcool = document.getElementById('produto-alcoolico').value;
+            if (categoria === 5 && !respostaAlcool) { Swal.showValidationMessage('Informe se a bebida é alcoólica.'); return false; }
             return {
                 nome,
-                categoria: parseInt(document.getElementById('produto-categoria').value, 10),
+                categoria,
+                alcoolico: categoria === 5 ? respostaAlcool === 'sim' : undefined,
                 unidade: parseInt(document.getElementById('produto-unidade').value, 10),
                 publico: parseInt(document.getElementById('produto-publico').value, 10),
                 rendimento,

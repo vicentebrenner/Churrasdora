@@ -15,6 +15,7 @@ namespace Churrasdora.Controllers
         public int? Categoria { get; set; }
         public int? Unidade { get; set; }
         public int? Publico { get; set; }
+        public bool? Alcoolico { get; set; }
         public double? Rendimento { get; set; }
         public decimal? Preco { get; set; }
     }
@@ -68,6 +69,8 @@ namespace Churrasdora.Controllers
             if (existentes.Any(p => p.Id != produto.Id && Normalizar(p.Nome) == normalizado)) return "Já existe um produto com esse nome.";
 
             if (modelo.Categoria is not int categoria || !CategoriasPermitidas.Contains((CategoriaItem)categoria)) return "Categoria inválida.";
+            var ehBebida = (CategoriaItem)categoria == CategoriaItem.Bebida;
+            if (ehBebida && modelo.Alcoolico == null) return "Informe se a bebida é alcoólica.";
             if (modelo.Unidade is not int unidade || !Enum.IsDefined(typeof(UnidadeProduto), unidade)) return "Unidade inválida.";
             if (modelo.Publico is not int publico || !Enum.IsDefined(typeof(PublicoProduto), publico)) return "Público inválido.";
 
@@ -82,6 +85,7 @@ namespace Churrasdora.Controllers
             produto.Categoria = (CategoriaItem)categoria;
             produto.Unidade = (UnidadeProduto)unidade;
             produto.Publico = (PublicoProduto)publico;
+            produto.Alcoolico = ehBebida && modelo.Alcoolico == true;
             produto.Rendimento = Math.Round(rendimento, 3);
             produto.Preco = Math.Round(preco, 2);
             return null;
@@ -94,6 +98,7 @@ namespace Churrasdora.Controllers
             categoria = (int)p.Categoria,
             unidade = (int)p.Unidade,
             publico = (int)p.Publico,
+            alcoolico = p.Alcoolico,
             rendimento = p.Rendimento,
             preco = p.Preco,
             ativo = p.Ativo,

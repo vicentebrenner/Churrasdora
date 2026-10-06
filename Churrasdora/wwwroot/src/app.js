@@ -2663,6 +2663,11 @@ function toggleChildrenInSplit() {
 // propósito. Atualizar se um novo tipo alcoólico for adicionado.
 const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];
 
+// Os produtos genéricos alcoólicos chegam marcados pelo servidor (bebidaAlcoolica); os fixos são reconhecidos pelo nome.
+function ehBebidaAlcoolica(item) {
+    return item.bebidaAlcoolica === true || NOMES_BEBIDA_ALCOOLICA.includes(item.nome);
+}
+
 function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
     const homens = churras.convidados.homens || 0;
     const mulheres = churras.convidados.mulheres || 0;
@@ -2673,7 +2678,7 @@ function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
     const totalPagantes = (homens + mulheres + adultosSemAlcool) + (incluirCriancas ? criancas : 0);
 
     const valorBebidaAlcoolica = (churras.listaDeCompras || [])
-        .filter(item => NOMES_BEBIDA_ALCOOLICA.includes(item.nome))
+        .filter(ehBebidaAlcoolica)
         .reduce((soma, item) => soma + item.valorAproximado, 0);
 
     const valorRestante = churras.valorTotal - valorBebidaAlcoolica;

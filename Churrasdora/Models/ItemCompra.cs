@@ -28,5 +28,8 @@ namespace Churrasdora.Business.Models
         // tinham sido ajustados antes dessas colunas existirem -- esses não têm como voltar.
         public double? QuantidadeOriginal { get; set; }
         public double? ValorOriginal { get; set; }
+
+        // Só os produtos genéricos alcoólicos marcam isso; as bebidas alcoólicas fixas o app reconhece pelo nome.
+        public bool BebidaAlcoolica { get; set; } = false;
     }
 }

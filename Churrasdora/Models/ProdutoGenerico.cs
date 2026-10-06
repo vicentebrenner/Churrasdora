@@ -15,6 +15,9 @@ namespace Churrasdora.Business.Models
         // Por unidade escolhida (kg, litro, unidade ou pacote).
         public decimal Preco { get; set; }
 
+        // Só vale pra Categoria Bebida: decide se o item entra na divisão do valor por bebida alcoólica.
+        public bool Alcoolico { get; set; }
+
         public bool Ativo { get; set; } = true;
         public int Ordem { get; set; }
     }

@@ -84,6 +84,7 @@ const FECHAR_MODAL_POR_ID = {
     'logout-modal': () => fecharConfirmacaoLogout(),
     'delete-account-modal': () => fecharExclusaoConta(),
     'ajustar-peso-modal': () => fecharAjustarPeso(),
+    'ajustar-quantidade-modal': () => fecharAjustarQuantidade(),
     'alterar-nome-modal': () => fecharAlterarNome(),
     'alterar-senha-modal': () => fecharAlterarSenha(),
     'combo-editor-modal': () => fecharEditorCombo(),
@@ -1859,11 +1860,7 @@ function renderizarListaComprasDetalhes() {
             <div class="item-row">
                 <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                 <span>R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
-                <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
-                    title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
-                    onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
-                    <span class="material-symbols-outlined">edit</span>
-                </button>
+                <span class="item-row-acoes">${htmlBotoesAjusteItem(item)}</span>
             </div>
         `).join('');
     }
@@ -1873,6 +1870,144 @@ function renderizarListaComprasDetalhes() {
     if (totalEl) totalEl.textContent = `R$\u00A0${formatarMoeda(churras.valorTotal)}`;
 
     atualizarValorDivisaoPessoa();
+}
+
+// Lápis = quantidade, saco de dinheiro = valor; coloridos quando o item já foi ajustado nesse churrasco.
+function htmlBotoesAjusteItem(item, comIds = false) {
+    const nome = escapeAttr(item.nome);
+    const qtdAjustada = item.quantidadeAjustadaPeloUsuario;
+    const valorAjustado = item.ajustadoPeloUsuario;
+    return `
+        <button type="button" class="icon-btn item-editar-btn${qtdAjustada ? ' item-editar-btn-ajustado' : ''}"
+            title="${qtdAjustada ? 'Quantidade ajustada por você -- clique pra mudar de novo' : 'Ajustar quantidade'}"
+            aria-label="Ajustar quantidade de ${nome}"
+            onclick="abrirAjustarQuantidade('${item.id}')">
+            <span class="material-symbols-outlined">edit</span>
+        </button>
+        <button type="button" class="icon-btn item-preco-editar-btn${valorAjustado ? ' item-preco-editar-btn-ajustado' : ''}"
+            ${comIds ? `id="checklist-item-editar-btn-${item.id}"` : ''}
+            title="${valorAjustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
+            aria-label="Ajustar valor de ${nome}"
+            onclick="abrirAjustarPreco('${item.id}', '${nome}', ${item.valorAproximado})">
+            <span class="material-symbols-outlined">money_bag</span>
+        </button>`;
+}
+
+let itemParaAjustarQuantidadeId = null;
+let salvandoQuantidade = false;
+let valorUnitarioAjuste = 0;
+
+function itemDaTelaAtual(itemId) {
+    const churras = telaAtiva() === 'checklist-section' ? churrascoChecklistAtual : churrascoExibindoModal;
+    return churras?.listaDeCompras?.find(i => i.id === itemId) || null;
+}
+
+function abrirAjustarQuantidade(itemId) {
+    const item = itemDaTelaAtual(itemId);
+    if (!item) return;
+
+    itemParaAjustarQuantidadeId = itemId;
+    const emKg = item.unidadeMedida === 'kg';
+    valorUnitarioAjuste = item.quantidade > 0 ? item.valorAproximado / item.quantidade : 0;
+
+    document.getElementById('ajustar-quantidade-nome').innerText = item.nome;
+    document.getElementById('ajustar-quantidade-rotulo').textContent = emKg ? 'Nova quantidade (kg)' : `Nova quantidade (${formatarUnidade(2, item.unidadeMedida)})`;
+    const input = document.getElementById('ajustar-quantidade-valor');
+    input.step = emKg ? '0.1' : '1';
+    input.min = emKg ? '0.1' : '1';
+    input.max = '1000';
+    input.setAttribute('inputmode', emKg ? 'decimal' : 'numeric');
+    input.value = emKg ? Number(item.quantidade.toFixed(2)) : Math.round(item.quantidade);
+    document.getElementById('ajustar-quantidade-error-msg').textContent = '';
+    atualizarPreviaQuantidade();
+    document.getElementById('ajustar-quantidade-modal').classList.add('active');
+}
+
+function fecharAjustarQuantidade() {
+    itemParaAjustarQuantidadeId = null;
+    document.getElementById('ajustar-quantidade-modal').classList.remove('active');
+}
+
+function atualizarPreviaQuantidade() {
+    const item = itemParaAjustarQuantidadeId ? itemDaTelaAtual(itemParaAjustarQuantidadeId) : null;
+    const previa = document.getElementById('ajustar-quantidade-previa');
+    if (!item || !previa) return;
+    const quantidade = parseFloat(document.getElementById('ajustar-quantidade-valor').value);
+    const unidade = item.unidadeMedida === 'kg' ? 'kg' : formatarUnidade(1, item.unidadeMedida);
+    previa.innerHTML = isNaN(quantidade) || quantidade <= 0
+        ? `Preço atual: R$\u00A0${formatarMoeda(valorUnitarioAjuste)} por ${escapeHtml(unidade)}`
+        : `Novo valor: <b>R$\u00A0${formatarMoeda(valorUnitarioAjuste * quantidade)}</b> (R$\u00A0${formatarMoeda(valorUnitarioAjuste)} por ${escapeHtml(unidade)})`;
+}
+
+async function confirmarAjustarQuantidade() {
+    if (!itemParaAjustarQuantidadeId || salvandoQuantidade) return;
+    const itemId = itemParaAjustarQuantidadeId;
+    const item = itemDaTelaAtual(itemId);
+    if (!item) return;
+
+    const errorMsg = document.getElementById('ajustar-quantidade-error-msg');
+    errorMsg.textContent = '';
+
+    const emKg = item.unidadeMedida === 'kg';
+    const quantidade = parseFloat(document.getElementById('ajustar-quantidade-valor').value);
+    if (isNaN(quantidade)) {
+        errorMsg.textContent = 'Digite uma quantidade.';
+        return;
+    }
+    if (emKg ? (quantidade < 0.1 || quantidade > 1000) : (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 1000)) {
+        errorMsg.textContent = emKg ? 'Digite uma quantidade entre 0,1 kg e 1.000 kg.' : 'Digite um número inteiro entre 1 e 1.000.';
+        return;
+    }
+
+    salvandoQuantidade = true;
+    const btn = document.getElementById('btn-confirmar-ajustar-quantidade');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API_URL}/churrasco/item/${itemId}/quantidade`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
+            body: JSON.stringify({ quantidade })
+        });
+
+        if (res.status === 401) {
+            logout('Sua sessão expirou. Faça login novamente.');
+            return;
+        }
+
+        if (!res.ok) {
+            const erroApi = await res.json().catch(() => null);
+            errorMsg.textContent = erroApi?.mensagem || 'Não consegui salvar. Tente de novo.';
+            return;
+        }
+
+        const dados = await res.json();
+        [churrascoExibindoModal, churrascoChecklistAtual].forEach(churras => {
+            const alvo = churras?.listaDeCompras?.find(i => i.id === itemId);
+            if (!alvo) return;
+            alvo.quantidade = dados.quantidade;
+            alvo.valorAproximado = dados.valorAproximado;
+            alvo.quantidadeAjustadaPeloUsuario = dados.quantidadeAjustadaPeloUsuario;
+        });
+
+        if (churrascoExibindoModal?.listaDeCompras?.some(i => i.id === itemId)) {
+            renderizarResumoCarnes('detalhes-resumo-carnes', churrascoExibindoModal);
+            renderizarListaComprasDetalhes();
+        }
+        if (churrascoChecklistAtual?.listaDeCompras?.some(i => i.id === itemId)) renderizarChecklist();
+
+        carregarHistorico();
+        fecharAjustarQuantidade();
+        showToast('Quantidade ajustada com sucesso.', 'success');
+    } catch (err) {
+        errorMsg.textContent = 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
+    } finally {
+        salvandoQuantidade = false;
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
 }
 
 let itemParaAjustarPrecoId = null;
@@ -2028,16 +2163,13 @@ function renderizarChecklist() {
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
-                    <button type="button" class="icon-btn item-preco-editar-btn${item.ajustadoPeloUsuario ? ' item-preco-editar-btn-ajustado' : ''}"
-                        id="checklist-item-editar-btn-${item.id}"
-                        title="${item.ajustadoPeloUsuario ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço'}"
-                        onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
-                        <span class="material-symbols-outlined">edit</span>
-                    </button>
-                    <button type="button" class="icon-btn checklist-remover-btn" title="Remover item"
-                        onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
-                        <span class="material-symbols-outlined">delete</span>
-                    </button>
+                    <span class="item-row-acoes">
+                        ${htmlBotoesAjusteItem(item, true)}
+                        <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeAttr(item.nome)}"
+                            onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
+                            <span class="material-symbols-outlined">delete</span>
+                        </button>
+                    </span>
                 </div>
             `;
         });
@@ -2206,7 +2338,7 @@ function atualizarLinhaChecklistPreco(itemId, novoValor, ajustado) {
     if (btnEl) {
         const nome = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId)?.nome || '';
         btnEl.classList.toggle('item-preco-editar-btn-ajustado', ajustado);
-        btnEl.title = ajustado ? 'Preço ajustado por você -- clique pra mudar de novo' : 'Ajustar preço';
+        btnEl.title = ajustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor';
         btnEl.setAttribute('onclick', `abrirAjustarPreco('${itemId}', '${escapeAttr(nome)}', ${novoValor})`);
     }
 

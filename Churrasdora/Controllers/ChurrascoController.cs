@@ -287,6 +287,34 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPatch("item/{itemId}/quantidade")]
+        public async Task<IActionResult> AjustarQuantidadeItem(Guid itemId, [FromBody] AjustarQuantidadeRequest request)
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                var (item, erro) = await _resultadoRepository.AjustarQuantidadeItemAsync(itemId, userId, request.Quantidade);
+
+                if (erro != null)
+                {
+                    return BadRequest(new { mensagem = erro });
+                }
+
+                if (item == null)
+                {
+                    return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = item.QuantidadeAjustadaPeloUsuario });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao ajustar quantidade do item {ItemId}", itemId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpPatch("{id}/carne/{categoria}")]
         public async Task<ActionResult<Resultado>> AjustarPesoCarneCategoria(Guid id, CategoriaItem categoria, [FromBody] AjustarPesoRequest request)
         {
@@ -391,6 +419,11 @@ namespace Churrasdora.Controllers
     public class AjustarPrecoRequest
     {
         public double NovoValor { get; set; }
+    }
+
+    public class AjustarQuantidadeRequest
+    {
+        public double Quantidade { get; set; }
     }
 
     public class AjustarPesoRequest

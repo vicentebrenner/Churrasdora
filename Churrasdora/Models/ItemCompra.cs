@@ -20,5 +20,8 @@ namespace Churrasdora.Business.Models
 
         // Só indicador visual (ícone de editar) -- não afeta cálculo, que depende só de ValorAproximado.
         public bool AjustadoPeloUsuario { get; set; } = false;
+
+        // Só indicador visual do botão de quantidade; o valor acompanha a quantidade pelo preço unitário.
+        public bool QuantidadeAjustadaPeloUsuario { get; set; } = false;
     }
 }

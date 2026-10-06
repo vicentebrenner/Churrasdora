@@ -163,6 +163,38 @@ namespace Churrasdora.Business.Repositorio
             return linhasAfetadas > 0;
         }
 
+        public async Task<(ItemCompra? Item, string? Erro)> AjustarQuantidadeItemAsync(Guid itemId, string userId, double novaQuantidade)
+        {
+            var item = await _context.ItensCompra
+                .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+            if (item == null) return (null, null);
+
+            if (double.IsNaN(novaQuantidade) || double.IsInfinity(novaQuantidade))
+                return (null, "Informe uma quantidade válida.");
+
+            if (item.UnidadeMedida == "kg")
+            {
+                novaQuantidade = Math.Round(novaQuantidade, 2);
+                if (novaQuantidade < 0.1 || novaQuantidade > 1000)
+                    return (null, "Informe uma quantidade entre 0,1 kg e 1.000 kg.");
+            }
+            else
+            {
+                if (novaQuantidade != Math.Floor(novaQuantidade))
+                    return (null, "Use um número inteiro.");
+                if (novaQuantidade < 1 || novaQuantidade > 1000)
+                    return (null, "Informe uma quantidade entre 1 e 1.000.");
+            }
+
+            var valorUnitario = item.Quantidade > 0 ? item.ValorAproximado / item.Quantidade : 0;
+            item.Quantidade = novaQuantidade;
+            item.ValorAproximado = valorUnitario * novaQuantidade;
+            item.QuantidadeAjustadaPeloUsuario = true;
+
+            await _context.SaveChangesAsync();
+            return (item, null);
+        }
+
         // Mesma divisão igualitária do CalculadoraService.ProcessarCategoria, mas sobre os itens que
         // ainda estão na lista (o usuário pode ter removido cortes). O preço por kg vem do próprio
         // item (valor/quantidade), então um preço que o usuário já ajustou à mão é preservado.

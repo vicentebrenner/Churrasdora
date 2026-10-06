@@ -325,6 +325,9 @@ namespace Churrasdora.Migrations
                     b.Property<double>("Quantidade")
                         .HasColumnType("double precision");
 
+                    b.Property<bool>("QuantidadeAjustadaPeloUsuario")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("ResultadoId")
                         .HasColumnType("uuid");
 

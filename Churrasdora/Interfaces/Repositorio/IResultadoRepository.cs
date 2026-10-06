@@ -61,6 +61,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// </summary>
         Task<bool> AjustarPrecoItemAsync(Guid itemId, string userId, double novoValor);
 
+        /// <summary>Muda a quantidade do item e o valor acompanha pelo preço unitário. (null, null) = item não encontrado ou de outro usuário; (null, erro) = quantidade inválida.</summary>
+        Task<(ItemCompra? Item, string? Erro)> AjustarQuantidadeItemAsync(Guid itemId, string userId, double novaQuantidade);
+
         /// <summary>
         /// Redefine o total de carne de UMA categoria (bovina/frango/suína/cordeiro) de um churrasco
         /// (card #62), dividindo igualmente entre os itens dessa categoria que ainda estão na lista

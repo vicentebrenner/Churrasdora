@@ -713,15 +713,15 @@ namespace Churrasdora.Business.Services
                         unidade = "kg";
                         break;
                     case UnidadeProduto.Litro:
-                        quantidade = Math.Max(1, Math.Ceiling(pessoas * produto.Rendimento * fator));
+                        quantidade = Math.Max(1, ArredondarParaCima(pessoas * produto.Rendimento * fator));
                         unidade = "litro";
                         break;
                     case UnidadeProduto.Pacote:
-                        quantidade = Math.Max(1, Math.Ceiling(pessoas / produto.Rendimento * fator));
+                        quantidade = Math.Max(1, ArredondarParaCima(pessoas / produto.Rendimento * fator));
                         unidade = "pacote";
                         break;
                     default:
-                        quantidade = Math.Max(1, Math.Ceiling(pessoas / produto.Rendimento * fator));
+                        quantidade = Math.Max(1, ArredondarParaCima(pessoas / produto.Rendimento * fator));
                         unidade = "unidade";
                         break;
                 }
@@ -729,6 +729,9 @@ namespace Churrasdora.Business.Services
                 AdicionarItemCompra(resultado, produto.Nome, produto.Categoria, quantidade, unidade, quantidade * (double)produto.Preco);
             }
         }
+
+        // 10 / 3 * 1,2 dá 4,000000000000001 em ponto flutuante: sem arredondar antes, o Ceiling pediria uma unidade a mais.
+        private static double ArredondarParaCima(double valor) => Math.Ceiling(Math.Round(valor, 6));
 
         private async Task CarregarPrecosAsync()
         {

@@ -132,6 +132,9 @@ namespace Churrasdora.Controllers
 
         private void NotificarNovoCadastro(Usuario user)
         {
+            // example.com é o domínio reservado para testes (RFC 2606): contas de teste não gastam o limite grátis de e-mails do Resend.
+            if (user.Email != null && user.Email.EndsWith("@example.com", StringComparison.OrdinalIgnoreCase)) return;
+
             _ = Task.Run(async () =>
             {
                 try

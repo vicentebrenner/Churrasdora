@@ -1782,6 +1782,7 @@ async function excluirCombo(id) {
 }
 
 let novidadesAtuais = [];
+let totalUsuariosNovidades = 0;
 
 const DESTINOS_NOVIDADE = {
     '': 'Nenhuma (só informativa)',
@@ -1797,11 +1798,20 @@ async function carregarNovidades() {
     if (!tbody) return;
 
     try {
-        novidadesAtuais = await fetchAdmin('/novidades');
+        const dados = await fetchAdmin('/novidades');
+        novidadesAtuais = dados.itens;
+        totalUsuariosNovidades = dados.totalUsuarios;
         renderizarTabelaNovidades();
     } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar novidades: ${escapeHtml(error.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--admin-text-secondary);">Erro ao carregar novidades: ${escapeHtml(error.message)}</td></tr>`;
     }
+}
+
+function htmlAlcanceNovidade(n) {
+    if (n.agendada) return '<span class="novidade-alcance-info">Ainda não publicada</span>';
+    const pct = totalUsuariosNovidades ? Math.round((n.lidas / totalUsuariosNovidades) * 100) : 0;
+    const removidas = n.removidas ? `<span class="novidade-alcance-info">${n.removidas} removeram do sino</span>` : '';
+    return `<span class="novidade-alcance"><strong>${n.lidas}</strong> de ${totalUsuariosNovidades} leram (${pct}%)${removidas}</span>`;
 }
 
 function renderizarTabelaNovidades() {
@@ -1810,7 +1820,7 @@ function renderizarTabelaNovidades() {
 
     if (novidadesAtuais.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="5" class="table-empty-state">
+            <tr><td colspan="6" class="table-empty-state">
                 <span class="material-symbols-outlined">celebration</span>
                 Nenhuma novidade publicada ainda.
             </td></tr>`;
@@ -1822,7 +1832,8 @@ function renderizarTabelaNovidades() {
             <td data-label="Título">${escapeHtml(n.titulo)}</td>
             <td data-label="Texto">${escapeHtml(n.texto)}</td>
             <td data-label="Leva para">${escapeHtml(DESTINOS_NOVIDADE[n.destino || ''] || '—')}</td>
-            <td data-label="Publicada em">${formatarDataHora(n.data)}</td>
+            <td data-label="Publicação"><span class="novidade-data-cell">${n.agendada ? '<span class="novidade-agendada-badge">Agendada</span>' : ''}${formatarDataHora(n.data)}</span></td>
+            <td data-label="Alcance">${htmlAlcanceNovidade(n)}</td>
             <td data-label="Ações">
                 <div class="action-buttons">
                     <button class="btn-icon" title="Editar novidade" onclick="abrirEditorNovidade('${escapeAttr(n.id)}')">
@@ -1836,12 +1847,25 @@ function renderizarTabelaNovidades() {
         </tr>`).join('');
 }
 
+function paraValorDatetimeLocal(iso) {
+    const d = new Date(iso);
+    const dois = v => String(v).padStart(2, '0');
+    return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}T${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
 async function abrirEditorNovidade(id) {
     const existente = id ? novidadesAtuais.find(n => n.id === id) : null;
     if (id && !existente) return;
+    // Novidade já publicada não troca de data; nova ou agendada pode (campo vazio = publicar agora).
+    const podeAgendar = !existente || existente.agendada;
 
     const opcoesDestino = Object.entries(DESTINOS_NOVIDADE).map(([valor, rotulo]) =>
         `<option value="${valor}"${(existente?.destino || '') === valor ? ' selected' : ''}>${rotulo}</option>`).join('');
+
+    const rotuloBotao = (agendando) => {
+        if (!existente) return agendando ? 'Agendar' : 'Publicar';
+        return existente.agendada && !agendando ? 'Publicar agora' : 'Salvar';
+    };
 
     const resultado = await Swal.fire({
         title: existente ? 'Editar novidade' : 'Nova novidade',
@@ -1857,18 +1881,34 @@ async function abrirEditorNovidade(id) {
                 <label>Leva para
                     <select id="novidade-destino">${opcoesDestino}</select>
                 </label>
+                ${podeAgendar ? `
+                <label>Publicar em
+                    <input type="datetime-local" id="novidade-agendar" min="${paraValorDatetimeLocal(new Date())}" value="${existente && existente.agendada ? paraValorDatetimeLocal(existente.data) : ''}">
+                    <span class="novidade-dica">Deixe em branco para publicar agora. Os apps atualizam o sino a cada 5 minutos.</span>
+                </label>` : ''}
             </div>`,
         showCancelButton: true,
-        confirmButtonText: existente ? 'Salvar' : 'Publicar',
+        confirmButtonText: rotuloBotao(!!(existente && existente.agendada)),
         cancelButtonText: 'Cancelar',
         confirmButtonColor: 'var(--admin-accent)',
         focusConfirm: false,
+        didOpen: () => {
+            const campo = document.getElementById('novidade-agendar');
+            if (campo) campo.addEventListener('input', () => { Swal.getConfirmButton().textContent = rotuloBotao(!!campo.value); });
+        },
         preConfirm: () => {
             const titulo = document.getElementById('novidade-titulo').value.trim();
             const texto = document.getElementById('novidade-texto').value.trim();
             if (!titulo) { Swal.showValidationMessage('Informe o título.'); return false; }
             if (!texto) { Swal.showValidationMessage('Informe o texto.'); return false; }
-            return { titulo, texto, destino: document.getElementById('novidade-destino').value || null };
+            const dados = { titulo, texto, destino: document.getElementById('novidade-destino').value || null };
+            const campo = document.getElementById('novidade-agendar');
+            if (campo && campo.value) {
+                const quando = new Date(campo.value);
+                if (isNaN(quando.getTime()) || quando <= new Date()) { Swal.showValidationMessage('Escolha uma data e hora futuras.'); return false; }
+                dados.publicarEm = quando.toISOString();
+            }
+            return dados;
         }
     });
 
@@ -1879,7 +1919,11 @@ async function abrirEditorNovidade(id) {
             method: existente ? 'PUT' : 'POST',
             body: JSON.stringify(resultado.value)
         });
-        Swal.fire(existente ? 'Salvo!' : 'Publicada!', existente ? 'Novidade atualizada.' : 'Os usuários verão no sino de notificações.', 'success');
+        const agendou = !!resultado.value.publicarEm;
+        Swal.fire(
+            existente ? 'Salvo!' : agendou ? 'Agendada!' : 'Publicada!',
+            existente ? 'Novidade atualizada.' : agendou ? 'Ela aparece para os usuários na data escolhida.' : 'Os usuários verão no sino de notificações.',
+            'success');
         carregarNovidades();
     } catch (error) {
         Swal.fire('Erro', error.message, 'error');

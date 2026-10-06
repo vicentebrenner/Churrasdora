@@ -31,7 +31,12 @@ namespace Churrasdora.Controllers
             try
             {
                 var novidades = await _notificacaoRepository.ListarGlobais();
-                return Ok(novidades.Select(n => NotificacaoValidacao.Projetar(n)));
+                var alcance = await _notificacaoRepository.ContarAlcance(novidades.Select(n => n.Id));
+                return Ok(new
+                {
+                    totalUsuarios = await _notificacaoRepository.ContarUsuarios(),
+                    itens = novidades.Select(n => NotificacaoValidacao.Projetar(n, alcance.GetValueOrDefault(n.Id)))
+                });
             }
             catch (Exception ex)
             {
@@ -49,12 +54,12 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = $"Limite de {NotificacaoValidacao.LimiteNovidades} novidades atingido. Exclua as antigas." });
 
                 var novidade = new Notificacao();
-                var erro = NotificacaoValidacao.Aplicar(modelo, novidade);
+                var erro = NotificacaoValidacao.Aplicar(modelo, novidade, nova: true);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 await _notificacaoRepository.Adicionar(novidade);
 
-                await _auditLogService.RegistrarAsync(HttpContext, "Novidades", $"Publicou a novidade \"{novidade.Titulo}\"");
+                await _auditLogService.RegistrarAsync(HttpContext, "Novidades", DescreverPublicacao("Publicou", "Agendou", novidade));
                 return Ok(NotificacaoValidacao.Projetar(novidade));
             }
             catch (Exception ex)
@@ -72,12 +77,14 @@ namespace Churrasdora.Controllers
                 var novidade = await _notificacaoRepository.ObterGlobal(id);
                 if (novidade == null) return NotFound(new { mensagem = "Novidade não encontrada." });
 
-                var erro = NotificacaoValidacao.Aplicar(modelo, novidade);
+                var estavaAgendada = novidade.DataCriacao > DateTime.UtcNow;
+                var erro = NotificacaoValidacao.Aplicar(modelo, novidade, nova: false);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 await _notificacaoRepository.Salvar();
 
-                await _auditLogService.RegistrarAsync(HttpContext, "Novidades", $"Editou a novidade \"{novidade.Titulo}\"");
+                await _auditLogService.RegistrarAsync(HttpContext, "Novidades",
+                    estavaAgendada ? DescreverPublicacao("Editou e publicou", "Editou e reagendou", novidade) : $"Editou a novidade \"{novidade.Titulo}\"");
                 return Ok(NotificacaoValidacao.Projetar(novidade));
             }
             catch (Exception ex)
@@ -85,6 +92,14 @@ namespace Churrasdora.Controllers
                 _logger.LogError(ex, "Erro ao editar novidade {Id}", id);
                 return StatusCode(500, new { mensagem = "Erro ao editar a novidade." });
             }
+        }
+
+        // Brasil sem horário de verão: o servidor roda em UTC, o painel mostra UTC-3.
+        private static string DescreverPublicacao(string verboAgora, string verboAgendada, Notificacao novidade)
+        {
+            return novidade.DataCriacao > DateTime.UtcNow
+                ? $"{verboAgendada} a novidade \"{novidade.Titulo}\" para {novidade.DataCriacao.AddHours(-3):dd/MM/yyyy HH:mm}"
+                : $"{verboAgora} a novidade \"{novidade.Titulo}\"";
         }
 
         [HttpDelete("{id}")]

@@ -24,16 +24,18 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task<List<NotificacaoItem>> ListarDoUsuario(string usuarioId)
         {
-            var desde = DateTime.UtcNow.AddDays(-DiasDeRetencao);
+            var agora = DateTime.UtcNow;
+            var desde = agora.AddDays(-DiasDeRetencao);
 
             var pessoais = await _context.Notificacoes
                 .AsNoTracking()
                 .Where(n => n.UsuarioId == usuarioId && !n.Dispensada)
                 .ToListAsync();
 
+            // DataCriacao de uma novidade é o momento da publicação: no futuro, ela está agendada e ninguém vê ainda.
             var globais = await _context.Notificacoes
                 .AsNoTracking()
-                .Where(n => n.UsuarioId == null && n.DataCriacao >= desde)
+                .Where(n => n.UsuarioId == null && n.DataCriacao >= desde && n.DataCriacao <= agora)
                 .OrderByDescending(n => n.DataCriacao)
                 .Take(LimiteNovidadesNoPainel)
                 .ToListAsync();
@@ -141,7 +143,7 @@ namespace Churrasdora.Business.Repositorio
                 return true;
             }
 
-            if (!await _context.Notificacoes.AnyAsync(n => n.Id == id && n.UsuarioId == null)) return false;
+            if (!await _context.Notificacoes.AnyAsync(n => n.Id == id && n.UsuarioId == null && n.DataCriacao <= agora)) return false;
 
             var estado = await ObterOuCriarEstado(usuarioId, id);
             estado.LidaEm ??= agora;
@@ -178,7 +180,7 @@ namespace Churrasdora.Business.Repositorio
                 return true;
             }
 
-            if (!await _context.Notificacoes.AnyAsync(n => n.Id == id && n.UsuarioId == null)) return false;
+            if (!await _context.Notificacoes.AnyAsync(n => n.Id == id && n.UsuarioId == null && n.DataCriacao <= agora)) return false;
 
             var estado = await ObterOuCriarEstado(usuarioId, id);
             estado.Dispensada = true;
@@ -214,6 +216,29 @@ namespace Churrasdora.Business.Repositorio
                 .ToListAsync();
         }
 
+        public async Task<Dictionary<Guid, AlcanceNovidade>> ContarAlcance(IEnumerable<Guid> novidadeIds)
+        {
+            var ids = novidadeIds.ToList();
+            var linhas = await _context.NotificacoesUsuario
+                .AsNoTracking()
+                .Where(e => ids.Contains(e.NotificacaoId))
+                .GroupBy(e => e.NotificacaoId)
+                .Select(g => new
+                {
+                    Id = g.Key,
+                    Lidas = g.Count(e => e.LidaEm != null),
+                    Removidas = g.Count(e => e.Dispensada)
+                })
+                .ToListAsync();
+
+            return linhas.ToDictionary(l => l.Id, l => new AlcanceNovidade(l.Lidas, l.Removidas));
+        }
+
+        public Task<int> ContarUsuarios()
+        {
+            return _context.Users.CountAsync();
+        }
+
         public Task<Notificacao?> ObterGlobal(Guid id)
         {
             return _context.Notificacoes.FirstOrDefaultAsync(n => n.Id == id && n.UsuarioId == null);
@@ -232,9 +257,10 @@ namespace Churrasdora.Business.Repositorio
 
         private Task<List<Guid>> IdsGlobaisRecentes()
         {
-            var desde = DateTime.UtcNow.AddDays(-DiasDeRetencao);
+            var agora = DateTime.UtcNow;
+            var desde = agora.AddDays(-DiasDeRetencao);
             return _context.Notificacoes
-                .Where(n => n.UsuarioId == null && n.DataCriacao >= desde)
+                .Where(n => n.UsuarioId == null && n.DataCriacao >= desde && n.DataCriacao <= agora)
                 .Select(n => n.Id)
                 .ToListAsync();
         }

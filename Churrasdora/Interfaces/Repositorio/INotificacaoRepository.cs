@@ -34,10 +34,17 @@ namespace Churrasdora.Interfaces.Repositorio
         Task DispensarTodas(string usuarioId);
 
         Task<List<Notificacao>> ListarGlobais();
+
+        /// <summary>Quantos usuários leram e quantos removeram cada novidade (só quem já interagiu tem linha).</summary>
+        Task<Dictionary<Guid, AlcanceNovidade>> ContarAlcance(IEnumerable<Guid> novidadeIds);
+
+        Task<int> ContarUsuarios();
         Task<Notificacao?> ObterGlobal(Guid id);
         Task Salvar();
         Task RemoverGlobal(Notificacao notificacao);
     }
+
+    public record AlcanceNovidade(int Lidas, int Removidas);
 
     public record ChurrascoParaLembrete(Guid Id, string NomeEvento, string? DataEvento, string? HorarioEvento);
 }

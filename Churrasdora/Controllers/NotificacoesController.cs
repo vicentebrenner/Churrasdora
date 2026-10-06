@@ -172,6 +172,9 @@ namespace Churrasdora.Controllers
         public string? Titulo { get; set; }
         public string? Texto { get; set; }
         public string? Destino { get; set; }
+
+        // Momento (UTC) em que a novidade passa a aparecer; nulo = publicar agora.
+        public DateTime? PublicarEm { get; set; }
     }
 
     public static class NotificacaoValidacao
@@ -190,8 +193,29 @@ namespace Churrasdora.Controllers
             return string.IsNullOrWhiteSpace(horario) ? nome : $"{nome} · {horario}h";
         }
 
-        public static string? Aplicar(NovidadeModel modelo, Notificacao novidade)
+        public const int LimiteAgendamentoDias = 365;
+
+        // Novidade já publicada não muda de data; a agendada pode trocar de data ou virar "publicar agora" (PublicarEm nulo).
+        public static string? Aplicar(NovidadeModel modelo, Notificacao novidade, bool nova)
         {
+            var agora = DateTime.UtcNow;
+            DateTime? novaData = null;
+
+            if (nova || novidade.DataCriacao > agora)
+            {
+                if (modelo.PublicarEm.HasValue)
+                {
+                    var quando = DateTime.SpecifyKind(modelo.PublicarEm.Value.ToUniversalTime(), DateTimeKind.Unspecified);
+                    if (quando <= agora) return "A data de publicação precisa ser futura.";
+                    if (quando > agora.AddDays(LimiteAgendamentoDias)) return $"Agende com no máximo {LimiteAgendamentoDias} dias de antecedência.";
+                    novaData = quando;
+                }
+                else
+                {
+                    novaData = agora;
+                }
+            }
+
             var titulo = (modelo.Titulo ?? string.Empty).Trim();
             var texto = (modelo.Texto ?? string.Empty).Trim();
             var destino = string.IsNullOrWhiteSpace(modelo.Destino) ? null : modelo.Destino.Trim();
@@ -208,9 +232,21 @@ namespace Churrasdora.Controllers
             novidade.Destino = destino;
             novidade.Tipo = TipoNotificacao.Novidade;
             novidade.UsuarioId = null;
+            if (novaData.HasValue) novidade.DataCriacao = novaData.Value;
             return null;
         }
 
-        public static object Projetar(Notificacao n) => new { id = n.Id, titulo = n.Titulo, texto = n.Texto, destino = n.Destino, data = n.DataCriacao };
+        // DataCriacao de uma novidade é o momento da publicação (futuro = agendada).
+        public static object Projetar(Notificacao n, AlcanceNovidade? alcance = null) => new
+        {
+            id = n.Id,
+            titulo = n.Titulo,
+            texto = n.Texto,
+            destino = n.Destino,
+            data = n.DataCriacao,
+            agendada = n.DataCriacao > DateTime.UtcNow,
+            lidas = alcance?.Lidas ?? 0,
+            removidas = alcance?.Removidas ?? 0
+        };
     }
 }

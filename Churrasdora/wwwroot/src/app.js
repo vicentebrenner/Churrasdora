@@ -648,9 +648,7 @@ function atualizarMargemExtra(input) {
     const badgeEl = document.getElementById('count-margem');
     if (badgeEl) badgeEl.textContent = `${pct}%`;
 
-    const trackVazio = getComputedStyle(document.body).getPropertyValue('--slider-track-bg').trim() || 'rgba(255,255,255,0.12)';
-    const corPrimaria = getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim() || '#FF4E00';
-    input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
+    input.style.setProperty('--pct', `${pct}%`);
 }
 
 // Degraus do controle de duração: finos nas primeiras horas, espaçados depois (um slider linear de 1 a 72 não deixa escolher 4h x 8h no celular).
@@ -680,9 +678,7 @@ function atualizarDuracaoEvento(input) {
     input.setAttribute('aria-valuetext', texto);
 
     const pct = (parseInt(input.value, 10) / (DURACOES_EVENTO.length - 1)) * 100;
-    const trackVazio = getComputedStyle(document.body).getPropertyValue('--slider-track-bg').trim() || 'rgba(255,255,255,0.12)';
-    const corPrimaria = getComputedStyle(document.body).getPropertyValue('--md-sys-color-primary').trim() || '#FF4E00';
-    input.style.background = `linear-gradient(to right, ${corPrimaria} ${pct}%, ${trackVazio} ${pct}%)`;
+    input.style.setProperty('--pct', `${pct}%`);
 }
 
 function definirDuracaoEvento(horas) {

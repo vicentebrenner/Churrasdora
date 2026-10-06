@@ -974,7 +974,7 @@ button.profile-item:hover {
     padding: 0;
     border: none;
     border-radius: 3px;
-    background: var(--slider-track-bg);
+    background: linear-gradient(to right, var(--md-sys-color-primary) var(--pct, 0%), var(--slider-track-bg) var(--pct, 0%));
     cursor: pointer;
     margin: 14px 0 6px 0;
 }

@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.140">
+    <link rel="stylesheet" href="styles.css?v=1.1.142">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -1343,7 +1343,7 @@
     </div>
 
     <div id="convidado-editar-modal" class="modal">
-        <div class="modal-surface material-card confirm-card" style="max-width: 480px;">
+        <div class="modal-surface material-card confirm-card" style="max-width: 520px;">
             <div class="modal-header">
                 <h2>Editar convidado</h2>
                 <button class="icon-btn" onclick="fecharEditarConvidado()" aria-label="Fechar">
@@ -1352,31 +1352,50 @@
             </div>
             <div class="modal-body">
                 <div class="input-field">
-                    <label for="convidado-editar-nome">Nome</label>
+                    <div class="convidado-editar-rotulo">
+                        <label for="convidado-editar-nome">Nome</label>
+                        <span class="convidado-tipo-selo" id="convidado-editar-tipo-selo"></span>
+                    </div>
                     <input type="text" id="convidado-editar-nome" maxlength="60" autocomplete="off" placeholder="Nome do convidado">
                 </div>
                 <div class="convidado-bloco">
-                    <span class="convidado-bloco-titulo" id="convidado-editar-tipo-rotulo">Tipo</span>
-                    <div class="segmentado" role="radiogroup" aria-labelledby="convidado-editar-tipo-rotulo">
-                        <label><input type="radio" name="convidado-editar-tipo" onchange="sincronizarAlcoolConvidado('edicao')" value="0"><span>Homem</span></label>
-                        <label><input type="radio" name="convidado-editar-tipo" onchange="sincronizarAlcoolConvidado('edicao')" value="1"><span>Mulher</span></label>
-                        <label><input type="radio" name="convidado-editar-tipo" onchange="sincronizarAlcoolConvidado('edicao')" value="2"><span>Criança</span></label>
-                    </div>
-                </div>
-                <div class="convidado-bloco">
-                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-confirmou"><span>Confirmou presença</span></label>
-                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-pagou"><span>Já pagou</span></label>
+                    <span class="convidado-bloco-titulo">Restrições</span>
                     <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-nao-bebe"><span>Não bebe álcool</span><span class="material-symbols-outlined convidado-cadeado" aria-hidden="true">lock</span></label>
                     <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-nao-come-carne"><span>Não come carne</span></label>
                 </div>
                 <div class="convidado-bloco">
-                    <span class="convidado-bloco-titulo">O que leva</span>
-                    <div class="convidado-leva-lista" id="convidado-editar-leva"></div>
+                    <div class="convidado-bloco-linha">
+                        <span class="convidado-bloco-titulo">O que leva</span>
+                        <span class="convidado-bloco-contagem" id="convidado-editar-leva-contagem">nenhum item</span>
+                    </div>
+                    <div class="convidado-leva-lista" id="convidado-editar-leva" onchange="aoMudarItemLeva(event)"></div>
                 </div>
             </div>
             <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
                 <button class="btn text-btn" onclick="fecharEditarConvidado()">Cancelar</button>
                 <button class="btn primary-btn" id="btn-salvar-convidado" onclick="salvarEdicaoConvidado()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="convidados-leva-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 420px;">
+            <div class="modal-header">
+                <h2>Já tem gente levando</h2>
+                <button class="icon-btn" onclick="responderLevaRepetida(false)" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">shopping_bag</span>
+                </div>
+                <p class="confirm-modal-text" id="convidados-leva-texto"></p>
+                <p class="confirm-modal-text" id="convidados-leva-pergunta"></p>
+            </div>
+            <div class="modal-footer convidados-calculo-footer">
+                <button class="btn primary-btn" onclick="responderLevaRepetida(true)">Sim, levar também</button>
+                <button class="btn text-btn" onclick="responderLevaRepetida(false)">Não</button>
             </div>
         </div>
     </div>
@@ -1671,7 +1690,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=3"></script>
-    <script src="app.js?v=1.1.188"></script>
+    <script src="app.js?v=1.1.190"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

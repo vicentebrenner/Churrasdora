@@ -123,7 +123,8 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
     'convidados-calculo-modal': () => responderAjusteCalculo('cancelar'),
-    'convidado-adicionar-modal': () => fecharAdicionarConvidado()
+    'convidado-adicionar-modal': () => fecharAdicionarConvidado(),
+    'convidados-leva-modal': () => responderLevaRepetida(false)
 };
 
 document.addEventListener('click', (event) => {
@@ -2552,8 +2553,7 @@ function reiniciarFiltroConvidados() {
 
 // Criança não bebe álcool: a marca fica ligada e travada (com cadeado) enquanto o tipo for Criança.
 const CAMPOS_ALCOOL = {
-    novo: { radio: 'convidado-novo-tipo', caixa: 'convidado-novo-nao-bebe' },
-    edicao: { radio: 'convidado-editar-tipo', caixa: 'convidado-editar-nao-bebe' }
+    novo: { radio: 'convidado-novo-tipo', caixa: 'convidado-novo-nao-bebe' }
 };
 
 function sincronizarAlcoolConvidado(qual, reiniciar = false) {
@@ -2684,7 +2684,7 @@ function htmlConvidado(c) {
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou')}
                 ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}
             </div>
-            ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span> Leva: ${leva.map(n => `<span class="convidado-leva-chip">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+            ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(n => `<span class="convidado-leva-chip">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
         </div>
     `;
 }
@@ -2948,10 +2948,6 @@ function limparErroConvidado() {
 
 document.getElementById('convidados-section')?.addEventListener('input', limparErroConvidado);
 
-function tipoSelecionado(nome) {
-    return Number(document.querySelector(`input[name="${nome}"]:checked`)?.value ?? 0);
-}
-
 function nomeValido(texto, campo) {
     const nome = texto.replace(/\s+/g, ' ').trim();
     if (!nome) {
@@ -3064,13 +3060,57 @@ function htmlItensLevaConvidado(selecionadas) {
     CHECKLIST_CATEGORIAS.forEach((categoria, indice) => {
         const doGrupo = itens.filter(i => i.categoria === indice).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         if (doGrupo.length === 0) return;
-        html += `<h5 class="convidado-leva-grupo">${categoria.label}</h5>`;
+        html += `<h5 class="convidado-leva-grupo">${categoria.label}</h5><div class="convidado-pilulas">`;
         doGrupo.forEach(item => {
             const chave = chaveDoItemLista(item);
-            html += `<label class="convidado-opcao"><input type="checkbox" class="convidado-leva-check" value="${escapeHtml(chave)}" ${selecionadas.has(chave) ? 'checked' : ''}><span>${escapeHtml(item.nome)}</span></label>`;
+            html += `<label class="convidado-pilula"><input type="checkbox" class="convidado-leva-check" value="${escapeHtml(chave)}" ${selecionadas.has(chave) ? 'checked' : ''}><span>${escapeHtml(item.nome)}</span></label>`;
         });
+        html += '</div>';
     });
     return html;
+}
+
+let resolverLevaRepetida = null;
+
+function textoLista(nomes) {
+    return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0];
+}
+
+function perguntarLevaRepetida(item, quemJaLeva, quemEditando) {
+    const plural = quemJaLeva.length > 1;
+    document.getElementById('convidados-leva-texto').textContent = `${textoLista(quemJaLeva)} já ${plural ? 'estão levando' : 'está levando'} ${item}.`;
+    document.getElementById('convidados-leva-pergunta').textContent = `Deseja que ${quemEditando} leve também?`;
+    document.getElementById('convidados-leva-modal').classList.add('active');
+    return new Promise(resolve => { resolverLevaRepetida = resolve; });
+}
+
+function responderLevaRepetida(querLevar) {
+    document.getElementById('convidados-leva-modal').classList.remove('active');
+    const resolver = resolverLevaRepetida;
+    resolverLevaRepetida = null;
+    if (resolver) resolver(querLevar);
+}
+
+// Dois levando o mesmo item é permitido (um pode complementar o outro), mas a pessoa confirma antes.
+async function aoMudarItemLeva(evento) {
+    atualizarContagemLeva();
+    const caixa = evento.target;
+    if (!caixa.classList.contains('convidado-leva-check') || !caixa.checked) return;
+
+    const outros = convidadosLista.filter(c => c.id !== convidadoEditandoId && c.leva.includes(caixa.value));
+    if (outros.length === 0) return;
+
+    const editando = convidadosLista.find(c => c.id === convidadoEditandoId);
+    const quer = await perguntarLevaRepetida(caixa.nextElementSibling.textContent, outros.map(c => c.nome), editando?.nome || 'essa pessoa');
+    if (!quer) {
+        caixa.checked = false;
+        atualizarContagemLeva();
+    }
+}
+
+function atualizarContagemLeva() {
+    const n = document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked').length;
+    document.getElementById('convidado-editar-leva-contagem').textContent = n === 0 ? 'nenhum item' : n === 1 ? '1 item' : `${n} itens`;
 }
 
 function abrirEditarConvidado(id) {
@@ -3078,15 +3118,17 @@ function abrirEditarConvidado(id) {
     if (!c) return;
     convidadoEditandoId = id;
     limparErroConvidado();
+
+    const crianca = c.tipo === 2;
+    const naoBebe = document.getElementById('convidado-editar-nao-bebe');
     document.getElementById('convidado-editar-nome').value = c.nome;
-    document.querySelector(`input[name="convidado-editar-tipo"][value="${c.tipo}"]`).checked = true;
-    document.getElementById('convidado-editar-nao-bebe').checked = c.naoBebeAlcool;
+    document.getElementById('convidado-editar-tipo-selo').textContent = TIPOS_CONVIDADO[c.tipo] ?? 'Convidado';
+    naoBebe.checked = crianca || c.naoBebeAlcool;
+    naoBebe.disabled = crianca;
+    naoBebe.closest('.convidado-opcao').classList.toggle('convidado-opcao-travada', crianca);
     document.getElementById('convidado-editar-nao-come-carne').checked = c.naoComeCarne;
-    document.getElementById('convidado-editar-confirmou').checked = c.confirmouPresenca;
-    document.getElementById('convidado-editar-pagou').checked = c.jaPagou;
-    document.getElementById('convidado-editar-nao-bebe').checked = c.naoBebeAlcool && c.tipo !== 2;
-    sincronizarAlcoolConvidado('edicao', true);
     document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
+    atualizarContagemLeva();
     document.getElementById('convidado-editar-modal').classList.add('active');
     document.getElementById('convidado-editar-nome').focus({ preventScroll: true });
 }
@@ -3104,20 +3146,21 @@ async function salvarEdicaoConvidado() {
     const nome = nomeValido(document.getElementById('convidado-editar-nome').value, document.getElementById('convidado-editar-nome'));
     if (!nome) return;
 
+    // O tipo não muda aqui (ele define em qual grupo do cálculo a pessoa conta); presença e pagamento ficam nos botões do cartão.
     const dados = {
         nome,
-        tipo: tipoSelecionado('convidado-editar-tipo'),
-        naoBebeAlcool: document.getElementById('convidado-editar-nao-bebe').checked,
+        tipo: c.tipo,
+        naoBebeAlcool: c.tipo === 2 || document.getElementById('convidado-editar-nao-bebe').checked,
         naoComeCarne: document.getElementById('convidado-editar-nao-come-carne').checked,
-        confirmouPresenca: document.getElementById('convidado-editar-confirmou').checked,
-        jaPagou: document.getElementById('convidado-editar-pagou').checked,
+        confirmouPresenca: c.confirmouPresenca,
+        jaPagou: c.jaPagou,
         leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value)
     };
 
     const botao = document.getElementById('btn-salvar-convidado');
     botao.disabled = true;
     try {
-        const listaDepois = convidadosLista.map(x => x === c ? { ...x, tipo: dados.tipo, naoBebeAlcool: dados.naoBebeAlcool, naoComeCarne: dados.naoComeCarne } : x);
+        const listaDepois = convidadosLista.map(x => x === c ? { ...x, naoBebeAlcool: dados.naoBebeAlcool, naoComeCarne: dados.naoComeCarne } : x);
         const decisao = await decidirAjusteDoCalculo(convidadosLista, listaDepois);
         if (decisao === 'cancelar') return;
 

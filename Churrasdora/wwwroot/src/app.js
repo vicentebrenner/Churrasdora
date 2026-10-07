@@ -2385,8 +2385,14 @@ function definirCompradoLocal(item, comprado) {
     item.quantidadeComprada = comprado ? item.quantidade : 0;
 }
 
+// Embalagem trocada na edição (500ml -> 2L) pode deixar uma fração pendente; kg já mostra casas decimais.
+function numeroQuantidadeItem(item, quantidade) {
+    if (item.unidadeMedida === 'kg' || Number.isInteger(quantidade)) return formatarQuantidade(quantidade, item.unidadeMedida);
+    return String(Math.round(quantidade * 100) / 100);
+}
+
 function textoQuantidadeItem(item, quantidade) {
-    return `${formatarQuantidade(quantidade, item.unidadeMedida)} ${formatarUnidade(quantidade, item.unidadeMedida)}`;
+    return `${numeroQuantidadeItem(item, quantidade)} ${formatarUnidade(quantidade, item.unidadeMedida)}`;
 }
 
 function renderizarChecklist() {
@@ -2419,10 +2425,10 @@ function renderizarChecklist() {
         itensGrupo.forEach(item => {
             const pendente = pendenteDoItem(item);
             html += `
-                <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
+                <div class="item-row${item.comprado ? ' item-comprado' : ''}${ehItemParcial(item) ? ' item-row-parcial' : ''}" data-item-id="${item.id}">
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
-                    <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b>${ehItemParcial(item) ? `<small class="item-parcial">Total ${textoQuantidadeItem(item, item.quantidade)} · você já comprou ${textoQuantidadeItem(item, item.quantidadeComprada)}</small>` : ''}</span>
+                    <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b></span>
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
                     <span class="item-row-acoes">
                         ${htmlBotoesAjusteItem(item, true)}
@@ -2431,6 +2437,7 @@ function renderizarChecklist() {
                             <span class="material-symbols-outlined">delete</span>
                         </button>
                     </span>
+                    ${ehItemParcial(item) ? `<small class="item-parcial">Total ${textoQuantidadeItem(item, item.quantidade)} · você já comprou ${textoQuantidadeItem(item, item.quantidadeComprada)}</small>` : ''}
                 </div>
             `;
         });
@@ -2527,7 +2534,7 @@ function abrirExportacaoChecklist() {
 
     const formatarLinhaItem = (item, quantidade = item.quantidade, valor = item.valorAproximado) => {
         const uni = formatarUnidade(quantidade, item.unidadeMedida);
-        const qtd = formatarQuantidade(quantidade, item.unidadeMedida).replace('.', ',');
+        const qtd = numeroQuantidadeItem(item, quantidade).replace('.', ',');
         return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(valor)}`;
     };
     const formatarLinhaFalta = item => {

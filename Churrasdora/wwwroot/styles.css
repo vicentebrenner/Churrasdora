@@ -4859,9 +4859,14 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
     }
 }
 
-.item-parcial {
-    display: block;
-    margin-top: 2px;
+.item-row.item-row-parcial {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.item-row .item-parcial {
+    flex: 1 1 100%;
+    padding-left: 32px;
     font-size: 12px;
     font-weight: 500;
     color: var(--md-sys-color-secondary-text);

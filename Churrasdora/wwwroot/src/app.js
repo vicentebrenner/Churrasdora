@@ -4289,10 +4289,12 @@ function ehLoginGoogle() {
 }
 
 function atualizarBotoesAgenda(ehEvento) {
-    const nativo = document.documentElement.classList.contains('is-native-app');
     document.getElementById('export-agenda-botoes')?.classList.toggle('oculto', !ehEvento);
+    const google = ehLoginGoogle();
     const botaoGoogle = document.getElementById('btn-agenda-google');
-    if (botaoGoogle) botaoGoogle.style.display = ehLoginGoogle() && !nativo ? '' : 'none';
+    const botaoIcs = document.getElementById('btn-agenda-ics');
+    if (botaoGoogle) botaoGoogle.style.display = google ? '' : 'none';
+    if (botaoIcs) botaoIcs.style.display = google ? 'none' : '';
 }
 
 function nomeArquivoExportacao(extensao) {

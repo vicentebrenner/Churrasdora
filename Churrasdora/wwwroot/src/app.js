@@ -4092,9 +4092,7 @@ function abrirExportacaoWhatsApp() {
         dataStr = `${d.toLocaleDateString('pt-BR')} (${diasSemana[d.getDay()]})`;
     }
     
-    const horas = Number(c.duracaoHoras);
-    const duracao = horas > 0 ? `, por ${horas} ${horas === 1 ? 'hora' : 'horas'}` : '';
-    const horario = (c.horarioEvento ? `${c.horarioEvento}h` : 'a definir') + duracao;
+    const horario = c.horarioEvento ? `${c.horarioEvento}h` : 'a definir';
     const local = c.localEvento || 'a definir';
     
     const convidados = [];

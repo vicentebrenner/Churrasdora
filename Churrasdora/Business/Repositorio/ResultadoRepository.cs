@@ -199,11 +199,12 @@ namespace Churrasdora.Business.Repositorio
                     return (null, "Informe uma quantidade entre 1 e 1.000.");
             }
 
+            var quantidadeAnterior = item.Quantidade;
             var valorUnitario = item.Quantidade > 0 ? item.ValorAproximado / item.Quantidade : 0;
             item.Quantidade = novaQuantidade;
             item.ValorAproximado = valorUnitario * novaQuantidade;
             item.QuantidadeAjustadaPeloUsuario = true;
-            SincronizarQuantidadeComprada(item);
+            ReaplicarCompra(item, quantidadeAnterior);
 
             await _context.SaveChangesAsync();
             return (item, null);
@@ -218,31 +219,33 @@ namespace Churrasdora.Business.Repositorio
             if (item.QuantidadeOriginal == null || item.ValorOriginal == null)
                 return (null, "Esse item não tem os valores originais salvos.");
 
+            var quantidadeAnterior = item.Quantidade;
             item.Quantidade = item.QuantidadeOriginal.Value;
             item.ValorAproximado = item.ValorOriginal.Value;
             item.QuantidadeAjustadaPeloUsuario = false;
             item.AjustadoPeloUsuario = false;
-            SincronizarQuantidadeComprada(item);
+            ReaplicarCompra(item, quantidadeAnterior);
 
             await _context.SaveChangesAsync();
             return (item, null);
         }
 
-        // Item comprado continua comprado por inteiro depois de mudar a quantidade; item parcial nunca passa do total.
-        private static void SincronizarQuantidadeComprada(ItemCompra item)
+        // A compra já feita vale pro item mesmo depois de mudar a quantidade: se a nova quantidade passa do que
+        // foi comprado, o item fica parcial (faltam X); senão continua comprado.
+        private static void ReaplicarCompra(ItemCompra item, double quantidadeAnterior)
         {
-            if (item.Comprado)
-            {
-                item.QuantidadeComprada = item.Quantidade;
-                return;
-            }
+            double comprada = item.Comprado ? quantidadeAnterior : item.QuantidadeComprada;
+            if (comprada <= 0) return;
 
-            if (item.QuantidadeComprada <= 0) return;
-
-            if (item.QuantidadeComprada >= item.Quantidade - 1e-6)
+            if (comprada >= item.Quantidade - 1e-6)
             {
                 item.Comprado = true;
                 item.QuantidadeComprada = item.Quantidade;
+            }
+            else
+            {
+                item.Comprado = false;
+                item.QuantidadeComprada = comprada;
             }
         }
 
@@ -261,6 +264,7 @@ namespace Churrasdora.Business.Repositorio
 
             foreach (var item in itens)
             {
+                var quantidadeAnterior = item.Quantidade;
                 var pesoUnidadeKg = Resultado.PesoUnidadeKg(item.Nome);
 
                 if (pesoUnidadeKg.HasValue)
@@ -276,7 +280,7 @@ namespace Churrasdora.Business.Repositorio
                     item.ValorAproximado = item.Quantidade * precoPorKg;
                 }
 
-                SincronizarQuantidadeComprada(item);
+                ReaplicarCompra(item, quantidadeAnterior);
             }
 
             await _context.SaveChangesAsync();

@@ -226,11 +226,14 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
+                var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras);
+
                 // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
                 var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
+                ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
 
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;

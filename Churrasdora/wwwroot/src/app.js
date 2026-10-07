@@ -2077,7 +2077,7 @@ function aplicarItemAtualizado(itemId, dados) {
     [churrascoExibindoModal, churrascoChecklistAtual].forEach(churras => {
         const alvo = churras?.listaDeCompras?.find(i => i.id === itemId);
         if (!alvo) return;
-        ['quantidade', 'valorAproximado', 'quantidadeAjustadaPeloUsuario', 'ajustadoPeloUsuario'].forEach(campo => {
+        ['quantidade', 'valorAproximado', 'quantidadeAjustadaPeloUsuario', 'ajustadoPeloUsuario', 'comprado', 'quantidadeComprada'].forEach(campo => {
             if (dados[campo] !== undefined) alvo[campo] = dados[campo];
         });
     });
@@ -2361,6 +2361,34 @@ function abrirChecklist(churras) {
     navigate('checklist-section');
 }
 
+// Item parcial: depois de editar o churrasco a quantidade cresceu e só parte já foi comprada.
+function quantidadeCompradaDoItem(item) {
+    return item.comprado ? item.quantidade : (item.quantidadeComprada || 0);
+}
+
+function ehItemParcial(item) {
+    return !item.comprado && (item.quantidadeComprada || 0) > 0 && item.quantidadeComprada < item.quantidade;
+}
+
+function pendenteDoItem(item) {
+    if (!ehItemParcial(item)) return { quantidade: item.quantidade, valor: item.valorAproximado };
+    const quantidade = item.quantidade - item.quantidadeComprada;
+    return { quantidade, valor: item.quantidade > 0 ? item.valorAproximado * (quantidade / item.quantidade) : 0 };
+}
+
+function valorCompradoDoItem(item) {
+    return item.quantidade > 0 ? item.valorAproximado * (quantidadeCompradaDoItem(item) / item.quantidade) : 0;
+}
+
+function definirCompradoLocal(item, comprado) {
+    item.comprado = comprado;
+    item.quantidadeComprada = comprado ? item.quantidade : 0;
+}
+
+function textoQuantidadeItem(item, quantidade) {
+    return `${formatarQuantidade(quantidade, item.unidadeMedida)} ${formatarUnidade(quantidade, item.unidadeMedida)}`;
+}
+
 function renderizarChecklist() {
     const churras = churrascoChecklistAtual;
     const container = document.getElementById('checklist-grupos');
@@ -2389,12 +2417,13 @@ function renderizarChecklist() {
             </h4>
         `;
         itensGrupo.forEach(item => {
+            const pendente = pendenteDoItem(item);
             html += `
                 <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
-                    <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                    <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
+                    <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b>${ehItemParcial(item) ? `<small class="item-parcial">Total ${textoQuantidadeItem(item, item.quantidade)} · você já comprou ${textoQuantidadeItem(item, item.quantidadeComprada)}</small>` : ''}</span>
+                    <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
                     <span class="item-row-acoes">
                         ${htmlBotoesAjusteItem(item, true)}
                         <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeAttr(item.nome)}"
@@ -2421,9 +2450,14 @@ async function alternarItemComprado(itemId, comprado) {
     const item = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
     if (!item) return;
 
-    item.comprado = comprado;
-    aplicarEstiloItemComprado(itemId, comprado);
-    atualizarChecklistResumo();
+    const anterior = { comprado: item.comprado, quantidadeComprada: item.quantidadeComprada };
+    const eraParcial = ehItemParcial(item);
+    definirCompradoLocal(item, comprado);
+    if (eraParcial) renderizarChecklist();
+    else {
+        aplicarEstiloItemComprado(itemId, comprado);
+        atualizarChecklistResumo();
+    }
 
     try {
         const res = await fetch(`/api/churrasco/item/${itemId}/comprado`, {
@@ -2434,9 +2468,13 @@ async function alternarItemComprado(itemId, comprado) {
         if (!res.ok) throw new Error('Falha ao salvar');
         agendarRecarregarHistorico();
     } catch (e) {
-        item.comprado = !comprado;
-        aplicarEstiloItemComprado(itemId, !comprado);
-        atualizarChecklistResumo();
+        item.comprado = anterior.comprado;
+        item.quantidadeComprada = anterior.quantidadeComprada;
+        if (eraParcial) renderizarChecklist();
+        else {
+            aplicarEstiloItemComprado(itemId, anterior.comprado);
+            atualizarChecklistResumo();
+        }
         showToast('Não consegui salvar. Tente marcar de novo.', 'error');
     }
 }
@@ -2447,9 +2485,9 @@ async function alternarTodosItens() {
     if (itens.length === 0) return;
 
     const novoEstado = !itens.every(i => i.comprado);
-    const estadoAnterior = itens.map(i => i.comprado);
+    const estadoAnterior = itens.map(i => ({ comprado: i.comprado, quantidadeComprada: i.quantidadeComprada }));
 
-    itens.forEach(i => { i.comprado = novoEstado; });
+    itens.forEach(i => definirCompradoLocal(i, novoEstado));
     renderizarChecklist();
 
     const resultados = await Promise.all(itens.map(item =>
@@ -2463,7 +2501,10 @@ async function alternarTodosItens() {
     const falhas = resultados.filter(ok => !ok).length;
     if (falhas > 0) {
         itens.forEach((item, indice) => {
-            if (!resultados[indice]) item.comprado = estadoAnterior[indice];
+            if (!resultados[indice]) {
+                item.comprado = estadoAnterior[indice].comprado;
+                item.quantidadeComprada = estadoAnterior[indice].quantidadeComprada;
+            }
         });
         renderizarChecklist();
         showToast(
@@ -2484,28 +2525,33 @@ function abrirExportacaoChecklist() {
     const comprados = itensOrdenados.filter(i => i.comprado);
     const faltando = itensOrdenados.filter(i => !i.comprado);
 
-    const formatarLinhaItem = item => {
-        const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
-        const qtd = formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.', ',');
-        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(item.valorAproximado)}`;
+    const formatarLinhaItem = (item, quantidade = item.quantidade, valor = item.valorAproximado) => {
+        const uni = formatarUnidade(quantidade, item.unidadeMedida);
+        const qtd = formatarQuantidade(quantidade, item.unidadeMedida).replace('.', ',');
+        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(valor)}`;
+    };
+    const formatarLinhaFalta = item => {
+        const pendente = pendenteDoItem(item);
+        const jaComprado = ehItemParcial(item) ? ` (já comprou ${textoQuantidadeItem(item, item.quantidadeComprada).replace('.', ',')})` : '';
+        return formatarLinhaItem(item, pendente.quantidade, pendente.valor) + jaComprado;
     };
 
     const totalEstimado = itens.reduce((soma, i) => soma + i.valorAproximado, 0);
-    const totalComprado = comprados.reduce((soma, i) => soma + i.valorAproximado, 0);
+    const totalComprado = itens.reduce((soma, i) => soma + valorCompradoDoItem(i), 0);
     const totalFalta = totalEstimado - totalComprado;
 
     let texto = `🛒 ${churras.nomeEvento} — Lista de Compras 🛒\n\n`;
 
     if (faltando.length > 0) {
         texto += `🔲 FALTA COMPRAR (${faltando.length}):\n`;
-        texto += faltando.map(formatarLinhaItem).join('\n') + '\n\n';
+        texto += faltando.map(formatarLinhaFalta).join('\n') + '\n\n';
     } else {
         texto += `🎉 Já foi comprado tudo! 🎉\n\n`;
     }
 
     if (comprados.length > 0) {
         texto += `✅ JÁ COMPRADO (${comprados.length}):\n`;
-        texto += comprados.map(formatarLinhaItem).join('\n') + '\n\n';
+        texto += comprados.map(i => formatarLinhaItem(i)).join('\n') + '\n\n';
     }
 
     texto += `💰 Total estimado: R$ ${formatarMoeda(totalEstimado)}\n`;
@@ -2527,8 +2573,8 @@ async function alternarGrupoInteiro(categoriaClasse, marcar) {
     });
     if (itens.length === 0) return;
 
-    const estadoAnterior = itens.map(i => i.comprado);
-    itens.forEach(i => { i.comprado = marcar; });
+    const estadoAnterior = itens.map(i => ({ comprado: i.comprado, quantidadeComprada: i.quantidadeComprada }));
+    itens.forEach(i => definirCompradoLocal(i, marcar));
     renderizarChecklist();
 
     const resultados = await Promise.all(itens.map(item =>
@@ -2542,7 +2588,10 @@ async function alternarGrupoInteiro(categoriaClasse, marcar) {
     const falhas = resultados.filter(ok => !ok).length;
     if (falhas > 0) {
         itens.forEach((item, indice) => {
-            if (!resultados[indice]) item.comprado = estadoAnterior[indice];
+            if (!resultados[indice]) {
+                item.comprado = estadoAnterior[indice].comprado;
+                item.quantidadeComprada = estadoAnterior[indice].quantidadeComprada;
+            }
         });
         renderizarChecklist();
         showToast(
@@ -2627,7 +2676,7 @@ function atualizarChecklistResumo() {
     const itens = churras.listaDeCompras || [];
     const comprados = itens.filter(i => i.comprado);
     const totalEstimado = itens.reduce((soma, i) => soma + i.valorAproximado, 0);
-    const totalComprado = comprados.reduce((soma, i) => soma + i.valorAproximado, 0);
+    const totalComprado = itens.reduce((soma, i) => soma + valorCompradoDoItem(i), 0);
 
     const contador = document.getElementById('checklist-contador');
     if (contador) contador.textContent = itens.length > 0 ? `${comprados.length} de ${itens.length} comprados` : '';

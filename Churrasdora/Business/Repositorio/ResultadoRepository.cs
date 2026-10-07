@@ -139,9 +139,15 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado)
         {
-            var linhasAfetadas = await _context.ItensCompra
-                .Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId)
-                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Comprado, comprado));
+            var itens = _context.ItensCompra.Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+
+            var linhasAfetadas = comprado
+                ? await itens.ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.Comprado, true)
+                    .SetProperty(i => i.QuantidadeComprada, i => i.Quantidade))
+                : await itens.ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.Comprado, false)
+                    .SetProperty(i => i.QuantidadeComprada, 0.0));
 
             return linhasAfetadas > 0;
         }
@@ -197,6 +203,7 @@ namespace Churrasdora.Business.Repositorio
             item.Quantidade = novaQuantidade;
             item.ValorAproximado = valorUnitario * novaQuantidade;
             item.QuantidadeAjustadaPeloUsuario = true;
+            SincronizarQuantidadeComprada(item);
 
             await _context.SaveChangesAsync();
             return (item, null);
@@ -215,9 +222,28 @@ namespace Churrasdora.Business.Repositorio
             item.ValorAproximado = item.ValorOriginal.Value;
             item.QuantidadeAjustadaPeloUsuario = false;
             item.AjustadoPeloUsuario = false;
+            SincronizarQuantidadeComprada(item);
 
             await _context.SaveChangesAsync();
             return (item, null);
+        }
+
+        // Item comprado continua comprado por inteiro depois de mudar a quantidade; item parcial nunca passa do total.
+        private static void SincronizarQuantidadeComprada(ItemCompra item)
+        {
+            if (item.Comprado)
+            {
+                item.QuantidadeComprada = item.Quantidade;
+                return;
+            }
+
+            if (item.QuantidadeComprada <= 0) return;
+
+            if (item.QuantidadeComprada >= item.Quantidade - 1e-6)
+            {
+                item.Comprado = true;
+                item.QuantidadeComprada = item.Quantidade;
+            }
         }
 
         // Mesma divisão igualitária do CalculadoraService.ProcessarCategoria, mas sobre os itens que
@@ -249,6 +275,8 @@ namespace Churrasdora.Business.Repositorio
                     item.Quantidade = Math.Round(fatiaKg, 3);
                     item.ValorAproximado = item.Quantidade * precoPorKg;
                 }
+
+                SincronizarQuantidadeComprada(item);
             }
 
             await _context.SaveChangesAsync();

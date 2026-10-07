@@ -5281,3 +5281,14 @@ body.light-theme .input-field input.input-erro {
 .convidados-calculo-footer .btn {
     width: 100%;
 }
+
+.segmentado.input-erro {
+    outline: 1px solid var(--md-sys-color-error);
+}
+
+@media (max-width: 420px) {
+    .convidados-calculo-lista li {
+        flex-direction: column;
+        gap: 2px;
+    }
+}

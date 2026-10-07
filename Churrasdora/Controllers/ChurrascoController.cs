@@ -342,7 +342,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
                 }
 
-                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = item.QuantidadeAjustadaPeloUsuario });
+                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = item.QuantidadeAjustadaPeloUsuario, comprado = item.Comprado, quantidadeComprada = item.QuantidadeComprada });
             }
             catch (Exception ex)
             {
@@ -370,7 +370,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
                 }
 
-                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = false, ajustadoPeloUsuario = false });
+                return Ok(new { quantidade = item.Quantidade, valorAproximado = item.ValorAproximado, quantidadeAjustadaPeloUsuario = false, ajustadoPeloUsuario = false, comprado = item.Comprado, quantidadeComprada = item.QuantidadeComprada });
             }
             catch (Exception ex)
             {

@@ -32,6 +32,25 @@ namespace Churrasdora.Business.Services
                 i.Nome, i.Categoria, i.UnidadeMedida, i.Quantidade, i.ValorAproximado, i.Comprado,
                 i.QuantidadeComprada, i.AjustadoPeloUsuario, i.QuantidadeAjustadaPeloUsuario, i.QuantidadeOriginal)).ToList();
 
+        // Item que o usuário tirou da lista continua fora depois de editar, enquanto ele seguir selecionado. Se a edição
+        // desmarca o item, ele sai da lista de removidos e pode voltar numa edição futura. Devolve a lista de removidos atualizada.
+        public static List<string> DescartarRemovidos(IEnumerable<string> removidos, ICollection<ItemCompra> novos)
+        {
+            var chaves = removidos.ToHashSet();
+            var mantidos = new List<string>();
+
+            foreach (var item in novos.ToList())
+            {
+                var chave = Resultado.ChaveDoItem(item);
+                if (!chaves.Contains(chave)) continue;
+
+                mantidos.Add(chave);
+                novos.Remove(item);
+            }
+
+            return mantidos;
+        }
+
         // O item é o mesmo se tiver nome e categoria iguais. Se a embalagem mudou (garrafa de 500ml virou de 2L, saco de
         // 3kg virou de 5kg) a compra é convertida pelo tamanho; sem tamanho conhecido nos dois lados, o item vale como novo.
         public static void Aplicar(IEnumerable<ItemAnterior> anteriores, IEnumerable<ItemCompra> novos)

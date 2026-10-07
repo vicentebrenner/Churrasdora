@@ -156,11 +156,18 @@ namespace Churrasdora.Business.Repositorio
         // nenhum total guardado à parte.
         public async Task<bool> RemoverItemCompraAsync(Guid itemId, string userId)
         {
-            var linhasAfetadas = await _context.ItensCompra
-                .Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId)
-                .ExecuteDeleteAsync();
+            var item = await _context.ItensCompra
+                .Include(i => i.Resultado)
+                .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+            if (item == null) return false;
 
-            return linhasAfetadas > 0;
+            var chave = Resultado.ChaveDoItem(item);
+            if (!item.Resultado.ItensRemovidos.Contains(chave))
+                item.Resultado.ItensRemovidos = item.Resultado.ItensRemovidos.Append(chave).ToList();
+
+            _context.ItensCompra.Remove(item);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         // Só sobrescreve ValorAproximado/AjustadoPeloUsuario -- ValorTotal recalcula sozinho a

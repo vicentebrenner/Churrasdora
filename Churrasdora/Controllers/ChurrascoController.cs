@@ -227,12 +227,14 @@ namespace Churrasdora.Controllers
                 }
 
                 var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras);
+                var itensRemovidosAntes = churrascoExistente.ItensRemovidos.ToList();
 
                 // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
                 var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
+                novoResultado.ItensRemovidos = ChecklistEdicao.DescartarRemovidos(itensRemovidosAntes, novoResultado.ListaDeCompras);
                 ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
 
                 novoResultado.UsuarioId = userId;

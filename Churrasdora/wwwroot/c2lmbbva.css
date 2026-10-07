@@ -1186,6 +1186,17 @@ select.admin-input {
         text-transform: uppercase;
     }
 
+    /* Linha de estado vazio ou de erro (td com colspan, sem rótulo): ocupa o cartão inteiro, centralizada, sem o recuo de 45% das células de dados */
+    .admin-table td[colspan] {
+        display: block;
+        padding: 32px 16px;
+        text-align: center;
+    }
+
+    .admin-table td[colspan]:before {
+        display: none;
+    }
+
     .user-cell {
         justify-content: flex-end;
     }

@@ -2877,11 +2877,24 @@ function atualizarResumoConvidados() {
     document.getElementById('convidados-progresso').hidden = progresso === '';
 }
 
+// Por tipo (homens, mulheres, crianças) e, dentro de cada um, em ordem alfabética; em "Todos" cada tipo ganha um título.
+function htmlListaOrdenada(convidados) {
+    const ordenados = [...convidados].sort((a, b) => a.tipo - b.tipo || a.nome.localeCompare(b.nome, 'pt-BR'));
+    if (filtroConvidados !== 'todos') return ordenados.map(htmlConvidado).join('');
+
+    return TEXTO_VAZIO_POR_TIPO.map((grupo, tipo) => {
+        const doTipo = ordenados.filter(c => c.tipo === tipo);
+        if (doTipo.length === 0) return '';
+        const titulo = grupo.plural.charAt(0).toUpperCase() + grupo.plural.slice(1);
+        return `<h4 class="convidados-grupo-titulo">${titulo} · ${doTipo.length}</h4>${doTipo.map(htmlConvidado).join('')}`;
+    }).join('');
+}
+
 function renderizarConvidados() {
     const lista = document.getElementById('convidados-lista');
     const visiveis = convidadosVisiveis();
     if (visiveis.length === 0) lista.innerHTML = `<div class="empty-state">${textoListaVazia()}</div>`;
-    else lista.innerHTML = visiveis.map(htmlConvidado).join('');
+    else lista.innerHTML = htmlListaOrdenada(visiveis);
     atualizarResumoConvidados();
 }
 

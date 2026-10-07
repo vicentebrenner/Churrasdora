@@ -5374,3 +5374,16 @@ body.light-theme .input-field input.input-erro {
 .convidados-prog-item.acima .convidados-prog-status {
     color: var(--md-sys-color-error);
 }
+
+.convidados-grupo-titulo {
+    margin: 20px 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--md-sys-color-primary);
+}
+
+.convidados-grupo-titulo:first-child {
+    margin-top: 4px;
+}

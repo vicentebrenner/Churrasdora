@@ -283,6 +283,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
+builder.Services.AddScoped<IConvidadoNomeadoRepository, ConvidadoNomeadoRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
 builder.Services.AddScoped<IComboRepository, ComboRepository>();
 builder.Services.AddScoped<IProdutoGenericoRepository, ProdutoGenericoRepository>();

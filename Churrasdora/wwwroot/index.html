@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.122">
+    <link rel="stylesheet" href="styles.css?v=1.1.123">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -720,6 +720,9 @@
                         <button class="btn secondary-btn" onclick="abrirChecklist(churrascoExibindoModal)">
                             <span class="material-symbols-outlined" style="font-size: 20px;">check_circle</span> Checklist
                         </button>
+                        <button class="btn secondary-btn" onclick="abrirConvidados(churrascoExibindoModal)">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">groups</span> Convidados
+                        </button>
                         <button class="btn secondary-btn btn-combo-destaque" id="btn-detalhes-salvar-combo" onclick="abrirSalvarComoCombo()">
                             <span class="material-symbols-outlined" style="font-size: 20px;">bookmark_add</span> Salvar como combo
                         </button>
@@ -741,6 +744,15 @@
                         </div>
                         <button class="icon-btn" style="margin-left: auto;" onclick="abrirExportacaoChecklist()" aria-label="Exportar checklist">
                             <span class="material-symbols-outlined">share</span>
+                        </button>
+                    </div>
+
+                    <div class="abas-churrasco" role="tablist" aria-label="Seções do churrasco">
+                        <button type="button" class="aba-churrasco ativa" role="tab" aria-selected="true">
+                            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Checklist
+                        </button>
+                        <button type="button" class="aba-churrasco" role="tab" aria-selected="false" onclick="abrirConvidadosDaAba()">
+                            <span class="material-symbols-outlined" aria-hidden="true">groups</span> Convidados
                         </button>
                     </div>
 
@@ -773,6 +785,66 @@
                             <span id="checklist-total-restante">R$&nbsp;0,00</span>
                         </div>
                     </div>
+                </section>
+
+                <section id="convidados-section" class="content-section">
+                    <div class="checklist-header">
+                        <button class="icon-btn" onclick="navigate(telaVoltarConvidados)" aria-label="Voltar">
+                            <span class="material-symbols-outlined">arrow_back</span>
+                        </button>
+                        <div>
+                            <h2 id="convidados-titulo">Convidados</h2>
+                            <p class="subtitle">Quem vai, quem já pagou e quem leva o quê.</p>
+                        </div>
+                    </div>
+
+                    <div class="abas-churrasco" role="tablist" aria-label="Seções do churrasco">
+                        <button type="button" class="aba-churrasco" role="tab" aria-selected="false" onclick="abrirChecklistDaAba()">
+                            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Checklist
+                        </button>
+                        <button type="button" class="aba-churrasco ativa" role="tab" aria-selected="true">
+                            <span class="material-symbols-outlined" aria-hidden="true">groups</span> Convidados
+                        </button>
+                    </div>
+
+                    <div class="convidados-resumo" id="convidados-resumo"></div>
+
+                    <form class="convidados-adicionar material-card" onsubmit="adicionarConvidado(event)" novalidate>
+                        <div class="input-field">
+                            <label for="convidado-novo-nome">Nome do convidado</label>
+                            <input type="text" id="convidado-novo-nome" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex: João">
+                        </div>
+                        <div class="convidados-adicionar-linha">
+                            <div class="segmentado" role="radiogroup" aria-label="Tipo de convidado">
+                                <label><input type="radio" name="convidado-novo-tipo" value="0" checked><span>Homem</span></label>
+                                <label><input type="radio" name="convidado-novo-tipo" value="1"><span>Mulher</span></label>
+                                <label><input type="radio" name="convidado-novo-tipo" value="2"><span>Criança</span></label>
+                            </div>
+                            <button type="submit" class="btn primary-btn" id="btn-adicionar-convidado">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span> Adicionar
+                            </button>
+                        </div>
+                        <button type="button" class="btn text-btn convidados-lote-toggle" id="btn-lote-convidados" aria-expanded="false" aria-controls="convidados-lote" onclick="alternarLoteConvidados()">
+                            Colar vários nomes de uma vez
+                        </button>
+                        <div class="convidados-lote" id="convidados-lote" hidden>
+                            <div class="input-field">
+                                <label for="convidado-lote-nomes">Um nome por linha (usa o tipo escolhido acima)</label>
+                                <textarea id="convidado-lote-nomes" rows="5" placeholder="João&#10;Maria&#10;Pedro"></textarea>
+                            </div>
+                            <button type="button" class="btn secondary-btn" id="btn-adicionar-lote" onclick="adicionarConvidadosEmLote()">Adicionar nomes</button>
+                        </div>
+                    </form>
+
+                    <div class="convidados-acoes" id="convidados-acoes" hidden>
+                        <button type="button" class="btn secondary-btn" onclick="preencherQuantidadesPelaLista()">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">edit</span> Usar a lista nas quantidades
+                        </button>
+                        <button type="button" class="btn text-btn convidados-limpar" onclick="abrirLimparConvidados()">Limpar lista</button>
+                        <p class="convidados-dica" id="convidados-dica"></p>
+                    </div>
+
+                    <div id="convidados-lista"></div>
                 </section>
 
                 <section id="profile-section" class="content-section">
@@ -1283,6 +1355,69 @@
         </div>
     </div>
 
+    <div id="convidado-editar-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <h2>Editar convidado</h2>
+                <button class="icon-btn" onclick="fecharEditarConvidado()" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="input-field">
+                    <label for="convidado-editar-nome">Nome</label>
+                    <input type="text" id="convidado-editar-nome" maxlength="60" autocomplete="off" placeholder="Nome do convidado">
+                </div>
+                <div class="convidado-bloco">
+                    <span class="convidado-bloco-titulo" id="convidado-editar-tipo-rotulo">Tipo</span>
+                    <div class="segmentado" role="radiogroup" aria-labelledby="convidado-editar-tipo-rotulo">
+                        <label><input type="radio" name="convidado-editar-tipo" value="0"><span>Homem</span></label>
+                        <label><input type="radio" name="convidado-editar-tipo" value="1"><span>Mulher</span></label>
+                        <label><input type="radio" name="convidado-editar-tipo" value="2"><span>Criança</span></label>
+                    </div>
+                </div>
+                <div class="convidado-bloco">
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-confirmou"><span>Confirmou presença</span></label>
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-pagou"><span>Já pagou</span></label>
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-nao-bebe"><span>Não bebe álcool</span></label>
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-editar-nao-come-carne"><span>Não come carne</span></label>
+                </div>
+                <div class="convidado-bloco">
+                    <span class="convidado-bloco-titulo">O que leva</span>
+                    <div class="convidado-leva-lista" id="convidado-editar-leva"></div>
+                </div>
+            </div>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharEditarConvidado()">Cancelar</button>
+                <button class="btn primary-btn" id="btn-salvar-convidado" onclick="salvarEdicaoConvidado()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="convidados-limpar-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>Limpar lista</h2>
+                <button class="icon-btn" onclick="fecharLimparConvidados()" aria-label="Fechar confirmação">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge danger">
+                    <span class="material-symbols-outlined">delete</span>
+                </div>
+                <p class="confirm-modal-text">
+                    Deseja apagar <b>todos os convidados</b> da lista deste churrasco? Isso não altera as quantidades nem a lista de compras.
+                </p>
+            </div>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button class="btn text-btn" onclick="fecharLimparConvidados()">Cancelar</button>
+                <button class="btn primary-btn danger-btn" id="btn-confirmar-limpar-convidados"
+                    style="background: var(--md-sys-color-error); box-shadow: 0 4px 15px rgba(207, 102, 121, 0.3);" onclick="confirmarLimparConvidados()">Apagar tudo</button>
+            </div>
+        </div>
+    </div>
+
     <div id="alterar-nome-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
             <div class="modal-header">
@@ -1483,7 +1618,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=3"></script>
-    <script src="app.js?v=1.1.176"></script>
+    <script src="app.js?v=1.1.177"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

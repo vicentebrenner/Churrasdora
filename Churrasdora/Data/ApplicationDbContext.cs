@@ -14,6 +14,7 @@ namespace Churrasdora.Data
         public DbSet<ItemCompra> ItensCompra { get; set; }
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
+        public DbSet<ConvidadoNomeado> ConvidadosNomeados { get; set; }
         public DbSet<PrecoProduto> PrecosProdutos { get; set; }
         public DbSet<ProdutoGenerico> ProdutosGenericos { get; set; }
         public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
@@ -58,6 +59,12 @@ namespace Churrasdora.Data
                 .HasMany(r => r.ListaDeCompras)
                 .WithOne(i => i.Resultado)
                 .HasForeignKey(i => i.ResultadoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ConvidadoNomeado>()
+                .HasOne<Resultado>()
+                .WithMany()
+                .HasForeignKey(c => c.ResultadoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<ComboPredefinido>()

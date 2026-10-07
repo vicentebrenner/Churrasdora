@@ -24,15 +24,17 @@ namespace Churrasdora.Controllers
     {
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
+        private readonly IConvidadoNomeadoRepository _convidadoRepository;
         private readonly IDicaRepository _dicaRepository;
         private readonly INotificacaoRepository _notificacaoRepository;
         private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
+            _convidadoRepository = convidadoRepository;
             _dicaRepository = dicaRepository;
             _notificacaoRepository = notificacaoRepository;
             _userManager = userManager;
@@ -73,6 +75,18 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogWarning(ex, "Não foi possível limpar os lembretes do churrasco {Id}", churrascoId);
             }
+        }
+
+        // Editar recria o churrasco (e a lista de convidados vai junto no delete em cascata): devolve a lista com o que cada um leva que ainda existe.
+        private async Task RestaurarConvidadosNomeados(List<ConvidadoNomeado> convidados, Resultado novoResultado)
+        {
+            if (convidados.Count == 0) return;
+
+            var chaves = novoResultado.ListaDeCompras.Select(ConvidadoNomeadoValidacao.ChaveDoItem).ToHashSet();
+            foreach (var convidado in convidados)
+                convidado.Leva = ConvidadoNomeadoValidacao.ManterExistentes(convidado.Leva, chaves);
+
+            await _convidadoRepository.AdicionarAsync(convidados);
         }
 
         private static readonly string DuracaoInvalidaMensagem = $"A duração deve ficar entre {CalculadoraService.DuracaoMinimaHoras} e {CalculadoraService.DuracaoMaximaHoras} horas.";
@@ -227,6 +241,7 @@ namespace Churrasdora.Controllers
                 }
 
                 var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras);
+                var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
 
                 // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
@@ -260,6 +275,7 @@ namespace Churrasdora.Controllers
                 }
 
                 await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
+                await RestaurarConvidadosNomeados(convidadosAnteriores, novoResultado);
                 await LimparLembretes(userId, id);
                 await AvisarChurrasco(userId, "Churrasco atualizado", novoResultado.NomeEvento, novoResultado.HorarioEvento, id);
 

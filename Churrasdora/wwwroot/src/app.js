@@ -118,7 +118,9 @@ const FECHAR_MODAL_POR_ID = {
     'combo-salvar-modal': () => fecharSalvarCombo(),
     'link-enviado-modal': () => fecharLinkEnviado(),
     'feedback-modal': () => fecharFeedback(),
-    'feedback-obrigado-modal': () => fecharObrigadoFeedback()
+    'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
+    'convidado-editar-modal': () => fecharEditarConvidado(),
+    'convidados-limpar-modal': () => fecharLimparConvidados()
 };
 
 document.addEventListener('click', (event) => {
@@ -317,6 +319,7 @@ const SECAO_PARA_ABA = {
     'history-section': 'history-section',
     'detalhes-section': 'history-section',
     'checklist-section': 'history-section',
+    'convidados-section': 'history-section',
     'profile-section': 'profile-section',
     'combos-section': 'profile-section'
 };
@@ -343,6 +346,7 @@ const TITULO_TELA = {
     'history-section': 'Histórico',
     'detalhes-section': 'Detalhes',
     'checklist-section': 'Checklist',
+    'convidados-section': 'Convidados',
     'profile-section': 'Perfil',
     'combos-section': 'Meus combos'
 };
@@ -455,6 +459,9 @@ async function carregarHistorico() {
                         </button>
                         <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Checklist de Compras">
                             <span class="material-symbols-outlined">check_circle</span>
+                        </button>
+                        <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
+                            <span class="material-symbols-outlined">groups</span>
                         </button>
                         <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
                             <span class="material-symbols-outlined">edit</span>
@@ -2428,8 +2435,497 @@ function ordenarItensPorCategoria(itens) {
     return ordenados;
 }
 
-function abrirChecklist(churras) {
-    telaVoltarChecklist = telaAtiva();
+const TIPOS_CONVIDADO = ['Homem', 'Mulher', 'Criança'];
+const LIMITE_CONVIDADOS = 300;
+const LIMITE_NOME_CONVIDADO = 60;
+
+let telaVoltarConvidados = 'history-section';
+let churrascoConvidadosAtual = null;
+let convidadosLista = [];
+let convidadoEditandoId = null;
+let adicionandoConvidado = false;
+const filaSalvarConvidado = new Map();
+const convidadosRemovendo = new Set();
+
+async function chamarConvidados(churrascoId, caminho, metodo = 'GET', corpo = null) {
+    let res;
+    try {
+        res = await fetch(`${API_URL}/churrasco/${churrascoId}/convidados${caminho}`, {
+            method: metodo,
+            headers: { 'Authorization': `Bearer ${currentToken}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+            body: corpo ? JSON.stringify(corpo) : undefined
+        });
+    } catch (e) {
+        throw new Error('Sem conexão. Tente de novo.');
+    }
+    if (res.status === 401) {
+        logout('Sua sessão expirou. Faça login novamente.');
+        return null;
+    }
+    const resposta = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(resposta?.mensagem || 'Não consegui concluir. Tente de novo.');
+    return resposta;
+}
+
+function chaveDoItemLista(item) {
+    return `${item.categoria}|${item.nome}`;
+}
+
+function itensDoChurrascoConvidados() {
+    return churrascoConvidadosAtual?.listaDeCompras || [];
+}
+
+function chavesExistentesConvidados() {
+    return new Set(itensDoChurrascoConvidados().map(chaveDoItemLista));
+}
+
+function nomesQueLeva(convidado) {
+    const nomePorChave = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
+    return convidado.leva.map(chave => nomePorChave.get(chave)).filter(Boolean);
+}
+
+function dadosDoConvidado(c) {
+    const existentes = chavesExistentesConvidados();
+    return {
+        nome: c.nome,
+        tipo: c.tipo,
+        naoBebeAlcool: c.naoBebeAlcool,
+        naoComeCarne: c.naoComeCarne,
+        confirmouPresenca: c.confirmouPresenca,
+        jaPagou: c.jaPagou,
+        leva: c.leva.filter(chave => existentes.has(chave))
+    };
+}
+
+function abrirConvidados(churras, voltarPara = telaAtiva()) {
+    telaVoltarConvidados = voltarPara;
+    churrascoConvidadosAtual = churras;
+    convidadosLista = [];
+    document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
+    limparErroConvidado();
+    document.getElementById('convidados-resumo').innerHTML = '';
+    document.getElementById('convidados-acoes').hidden = true;
+    document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
+    navigate('convidados-section');
+    carregarConvidados();
+}
+
+function abrirConvidadosDaAba() {
+    abrirConvidados(churrascoChecklistAtual, telaVoltarChecklist);
+}
+
+function abrirChecklistDaAba() {
+    abrirChecklist(churrascoConvidadosAtual, telaVoltarConvidados);
+}
+
+async function carregarConvidados() {
+    const churras = churrascoConvidadosAtual;
+    if (!churras) return;
+    try {
+        const lista = await chamarConvidados(churras.id, '');
+        if (lista === null || churras !== churrascoConvidadosAtual) return;
+        convidadosLista = lista.filter(c => !convidadosRemovendo.has(c.id));
+        renderizarConvidados();
+    } catch (e) {
+        if (churras !== churrascoConvidadosAtual) return;
+        document.getElementById('convidados-lista').innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function textoDetalhesConvidado(c) {
+    const partes = [TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'];
+    if (c.naoBebeAlcool) partes.push('não bebe');
+    if (c.naoComeCarne) partes.push('não come carne');
+    return partes.join(' · ');
+}
+
+function htmlMarcaConvidado(c, campo, icone, texto) {
+    const ativa = c[campo];
+    return `<button type="button" class="convidado-marca${ativa ? ' ativa' : ''}" aria-pressed="${ativa}" onclick="alternarMarcaConvidado('${c.id}', '${campo}')">
+        <span class="material-symbols-outlined" aria-hidden="true">${icone}</span> ${texto}
+    </button>`;
+}
+
+function htmlConvidado(c) {
+    const leva = nomesQueLeva(c);
+    const nome = escapeHtml(c.nome);
+    return `
+        <div class="convidado-card" data-convidado-id="${c.id}">
+            <div class="convidado-topo">
+                <div class="convidado-info">
+                    <strong class="convidado-nome">${nome}</strong>
+                    <span class="convidado-detalhes">${escapeHtml(textoDetalhesConvidado(c))}</span>
+                </div>
+                <div class="convidado-acoes">
+                    <button type="button" class="icon-btn" onclick="abrirEditarConvidado('${c.id}')" title="Editar" aria-label="Editar ${nome}">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button type="button" class="icon-btn danger" onclick="removerConvidado('${c.id}')" title="Remover" aria-label="Remover ${nome}">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </div>
+            <div class="convidado-marcas">
+                ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou')}
+                ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}
+            </div>
+            ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span> Leva: ${leva.map(n => `<span class="convidado-leva-chip">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+        </div>
+    `;
+}
+
+function contagemDaLista() {
+    const contagem = { homens: 0, mulheres: 0, criancas: 0, adultosSemAlcool: 0, naoComemCarne: 0 };
+    convidadosLista.forEach(c => {
+        if (c.tipo === 2) contagem.criancas++;
+        else if (c.naoBebeAlcool) contagem.adultosSemAlcool++;
+        else if (c.tipo === 1) contagem.mulheres++;
+        else contagem.homens++;
+        if (c.naoComeCarne) contagem.naoComemCarne++;
+    });
+    return contagem;
+}
+
+function htmlEstatisticaConvidados(rotulo, valor, total) {
+    const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
+    return `
+        <div class="convidados-stat">
+            <div class="convidados-stat-valor">${valor} <small>de ${total}</small></div>
+            <div class="convidados-stat-rotulo">${rotulo}</div>
+            <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
+        </div>
+    `;
+}
+
+function atualizarResumoConvidados() {
+    const total = convidadosLista.length;
+    document.getElementById('convidados-resumo').innerHTML = total === 0 ? '' :
+        htmlEstatisticaConvidados('Confirmaram', convidadosLista.filter(c => c.confirmouPresenca).length, total) +
+        htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total);
+
+    document.getElementById('convidados-acoes').hidden = total === 0;
+    const n = contagemDaLista();
+    document.getElementById('convidados-dica').textContent =
+        `Abre a edição do churrasco com Homens ${n.homens}, Mulheres ${n.mulheres}, Crianças ${n.criancas}, Sem álcool ${n.adultosSemAlcool} e ${n.naoComemCarne} que não comem carne. Revise e salve.`;
+}
+
+function renderizarConvidados() {
+    const lista = document.getElementById('convidados-lista');
+    lista.innerHTML = convidadosLista.length === 0
+        ? '<div class="empty-state">Nenhum convidado ainda.<br>Adicione os nomes acima.</div>'
+        : convidadosLista.map(htmlConvidado).join('');
+    atualizarResumoConvidados();
+}
+
+function atualizarCardConvidado(c) {
+    const el = document.querySelector(`.convidado-card[data-convidado-id="${c.id}"]`);
+    if (el) el.outerHTML = htmlConvidado(c);
+    atualizarResumoConvidados();
+}
+
+function alternarMarcaConvidado(id, campo) {
+    const c = convidadosLista.find(x => x.id === id);
+    if (!c) return;
+    c[campo] = !c[campo];
+    atualizarCardConvidado(c);
+    salvarConvidado(c, campo);
+}
+
+// Os envios de um mesmo convidado saem em fila: o último estado marcado na tela é o que fica salvo.
+function salvarConvidado(c, campoParaReverter) {
+    const churrascoId = churrascoConvidadosAtual.id;
+    const anterior = filaSalvarConvidado.get(c.id) || Promise.resolve();
+    const atual = anterior.then(async () => {
+        try {
+            await chamarConvidados(churrascoId, `/${c.id}`, 'PUT', dadosDoConvidado(c));
+        } catch (e) {
+            if (campoParaReverter && convidadosLista.includes(c)) {
+                c[campoParaReverter] = !c[campoParaReverter];
+                atualizarCardConvidado(c);
+            }
+            showToast(e.message, 'error');
+        }
+    });
+    filaSalvarConvidado.set(c.id, atual);
+}
+
+function marcarErroConvidado(campo, mensagem, ancora) {
+    limparErroConvidado();
+    campo.classList.add('input-erro');
+    campo.setAttribute('aria-invalid', 'true');
+    campo.setAttribute('aria-describedby', 'erro-convidado');
+    const aviso = document.createElement('p');
+    aviso.className = 'campo-erro';
+    aviso.id = 'erro-convidado';
+    aviso.setAttribute('role', 'alert');
+    aviso.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">error</span><span></span>';
+    aviso.lastElementChild.textContent = mensagem;
+    (ancora || campo.closest('.input-field')).appendChild(aviso);
+}
+
+function limparErroConvidado() {
+    document.getElementById('erro-convidado')?.remove();
+    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro').forEach(el => {
+        el.classList.remove('input-erro');
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+    });
+}
+
+document.getElementById('convidados-section')?.addEventListener('input', limparErroConvidado);
+
+function tipoSelecionado(nome) {
+    return Number(document.querySelector(`input[name="${nome}"]:checked`)?.value ?? 0);
+}
+
+function nomeValido(texto, campo) {
+    const nome = texto.replace(/\s+/g, ' ').trim();
+    if (!nome) {
+        marcarErroConvidado(campo, 'Informe o nome do convidado.');
+        campo.focus();
+        return null;
+    }
+    if (nome.length > LIMITE_NOME_CONVIDADO) {
+        marcarErroConvidado(campo, `O nome pode ter no máximo ${LIMITE_NOME_CONVIDADO} caracteres.`);
+        campo.focus();
+        return null;
+    }
+    return nome;
+}
+
+async function adicionarConvidado(event) {
+    event.preventDefault();
+    if (adicionandoConvidado) return;
+    const churras = churrascoConvidadosAtual;
+    const campo = document.getElementById('convidado-novo-nome');
+    const nome = nomeValido(campo.value, campo);
+    if (!nome) return;
+    if (convidadosLista.length >= LIMITE_CONVIDADOS) {
+        showToast(`A lista aceita no máximo ${LIMITE_CONVIDADOS} convidados.`, 'error');
+        return;
+    }
+
+    const botao = document.getElementById('btn-adicionar-convidado');
+    adicionandoConvidado = true;
+    botao.disabled = true;
+    try {
+        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo: tipoSelecionado('convidado-novo-tipo') });
+        if (novo && churras === churrascoConvidadosAtual) {
+            convidadosLista.push(novo);
+            campo.value = '';
+            renderizarConvidados();
+        }
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        adicionandoConvidado = false;
+        botao.disabled = false;
+        campo.focus({ preventScroll: true });
+    }
+}
+
+function alternarLoteConvidados() {
+    const bloco = document.getElementById('convidados-lote');
+    const abrir = bloco.hidden;
+    bloco.hidden = !abrir;
+    document.getElementById('btn-lote-convidados').setAttribute('aria-expanded', String(abrir));
+    if (abrir) document.getElementById('convidado-lote-nomes').focus();
+}
+
+function nomesDoLote(texto) {
+    return texto.split(/[\r\n;,]+/)
+        .map(linha => linha.replace(/^\s*(?:[-*•–]|\d+\s*[.)–-])\s*/, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+}
+
+async function adicionarConvidadosEmLote() {
+    if (adicionandoConvidado) return;
+    const churras = churrascoConvidadosAtual;
+    const campo = document.getElementById('convidado-lote-nomes');
+    const nomes = nomesDoLote(campo.value);
+    if (nomes.length === 0) {
+        marcarErroConvidado(campo, 'Cole pelo menos um nome.', campo.parentElement);
+        campo.focus();
+        return;
+    }
+    const comNomeGrande = nomes.find(n => n.length > LIMITE_NOME_CONVIDADO);
+    if (comNomeGrande) {
+        marcarErroConvidado(campo, `"${comNomeGrande.slice(0, 20)}..." passa de ${LIMITE_NOME_CONVIDADO} caracteres.`, campo.parentElement);
+        return;
+    }
+    const cabem = LIMITE_CONVIDADOS - convidadosLista.length;
+    if (nomes.length > cabem) {
+        marcarErroConvidado(campo, `A lista aceita no máximo ${LIMITE_CONVIDADOS} convidados (cabem mais ${Math.max(0, cabem)}).`, campo.parentElement);
+        return;
+    }
+
+    const botao = document.getElementById('btn-adicionar-lote');
+    adicionandoConvidado = true;
+    botao.disabled = true;
+    try {
+        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo: tipoSelecionado('convidado-novo-tipo') });
+        if (novos && churras === churrascoConvidadosAtual) {
+            convidadosLista.push(...novos);
+            campo.value = '';
+            renderizarConvidados();
+            showToast(`${novos.length} ${novos.length === 1 ? 'convidado adicionado' : 'convidados adicionados'}.`);
+        }
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        adicionandoConvidado = false;
+        botao.disabled = false;
+    }
+}
+
+function htmlItensLevaConvidado(selecionadas) {
+    const itens = itensDoChurrascoConvidados();
+    if (itens.length === 0) return '<p class="convidado-leva-vazio">Esse churrasco não tem itens na lista de compras.</p>';
+
+    let html = '';
+    CHECKLIST_CATEGORIAS.forEach((categoria, indice) => {
+        const doGrupo = itens.filter(i => i.categoria === indice).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        if (doGrupo.length === 0) return;
+        html += `<h5 class="convidado-leva-grupo">${categoria.label}</h5>`;
+        doGrupo.forEach(item => {
+            const chave = chaveDoItemLista(item);
+            html += `<label class="convidado-opcao"><input type="checkbox" class="convidado-leva-check" value="${escapeHtml(chave)}" ${selecionadas.has(chave) ? 'checked' : ''}><span>${escapeHtml(item.nome)}</span></label>`;
+        });
+    });
+    return html;
+}
+
+function abrirEditarConvidado(id) {
+    const c = convidadosLista.find(x => x.id === id);
+    if (!c) return;
+    convidadoEditandoId = id;
+    limparErroConvidado();
+    document.getElementById('convidado-editar-nome').value = c.nome;
+    document.querySelector(`input[name="convidado-editar-tipo"][value="${c.tipo}"]`).checked = true;
+    document.getElementById('convidado-editar-nao-bebe').checked = c.naoBebeAlcool;
+    document.getElementById('convidado-editar-nao-come-carne').checked = c.naoComeCarne;
+    document.getElementById('convidado-editar-confirmou').checked = c.confirmouPresenca;
+    document.getElementById('convidado-editar-pagou').checked = c.jaPagou;
+    document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
+    document.getElementById('convidado-editar-modal').classList.add('active');
+    document.getElementById('convidado-editar-nome').focus({ preventScroll: true });
+}
+
+function fecharEditarConvidado() {
+    convidadoEditandoId = null;
+    limparErroConvidado();
+    document.getElementById('convidado-editar-modal').classList.remove('active');
+}
+
+async function salvarEdicaoConvidado() {
+    const c = convidadosLista.find(x => x.id === convidadoEditandoId);
+    if (!c) { fecharEditarConvidado(); return; }
+    const churras = churrascoConvidadosAtual;
+    const nome = nomeValido(document.getElementById('convidado-editar-nome').value, document.getElementById('convidado-editar-nome'));
+    if (!nome) return;
+
+    const dados = {
+        nome,
+        tipo: tipoSelecionado('convidado-editar-tipo'),
+        naoBebeAlcool: document.getElementById('convidado-editar-nao-bebe').checked,
+        naoComeCarne: document.getElementById('convidado-editar-nao-come-carne').checked,
+        confirmouPresenca: document.getElementById('convidado-editar-confirmou').checked,
+        jaPagou: document.getElementById('convidado-editar-pagou').checked,
+        leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value)
+    };
+
+    const botao = document.getElementById('btn-salvar-convidado');
+    botao.disabled = true;
+    try {
+        const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
+        if (salvo && convidadosLista.includes(c)) {
+            Object.assign(c, salvo);
+            atualizarCardConvidado(c);
+        }
+        fecharEditarConvidado();
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        botao.disabled = false;
+    }
+}
+
+function removerConvidado(id) {
+    const indice = convidadosLista.findIndex(c => c.id === id);
+    if (indice === -1) return;
+    const churras = churrascoConvidadosAtual;
+    const [c] = convidadosLista.splice(indice, 1);
+    convidadosRemovendo.add(c.id);
+    renderizarConvidados();
+
+    const devolver = () => {
+        convidadosRemovendo.delete(c.id);
+        if (churras !== churrascoConvidadosAtual) return;
+        convidadosLista.splice(Math.min(indice, convidadosLista.length), 0, c);
+        renderizarConvidados();
+    };
+
+    showUndoToast(c.nome, 'removido.', devolver, async () => {
+        try {
+            await chamarConvidados(churras.id, `/${c.id}`, 'DELETE');
+            convidadosRemovendo.delete(c.id);
+        } catch (e) {
+            showToast(e.message, 'error');
+            devolver();
+        }
+    });
+}
+
+function abrirLimparConvidados() {
+    document.getElementById('convidados-limpar-modal').classList.add('active');
+}
+
+function fecharLimparConvidados() {
+    document.getElementById('convidados-limpar-modal').classList.remove('active');
+}
+
+async function confirmarLimparConvidados() {
+    const churras = churrascoConvidadosAtual;
+    const botao = document.getElementById('btn-confirmar-limpar-convidados');
+    botao.disabled = true;
+    try {
+        await chamarConvidados(churras.id, '', 'DELETE');
+        if (churras === churrascoConvidadosAtual) {
+            convidadosLista = [];
+            renderizarConvidados();
+        }
+        fecharLimparConvidados();
+        showToast('Lista de convidados limpa.');
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        botao.disabled = false;
+    }
+}
+
+function preencherQuantidadesPelaLista() {
+    const churras = churrascoConvidadosAtual;
+    if (!churras || convidadosLista.length === 0) return;
+    if (!churrascosCarregados.some(c => c.id === churras.id)) {
+        showToast('Abra o churrasco pelo Histórico para editar as quantidades.', 'error');
+        return;
+    }
+
+    const n = contagemDaLista();
+    editarChurrasco(churras.id);
+    const campos = { qtdHomens: n.homens, qtdMulheres: n.mulheres, qtdCriancas: n.criancas, qtdAdultosSemAlcool: n.adultosSemAlcool, qtdNaoComemCarne: n.naoComemCarne };
+    Object.entries(campos).forEach(([id, valor]) => {
+        const campo = document.getElementById(id);
+        campo.value = valor || '';
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    showToast('Quantidades preenchidas pela lista. Revise e toque em Atualizar Evento.');
+}
+
+document.getElementById('convidado-editar-modal')?.addEventListener('input', limparErroConvidado);
+
+function abrirChecklist(churras, voltarPara = telaAtiva()) {
+    telaVoltarChecklist = voltarPara;
     churrascoChecklistAtual = churras;
     document.getElementById('checklist-titulo').innerText = churras.nomeEvento;
     renderizarChecklist();

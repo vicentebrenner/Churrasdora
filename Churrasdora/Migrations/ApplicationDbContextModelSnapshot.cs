@@ -194,6 +194,48 @@ namespace Churrasdora.Migrations
                     b.ToTable("ContasExcluidas");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoNomeado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("ConfirmouPresenca")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("JaPagou")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<List<string>>("Leva")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("NaoBebeAlcool")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NaoComeCarne")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ResultadoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResultadoId");
+
+                    b.ToTable("ConvidadosNomeados");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.Convidados", b =>
                 {
                     b.Property<Guid>("Id")
@@ -834,6 +876,15 @@ namespace Churrasdora.Migrations
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoNomeado", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Resultado", null)
+                        .WithMany()
+                        .HasForeignKey("ResultadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.FeedbackHistorico", b =>

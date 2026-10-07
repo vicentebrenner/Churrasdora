@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Churrasdora.Business.Enums;
+using Churrasdora.Business.Models;
+
+namespace Churrasdora.Business.Services
+{
+    public class DadosConvidado
+    {
+        public string? Nome { get; set; }
+        public TipoConvidado Tipo { get; set; }
+        public bool NaoBebeAlcool { get; set; }
+        public bool NaoComeCarne { get; set; }
+        public bool ConfirmouPresenca { get; set; }
+        public bool JaPagou { get; set; }
+        public List<string>? Leva { get; set; }
+    }
+
+    public class DadosConvidadosEmLote
+    {
+        public List<string>? Nomes { get; set; }
+        public TipoConvidado Tipo { get; set; }
+    }
+
+    public static class ConvidadoNomeadoValidacao
+    {
+        public const int LimiteNome = 60;
+        public const int LimiteConvidados = 300;
+        public const int LimiteLeva = 40;
+
+        public static string ChaveDoItem(ItemCompra item) => $"{(int)item.Categoria}|{item.Nome}";
+
+        // Tira controles/quebras de linha e espaços repetidos; devolve null se sobrar nada.
+        public static string? NormalizarNome(string? nome)
+        {
+            if (string.IsNullOrWhiteSpace(nome)) return null;
+
+            var sb = new StringBuilder(nome.Length);
+            var espaco = false;
+            foreach (var c in nome)
+            {
+                if (char.IsControl(c) || char.IsWhiteSpace(c))
+                {
+                    espaco = sb.Length > 0;
+                    continue;
+                }
+                if (espaco) sb.Append(' ');
+                espaco = false;
+                sb.Append(c);
+            }
+
+            var limpo = sb.ToString();
+            return limpo.Length == 0 ? null : limpo;
+        }
+
+        public static string? ValidarNome(string? nome, out string normalizado)
+        {
+            normalizado = string.Empty;
+            var limpo = NormalizarNome(nome);
+            if (limpo == null) return "Informe o nome do convidado.";
+            if (limpo.Length > LimiteNome) return $"O nome pode ter no máximo {LimiteNome} caracteres.";
+            normalizado = limpo;
+            return null;
+        }
+
+        public static string? ValidarTipo(TipoConvidado tipo) =>
+            Enum.IsDefined(tipo) ? null : "Tipo de convidado inválido.";
+
+        // Item que saiu da lista de compras é descartado em silêncio (some do que a pessoa leva); repetidos também.
+        public static string? ValidarLeva(List<string>? leva, ISet<string> chavesDosItens, out List<string> limpa)
+        {
+            limpa = new List<string>();
+            if (leva == null || leva.Count == 0) return null;
+            if (leva.Count > LimiteLeva) return "Itens demais para uma pessoa levar.";
+
+            limpa = leva.Distinct().Where(chavesDosItens.Contains).ToList();
+            return null;
+        }
+
+        // Depois de editar o churrasco a lista de compras muda: fica só o que ainda existe.
+        public static List<string> ManterExistentes(IEnumerable<string> leva, ISet<string> chavesDosItens) =>
+            leva.Where(chavesDosItens.Contains).ToList();
+    }
+}

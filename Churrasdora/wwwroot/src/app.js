@@ -2589,6 +2589,10 @@ function definirModoLoteConvidado(ativo) {
 }
 
 function abrirAdicionarConvidado() {
+    if (limpezaPendenteId && limpezaPendenteId === churrascoConvidadosAtual?.id) {
+        showToast('Termine a limpeza da lista ou toque em Desfazer antes de adicionar.', 'error');
+        return;
+    }
     limparErroConvidado();
     document.getElementById('convidado-novo-nome').value = '';
     document.getElementById('convidado-lote-nomes').value = '';
@@ -2709,7 +2713,7 @@ function contagemDaLista() {
     return contagemDe(convidadosLista);
 }
 
-// Só pergunta quando a mudança de agora fez algum grupo passar do número do cálculo (quem já tinha passado e disse "só o nome" não é cobrado de novo); a pergunta lista todos os grupos que estão acima.
+// Pergunta quando a mudança de agora faz algum grupo passar do número do cálculo; a pergunta lista todos os grupos que estão acima.
 function excessosDoCalculo(listaAntes, listaDepois) {
     const antes = contagemDe(listaAntes);
     const depois = contagemDe(listaDepois);
@@ -2728,7 +2732,7 @@ function perguntarAjusteCalculo(excessos) {
         const item = document.createElement('li');
         item.innerHTML = '<b></b><span></span>';
         item.firstChild.textContent = excesso.rotulo;
-        item.lastChild.textContent = `${excesso.naLista} na lista, ${excesso.noCalculo} no cálculo`;
+        item.lastChild.textContent = `de ${excesso.noCalculo} para ${excesso.naLista}`;
         lista.appendChild(item);
     });
     document.getElementById('convidados-calculo-modal').classList.add('active');
@@ -2742,7 +2746,7 @@ function responderAjusteCalculo(resposta) {
     if (resolver) resolver(resposta);
 }
 
-// 'nada' (não passou do número), 'ajustar', 'so-nome' ou 'cancelar'
+// 'nada' (não passou do número), 'ajustar' ou 'cancelar'
 async function decidirAjusteDoCalculo(listaAntes, listaDepois) {
     const excessos = excessosDoCalculo(listaAntes, listaDepois);
     if (excessos.length === 0) return 'nada';
@@ -2822,9 +2826,6 @@ function atualizarResumoConvidados() {
         htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total);
 
     document.getElementById('convidados-acoes').hidden = total === 0;
-    const n = contagemDaLista();
-    document.getElementById('convidados-dica').textContent =
-        `Abre a edição com: Homens ${n.homens} · Mulheres ${n.mulheres} · Crianças ${n.criancas} · Sem álcool ${n.adultosSemAlcool} · Não comem carne ${n.naoComemCarne}.`;
 }
 
 function renderizarConvidados() {
@@ -3115,42 +3116,37 @@ function fecharLimparConvidados() {
     document.getElementById('convidados-limpar-modal').classList.remove('active');
 }
 
-async function confirmarLimparConvidados() {
+let limpezaPendenteId = null;
+
+function confirmarLimparConvidados() {
     const churras = churrascoConvidadosAtual;
-    const botao = document.getElementById('btn-confirmar-limpar-convidados');
-    botao.disabled = true;
-    try {
-        await chamarConvidados(churras.id, '', 'DELETE');
-        if (churras === churrascoConvidadosAtual) {
-            convidadosLista = [];
-            renderizarConvidados();
+    const anteriores = convidadosLista.slice();
+    fecharLimparConvidados();
+    if (anteriores.length === 0) return;
+
+    anteriores.forEach(c => convidadosRemovendo.add(c.id));
+    convidadosLista = [];
+    limpezaPendenteId = churras.id;
+    renderizarConvidados();
+
+    const devolver = () => {
+        anteriores.forEach(c => convidadosRemovendo.delete(c.id));
+        limpezaPendenteId = null;
+        if (churras !== churrascoConvidadosAtual) return;
+        convidadosLista = anteriores;
+        renderizarConvidados();
+    };
+
+    showUndoToast('Lista de convidados', 'limpa.', devolver, async () => {
+        try {
+            await chamarConvidados(churras.id, '', 'DELETE');
+            anteriores.forEach(c => convidadosRemovendo.delete(c.id));
+            limpezaPendenteId = null;
+        } catch (e) {
+            showToast(e.message, 'error');
+            devolver();
         }
-        fecharLimparConvidados();
-        showToast('Lista de convidados limpa.');
-    } catch (e) {
-        showToast(e.message, 'error');
-    } finally {
-        botao.disabled = false;
-    }
-}
-
-function preencherQuantidadesPelaLista() {
-    const churras = churrascoConvidadosAtual;
-    if (!churras || convidadosLista.length === 0) return;
-    if (!churrascosCarregados.some(c => c.id === churras.id)) {
-        showToast('Abra o churrasco pelo Histórico para editar as quantidades.', 'error');
-        return;
-    }
-
-    const n = contagemDaLista();
-    editarChurrasco(churras.id);
-    const campos = { qtdHomens: n.homens, qtdMulheres: n.mulheres, qtdCriancas: n.criancas, qtdAdultosSemAlcool: n.adultosSemAlcool, qtdNaoComemCarne: n.naoComemCarne };
-    Object.entries(campos).forEach(([id, valor]) => {
-        const campo = document.getElementById(id);
-        campo.value = valor || '';
-        campo.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    showToast('Quantidades preenchidas pela lista. Revise e toque em Atualizar Evento.');
+    }, 8000);
 }
 
 document.getElementById('convidado-editar-modal')?.addEventListener('input', limparErroConvidado);

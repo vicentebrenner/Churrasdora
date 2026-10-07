@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.131">
+    <link rel="stylesheet" href="styles.css?v=1.1.133">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -824,11 +824,7 @@
                     </div>
 
                     <div class="convidados-acoes" id="convidados-acoes" hidden>
-                        <button type="button" class="btn secondary-btn" onclick="preencherQuantidadesPelaLista()">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">edit</span> Usar a lista nas quantidades
-                        </button>
                         <button type="button" class="btn text-btn convidados-limpar" onclick="abrirLimparConvidados()">Limpar lista</button>
-                        <p class="convidados-dica" id="convidados-dica"></p>
                     </div>
 
                     <div id="convidados-lista"></div>
@@ -1394,7 +1390,7 @@
                     <span class="material-symbols-outlined">delete</span>
                 </div>
                 <p class="confirm-modal-text">
-                    Deseja apagar <b>todos os convidados</b> da lista deste churrasco? Isso não altera as quantidades nem a lista de compras.
+                    Deseja apagar <b>todos os convidados</b> da lista deste churrasco? Isso não altera as quantidades nem a lista de compras. Você terá alguns segundos para desfazer.
                 </p>
             </div>
             <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
@@ -1420,7 +1416,7 @@
                 </div>
                 <div class="convidados-lote" id="convidados-lote" hidden>
                     <div class="input-field">
-                        <label for="convidado-lote-nomes">Um nome por linha</label>
+                        <label for="convidado-lote-nomes">Um nome por linha ou separados por vírgula</label>
                         <textarea id="convidado-lote-nomes" rows="5"></textarea>
                     </div>
                 </div>
@@ -1448,7 +1444,7 @@
     <div id="convidados-calculo-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
             <div class="modal-header">
-                <h2>Passou do número do cálculo</h2>
+                <h2>Refazer o cálculo?</h2>
                 <button class="icon-btn" onclick="responderAjusteCalculo('cancelar')" aria-label="Fechar">
                     <span class="material-symbols-outlined">close</span>
                 </button>
@@ -1457,16 +1453,15 @@
                 <div class="confirm-icon-badge">
                     <span class="material-symbols-outlined">info</span>
                 </div>
-                <p class="confirm-modal-text">A lista passou do que está no cálculo do churrasco:</p>
+                <p class="confirm-modal-text">Com esse convidado, a lista passa do número do cálculo do churrasco:</p>
                 <ul class="convidados-calculo-lista" id="convidados-calculo-lista"></ul>
                 <p class="confirm-modal-text">
-                    Deseja ajustar o cálculo de carne, bebida e acompanhamentos para esses números? A lista de compras é
-                    recalculada e o que você já marcou como comprado continua marcado.
+                    Para adicionar, o cálculo de carne, bebida e acompanhamentos será refeito com esses números. A lista de compras
+                    é recalculada e o que você já marcou como comprado continua marcado.
                 </p>
             </div>
             <div class="modal-footer convidados-calculo-footer">
-                <button class="btn primary-btn" onclick="responderAjusteCalculo('ajustar')">Sim, ajustar o cálculo</button>
-                <button class="btn secondary-btn" onclick="responderAjusteCalculo('so-nome')">Só adicionar o nome</button>
+                <button class="btn primary-btn" onclick="responderAjusteCalculo('ajustar')">Sim, refazer o cálculo</button>
                 <button class="btn text-btn" onclick="responderAjusteCalculo('cancelar')">Cancelar</button>
             </div>
         </div>
@@ -1672,7 +1667,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=3"></script>
-    <script src="app.js?v=1.1.182"></script>
+    <script src="app.js?v=1.1.184"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

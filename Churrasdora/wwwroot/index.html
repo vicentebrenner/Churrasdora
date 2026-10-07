@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,rate_review,refresh,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.126">
+    <link rel="stylesheet" href="styles.css?v=1.1.127">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -809,36 +809,19 @@
 
                     <div class="convidados-resumo" id="convidados-resumo"></div>
 
-                    <form class="convidados-adicionar material-card" onsubmit="adicionarConvidado(event)" novalidate>
-                        <div class="input-field">
-                            <label for="convidado-novo-nome">Nome do convidado</label>
-                            <input type="text" id="convidado-novo-nome" maxlength="60" autocomplete="off" enterkeyhint="done">
-                        </div>
-                        <div class="segmentado" role="radiogroup" aria-label="Filtro da lista e tipo de quem for adicionado">
+                    <button type="button" class="btn primary-btn convidados-novo-botao" onclick="abrirAdicionarConvidado()">
+                        <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span> Adicionar convidado
+                    </button>
+
+                    <div class="convidados-filtro">
+                        <span class="convidado-bloco-titulo" id="convidados-filtro-rotulo">Mostrar</span>
+                        <div class="segmentado" role="radiogroup" aria-labelledby="convidados-filtro-rotulo">
                             <label><input type="radio" name="convidado-filtro" value="todos" checked onchange="aplicarFiltroConvidados()"><span>Todos</span></label>
                             <label><input type="radio" name="convidado-filtro" value="0" onchange="aplicarFiltroConvidados()"><span>Homem</span></label>
                             <label><input type="radio" name="convidado-filtro" value="1" onchange="aplicarFiltroConvidados()"><span>Mulher</span></label>
                             <label><input type="radio" name="convidado-filtro" value="2" onchange="aplicarFiltroConvidados()"><span>Criança</span></label>
                         </div>
-                        <p class="convidados-filtro-dica" id="convidados-filtro-dica"></p>
-                        <div class="convidados-marcas-novo">
-                            <label class="convidado-opcao"><input type="checkbox" id="convidado-novo-nao-bebe"><span>Não bebe álcool</span></label>
-                            <label class="convidado-opcao"><input type="checkbox" id="convidado-novo-nao-come-carne"><span>Não come carne</span></label>
-                        </div>
-                        <button type="submit" class="btn primary-btn convidados-adicionar-botao" id="btn-adicionar-convidado">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span> Adicionar
-                        </button>
-                        <button type="button" class="btn text-btn convidados-lote-toggle" id="btn-lote-convidados" aria-expanded="false" aria-controls="convidados-lote" onclick="alternarLoteConvidados()">
-                            Colar vários nomes de uma vez
-                        </button>
-                        <div class="convidados-lote" id="convidados-lote" hidden>
-                            <div class="input-field">
-                                <label for="convidado-lote-nomes">Um nome por linha (usa o tipo e as marcas escolhidos acima)</label>
-                                <textarea id="convidado-lote-nomes" rows="5"></textarea>
-                            </div>
-                            <button type="button" class="btn secondary-btn" id="btn-adicionar-lote" onclick="adicionarConvidadosEmLote()">Adicionar nomes</button>
-                        </div>
-                    </form>
+                    </div>
 
                     <div class="convidados-acoes" id="convidados-acoes" hidden>
                         <button type="button" class="btn secondary-btn" onclick="preencherQuantidadesPelaLista()">
@@ -1422,24 +1405,42 @@
         </div>
     </div>
 
-    <div id="convidados-tipo-modal" class="modal">
-        <div class="modal-surface material-card confirm-card" style="max-width: 400px;">
+    <div id="convidado-adicionar-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 480px;">
             <div class="modal-header">
-                <h2>Tipo do convidado</h2>
-                <button class="icon-btn" onclick="responderTipoConvidado(null)" aria-label="Fechar">
+                <h2>Adicionar convidado</h2>
+                <button class="icon-btn" onclick="fecharAdicionarConvidado()" aria-label="Fechar">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
-            <div class="modal-body">
-                <p class="confirm-modal-text" id="convidados-tipo-texto"></p>
-                <div class="convidados-tipo-opcoes">
-                    <button type="button" class="btn secondary-btn" onclick="responderTipoConvidado(0)">Homem</button>
-                    <button type="button" class="btn secondary-btn" onclick="responderTipoConvidado(1)">Mulher</button>
-                    <button type="button" class="btn secondary-btn" onclick="responderTipoConvidado(2)">Criança</button>
+            <form class="modal-body" onsubmit="confirmarAdicionarConvidado(event)" novalidate>
+                <div class="input-field" id="convidado-novo-nome-campo">
+                    <label for="convidado-novo-nome">Nome</label>
+                    <input type="text" id="convidado-novo-nome" maxlength="60" autocomplete="off" enterkeyhint="done">
                 </div>
-            </div>
-            <div class="modal-footer modal-footer-confirm">
-                <button class="btn text-btn" onclick="responderTipoConvidado(null)">Cancelar</button>
+                <div class="convidados-lote" id="convidados-lote" hidden>
+                    <div class="input-field">
+                        <label for="convidado-lote-nomes">Um nome por linha</label>
+                        <textarea id="convidado-lote-nomes" rows="5"></textarea>
+                    </div>
+                </div>
+                <button type="button" class="btn text-btn convidados-lote-toggle" id="btn-lote-convidados" aria-expanded="false" aria-controls="convidados-lote" onclick="alternarLoteConvidados()">Colar vários nomes de uma vez</button>
+                <div class="convidado-bloco">
+                    <span class="convidado-bloco-titulo" id="convidado-novo-tipo-rotulo">Tipo</span>
+                    <div class="segmentado" id="convidado-novo-tipo-grupo" role="radiogroup" aria-labelledby="convidado-novo-tipo-rotulo">
+                        <label><input type="radio" name="convidado-novo-tipo" value="0"><span>Homem</span></label>
+                        <label><input type="radio" name="convidado-novo-tipo" value="1"><span>Mulher</span></label>
+                        <label><input type="radio" name="convidado-novo-tipo" value="2"><span>Criança</span></label>
+                    </div>
+                </div>
+                <div class="convidado-bloco">
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-novo-nao-bebe"><span>Não bebe álcool</span></label>
+                    <label class="convidado-opcao"><input type="checkbox" id="convidado-novo-nao-come-carne"><span>Não come carne</span></label>
+                </div>
+            </form>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button type="button" class="btn text-btn" onclick="fecharAdicionarConvidado()">Cancelar</button>
+                <button type="button" class="btn primary-btn" id="btn-adicionar-convidado" onclick="confirmarAdicionarConvidado()">Adicionar</button>
             </div>
         </div>
     </div>
@@ -1671,7 +1672,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=3"></script>
-    <script src="app.js?v=1.1.179"></script>
+    <script src="app.js?v=1.1.180"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

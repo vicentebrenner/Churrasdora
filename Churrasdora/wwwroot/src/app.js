@@ -123,7 +123,7 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
     'convidados-calculo-modal': () => responderAjusteCalculo('cancelar'),
-    'convidados-tipo-modal': () => responderTipoConvidado(null)
+    'convidado-adicionar-modal': () => fecharAdicionarConvidado()
 };
 
 document.addEventListener('click', (event) => {
@@ -2518,7 +2518,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     convidadosLista = [];
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
-    reiniciarFormularioConvidado();
+    reiniciarFiltroConvidados();
     document.getElementById('convidados-resumo').innerHTML = '';
     document.getElementById('convidados-acoes').hidden = true;
     document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
@@ -2534,41 +2534,20 @@ function abrirChecklistDaAba() {
     abrirChecklist(churrascoConvidadosAtual, telaVoltarConvidados);
 }
 
-const TEXTO_TIPO_CONVIDADO = [
-    { singular: 'homem', plural: 'homens' },
-    { singular: 'mulher', plural: 'mulheres' },
-    { singular: 'criança', plural: 'crianças' }
-];
-
 let filtroConvidados = 'todos';
-let resolverTipoConvidado = null;
 
 function convidadosVisiveis() {
     return filtroConvidados === 'todos' ? convidadosLista : convidadosLista.filter(c => c.tipo === Number(filtroConvidados));
 }
 
-function atualizarDicaFiltroConvidados() {
-    const dica = document.getElementById('convidados-filtro-dica');
-    if (filtroConvidados === 'todos') {
-        dica.textContent = 'Mostrando todos. Ao adicionar, pergunto se é homem, mulher ou criança.';
-        return;
-    }
-    const texto = TEXTO_TIPO_CONVIDADO[Number(filtroConvidados)];
-    dica.textContent = `Mostrando só ${texto.plural}. Quem você adicionar entra como ${texto.singular}.`;
-}
-
 function aplicarFiltroConvidados() {
     filtroConvidados = document.querySelector('input[name="convidado-filtro"]:checked')?.value || 'todos';
-    atualizarDicaFiltroConvidados();
     renderizarConvidados();
 }
 
-function reiniciarFormularioConvidado() {
+function reiniciarFiltroConvidados() {
     filtroConvidados = 'todos';
     document.querySelector('input[name="convidado-filtro"][value="todos"]').checked = true;
-    document.getElementById('convidado-novo-nome').value = '';
-    limparMarcasNovoConvidado();
-    atualizarDicaFiltroConvidados();
 }
 
 function marcasNovoConvidado(tipo) {
@@ -2583,22 +2562,51 @@ function limparMarcasNovoConvidado() {
     document.getElementById('convidado-novo-nao-come-carne').checked = false;
 }
 
-function perguntarTipoConvidado(texto) {
-    document.getElementById('convidados-tipo-texto').textContent = texto;
-    document.getElementById('convidados-tipo-modal').classList.add('active');
-    return new Promise(resolve => { resolverTipoConvidado = resolve; });
+function definirModoLoteConvidado(ativo) {
+    document.getElementById('convidado-novo-nome-campo').hidden = ativo;
+    document.getElementById('convidados-lote').hidden = !ativo;
+    const alternar = document.getElementById('btn-lote-convidados');
+    alternar.setAttribute('aria-expanded', String(ativo));
+    alternar.textContent = ativo ? 'Adicionar um nome só' : 'Colar vários nomes de uma vez';
 }
 
-function responderTipoConvidado(tipo) {
-    document.getElementById('convidados-tipo-modal').classList.remove('active');
-    const resolver = resolverTipoConvidado;
-    resolverTipoConvidado = null;
-    if (resolver) resolver(tipo);
+function abrirAdicionarConvidado() {
+    limparErroConvidado();
+    document.getElementById('convidado-novo-nome').value = '';
+    document.getElementById('convidado-lote-nomes').value = '';
+    limparMarcasNovoConvidado();
+    definirModoLoteConvidado(false);
+    document.querySelectorAll('input[name="convidado-novo-tipo"]').forEach(radio => {
+        radio.checked = filtroConvidados !== 'todos' && radio.value === filtroConvidados;
+    });
+    document.getElementById('convidado-adicionar-modal').classList.add('active');
+    document.getElementById('convidado-novo-nome').focus({ preventScroll: true });
 }
 
-// Com o filtro em "Todos" o tipo de quem entra é perguntado; com um tipo escolhido, ele já vale. Devolve null se a pessoa cancelar.
-async function tipoParaNovosConvidados(texto) {
-    return filtroConvidados === 'todos' ? perguntarTipoConvidado(texto) : Number(filtroConvidados);
+function fecharAdicionarConvidado() {
+    limparErroConvidado();
+    document.getElementById('convidado-adicionar-modal').classList.remove('active');
+}
+
+function alternarLoteConvidados() {
+    const ativar = document.getElementById('convidados-lote').hidden;
+    limparErroConvidado();
+    definirModoLoteConvidado(ativar);
+    document.getElementById(ativar ? 'convidado-lote-nomes' : 'convidado-novo-nome').focus({ preventScroll: true });
+}
+
+function confirmarAdicionarConvidado(event) {
+    event?.preventDefault();
+    return document.getElementById('convidados-lote').hidden ? adicionarConvidado() : adicionarConvidadosEmLote();
+}
+
+// Devolve null (e marca o erro) se nenhum tipo foi escolhido.
+function tipoNovoConvidado() {
+    const escolhido = document.querySelector('input[name="convidado-novo-tipo"]:checked');
+    if (escolhido) return Number(escolhido.value);
+    const grupo = document.getElementById('convidado-novo-tipo-grupo');
+    marcarErroConvidado(grupo, 'Escolha se é homem, mulher ou criança.', grupo.parentElement);
+    return null;
 }
 
 
@@ -2858,7 +2866,7 @@ function marcarErroConvidado(campo, mensagem, ancora) {
 
 function limparErroConvidado() {
     document.getElementById('erro-convidado')?.remove();
-    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro').forEach(el => {
+    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro').forEach(el => {
         el.classList.remove('input-erro');
         el.removeAttribute('aria-invalid');
         el.removeAttribute('aria-describedby');
@@ -2886,13 +2894,14 @@ function nomeValido(texto, campo) {
     return nome;
 }
 
-async function adicionarConvidado(event) {
-    event.preventDefault();
+async function adicionarConvidado() {
     if (adicionandoConvidado) return;
     const churras = churrascoConvidadosAtual;
     const campo = document.getElementById('convidado-novo-nome');
     const nome = nomeValido(campo.value, campo);
     if (!nome) return;
+    const tipo = tipoNovoConvidado();
+    if (tipo === null) return;
     if (convidadosLista.length >= LIMITE_CONVIDADOS) {
         showToast(`A lista aceita no máximo ${LIMITE_CONVIDADOS} convidados.`, 'error');
         return;
@@ -2902,18 +2911,14 @@ async function adicionarConvidado(event) {
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const tipo = await tipoParaNovosConvidados(`Quem é ${nome}?`);
-        if (tipo === null) return;
         const marcas = marcasNovoConvidado(tipo);
-
         const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
         if (decisao === 'cancelar') return;
 
         const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas });
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
-            campo.value = '';
-            limparMarcasNovoConvidado();
+            fecharAdicionarConvidado();
             renderizarConvidados();
             if (decisao === 'ajustar') await ajustarCalculoPelaLista();
         }
@@ -2922,16 +2927,7 @@ async function adicionarConvidado(event) {
     } finally {
         adicionandoConvidado = false;
         botao.disabled = false;
-        campo.focus({ preventScroll: true });
     }
-}
-
-function alternarLoteConvidados() {
-    const bloco = document.getElementById('convidados-lote');
-    const abrir = bloco.hidden;
-    bloco.hidden = !abrir;
-    document.getElementById('btn-lote-convidados').setAttribute('aria-expanded', String(abrir));
-    if (abrir) document.getElementById('convidado-lote-nomes').focus();
 }
 
 function nomesDoLote(texto) {
@@ -2960,23 +2956,21 @@ async function adicionarConvidadosEmLote() {
         marcarErroConvidado(campo, `A lista aceita no máximo ${LIMITE_CONVIDADOS} convidados (cabem mais ${Math.max(0, cabem)}).`, campo.parentElement);
         return;
     }
+    const tipo = tipoNovoConvidado();
+    if (tipo === null) return;
 
-    const botao = document.getElementById('btn-adicionar-lote');
+    const botao = document.getElementById('btn-adicionar-convidado');
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const tipo = await tipoParaNovosConvidados(nomes.length === 1 ? `Quem é ${nomes[0]}?` : `Qual o tipo desses ${nomes.length} nomes?`);
-        if (tipo === null) return;
         const marcas = marcasNovoConvidado(tipo);
-
         const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
         if (decisao === 'cancelar') return;
 
         const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas });
         if (novos && churras === churrascoConvidadosAtual) {
             convidadosLista.push(...novos);
-            campo.value = '';
-            limparMarcasNovoConvidado();
+            fecharAdicionarConvidado();
             renderizarConvidados();
             showToast(`${novos.length} ${novos.length === 1 ? 'convidado adicionado' : 'convidados adicionados'}.`);
             if (decisao === 'ajustar') await ajustarCalculoPelaLista();
@@ -3139,6 +3133,7 @@ function preencherQuantidadesPelaLista() {
 }
 
 document.getElementById('convidado-editar-modal')?.addEventListener('input', limparErroConvidado);
+document.getElementById('convidado-adicionar-modal')?.addEventListener('input', limparErroConvidado);
 
 function abrirChecklist(churras, voltarPara = telaAtiva()) {
     telaVoltarChecklist = voltarPara;

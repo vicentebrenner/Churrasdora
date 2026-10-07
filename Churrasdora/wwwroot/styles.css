@@ -4981,47 +4981,18 @@ body.light-theme .input-field input.input-erro {
     margin-top: 10px;
 }
 
-.convidados-adicionar {
-    padding: 20px;
+.convidados-novo-botao {
+    width: 100%;
+    min-height: 52px;
     margin-bottom: 16px;
 }
 
-.convidados-adicionar .input-field {
-    margin-bottom: 12px;
-}
-
-.convidados-filtro-dica {
-    margin: 8px 0 12px;
-    font-size: 12px;
-    color: var(--md-sys-color-secondary-text);
-}
-
-.convidados-marcas-novo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 20px;
-    margin-bottom: 12px;
-}
-
-.convidados-adicionar-botao {
-    width: 100%;
-    min-height: 52px;
-}
-
-.convidados-tipo-opcoes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.convidados-tipo-opcoes .btn {
-    width: 100%;
-    padding: 14px 6px;
+.convidados-filtro {
+    margin-bottom: 16px;
 }
 
 .convidados-lote-toggle {
-    margin-top: 10px;
+    margin: 10px 0 16px;
     padding-left: 0;
     padding-right: 0;
     font-size: 13px;
@@ -5261,10 +5232,6 @@ body.light-theme .input-field input.input-erro {
 }
 
 @media (max-width: 420px) {
-    .convidados-adicionar {
-        padding: 16px;
-    }
-
     .convidados-stat-valor {
         font-size: 20px;
     }

@@ -4250,7 +4250,7 @@ function baixarAgendaIcs() {
     const c = churrascoExibindoModal;
     const d = dadosDaAgenda(c);
     if (!d) {
-        showToast('Defina a data do churrasco para adicionar à agenda.', 'error');
+        showToast('Esse churrasco não tem data. Edite o churrasco e escolha a data para adicionar à agenda.', 'error');
         return;
     }
     // <a download> não funciona na WebView do Android: lá o botão Agenda abre o Google Agenda.
@@ -4272,7 +4272,7 @@ function baixarAgendaIcs() {
 function abrirGoogleAgenda() {
     const d = dadosDaAgenda(churrascoExibindoModal);
     if (!d) {
-        showToast('Defina a data do churrasco para adicionar à agenda.', 'error');
+        showToast('Esse churrasco não tem data. Edite o churrasco e escolha a data para adicionar à agenda.', 'error');
         return;
     }
     const params = new URLSearchParams({ action: 'TEMPLATE', text: d.titulo, dates: `${d.inicio}/${d.fim}`, details: d.descricao });
@@ -4289,9 +4289,8 @@ function ehLoginGoogle() {
 }
 
 function atualizarBotoesAgenda(ehEvento) {
-    const temData = ehEvento && !!dadosDaAgenda(churrascoExibindoModal);
     const nativo = document.documentElement.classList.contains('is-native-app');
-    document.getElementById('export-agenda-botoes')?.classList.toggle('oculto', !temData);
+    document.getElementById('export-agenda-botoes')?.classList.toggle('oculto', !ehEvento);
     const botaoGoogle = document.getElementById('btn-agenda-google');
     if (botaoGoogle) botaoGoogle.style.display = ehLoginGoogle() && !nativo ? '' : 'none';
 }

@@ -2520,7 +2520,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     limparErroConvidado();
     reiniciarFiltroConvidados();
     document.getElementById('convidados-resumo').innerHTML = '';
-    document.getElementById('convidados-acoes').hidden = true;
+    document.getElementById('btn-limpar-convidados').hidden = true;
     document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
     navigate('convidados-section');
     carregarConvidados();
@@ -2825,7 +2825,7 @@ function atualizarResumoConvidados() {
         htmlEstatisticaConvidados('Confirmaram', convidadosLista.filter(c => c.confirmouPresenca).length, total) +
         htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total);
 
-    document.getElementById('convidados-acoes').hidden = total === 0;
+    document.getElementById('btn-limpar-convidados').hidden = total === 0;
 }
 
 function renderizarConvidados() {

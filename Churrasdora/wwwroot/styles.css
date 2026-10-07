@@ -4981,10 +4981,24 @@ body.light-theme .input-field input.input-erro {
     margin-top: 10px;
 }
 
-.convidados-novo-botao {
-    width: 100%;
-    min-height: 52px;
+.convidados-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-bottom: 16px;
+}
+
+.convidados-novo-botao {
+    flex: 1 1 auto;
+    min-height: 52px;
+    white-space: nowrap;
+}
+
+@media (min-width: 601px) {
+    .convidados-novo-botao {
+        flex: 0 0 auto;
+        min-width: 260px;
+    }
 }
 
 .convidados-filtro {
@@ -5054,18 +5068,14 @@ body.light-theme .input-field input.input-erro {
     outline-offset: 1px;
 }
 
-.convidados-acoes {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 8px;
-}
-
-.convidados-acoes[hidden] {
-    display: none;
-}
-
 .convidados-limpar {
+    margin-left: auto;
+    white-space: nowrap;
     color: var(--md-sys-color-error);
+}
+
+.convidados-limpar[hidden] {
+    display: none;
 }
 
 .convidado-card {
@@ -5226,6 +5236,17 @@ body.light-theme .input-field input.input-erro {
     .convidados-stat-valor {
         font-size: 20px;
     }
+
+    .convidados-novo-botao {
+        padding-left: 14px;
+        padding-right: 14px;
+        font-size: 14px;
+    }
+
+    .convidados-limpar {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
 }
 
 .convidados-calculo-lista {
@@ -5297,4 +5318,10 @@ body.light-theme .input-field input.input-erro {
 
 .checklist-header .subtitle {
     text-wrap: balance;
+}
+
+@media (max-width: 359px) {
+    .convidados-botao-complemento {
+        display: none;
+    }
 }

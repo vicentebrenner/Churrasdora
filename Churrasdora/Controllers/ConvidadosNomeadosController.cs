@@ -134,6 +134,8 @@ namespace Churrasdora.Controllers
                     ResultadoId = churrascoId,
                     Nome = nome,
                     Tipo = dados.Tipo,
+                    NaoBebeAlcool = dados.NaoBebeAlcool,
+                    NaoComeCarne = dados.NaoComeCarne,
                     DataCriacao = agora.AddMilliseconds(i)
                 }).ToList();
                 await _repositorio.AdicionarAsync(novos);

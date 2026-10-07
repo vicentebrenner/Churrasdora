@@ -22,6 +22,8 @@ namespace Churrasdora.Business.Services
     {
         public List<string>? Nomes { get; set; }
         public TipoConvidado Tipo { get; set; }
+        public bool NaoBebeAlcool { get; set; }
+        public bool NaoComeCarne { get; set; }
     }
 
     public static class ConvidadoNomeadoValidacao

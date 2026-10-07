@@ -122,7 +122,8 @@ const FECHAR_MODAL_POR_ID = {
     'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
-    'convidados-calculo-modal': () => responderAjusteCalculo('cancelar')
+    'convidados-calculo-modal': () => responderAjusteCalculo('cancelar'),
+    'convidados-tipo-modal': () => responderTipoConvidado(null)
 };
 
 document.addEventListener('click', (event) => {
@@ -2517,6 +2518,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     convidadosLista = [];
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
+    reiniciarFormularioConvidado();
     document.getElementById('convidados-resumo').innerHTML = '';
     document.getElementById('convidados-acoes').hidden = true;
     document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
@@ -2531,6 +2533,74 @@ function abrirConvidadosDaAba() {
 function abrirChecklistDaAba() {
     abrirChecklist(churrascoConvidadosAtual, telaVoltarConvidados);
 }
+
+const TEXTO_TIPO_CONVIDADO = [
+    { singular: 'homem', plural: 'homens' },
+    { singular: 'mulher', plural: 'mulheres' },
+    { singular: 'criança', plural: 'crianças' }
+];
+
+let filtroConvidados = 'todos';
+let resolverTipoConvidado = null;
+
+function convidadosVisiveis() {
+    return filtroConvidados === 'todos' ? convidadosLista : convidadosLista.filter(c => c.tipo === Number(filtroConvidados));
+}
+
+function atualizarDicaFiltroConvidados() {
+    const dica = document.getElementById('convidados-filtro-dica');
+    if (filtroConvidados === 'todos') {
+        dica.textContent = 'Mostrando todos. Ao adicionar, pergunto se é homem, mulher ou criança.';
+        return;
+    }
+    const texto = TEXTO_TIPO_CONVIDADO[Number(filtroConvidados)];
+    dica.textContent = `Mostrando só ${texto.plural}. Quem você adicionar entra como ${texto.singular}.`;
+}
+
+function aplicarFiltroConvidados() {
+    filtroConvidados = document.querySelector('input[name="convidado-filtro"]:checked')?.value || 'todos';
+    atualizarDicaFiltroConvidados();
+    renderizarConvidados();
+}
+
+function reiniciarFormularioConvidado() {
+    filtroConvidados = 'todos';
+    document.querySelector('input[name="convidado-filtro"][value="todos"]').checked = true;
+    document.getElementById('convidado-novo-nome').value = '';
+    limparMarcasNovoConvidado();
+    atualizarDicaFiltroConvidados();
+}
+
+function marcasNovoConvidado(tipo) {
+    return {
+        naoBebeAlcool: tipo !== 2 && document.getElementById('convidado-novo-nao-bebe').checked,
+        naoComeCarne: document.getElementById('convidado-novo-nao-come-carne').checked
+    };
+}
+
+function limparMarcasNovoConvidado() {
+    document.getElementById('convidado-novo-nao-bebe').checked = false;
+    document.getElementById('convidado-novo-nao-come-carne').checked = false;
+}
+
+function perguntarTipoConvidado(texto) {
+    document.getElementById('convidados-tipo-texto').textContent = texto;
+    document.getElementById('convidados-tipo-modal').classList.add('active');
+    return new Promise(resolve => { resolverTipoConvidado = resolve; });
+}
+
+function responderTipoConvidado(tipo) {
+    document.getElementById('convidados-tipo-modal').classList.remove('active');
+    const resolver = resolverTipoConvidado;
+    resolverTipoConvidado = null;
+    if (resolver) resolver(tipo);
+}
+
+// Com o filtro em "Todos" o tipo de quem entra é perguntado; com um tipo escolhido, ele já vale. Devolve null se a pessoa cancelar.
+async function tipoParaNovosConvidados(texto) {
+    return filtroConvidados === 'todos' ? perguntarTipoConvidado(texto) : Number(filtroConvidados);
+}
+
 
 async function carregarConvidados() {
     const churras = churrascoConvidadosAtual;
@@ -2732,11 +2802,13 @@ function atualizarResumoConvidados() {
 
 function renderizarConvidados() {
     const lista = document.getElementById('convidados-lista');
-    lista.innerHTML = convidadosLista.length === 0
-        ? '<div class="empty-state">Nenhum convidado ainda.<br>Adicione os nomes acima.</div>'
-        : convidadosLista.map(htmlConvidado).join('');
+    const visiveis = convidadosVisiveis();
+    if (convidadosLista.length === 0) lista.innerHTML = '<div class="empty-state">Nenhum convidado ainda.<br>Adicione os nomes acima.</div>';
+    else if (visiveis.length === 0) lista.innerHTML = '<div class="empty-state">Nenhum convidado desse tipo.</div>';
+    else lista.innerHTML = visiveis.map(htmlConvidado).join('');
     atualizarResumoConvidados();
 }
+
 
 function atualizarCardConvidado(c) {
     const el = document.querySelector(`.convidado-card[data-convidado-id="${c.id}"]`);
@@ -2830,14 +2902,18 @@ async function adicionarConvidado(event) {
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const tipo = tipoSelecionado('convidado-novo-tipo');
-        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, { tipo, naoBebeAlcool: false, naoComeCarne: false }]);
+        const tipo = await tipoParaNovosConvidados(`Quem é ${nome}?`);
+        if (tipo === null) return;
+        const marcas = marcasNovoConvidado(tipo);
+
+        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
         if (decisao === 'cancelar') return;
 
-        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo });
+        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas });
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
             campo.value = '';
+            limparMarcasNovoConvidado();
             renderizarConvidados();
             if (decisao === 'ajustar') await ajustarCalculoPelaLista();
         }
@@ -2889,14 +2965,18 @@ async function adicionarConvidadosEmLote() {
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const tipo = tipoSelecionado('convidado-novo-tipo');
-        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, naoBebeAlcool: false, naoComeCarne: false }))]);
+        const tipo = await tipoParaNovosConvidados(nomes.length === 1 ? `Quem é ${nomes[0]}?` : `Qual o tipo desses ${nomes.length} nomes?`);
+        if (tipo === null) return;
+        const marcas = marcasNovoConvidado(tipo);
+
+        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
         if (decisao === 'cancelar') return;
 
-        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo });
+        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas });
         if (novos && churras === churrascoConvidadosAtual) {
             convidadosLista.push(...novos);
             campo.value = '';
+            limparMarcasNovoConvidado();
             renderizarConvidados();
             showToast(`${novos.length} ${novos.length === 1 ? 'convidado adicionado' : 'convidados adicionados'}.`);
             if (decisao === 'ajustar') await ajustarCalculoPelaLista();
@@ -2975,7 +3055,7 @@ async function salvarEdicaoConvidado() {
         const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
         if (salvo && convidadosLista.includes(c)) {
             Object.assign(c, salvo);
-            atualizarCardConvidado(c);
+            renderizarConvidados();
         }
         fecharEditarConvidado();
         if (salvo && decisao === 'ajustar') await ajustarCalculoPelaLista();

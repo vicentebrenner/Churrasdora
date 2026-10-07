@@ -5325,3 +5325,52 @@ body.light-theme .input-field input.input-erro {
         display: none;
     }
 }
+
+.convidados-progresso {
+    margin-bottom: 20px;
+}
+
+.convidados-progresso[hidden] {
+    display: none;
+}
+
+.convidados-progresso-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+}
+
+.convidados-prog-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+}
+
+.convidados-prog-rotulo {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convidados-prog-item strong {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.convidados-prog-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convidados-prog-item.completo .convidados-prog-status {
+    color: var(--md-sys-color-primary);
+}
+
+.convidados-prog-item.acima .convidados-prog-status {
+    color: var(--md-sys-color-error);
+}

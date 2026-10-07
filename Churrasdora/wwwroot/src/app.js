@@ -2819,6 +2819,51 @@ function htmlEstatisticaConvidados(rotulo, valor, total) {
     `;
 }
 
+const GRUPOS_NOMEADOS = CAMPOS_CALCULO.filter(({ campo }) => campo !== 'naoComemCarne');
+
+const TEXTO_VAZIO_POR_TIPO = [
+    { campo: 'homens', singular: 'homem', plural: 'homens' },
+    { campo: 'mulheres', singular: 'mulher', plural: 'mulheres' },
+    { campo: 'criancas', singular: 'criança', plural: 'crianças' }
+];
+
+// Quantos nomes já foram preenchidos em cada grupo do cálculo do churrasco.
+function htmlProgressoNomes() {
+    const nomeados = contagemDaLista();
+    const noCalculo = churrascoConvidadosAtual.convidados;
+    return GRUPOS_NOMEADOS.map(({ campo, rotulo }) => {
+        const previsto = noCalculo[campo] || 0;
+        const feitos = nomeados[campo];
+        if (previsto === 0 && feitos === 0) return '';
+
+        let estado = 'completo';
+        let texto = 'completo';
+        if (feitos > previsto) {
+            estado = 'acima';
+            texto = `${feitos - previsto} acima do cálculo`;
+        } else if (feitos < previsto) {
+            estado = '';
+            texto = previsto - feitos === 1 ? 'falta 1 nome' : `faltam ${previsto - feitos} nomes`;
+        }
+        return `<div class="convidados-prog-item ${estado}"><span class="convidados-prog-rotulo">${rotulo}</span><strong>${feitos} de ${previsto}</strong><span class="convidados-prog-status">${texto}</span></div>`;
+    }).join('');
+}
+
+function textoListaVazia() {
+    const noCalculo = churrascoConvidadosAtual.convidados;
+    if (filtroConvidados === 'todos') {
+        const total = GRUPOS_NOMEADOS.reduce((soma, { campo }) => soma + (noCalculo[campo] || 0), 0);
+        const comeco = total > 0
+            ? `O churrasco tem ${total} ${total === 1 ? 'convidado' : 'convidados'} no cálculo e nenhum tem nome ainda.`
+            : 'Nenhum convidado ainda.';
+        return `${comeco}<br>Toque em Adicionar convidado para começar.`;
+    }
+    const grupo = TEXTO_VAZIO_POR_TIPO[Number(filtroConvidados)];
+    const previsto = noCalculo[grupo.campo] || 0;
+    if (previsto === 0) return `Não há ${grupo.plural} no cálculo deste churrasco.`;
+    return `O churrasco tem ${previsto} ${previsto === 1 ? grupo.singular : grupo.plural} no cálculo, mas nenhum tem nome ainda.`;
+}
+
 function atualizarResumoConvidados() {
     const total = convidadosLista.length;
     document.getElementById('convidados-resumo').innerHTML = total === 0 ? '' :
@@ -2826,13 +2871,16 @@ function atualizarResumoConvidados() {
         htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total);
 
     document.getElementById('btn-limpar-convidados').hidden = total === 0;
+
+    const progresso = htmlProgressoNomes();
+    document.getElementById('convidados-progresso-grade').innerHTML = progresso;
+    document.getElementById('convidados-progresso').hidden = progresso === '';
 }
 
 function renderizarConvidados() {
     const lista = document.getElementById('convidados-lista');
     const visiveis = convidadosVisiveis();
-    if (convidadosLista.length === 0) lista.innerHTML = '<div class="empty-state">Nenhum convidado ainda.<br>Adicione os nomes acima.</div>';
-    else if (visiveis.length === 0) lista.innerHTML = '<div class="empty-state">Nenhum convidado desse tipo.</div>';
+    if (visiveis.length === 0) lista.innerHTML = `<div class="empty-state">${textoListaVazia()}</div>`;
     else lista.innerHTML = visiveis.map(htmlConvidado).join('');
     atualizarResumoConvidados();
 }

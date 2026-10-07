@@ -4852,3 +4852,9 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
         padding-right: 8px;
     }
 }
+
+@media (min-width: 601px) {
+    #export-modal .modal-footer .btn {
+        flex: 1 1 auto;
+    }
+}

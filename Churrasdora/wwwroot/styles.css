@@ -5292,3 +5292,21 @@ body.light-theme .input-field input.input-erro {
         gap: 2px;
     }
 }
+
+.convidado-cadeado {
+    display: none;
+    font-size: 18px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convidado-opcao-travada {
+    cursor: not-allowed;
+}
+
+.convidado-opcao-travada input {
+    cursor: not-allowed;
+}
+
+.convidado-opcao-travada .convidado-cadeado {
+    display: inline-block;
+}

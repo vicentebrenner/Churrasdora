@@ -2550,9 +2550,27 @@ function reiniciarFiltroConvidados() {
     document.querySelector('input[name="convidado-filtro"][value="todos"]').checked = true;
 }
 
+// Criança não bebe álcool: a marca fica ligada e travada (com cadeado) enquanto o tipo for Criança.
+const CAMPOS_ALCOOL = {
+    novo: { radio: 'convidado-novo-tipo', caixa: 'convidado-novo-nao-bebe' },
+    edicao: { radio: 'convidado-editar-tipo', caixa: 'convidado-editar-nao-bebe' }
+};
+
+function sincronizarAlcoolConvidado(qual, reiniciar = false) {
+    const { radio, caixa } = CAMPOS_ALCOOL[qual];
+    const crianca = document.querySelector(`input[name="${radio}"]:checked`)?.value === '2';
+    const marca = document.getElementById(caixa);
+    if (reiniciar) marca.disabled = false;
+    if (crianca && !marca.disabled) marca.dataset.antes = marca.checked ? '1' : '0';
+    if (!crianca && marca.disabled) marca.checked = marca.dataset.antes === '1';
+    if (crianca) marca.checked = true;
+    marca.disabled = crianca;
+    marca.closest('.convidado-opcao').classList.toggle('convidado-opcao-travada', crianca);
+}
+
 function marcasNovoConvidado(tipo) {
     return {
-        naoBebeAlcool: tipo !== 2 && document.getElementById('convidado-novo-nao-bebe').checked,
+        naoBebeAlcool: tipo === 2 || document.getElementById('convidado-novo-nao-bebe').checked,
         naoComeCarne: document.getElementById('convidado-novo-nao-come-carne').checked
     };
 }
@@ -2579,6 +2597,7 @@ function abrirAdicionarConvidado() {
     document.querySelectorAll('input[name="convidado-novo-tipo"]').forEach(radio => {
         radio.checked = filtroConvidados !== 'todos' && radio.value === filtroConvidados;
     });
+    sincronizarAlcoolConvidado('novo', true);
     document.getElementById('convidado-adicionar-modal').classList.add('active');
     document.getElementById('convidado-novo-nome').focus({ preventScroll: true });
 }
@@ -3011,6 +3030,8 @@ function abrirEditarConvidado(id) {
     document.getElementById('convidado-editar-nao-come-carne').checked = c.naoComeCarne;
     document.getElementById('convidado-editar-confirmou').checked = c.confirmouPresenca;
     document.getElementById('convidado-editar-pagou').checked = c.jaPagou;
+    document.getElementById('convidado-editar-nao-bebe').checked = c.naoBebeAlcool && c.tipo !== 2;
+    sincronizarAlcoolConvidado('edicao', true);
     document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
     document.getElementById('convidado-editar-modal').classList.add('active');
     document.getElementById('convidado-editar-nome').focus({ preventScroll: true });

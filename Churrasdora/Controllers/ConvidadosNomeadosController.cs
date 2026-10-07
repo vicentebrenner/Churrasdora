@@ -29,12 +29,15 @@ namespace Churrasdora.Controllers
 
         private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+        // Criança não bebe álcool: a marca vale sempre, mesmo que o cliente não mande (ou mande desligada).
+        private static bool NaoBebe(TipoConvidado tipo, bool marcado) => tipo == TipoConvidado.Crianca || marcado;
+
         private static object Dto(ConvidadoNomeado c) => new
         {
             id = c.Id,
             nome = c.Nome,
             tipo = (int)c.Tipo,
-            naoBebeAlcool = c.NaoBebeAlcool,
+            naoBebeAlcool = NaoBebe(c.Tipo, c.NaoBebeAlcool),
             naoComeCarne = c.NaoComeCarne,
             confirmouPresenca = c.ConfirmouPresenca,
             jaPagou = c.JaPagou,
@@ -81,7 +84,7 @@ namespace Churrasdora.Controllers
                     ResultadoId = churrascoId,
                     Nome = nome,
                     Tipo = dados.Tipo,
-                    NaoBebeAlcool = dados.NaoBebeAlcool,
+                    NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool),
                     NaoComeCarne = dados.NaoComeCarne,
                     ConfirmouPresenca = dados.ConfirmouPresenca,
                     JaPagou = dados.JaPagou,
@@ -134,7 +137,7 @@ namespace Churrasdora.Controllers
                     ResultadoId = churrascoId,
                     Nome = nome,
                     Tipo = dados.Tipo,
-                    NaoBebeAlcool = dados.NaoBebeAlcool,
+                    NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool),
                     NaoComeCarne = dados.NaoComeCarne,
                     DataCriacao = agora.AddMilliseconds(i)
                 }).ToList();
@@ -167,7 +170,7 @@ namespace Churrasdora.Controllers
 
                 convidado.Nome = nome;
                 convidado.Tipo = dados.Tipo;
-                convidado.NaoBebeAlcool = dados.NaoBebeAlcool;
+                convidado.NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool);
                 convidado.NaoComeCarne = dados.NaoComeCarne;
                 convidado.ConfirmouPresenca = dados.ConfirmouPresenca;
                 convidado.JaPagou = dados.JaPagou;

@@ -14,7 +14,6 @@ namespace Churrasdora.Controllers
         public string? Nome { get; set; }
         public int? Categoria { get; set; }
         public int? Unidade { get; set; }
-        public int? Publico { get; set; }
         public bool? Alcoolico { get; set; }
         public double? Rendimento { get; set; }
         public decimal? Preco { get; set; }
@@ -72,7 +71,6 @@ namespace Churrasdora.Controllers
             var ehBebida = (CategoriaItem)categoria == CategoriaItem.Bebida;
             if (ehBebida && modelo.Alcoolico == null) return "Informe se a bebida é alcoólica.";
             if (modelo.Unidade is not int unidade || !Enum.IsDefined(typeof(UnidadeProduto), unidade)) return "Unidade inválida.";
-            if (modelo.Publico is not int publico || !Enum.IsDefined(typeof(PublicoProduto), publico)) return "Público inválido.";
 
             var porPessoa = (UnidadeProduto)unidade is UnidadeProduto.Kg or UnidadeProduto.Litro;
             if (modelo.Rendimento is not double rendimento || double.IsNaN(rendimento) || double.IsInfinity(rendimento)) return "Informe o rendimento.";
@@ -84,7 +82,8 @@ namespace Churrasdora.Controllers
             produto.Nome = nome;
             produto.Categoria = (CategoriaItem)categoria;
             produto.Unidade = (UnidadeProduto)unidade;
-            produto.Publico = (PublicoProduto)publico;
+            // Quem bebe álcool são os adultos; o resto vale pra todos os convidados.
+            produto.Publico = ehBebida && modelo.Alcoolico == true ? PublicoProduto.Adultos : PublicoProduto.Todos;
             produto.Alcoolico = ehBebida && modelo.Alcoolico == true;
             produto.Rendimento = Math.Round(rendimento, 3);
             produto.Preco = Math.Round(preco, 2);

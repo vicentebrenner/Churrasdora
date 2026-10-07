@@ -1789,7 +1789,6 @@ let produtosAtuais = [];
 
 const PRODUTO_CATEGORIAS = [[3, 'Petisco'], [5, 'Bebida'], [6, 'Molho'], [7, 'Tempero'], [4, 'Outros']];
 const PRODUTO_UNIDADES = [[0, 'kg'], [1, 'litro'], [2, 'unidade'], [3, 'pacote']];
-const PRODUTO_PUBLICOS = [[0, 'Todos os convidados'], [1, 'Só adultos (homens e mulheres)'], [2, 'Só crianças e adultos sem álcool']];
 const rotuloProduto = (pares, valor) => (pares.find(([v]) => v === valor) || [0, '?'])[1];
 
 function textoRendimentoProduto(p) {
@@ -1874,13 +1873,10 @@ async function abrirEditorProduto(id) {
                         <option value="nao"${existente && existente.categoria === 5 && !existente.alcoolico ? ' selected' : ''}>Não</option>
                         <option value="sim"${existente && existente.categoria === 5 && existente.alcoolico ? ' selected' : ''}>Sim</option>
                     </select>
-                    <span class="novidade-dica">Alcoólica entra na divisão do valor só entre quem bebe.</span>
+                    <span class="novidade-dica">Alcoólica é calculada só para homens e mulheres e entra na divisão do valor só entre quem bebe.</span>
                 </label>
                 <label>Unidade de compra
                     <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
-                </label>
-                <label>Quem consome
-                    <select id="produto-publico">${opcoes(PRODUTO_PUBLICOS, existente ? existente.publico : 0)}</select>
                 </label>
                 <label><span id="produto-rendimento-rotulo"></span>
                     <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}" placeholder="Ex: 10">
@@ -1908,12 +1904,9 @@ async function abrirEditorProduto(id) {
 
             const selCategoria = document.getElementById('produto-categoria');
             const selAlcool = document.getElementById('produto-alcoolico');
-            const selPublico = document.getElementById('produto-publico');
             const campoAlcool = document.getElementById('produto-alcool-campo');
             const mostrarPergunta = () => { campoAlcool.style.display = parseInt(selCategoria.value, 10) === 5 ? '' : 'none'; };
             selCategoria.addEventListener('change', mostrarPergunta);
-            // Quem bebe álcool são os adultos: sugere esse público, que o admin ainda pode trocar.
-            selAlcool.addEventListener('change', () => { if (selAlcool.value === 'sim' && selPublico.value === '0') selPublico.value = '1'; });
             mostrarPergunta();
         },
         showCancelButton: true,
@@ -1936,7 +1929,6 @@ async function abrirEditorProduto(id) {
                 categoria,
                 alcoolico: categoria === 5 ? respostaAlcool === 'sim' : undefined,
                 unidade: parseInt(document.getElementById('produto-unidade').value, 10),
-                publico: parseInt(document.getElementById('produto-publico').value, 10),
                 rendimento,
                 preco
             };

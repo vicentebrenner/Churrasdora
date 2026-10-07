@@ -4992,7 +4992,7 @@ body.light-theme .input-field input.input-erro {
 }
 
 .convidados-lote-toggle {
-    margin: 10px 0 16px;
+    margin: 4px 0 16px;
     padding-left: 0;
     padding-right: 0;
     font-size: 13px;
@@ -5309,4 +5309,12 @@ body.light-theme .input-field input.input-erro {
 
 .convidado-opcao-travada .convidado-cadeado {
     display: inline-block;
+}
+
+#convidado-novo-nome-campo {
+    margin-bottom: 4px;
+}
+
+.checklist-header .subtitle {
+    text-wrap: balance;
 }

@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Business.Services;
 using Churrasdora.Interfaces.Repositorio;

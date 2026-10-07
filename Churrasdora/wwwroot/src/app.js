@@ -4180,6 +4180,30 @@ function formatarDataAgenda(ms, comHora) {
     return comHora ? `${dia}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00` : dia;
 }
 
+function descricaoDaAgenda(c) {
+    const g = c.convidados || {};
+    const plural = (n, singular, pluralTexto) => `${n} ${n === 1 ? singular : pluralTexto}`;
+    const total = (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0) + (g.adultosSemAlcool || 0);
+    const grupos = [
+        g.homens > 0 ? plural(g.homens, 'homem', 'homens') : null,
+        g.mulheres > 0 ? plural(g.mulheres, 'mulher', 'mulheres') : null,
+        g.criancas > 0 ? plural(g.criancas, 'criança', 'crianças') : null,
+        g.adultosSemAlcool > 0 ? `${g.adultosSemAlcool} sem álcool` : null
+    ].filter(Boolean).join(', ');
+    const semCarne = g.naoComemCarne > 0 ? ` (${plural(g.naoComemCarne, 'vegetariano/vegano', 'vegetarianos/veganos')})` : '';
+
+    const linhas = ['Churrasco planejado no Churrasdora.', ''];
+    if (total > 0) linhas.push(`👥 ${plural(total, 'convidado', 'convidados')}: ${grupos}${semCarne}`);
+
+    const carnes = calcularResumoCarnes(c.listaDeCompras || []);
+    if (carnes.length > 0) {
+        const totalKg = carnes.reduce((soma, r) => soma + r.kg, 0);
+        linhas.push(`🍖 Carnes: ${formatarKg(totalKg)} kg (${carnes.map(r => `${r.label} ${formatarKg(r.kg)} kg`).join(', ')})`);
+    }
+    if (c.valorTotal > 0) linhas.push(`💰 Total estimado: R$ ${formatarMoeda(c.valorTotal)}`);
+    return linhas.join('\n');
+}
+
 // Horário "flutuante" (sem fuso): a agenda mostra a hora digitada no fuso de quem abre.
 function dadosDaAgenda(c) {
     const data = /^(\d{4})-(\d{2})-(\d{2})/.exec(c?.dataEvento || '');
@@ -4189,15 +4213,13 @@ function dadosDaAgenda(c) {
     const inicio = Date.UTC(+data[1], +data[2] - 1, +data[3], hora ? +hora[1] : 0, hora ? +hora[2] : 0);
     const horas = Number(c.duracaoHoras) > 0 ? Number(c.duracaoHoras) : DURACAO_PADRAO_AGENDA_HORAS;
     const fim = diaInteiro ? inicio + 86400000 : inicio + horas * 3600000;
-    const g = c.convidados || {};
-    const total = (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0) + (g.adultosSemAlcool || 0);
     return {
         diaInteiro,
         inicio: formatarDataAgenda(inicio, !diaInteiro),
         fim: formatarDataAgenda(fim, !diaInteiro),
         titulo: c.nomeEvento || 'Churrasco',
         local: c.localEvento || '',
-        descricao: `Churrasco com ${total} ${total === 1 ? 'convidado' : 'convidados'}. Planejado no Churrasdora.`
+        descricao: descricaoDaAgenda(c)
     };
 }
 

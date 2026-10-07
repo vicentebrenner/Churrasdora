@@ -2005,7 +2005,7 @@ function renderizarListaComprasDetalhes() {
     if (container) {
         container.innerHTML = churras.listaDeCompras.map(item => `
             <div class="item-row">
-                <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+                <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                 <span>R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
                 <span class="item-row-acoes">${htmlBotoesAjusteItem(item)}</span>
             </div>
@@ -2375,7 +2375,7 @@ function renderizarChecklist() {
                 <div class="item-row${item.comprado ? ' item-comprado' : ''}" data-item-id="${item.id}">
                     <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
-                    <span class="item-row-nome">${item.nome} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
+                    <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
                     <span class="item-row-acoes">
                         ${htmlBotoesAjusteItem(item, true)}

@@ -28,6 +28,9 @@ namespace Churrasdora.Controllers
     {
         public const int LimiteNome = 40;
 
+        // O nome vai parar em HTML e em atributos onclick no app e no painel: esses caracteres abririam brecha de injeção.
+        private static readonly char[] CaracteresProibidosNoNome = { '<', '>', '&', '"', '\\', '`' };
+
         private static readonly CategoriaItem[] CategoriasPermitidas =
         {
             CategoriaItem.Petisco, CategoriaItem.Bebida, CategoriaItem.Molho, CategoriaItem.Tempero, CategoriaItem.Outros
@@ -61,6 +64,7 @@ namespace Churrasdora.Controllers
             if (nome.Length == 0) return "Informe o nome do produto.";
             if (nome.Length > LimiteNome) return $"O nome pode ter no máximo {LimiteNome} caracteres.";
             if (nome.Any(char.IsControl)) return "O nome contém caracteres inválidos.";
+            if (nome.IndexOfAny(CaracteresProibidosNoNome) >= 0) return "O nome não pode ter os caracteres < > & aspas duplas, barra invertida ou crase.";
 
             var normalizado = Normalizar(nome);
             if (normalizado.Length == 0) return "O nome precisa ter letras ou números.";

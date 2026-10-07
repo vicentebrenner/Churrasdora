@@ -90,6 +90,7 @@ let churrascosCarregados = [];
 let churrascoEditandoId = null;
 let churrascoExibindoModal = null;
 let churrascoChecklistAtual = null;
+let detalhesDesatualizados = false;
 let telaVoltarDetalhes = 'history-section';
 let telaVoltarChecklist = 'history-section';
 let incluirCriancasDivisao = false;
@@ -120,7 +121,8 @@ const FECHAR_MODAL_POR_ID = {
     'feedback-modal': () => fecharFeedback(),
     'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
     'convidado-editar-modal': () => fecharEditarConvidado(),
-    'convidados-limpar-modal': () => fecharLimparConvidados()
+    'convidados-limpar-modal': () => fecharLimparConvidados(),
+    'convidados-calculo-modal': () => responderAjusteCalculo('cancelar')
 };
 
 document.addEventListener('click', (event) => {
@@ -294,6 +296,14 @@ function navigate(sectionId) {
         return;
     }
     
+    if (sectionId === 'detalhes-section' && detalhesDesatualizados && churrascoExibindoModal) {
+        detalhesDesatualizados = false;
+        const voltar = telaVoltarDetalhes;
+        abrirDetalhes(churrascoExibindoModal);
+        telaVoltarDetalhes = voltar;
+        return;
+    }
+
     document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
 
@@ -2448,9 +2458,13 @@ const filaSalvarConvidado = new Map();
 const convidadosRemovendo = new Set();
 
 async function chamarConvidados(churrascoId, caminho, metodo = 'GET', corpo = null) {
+    return chamarApiChurrasco(`/${churrascoId}/convidados${caminho}`, metodo, corpo);
+}
+
+async function chamarApiChurrasco(caminho, metodo = 'GET', corpo = null) {
     let res;
     try {
-        res = await fetch(`${API_URL}/churrasco/${churrascoId}/convidados${caminho}`, {
+        res = await fetch(`${API_URL}/churrasco${caminho}`, {
             method: metodo,
             headers: { 'Authorization': `Bearer ${currentToken}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
             body: corpo ? JSON.stringify(corpo) : undefined
@@ -2574,9 +2588,17 @@ function htmlConvidado(c) {
     `;
 }
 
-function contagemDaLista() {
+const CAMPOS_CALCULO = [
+    { campo: 'homens', rotulo: 'Homens' },
+    { campo: 'mulheres', rotulo: 'Mulheres' },
+    { campo: 'criancas', rotulo: 'Crianças' },
+    { campo: 'adultosSemAlcool', rotulo: 'Sem álcool' },
+    { campo: 'naoComemCarne', rotulo: 'Não comem carne' }
+];
+
+function contagemDe(lista) {
     const contagem = { homens: 0, mulheres: 0, criancas: 0, adultosSemAlcool: 0, naoComemCarne: 0 };
-    convidadosLista.forEach(c => {
+    lista.forEach(c => {
         if (c.tipo === 2) contagem.criancas++;
         else if (c.naoBebeAlcool) contagem.adultosSemAlcool++;
         else if (c.tipo === 1) contagem.mulheres++;
@@ -2585,6 +2607,105 @@ function contagemDaLista() {
     });
     return contagem;
 }
+
+function contagemDaLista() {
+    return contagemDe(convidadosLista);
+}
+
+// Só pergunta quando a mudança de agora fez algum grupo passar do número do cálculo (quem já tinha passado e disse "só o nome" não é cobrado de novo); a pergunta lista todos os grupos que estão acima.
+function excessosDoCalculo(listaAntes, listaDepois) {
+    const antes = contagemDe(listaAntes);
+    const depois = contagemDe(listaDepois);
+    const noCalculo = churrascoConvidadosAtual.convidados;
+    const acima = ({ campo }) => depois[campo] > (noCalculo[campo] || 0);
+    if (!CAMPOS_CALCULO.some(g => acima(g) && depois[g.campo] > antes[g.campo])) return [];
+    return CAMPOS_CALCULO.filter(acima).map(({ campo, rotulo }) => ({ rotulo, naLista: depois[campo], noCalculo: noCalculo[campo] || 0 }));
+}
+
+let resolverAjusteCalculo = null;
+
+function perguntarAjusteCalculo(excessos) {
+    const lista = document.getElementById('convidados-calculo-lista');
+    lista.innerHTML = '';
+    excessos.forEach(excesso => {
+        const item = document.createElement('li');
+        item.innerHTML = '<b></b><span></span>';
+        item.firstChild.textContent = excesso.rotulo;
+        item.lastChild.textContent = `${excesso.naLista} na lista, ${excesso.noCalculo} no cálculo`;
+        lista.appendChild(item);
+    });
+    document.getElementById('convidados-calculo-modal').classList.add('active');
+    return new Promise(resolve => { resolverAjusteCalculo = resolve; });
+}
+
+function responderAjusteCalculo(resposta) {
+    document.getElementById('convidados-calculo-modal').classList.remove('active');
+    const resolver = resolverAjusteCalculo;
+    resolverAjusteCalculo = null;
+    if (resolver) resolver(resposta);
+}
+
+// 'nada' (não passou do número), 'ajustar', 'so-nome' ou 'cancelar'
+async function decidirAjusteDoCalculo(listaAntes, listaDepois) {
+    const excessos = excessosDoCalculo(listaAntes, listaDepois);
+    if (excessos.length === 0) return 'nada';
+    return perguntarAjusteCalculo(excessos);
+}
+
+function atualizarChurrascoNaMemoria(fresco) {
+    [churrascoConvidadosAtual, churrascoChecklistAtual, churrascoExibindoModal, ...churrascosCarregados].forEach(c => {
+        if (c?.id === fresco.id) Object.assign(c, fresco);
+    });
+    if (churrascoExibindoModal?.id === fresco.id) detalhesDesatualizados = true;
+}
+
+async function ajustarCalculoPelaLista() {
+    const churras = churrascoConvidadosAtual;
+    try {
+        const atual = await chamarApiChurrasco(`/${churras.id}`);
+        if (!atual) return;
+
+        const n = contagemDaLista();
+        const convidados = {};
+        CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(atual.convidados[campo] || 0, n[campo]); });
+
+        const c = atual.configuracao;
+        const corpo = {
+            nomeEvento: atual.nomeEvento,
+            localEvento: atual.localEvento,
+            dataEvento: atual.dataEvento,
+            isNoite: atual.isNoite,
+            horarioEvento: atual.horarioEvento,
+            duracaoHoras: atual.duracaoHoras,
+            convidados,
+            configuracao: {
+                cortesBovinos: c.cortesBovinos || [],
+                cortesSuinos: c.cortesSuinos || [],
+                cortesFrango: c.cortesFrango || [],
+                cortesCordeiro: c.cortesCordeiro || [],
+                petiscos: c.petiscos || [],
+                calcularCarvao: c.calcularCarvao,
+                bebidas: c.bebidas || [],
+                itensExtras: c.itensExtras || [],
+                molhos: c.molhos || [],
+                temperos: c.temperos || [],
+                produtosGenericos: c.produtosGenericos || [],
+                margemExtra: c.margemExtra || 0
+            }
+        };
+        if (!(await chamarApiChurrasco(`/${churras.id}`, 'PUT', corpo))) return;
+
+        const fresco = await chamarApiChurrasco(`/${churras.id}`);
+        if (!fresco) return;
+        atualizarChurrascoNaMemoria(fresco);
+        carregarHistorico();
+        await carregarConvidados();
+        showToast('Cálculo ajustado. A lista de compras foi atualizada.');
+    } catch (e) {
+        showToast(`O convidado foi salvo, mas não consegui ajustar o cálculo: ${e.message}`, 'error');
+    }
+}
+
 
 function htmlEstatisticaConvidados(rotulo, valor, total) {
     const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
@@ -2709,11 +2830,16 @@ async function adicionarConvidado(event) {
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo: tipoSelecionado('convidado-novo-tipo') });
+        const tipo = tipoSelecionado('convidado-novo-tipo');
+        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, { tipo, naoBebeAlcool: false, naoComeCarne: false }]);
+        if (decisao === 'cancelar') return;
+
+        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo });
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
             campo.value = '';
             renderizarConvidados();
+            if (decisao === 'ajustar') await ajustarCalculoPelaLista();
         }
     } catch (e) {
         showToast(e.message, 'error');
@@ -2763,12 +2889,17 @@ async function adicionarConvidadosEmLote() {
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo: tipoSelecionado('convidado-novo-tipo') });
+        const tipo = tipoSelecionado('convidado-novo-tipo');
+        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, naoBebeAlcool: false, naoComeCarne: false }))]);
+        if (decisao === 'cancelar') return;
+
+        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo });
         if (novos && churras === churrascoConvidadosAtual) {
             convidadosLista.push(...novos);
             campo.value = '';
             renderizarConvidados();
             showToast(`${novos.length} ${novos.length === 1 ? 'convidado adicionado' : 'convidados adicionados'}.`);
+            if (decisao === 'ajustar') await ajustarCalculoPelaLista();
         }
     } catch (e) {
         showToast(e.message, 'error');
@@ -2837,12 +2968,17 @@ async function salvarEdicaoConvidado() {
     const botao = document.getElementById('btn-salvar-convidado');
     botao.disabled = true;
     try {
+        const listaDepois = convidadosLista.map(x => x === c ? { ...x, tipo: dados.tipo, naoBebeAlcool: dados.naoBebeAlcool, naoComeCarne: dados.naoComeCarne } : x);
+        const decisao = await decidirAjusteDoCalculo(convidadosLista, listaDepois);
+        if (decisao === 'cancelar') return;
+
         const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
         if (salvo && convidadosLista.includes(c)) {
             Object.assign(c, salvo);
             atualizarCardConvidado(c);
         }
         fecharEditarConvidado();
+        if (salvo && decisao === 'ajustar') await ajustarCalculoPelaLista();
     } catch (e) {
         showToast(e.message, 'error');
     } finally {

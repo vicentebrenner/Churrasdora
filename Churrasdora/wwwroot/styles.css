@@ -5262,3 +5262,37 @@ body.light-theme .input-field input.input-erro {
         margin-left: auto;
     }
 }
+
+.convidados-calculo-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin: 4px 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.convidados-calculo-lista li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--md-sys-color-primary-container);
+    font-size: 14px;
+}
+
+.convidados-calculo-lista li b {
+    color: var(--md-sys-color-primary);
+}
+
+.convidados-calculo-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.convidados-calculo-footer .btn {
+    width: 100%;
+}

@@ -7,6 +7,7 @@ namespace Churrasdora.Business.Models
 
         public int AdultosSemAlcool { get; set; } = 0;
         public int Criancas { get; set; } = 0;
+        public int NaoComemCarne { get; set; } = 0;
 
         public int CalcularTotalPessoas()
         {

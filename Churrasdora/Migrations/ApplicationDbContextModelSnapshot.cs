@@ -215,6 +215,9 @@ namespace Churrasdora.Migrations
                     b.Property<int>("Mulheres")
                         .HasColumnType("integer");
 
+                    b.Property<int>("NaoComemCarne")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.ToTable("Convidados");

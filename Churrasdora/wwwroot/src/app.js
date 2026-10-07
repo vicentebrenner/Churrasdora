@@ -710,7 +710,8 @@ async function criarChurrasco(e) {
             homens: parseInt(document.getElementById('qtdHomens').value) || 0,
             mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
             criancas: parseInt(document.getElementById('qtdCriancas').value) || 0,
-            adultosSemAlcool: parseInt(document.getElementById('qtdAdultosSemAlcool').value) || 0
+            adultosSemAlcool: parseInt(document.getElementById('qtdAdultosSemAlcool').value) || 0,
+            naoComemCarne: parseInt(document.getElementById('qtdNaoComemCarne').value) || 0
         },
         configuracao: {
             cortesBovinos: obterSelecionados('bovino'),
@@ -739,6 +740,10 @@ async function criarChurrasco(e) {
     }
     if (totalPessoas > 1000) {
         showToast("A quantidade máxima permitida é de 1.000 convidados.", "error");
+        return;
+    }
+    if (payload.convidados.naoComemCarne > totalPessoas) {
+        showToast("Quem não come carne não pode ser mais que o total de convidados.", "error");
         return;
     }
 
@@ -834,6 +839,7 @@ function editarChurrasco(id) {
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
     document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
     document.getElementById('qtdAdultosSemAlcool').value = churras.convidados.adultosSemAlcool || '';
+    document.getElementById('qtdNaoComemCarne').value = churras.convidados.naoComemCarne || '';
 
     document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);
 
@@ -1817,7 +1823,7 @@ function abrirDetalhes(churras) {
                     churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
                     churras.convidados.criancas > 0 ? `${churras.convidados.criancas} Crianças` : null,
                     churras.convidados.adultosSemAlcool > 0 ? `${churras.convidados.adultosSemAlcool} não bebem álcool` : null
-                ].filter(Boolean).join(', ')}
+                ].filter(Boolean).join(', ')}${churras.convidados.naoComemCarne > 0 ? ` (${churras.convidados.naoComemCarne} não comem carne)` : ''}
             </div>
         </div>
 
@@ -4099,7 +4105,8 @@ function abrirExportacaoWhatsApp() {
     texto += `📅 Data: ${dataStr}\n`;
     texto += `⏰ Horário: ${horario}\n`;
     texto += `📍 Local: ${local}\n\n`;
-    texto += `👥 Pessoas: ${convidados.join(', ')}\n\n`;
+    const semCarne = c.convidados.naoComemCarne > 0 ? ` (${c.convidados.naoComemCarne} não comem carne)` : '';
+    texto += `👥 Pessoas: ${convidados.join(', ')}${semCarne}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
     texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;
     if (divisaoAdultos.temSeparacao) {

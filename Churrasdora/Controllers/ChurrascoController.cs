@@ -80,6 +80,11 @@ namespace Churrasdora.Controllers
         private static bool DuracaoValida(int? horas) =>
             horas == null || (horas >= CalculadoraService.DuracaoMinimaHoras && horas <= CalculadoraService.DuracaoMaximaHoras);
 
+        private const string NaoComemCarneInvalidoMensagem = "A quantidade de convidados que não comem carne não pode passar do total de convidados.";
+
+        private static bool NaoComemCarneValido(Convidados? c) =>
+            c == null || (c.NaoComemCarne >= 0 && c.NaoComemCarne <= c.CalcularTotalPessoas());
+
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -113,6 +118,11 @@ namespace Churrasdora.Controllers
                 if (!DuracaoValida(request.DuracaoHoras))
                 {
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
+                if (!NaoComemCarneValido(request.Convidados))
+                {
+                    return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
                 }
 
                 var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
@@ -200,6 +210,11 @@ namespace Churrasdora.Controllers
                 if (!DuracaoValida(request.DuracaoHoras))
                 {
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
+                if (!NaoComemCarneValido(request.Convidados))
+                {
+                    return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
                 }
 
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

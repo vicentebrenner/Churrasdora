@@ -170,66 +170,69 @@ namespace Churrasdora.Business.Services
 
             // pesoTotalCarne é o orçamento teórico baseado em convidados; o carvão mais abaixo usa
             // resultado.TotalCarneKg (carne realmente selecionada), não este valor.
-            double pesoTotalCarne = CalcularPesoTotal(convidados) * redutorPetisco * fatorMargem * fatorDuracao;
+            double pesoTotalCarne = CalcularPesoTotal(convidados) * FracaoQueComeCarne(convidados) * redutorPetisco * fatorMargem * fatorDuracao;
 
-            bool temBovino = config.CortesBovinos.Count > 0;
-            bool temFrango = config.CortesFrango.Count > 0;
-            bool temSuino = config.CortesSuinos.Count > 0;
-            bool temCordeiro = config.CortesCordeiro.Count > 0;
-
-            double pesoBovino = temBovino ? pesoTotalCarne : 0;
-            double pesoFrango;
-            double pesoSuino;
-            double pesoCordeiro;
-
-            if (temBovino)
+            if (FracaoQueComeCarne(convidados) > 0)
             {
-                pesoFrango = temFrango ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
-                pesoSuino = temSuino ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
-                pesoCordeiro = temCordeiro ? pesoTotalCarne * ProporcaoCordeiro : 0;
-            }
-            else
-            {
-                double somaPesos = (temFrango ? PesoRelativoFrango : 0) + (temSuino ? PesoRelativoSuino : 0) + (temCordeiro ? PesoRelativoCordeiro : 0);
-                pesoFrango = (temFrango && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoFrango / somaPesos) : 0;
-                pesoSuino = (temSuino && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoSuino / somaPesos) : 0;
-                pesoCordeiro = (temCordeiro && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoCordeiro / somaPesos) : 0;
-            }
+                bool temBovino = config.CortesBovinos.Count > 0;
+                bool temFrango = config.CortesFrango.Count > 0;
+                bool temSuino = config.CortesSuinos.Count > 0;
+                bool temCordeiro = config.CortesCordeiro.Count > 0;
 
-            ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoBovino, config.CortesBovinos.Count, resultado);
-            ProcessarCategoria(config.CortesCordeiro, CategoriaItem.CarneCordeiro, pesoCordeiro, config.CortesCordeiro.Count, resultado);
+                double pesoBovino = temBovino ? pesoTotalCarne : 0;
+                double pesoFrango;
+                double pesoSuino;
+                double pesoCordeiro;
 
-            // Leitão é convertido para número de animais inteiros, não fração de peso -- por isso
-            // fica fora do ProcessarCategoria genérico (mesmo tratamento do Frango Inteiro abaixo).
-            bool temLeitao = config.CortesSuinos.Contains(CorteSuino.Leitao);
-            var cortesSuinosPorPeso = temLeitao
-                ? config.CortesSuinos.Where(c => c != CorteSuino.Leitao).ToList()
-                : config.CortesSuinos;
-            ProcessarCategoria(cortesSuinosPorPeso, CategoriaItem.CarneSuina, pesoSuino, config.CortesSuinos.Count, resultado);
+                if (temBovino)
+                {
+                    pesoFrango = temFrango ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
+                    pesoSuino = temSuino ? pesoTotalCarne * ProporcaoFrangoSuino : 0;
+                    pesoCordeiro = temCordeiro ? pesoTotalCarne * ProporcaoCordeiro : 0;
+                }
+                else
+                {
+                    double somaPesos = (temFrango ? PesoRelativoFrango : 0) + (temSuino ? PesoRelativoSuino : 0) + (temCordeiro ? PesoRelativoCordeiro : 0);
+                    pesoFrango = (temFrango && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoFrango / somaPesos) : 0;
+                    pesoSuino = (temSuino && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoSuino / somaPesos) : 0;
+                    pesoCordeiro = (temCordeiro && somaPesos > 0) ? pesoTotalCarne * (PesoRelativoCordeiro / somaPesos) : 0;
+                }
 
-            if (temLeitao)
-            {
-                double pesoDestinadoSuino = pesoSuino / config.CortesSuinos.Count;
-                double qtdLeitoes = Math.Ceiling(pesoDestinadoSuino / PesoMedioLeitaoKg);
-                double valorLeitao = qtdLeitoes * PesoMedioLeitaoKg * ObterPrecoMedio("Leitao");
-                AdicionarItemCompra(resultado, "Leitao", CategoriaItem.CarneSuina, qtdLeitoes, "unidade", valorLeitao);
-            }
+                ProcessarCategoria(config.CortesBovinos, CategoriaItem.CarneBovina, pesoBovino, config.CortesBovinos.Count, resultado);
+                ProcessarCategoria(config.CortesCordeiro, CategoriaItem.CarneCordeiro, pesoCordeiro, config.CortesCordeiro.Count, resultado);
 
-            // Frango Inteiro é vendido/comprado como ave inteira, não em fração de peso -- por isso
-            // sai do ProcessarCategoria genérico (que sempre deixa em "kg") e converte para número
-            // de aves, arredondando pra cima.
-            bool temFrangoInteiro = config.CortesFrango.Contains(CorteFrango.FrangoInteiro);
-            var cortesFrangoPorPeso = temFrangoInteiro
-                ? config.CortesFrango.Where(c => c != CorteFrango.FrangoInteiro).ToList()
-                : config.CortesFrango;
-            ProcessarCategoria(cortesFrangoPorPeso, CategoriaItem.CarneFrango, pesoFrango, config.CortesFrango.Count, resultado);
+                // Leitão é convertido para número de animais inteiros, não fração de peso -- por isso
+                // fica fora do ProcessarCategoria genérico (mesmo tratamento do Frango Inteiro abaixo).
+                bool temLeitao = config.CortesSuinos.Contains(CorteSuino.Leitao);
+                var cortesSuinosPorPeso = temLeitao
+                    ? config.CortesSuinos.Where(c => c != CorteSuino.Leitao).ToList()
+                    : config.CortesSuinos;
+                ProcessarCategoria(cortesSuinosPorPeso, CategoriaItem.CarneSuina, pesoSuino, config.CortesSuinos.Count, resultado);
 
-            if (temFrangoInteiro)
-            {
-                double pesoDestinado = pesoFrango / config.CortesFrango.Count;
-                double qtdAves = Math.Ceiling(pesoDestinado / PesoMedioFrangoInteiroKg);
-                double valorFrangoInteiro = qtdAves * PesoMedioFrangoInteiroKg * ObterPrecoMedio("FrangoInteiro");
-                AdicionarItemCompra(resultado, "FrangoInteiro", CategoriaItem.CarneFrango, qtdAves, "unidade", valorFrangoInteiro);
+                if (temLeitao)
+                {
+                    double pesoDestinadoSuino = pesoSuino / config.CortesSuinos.Count;
+                    double qtdLeitoes = Math.Ceiling(pesoDestinadoSuino / PesoMedioLeitaoKg);
+                    double valorLeitao = qtdLeitoes * PesoMedioLeitaoKg * ObterPrecoMedio("Leitao");
+                    AdicionarItemCompra(resultado, "Leitao", CategoriaItem.CarneSuina, qtdLeitoes, "unidade", valorLeitao);
+                }
+
+                // Frango Inteiro é vendido/comprado como ave inteira, não em fração de peso -- por isso
+                // sai do ProcessarCategoria genérico (que sempre deixa em "kg") e converte para número
+                // de aves, arredondando pra cima.
+                bool temFrangoInteiro = config.CortesFrango.Contains(CorteFrango.FrangoInteiro);
+                var cortesFrangoPorPeso = temFrangoInteiro
+                    ? config.CortesFrango.Where(c => c != CorteFrango.FrangoInteiro).ToList()
+                    : config.CortesFrango;
+                ProcessarCategoria(cortesFrangoPorPeso, CategoriaItem.CarneFrango, pesoFrango, config.CortesFrango.Count, resultado);
+
+                if (temFrangoInteiro)
+                {
+                    double pesoDestinado = pesoFrango / config.CortesFrango.Count;
+                    double qtdAves = Math.Ceiling(pesoDestinado / PesoMedioFrangoInteiroKg);
+                    double valorFrangoInteiro = qtdAves * PesoMedioFrangoInteiroKg * ObterPrecoMedio("FrangoInteiro");
+                    AdicionarItemCompra(resultado, "FrangoInteiro", CategoriaItem.CarneFrango, qtdAves, "unidade", valorFrangoInteiro);
+                }
             }
 
             int totalPessoas = convidados.CalcularTotalPessoas();
@@ -757,6 +760,13 @@ namespace Churrasdora.Business.Services
             {
                 _precosCache = new Dictionary<string, double>(PrecosMediosFallback);
             }
+        }
+
+        private static double FracaoQueComeCarne(Convidados c)
+        {
+            int total = c.CalcularTotalPessoas();
+            if (total <= 0) return 1.0;
+            return 1.0 - (Math.Clamp(c.NaoComemCarne, 0, total) / (double)total);
         }
 
         private double CalcularPesoTotal(Convidados c)

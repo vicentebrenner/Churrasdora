@@ -63,18 +63,11 @@ namespace Churrasdora.Business.Services
                 if (manterQuantidade || valorUnitarioAjustado.HasValue)
                     item.ValorAproximado = (valorUnitarioAjustado ?? valorUnitarioCalculado) * item.Quantidade;
 
-                double comprada = antigo.Comprado ? antigo.Quantidade : antigo.QuantidadeComprada;
+                double comprada = antigo.QuantidadeComprada > 0 ? antigo.QuantidadeComprada : (antigo.Comprado ? antigo.Quantidade : 0);
                 if (comprada <= 0) continue;
 
-                if (comprada >= item.Quantidade - Tolerancia)
-                {
-                    item.Comprado = true;
-                    item.QuantidadeComprada = item.Quantidade;
-                }
-                else
-                {
-                    item.QuantidadeComprada = comprada;
-                }
+                item.QuantidadeComprada = comprada;
+                item.Comprado = comprada >= item.Quantidade - Tolerancia;
             }
         }
     }

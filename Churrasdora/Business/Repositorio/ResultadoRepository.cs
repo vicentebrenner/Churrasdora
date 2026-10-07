@@ -231,22 +231,15 @@ namespace Churrasdora.Business.Repositorio
         }
 
         // A compra já feita vale pro item mesmo depois de mudar a quantidade: se a nova quantidade passa do que
-        // foi comprado, o item fica parcial (faltam X); senão continua comprado.
+        // foi comprado, o item fica parcial (faltam X); senão continua comprado. QuantidadeComprada nunca é
+        // reduzida (diminuir e voltar a aumentar não gera compra nova).
         private static void ReaplicarCompra(ItemCompra item, double quantidadeAnterior)
         {
-            double comprada = item.Comprado ? quantidadeAnterior : item.QuantidadeComprada;
+            double comprada = item.QuantidadeComprada > 0 ? item.QuantidadeComprada : (item.Comprado ? quantidadeAnterior : 0);
             if (comprada <= 0) return;
 
-            if (comprada >= item.Quantidade - 1e-6)
-            {
-                item.Comprado = true;
-                item.QuantidadeComprada = item.Quantidade;
-            }
-            else
-            {
-                item.Comprado = false;
-                item.QuantidadeComprada = comprada;
-            }
+            item.Comprado = comprada >= item.Quantidade - 1e-6;
+            item.QuantidadeComprada = comprada;
         }
 
         // Mesma divisão igualitária do CalculadoraService.ProcessarCategoria, mas sobre os itens que

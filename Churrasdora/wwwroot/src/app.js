@@ -4255,6 +4255,11 @@ function baixarAgendaIcs() {
         showToast('Defina a data do churrasco para adicionar à agenda.', 'error');
         return;
     }
+    // <a download> não funciona na WebView do Android: lá o botão Agenda abre o Google Agenda.
+    if (document.documentElement.classList.contains('is-native-app')) {
+        abrirGoogleAgenda();
+        return;
+    }
     const url = URL.createObjectURL(new Blob([gerarIcs(c, d)], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -4277,13 +4282,20 @@ function abrirGoogleAgenda() {
     window.open(`https://calendar.google.com/calendar/render?${params}`, '_blank', 'noopener');
 }
 
-// <a download> não funciona na WebView do Android (só o link do Google Agenda abre lá).
+function ehLoginGoogle() {
+    try {
+        return localStorage.getItem('churras_login_google') === '1';
+    } catch {
+        return false;
+    }
+}
+
 function atualizarBotoesAgenda(ehEvento) {
     const temData = ehEvento && !!dadosDaAgenda(churrascoExibindoModal);
     const nativo = document.documentElement.classList.contains('is-native-app');
     document.getElementById('export-agenda-botoes')?.classList.toggle('oculto', !temData);
-    const botaoIcs = document.getElementById('btn-agenda-ics');
-    if (botaoIcs) botaoIcs.style.display = nativo ? 'none' : '';
+    const botaoGoogle = document.getElementById('btn-agenda-google');
+    if (botaoGoogle) botaoGoogle.style.display = ehLoginGoogle() && !nativo ? '' : 'none';
 }
 
 function nomeArquivoExportacao(extensao) {

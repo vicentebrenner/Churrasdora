@@ -5190,8 +5190,10 @@ body.light-theme .input-field input.input-erro {
 .convidado-bloco-titulo {
     display: block;
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     color: var(--md-sys-color-secondary-text);
 }
 
@@ -5251,6 +5253,9 @@ body.light-theme .input-field input.input-erro {
 
     .convidados-acoes .secondary-btn {
         flex: 1 1 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+        font-size: 14px;
     }
 
     .convidados-limpar {

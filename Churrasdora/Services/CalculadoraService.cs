@@ -792,7 +792,7 @@ namespace Churrasdora.Business.Services
             });
         }
 
-        private string ObterNomeExibicao(string nomeEnum)
+        public static string ObterNomeExibicao(string nomeEnum)
         {
             return nomeEnum switch
             {

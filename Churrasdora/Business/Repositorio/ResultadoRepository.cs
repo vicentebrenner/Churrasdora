@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Churrasdora.Interfaces.Repositorio;
 using Churrasdora.Data;
 
@@ -158,12 +159,20 @@ namespace Churrasdora.Business.Repositorio
         {
             var item = await _context.ItensCompra
                 .Include(i => i.Resultado)
+                    .ThenInclude(r => r.Configuracao)
                 .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
             if (item == null) return false;
 
             var chave = Resultado.ChaveDoItem(item);
             if (!item.Resultado.ItensRemovidos.Contains(chave))
                 item.Resultado.ItensRemovidos = item.Resultado.ItensRemovidos.Append(chave).ToList();
+
+            var config = item.Resultado.Configuracao;
+            ChecklistEdicao.DesmarcarNaConfiguracao(config, item);
+
+            var idsProduto = await _context.ProdutosGenericos.Where(p => p.Nome == item.Nome).Select(p => p.Id).ToListAsync();
+            if (idsProduto.Count > 0)
+                config.ProdutosGenericos = config.ProdutosGenericos.Where(id => !idsProduto.Contains(id)).ToList();
 
             _context.ItensCompra.Remove(item);
             await _context.SaveChangesAsync();

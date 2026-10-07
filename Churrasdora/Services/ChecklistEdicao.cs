@@ -32,6 +32,29 @@ namespace Churrasdora.Business.Services
                 i.Nome, i.Categoria, i.UnidadeMedida, i.Quantidade, i.ValorAproximado, i.Comprado,
                 i.QuantidadeComprada, i.AjustadoPeloUsuario, i.QuantidadeAjustadaPeloUsuario, i.QuantidadeOriginal)).ToList();
 
+        // Tirar um item da lista também tira da seleção, pra tela de editar mostrar ele desmarcado.
+        // Produto genérico não está nessas listas (ver ResultadoRepository.RemoverItemCompraAsync).
+        public static void DesmarcarNaConfiguracao(Configuracao config, ItemCompra item)
+        {
+            bool Bate<T>(T valor) where T : struct, Enum => CalculadoraService.ObterNomeExibicao(valor.ToString()) == item.Nome;
+
+            switch (item.Categoria)
+            {
+                case CategoriaItem.CarneBovina: config.CortesBovinos = config.CortesBovinos.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.CarneSuina: config.CortesSuinos = config.CortesSuinos.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.CarneFrango: config.CortesFrango = config.CortesFrango.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.CarneCordeiro: config.CortesCordeiro = config.CortesCordeiro.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.Petisco: config.Petiscos = config.Petiscos.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.Bebida: config.Bebidas = config.Bebidas.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.Molho: config.Molhos = config.Molhos.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.Tempero: config.Temperos = config.Temperos.Where(v => !Bate(v)).ToList(); break;
+                case CategoriaItem.Outros:
+                    if (item.Nome == "Carvão") config.CalcularCarvao = false;
+                    else config.ItensExtras = config.ItensExtras.Where(v => !Bate(v)).ToList();
+                    break;
+            }
+        }
+
         // Item que o usuário tirou da lista continua fora depois de editar, enquanto ele seguir selecionado. Se a edição
         // desmarca o item, ele sai da lista de removidos e pode voltar numa edição futura. Devolve a lista de removidos atualizada.
         public static List<string> DescartarRemovidos(IEnumerable<string> removidos, ICollection<ItemCompra> novos)

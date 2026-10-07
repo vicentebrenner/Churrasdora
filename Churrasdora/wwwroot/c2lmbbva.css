@@ -1695,14 +1695,8 @@ a.sentry-issue-titulo:hover {
 .pf-entrada em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--admin-text-secondary); pointer-events: none; }
 .pf-entrada-prefixo input[type="text"] { padding-left: 40px; padding-right: 12px; }
 .pf-entrada-prefixo em { right: auto; left: 14px; }
-.pf-segmentos { display: flex; gap: 8px; }
-.pf-segmentos button {
-    flex: 1; height: 44px; border-radius: 10px; border: 1px solid var(--admin-border); background: rgba(255, 255, 255, 0.04);
-    color: var(--admin-text-primary); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.pf-segmentos button:hover { border-color: var(--admin-accent); }
-.pf-segmentos button.ativo { border-color: var(--admin-accent); background: rgba(255, 78, 0, 0.16); color: var(--admin-accent); }
-.pf-segmentos button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.22); }
+.pf-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--admin-text-primary); }
+.pf-check input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--admin-accent); cursor: pointer; }
+.pf-check small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--admin-text-secondary); opacity: 0.85; }
 .pf-dica { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-secondary); opacity: 0.85; }
 @media (max-width: 520px) { .produto-form { grid-template-columns: 1fr; gap: 16px; } }

@@ -1873,15 +1873,13 @@ async function abrirEditorProduto(id) {
                     <span>Unidade de compra</span>
                     <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
                 </label>
-                <div class="pf-campo pf-cheio" id="produto-alcool-campo" style="display:none;">
-                    <span>Essa bebida é alcoólica?</span>
-                    <input type="hidden" id="produto-alcoolico" value="${existente && existente.categoria === 5 ? (existente.alcoolico ? 'sim' : 'nao') : ''}">
-                    <div class="pf-segmentos" role="radiogroup" aria-label="Bebida alcoólica">
-                        <button type="button" role="radio" data-valor="nao">Não</button>
-                        <button type="button" role="radio" data-valor="sim">Sim</button>
-                    </div>
-                    <small>Conta só homens e mulheres e divide o valor só entre quem bebe.</small>
-                </div>
+                <label class="pf-check pf-cheio" id="produto-alcool-campo" style="display:none;">
+                    <input type="checkbox" id="produto-alcoolico"${existente && existente.categoria === 5 && existente.alcoolico ? ' checked' : ''}>
+                    <span>
+                        Bebida alcoólica
+                        <small>Conta só homens e mulheres e divide o valor só entre quem bebe.</small>
+                    </span>
+                </label>
                 <label class="pf-campo">
                     <span id="produto-rendimento-rotulo"></span>
                     <div class="pf-entrada">
@@ -1918,15 +1916,6 @@ async function abrirEditorProduto(id) {
 
             const selCategoria = document.getElementById('produto-categoria');
             const campoAlcool = document.getElementById('produto-alcool-campo');
-            const respostaAlcool = document.getElementById('produto-alcoolico');
-            const botoesAlcool = campoAlcool.querySelectorAll('.pf-segmentos button');
-            const pintarResposta = () => botoesAlcool.forEach(b => {
-                const marcado = b.dataset.valor === respostaAlcool.value;
-                b.classList.toggle('ativo', marcado);
-                b.setAttribute('aria-checked', marcado ? 'true' : 'false');
-            });
-            botoesAlcool.forEach(b => b.addEventListener('click', () => { respostaAlcool.value = b.dataset.valor; pintarResposta(); }));
-            pintarResposta();
             const mostrarPergunta = () => { campoAlcool.style.display = parseInt(selCategoria.value, 10) === 5 ? '' : 'none'; };
             selCategoria.addEventListener('change', mostrarPergunta);
             mostrarPergunta();
@@ -1945,12 +1934,10 @@ async function abrirEditorProduto(id) {
             const preco = lerNumeroProduto(document.getElementById('produto-preco').value);
             if (preco === null || preco < 0) { Swal.showValidationMessage('Informe o preço.'); return false; }
             const categoria = parseInt(document.getElementById('produto-categoria').value, 10);
-            const respostaAlcool = document.getElementById('produto-alcoolico').value;
-            if (categoria === 5 && !respostaAlcool) { Swal.showValidationMessage('Informe se a bebida é alcoólica.'); return false; }
             return {
                 nome,
                 categoria,
-                alcoolico: categoria === 5 ? respostaAlcool === 'sim' : undefined,
+                alcoolico: categoria === 5 ? document.getElementById('produto-alcoolico').checked : undefined,
                 unidade: parseInt(document.getElementById('produto-unidade').value, 10),
                 rendimento,
                 preco

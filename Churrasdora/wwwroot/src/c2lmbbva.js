@@ -1894,7 +1894,6 @@ async function abrirEditorProduto(id) {
                         <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}">
                     </div>
                 </label>
-                <p class="pf-dica" id="produto-dica"></p>
             </div>`,
         didOpen: () => {
             const selUnidade = document.getElementById('produto-unidade');
@@ -1902,14 +1901,9 @@ async function abrirEditorProduto(id) {
                 const unidade = parseInt(selUnidade.value, 10);
                 const nomeUnidade = rotuloProduto(PRODUTO_UNIDADES, unidade);
                 const porPessoa = unidade <= 1;
-                document.getElementById('produto-rendimento-rotulo').textContent = porPessoa ? 'Consumo por pessoa' : `1 ${nomeUnidade} serve`;
+                document.getElementById('produto-rendimento-rotulo').textContent = porPessoa ? 'Consumo por pessoa' : 'Serve quantas pessoas';
                 document.getElementById('produto-rendimento-sufixo').textContent = porPessoa ? (unidade === 0 ? 'kg' : 'L') : 'pessoas';
                 document.getElementById('produto-preco-rotulo').textContent = `Preço por ${nomeUnidade}`;
-                document.getElementById('produto-dica').textContent = unidade === 0
-                    ? 'Compra = pessoas × consumo por pessoa.'
-                    : unidade === 1
-                        ? 'Compra = pessoas × consumo por pessoa, arredondado pra cima.'
-                        : `Compra = pessoas ÷ pessoas por ${nomeUnidade}, arredondado pra cima. Aceita decimal (0,5 = 2 por pessoa).`;
             };
             selUnidade.addEventListener('change', atualizar);
             atualizar();

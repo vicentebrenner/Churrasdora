@@ -1698,5 +1698,4 @@ a.sentry-issue-titulo:hover {
 .pf-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--admin-text-primary); }
 .pf-check input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--admin-accent); cursor: pointer; }
 .pf-check small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--admin-text-secondary); opacity: 0.85; }
-.pf-dica { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-secondary); opacity: 0.85; }
 @media (max-width: 520px) { .produto-form { grid-template-columns: 1fr; gap: 16px; } }

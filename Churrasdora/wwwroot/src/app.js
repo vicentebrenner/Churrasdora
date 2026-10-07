@@ -2514,6 +2514,7 @@ function abrirExportacaoChecklist() {
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Checklist';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
+    atualizarBotoesAgenda(false);
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
 }
@@ -4141,6 +4142,7 @@ function abrirExportacaoWhatsApp() {
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para enviar aos seus convidados:';
+    atualizarBotoesAgenda(true);
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
 }
@@ -4169,6 +4171,119 @@ function compartilharWhatsAppDireto() {
     if (!textEl || !textEl.value) return;
     const textEncoded = encodeURIComponent(textEl.value);
     window.open(`https://api.whatsapp.com/send?text=${textEncoded}`, '_blank');
+}
+
+const DURACAO_PADRAO_AGENDA_HORAS = 4;
+
+function formatarDataAgenda(ms, comHora) {
+    const d = new Date(ms);
+    const p = n => String(n).padStart(2, '0');
+    const dia = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`;
+    return comHora ? `${dia}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00` : dia;
+}
+
+// Horário "flutuante" (sem fuso): a agenda mostra a hora digitada no fuso de quem abre.
+function dadosDaAgenda(c) {
+    const data = /^(\d{4})-(\d{2})-(\d{2})/.exec(c?.dataEvento || '');
+    if (!data) return null;
+    const hora = /^(\d{1,2}):(\d{2})/.exec(c.horarioEvento || '');
+    const diaInteiro = !hora;
+    const inicio = Date.UTC(+data[1], +data[2] - 1, +data[3], hora ? +hora[1] : 0, hora ? +hora[2] : 0);
+    const horas = Number(c.duracaoHoras) > 0 ? Number(c.duracaoHoras) : DURACAO_PADRAO_AGENDA_HORAS;
+    const fim = diaInteiro ? inicio + 86400000 : inicio + horas * 3600000;
+    const g = c.convidados || {};
+    const total = (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0) + (g.adultosSemAlcool || 0);
+    return {
+        diaInteiro,
+        inicio: formatarDataAgenda(inicio, !diaInteiro),
+        fim: formatarDataAgenda(fim, !diaInteiro),
+        titulo: c.nomeEvento || 'Churrasco',
+        local: c.localEvento || '',
+        descricao: `Churrasco com ${total} ${total === 1 ? 'convidado' : 'convidados'}. Planejado no Churrasdora.`
+    };
+}
+
+function escaparTextoIcs(texto) {
+    return String(texto).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+// Linhas do .ics têm no máximo 75 bytes; as seguintes começam com um espaço.
+function dobrarLinhaIcs(linha) {
+    const codificador = new TextEncoder();
+    let saida = '';
+    let atual = '';
+    let bytes = 0;
+    for (const caractere of linha) {
+        const tamanho = codificador.encode(caractere).length;
+        if (bytes + tamanho > 75) {
+            saida += atual + '\r\n ';
+            atual = '';
+            bytes = 1;
+        }
+        atual += caractere;
+        bytes += tamanho;
+    }
+    return saida + atual;
+}
+
+function gerarIcs(c, d) {
+    const agora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const quando = (nome, valor) => d.diaInteiro ? `${nome};VALUE=DATE:${valor}` : `${nome}:${valor}`;
+    const linhas = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Churrasdora//PT-BR',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${c.id || Date.now()}@churrasdora`,
+        `DTSTAMP:${agora}`,
+        quando('DTSTART', d.inicio),
+        quando('DTEND', d.fim),
+        `SUMMARY:${escaparTextoIcs(d.titulo)}`,
+        ...(d.local ? [`LOCATION:${escaparTextoIcs(d.local)}`] : []),
+        `DESCRIPTION:${escaparTextoIcs(d.descricao)}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+    ];
+    return linhas.map(dobrarLinhaIcs).join('\r\n') + '\r\n';
+}
+
+function baixarAgendaIcs() {
+    const c = churrascoExibindoModal;
+    const d = dadosDaAgenda(c);
+    if (!d) {
+        showToast('Defina a data do churrasco para adicionar à agenda.', 'error');
+        return;
+    }
+    const url = URL.createObjectURL(new Blob([gerarIcs(c, d)], { type: 'text/calendar;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivoExportacao('ics');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast('Arquivo baixado. Abra ele para adicionar o evento à agenda.', 'success');
+}
+
+function abrirGoogleAgenda() {
+    const d = dadosDaAgenda(churrascoExibindoModal);
+    if (!d) {
+        showToast('Defina a data do churrasco para adicionar à agenda.', 'error');
+        return;
+    }
+    const params = new URLSearchParams({ action: 'TEMPLATE', text: d.titulo, dates: `${d.inicio}/${d.fim}`, details: d.descricao });
+    if (d.local) params.set('location', d.local);
+    window.open(`https://calendar.google.com/calendar/render?${params}`, '_blank', 'noopener');
+}
+
+// <a download> não funciona na WebView do Android (só o link do Google Agenda abre lá).
+function atualizarBotoesAgenda(ehEvento) {
+    const temData = ehEvento && !!dadosDaAgenda(churrascoExibindoModal);
+    const nativo = document.documentElement.classList.contains('is-native-app');
+    document.getElementById('export-agenda-botoes')?.classList.toggle('oculto', !temData);
+    const botaoIcs = document.getElementById('btn-agenda-ics');
+    if (botaoIcs) botaoIcs.style.display = nativo ? 'none' : '';
 }
 
 function nomeArquivoExportacao(extensao) {

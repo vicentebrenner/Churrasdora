@@ -812,7 +812,7 @@
                     <form class="convidados-adicionar material-card" onsubmit="adicionarConvidado(event)" novalidate>
                         <div class="input-field">
                             <label for="convidado-novo-nome">Nome do convidado</label>
-                            <input type="text" id="convidado-novo-nome" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex: João">
+                            <input type="text" id="convidado-novo-nome" maxlength="60" autocomplete="off" enterkeyhint="done">
                         </div>
                         <div class="convidados-adicionar-linha">
                             <div class="segmentado" role="radiogroup" aria-label="Tipo de convidado">
@@ -830,7 +830,7 @@
                         <div class="convidados-lote" id="convidados-lote" hidden>
                             <div class="input-field">
                                 <label for="convidado-lote-nomes">Um nome por linha (usa o tipo escolhido acima)</label>
-                                <textarea id="convidado-lote-nomes" rows="5" placeholder="João&#10;Maria&#10;Pedro"></textarea>
+                                <textarea id="convidado-lote-nomes" rows="5"></textarea>
                             </div>
                             <button type="button" class="btn secondary-btn" id="btn-adicionar-lote" onclick="adicionarConvidadosEmLote()">Adicionar nomes</button>
                         </div>

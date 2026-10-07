@@ -2824,7 +2824,7 @@ function atualizarResumoConvidados() {
     document.getElementById('convidados-acoes').hidden = total === 0;
     const n = contagemDaLista();
     document.getElementById('convidados-dica').textContent =
-        `Abre a edição do churrasco com Homens ${n.homens}, Mulheres ${n.mulheres}, Crianças ${n.criancas}, Sem álcool ${n.adultosSemAlcool} e ${n.naoComemCarne} que não comem carne. Revise e salve.`;
+        `Abre a edição com: Homens ${n.homens} · Mulheres ${n.mulheres} · Crianças ${n.criancas} · Sem álcool ${n.adultosSemAlcool} · Não comem carne ${n.naoComemCarne}.`;
 }
 
 function renderizarConvidados() {

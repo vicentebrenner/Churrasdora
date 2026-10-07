@@ -4987,6 +4987,15 @@ body.light-theme .input-field input.input-erro {
     margin-bottom: 16px;
 }
 
+@media (min-width: 601px) {
+    .convidados-novo-botao {
+        width: auto;
+        min-width: 280px;
+        padding-left: 36px;
+        padding-right: 36px;
+    }
+}
+
 .convidados-filtro {
     margin-bottom: 16px;
 }

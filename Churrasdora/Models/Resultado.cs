@@ -32,12 +32,6 @@ namespace Churrasdora.Business.Models
 
         public List<ItemCompra> ListaDeCompras { get; set; } = new List<ItemCompra>();
 
-        // Itens que o usuário tirou da lista à mão ("categoria|nome"), pra editar o churrasco não trazer eles de volta.
-        [System.Text.Json.Serialization.JsonIgnore]
-        public List<string> ItensRemovidos { get; set; } = new List<string>();
-
-        public static string ChaveDoItem(ItemCompra item) => $"{(int)item.Categoria}|{item.Nome}";
-
         public int CalcularItensYaComprados()
         {
             return ListaDeCompras.Count(item => item.Comprado);

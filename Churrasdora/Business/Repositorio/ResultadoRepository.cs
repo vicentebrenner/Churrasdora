@@ -163,10 +163,6 @@ namespace Churrasdora.Business.Repositorio
                 .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
             if (item == null) return false;
 
-            var chave = Resultado.ChaveDoItem(item);
-            if (!item.Resultado.ItensRemovidos.Contains(chave))
-                item.Resultado.ItensRemovidos = item.Resultado.ItensRemovidos.Append(chave).ToList();
-
             var config = item.Resultado.Configuracao;
             ChecklistEdicao.DesmarcarNaConfiguracao(config, item);
 

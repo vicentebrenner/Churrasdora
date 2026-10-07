@@ -580,10 +580,6 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("IsNoite")
                         .HasColumnType("boolean");
 
-                    b.PrimitiveCollection<List<string>>("ItensRemovidos")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
                     b.Property<string>("LocalEvento")
                         .HasColumnType("text");
 

@@ -432,9 +432,9 @@
                                 </div>
                             </div>
                             <div class="input-field guests-sub">
-                                <label for="qtdNaoComemCarne">Desses, quantos não comem carne?</label>
-                                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdNaoComemCarne" placeholder="0">
-                                <p class="duracao-dica">Vegetarianos e veganos. Já estão contados acima; só a carne diminui.</p>
+                                <label for="qtdNaoComemCarne">Vegetarianos / veganos</label>
+                                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdNaoComemCarne" placeholder="0"
+                                    onfocus="mostrarInfoNaoComemCarne()">
                             </div>
                         </div>
 
@@ -989,6 +989,31 @@
         </div>
     </div>
 
+    <div id="info-nao-come-carne-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2>Vegetarianos e veganos</h2>
+                <button class="icon-btn" onclick="fecharInfoNaoComemCarne()" aria-label="Fechar explicação">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">info</span>
+                </div>
+                <p class="confirm-modal-text">
+                    Aqui você diz quantas pessoas <b>já contadas</b> em Homens, Mulheres ou Crianças
+                    não comem carne. Elas não entram de novo no total. Exemplo: com 6 Homens e 4 Mulheres,
+                    sendo 2 vegetarianos, preencha 6, 4 e 2 aqui. O app diminui só a quantidade de carne;
+                    petiscos, bebidas e acompanhamentos continuam contando todo mundo.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn primary-btn" onclick="fecharInfoNaoComemCarne()">Entendi</button>
+            </div>
+        </div>
+    </div>
+
     <div id="confirm-remover-item-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
             <div class="modal-header">
@@ -1448,7 +1473,7 @@
     <div id="toast-container" class="toast-container"></div>
 
     <script src="catalogo-itens.js?v=3"></script>
-    <script src="app.js?v=1.1.163"></script>
+    <script src="app.js?v=1.1.164"></script>
     <script src="capacitor-bridge.js?v=9"></script>
 </body>
 

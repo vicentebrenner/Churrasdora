@@ -1735,6 +1735,18 @@ function fecharInfoAdultosSemAlcool() {
     document.getElementById('info-adultos-sem-alcool-modal').classList.remove('active');
 }
 
+let infoNaoComemCarneJaMostrado = false;
+
+function mostrarInfoNaoComemCarne() {
+    if (infoNaoComemCarneJaMostrado) return;
+    infoNaoComemCarneJaMostrado = true;
+    document.getElementById('info-nao-come-carne-modal').classList.add('active');
+}
+
+function fecharInfoNaoComemCarne() {
+    document.getElementById('info-nao-come-carne-modal').classList.remove('active');
+}
+
 let churrascoParaDeletarId = null;
 
 function abrirConfirmacao(id, nomeEvento) {

@@ -1862,7 +1862,7 @@ async function abrirEditorProduto(id) {
         html: `
             <div class="combo-editor-campos">
                 <label>Nome
-                    <input type="text" id="produto-nome" maxlength="40" value="${escapeHtml(existente ? existente.nome : '')}" placeholder="Ex: Guaraná 2L">
+                    <input type="text" id="produto-nome" maxlength="40" value="${escapeHtml(existente ? existente.nome : '')}">
                 </label>
                 <label>Categoria
                     <select id="produto-categoria">${opcoes(PRODUTO_CATEGORIAS, existente ? existente.categoria : 3)}</select>
@@ -1879,10 +1879,10 @@ async function abrirEditorProduto(id) {
                     <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
                 </label>
                 <label><span id="produto-rendimento-rotulo"></span>
-                    <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}" placeholder="Ex: 10">
+                    <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}">
                 </label>
                 <label><span id="produto-preco-rotulo"></span>
-                    <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}" placeholder="Ex: 9,90">
+                    <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}">
                 </label>
             </div>
             <div class="novidade-dica" id="produto-dica" style="text-align:left;"></div>`,

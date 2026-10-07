@@ -4871,3 +4871,28 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
     font-weight: 500;
     color: var(--md-sys-color-secondary-text);
 }
+
+.input-field input.input-erro {
+    border-color: var(--md-sys-color-error);
+    box-shadow: 0 0 0 3px rgba(207, 102, 121, 0.18);
+}
+
+.campo-erro {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-sys-color-error);
+    scroll-margin-top: 96px;
+}
+
+.campo-erro .material-symbols-outlined {
+    font-size: 18px;
+}
+
+body.light-theme .input-field input.input-erro {
+    border-color: var(--md-sys-color-error);
+    box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.14);
+}

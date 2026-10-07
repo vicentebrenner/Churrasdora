@@ -697,6 +697,87 @@ function definirDuracaoEvento(horas) {
 
 let salvandoChurrasco = false;
 
+const GRUPO_CONVIDADOS = ['qtdHomens', 'qtdMulheres', 'qtdCriancas', 'qtdAdultosSemAlcool'];
+
+function limparErrosFormulario() {
+    document.querySelectorAll('#churrasco-form .campo-erro').forEach(el => el.remove());
+    document.querySelectorAll('#churrasco-form .input-erro').forEach(el => {
+        el.classList.remove('input-erro');
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+    });
+}
+
+// Marca os campos com problema e põe a frase embaixo de "ancora" (o bloco que contém os campos).
+function marcarErroFormulario(chave, campos, ancora, mensagem) {
+    campos.forEach(campo => {
+        campo.classList.add('input-erro');
+        campo.setAttribute('aria-invalid', 'true');
+        campo.setAttribute('aria-describedby', `erro-${chave}`);
+    });
+    const aviso = document.createElement('p');
+    aviso.className = 'campo-erro';
+    aviso.id = `erro-${chave}`;
+    aviso.setAttribute('role', 'alert');
+    aviso.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">error</span><span></span>`;
+    aviso.lastElementChild.textContent = mensagem;
+    ancora.appendChild(aviso);
+    return { campos, aviso };
+}
+
+// Devolve true se está tudo certo. Se não, marca TODOS os problemas e rola até o primeiro.
+function validarFormularioChurrasco(payload, totalPessoas) {
+    limparErrosFormulario();
+    const erros = [];
+    const porId = id => document.getElementById(id);
+
+    const nome = porId('nomeEvento');
+    if (!(payload.nomeEvento || '').trim()) {
+        erros.push(marcarErroFormulario('nome', [nome], nome.closest('.input-field'), 'Informe o nome do churrasco.'));
+    }
+
+    const camposGrupo = GRUPO_CONVIDADOS.map(porId);
+    const cartaoConvidados = porId('qtdHomens').closest('.section-card');
+    if (totalPessoas === 0) {
+        erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'Informe pelo menos 1 convidado.'));
+    } else if (totalPessoas > 1000) {
+        erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'O máximo é 1.000 convidados.'));
+    }
+
+    const veg = porId('qtdNaoComemCarne');
+    if (totalPessoas > 0 && payload.convidados.naoComemCarne > totalPessoas) {
+        erros.push(marcarErroFormulario('veg', [veg], veg.closest('.input-field'), 'Não pode passar do total de convidados.'));
+    }
+
+    if (erros.length === 0) return true;
+
+    const primeiro = erros[0];
+    primeiro.aviso.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    primeiro.campos[0].focus({ preventScroll: true });
+    return false;
+}
+
+function limparErroFormulario(chave) {
+    document.querySelectorAll(`#churrasco-form [aria-describedby="erro-${chave}"]`).forEach(el => {
+        el.classList.remove('input-erro');
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+    });
+    document.getElementById(`erro-${chave}`)?.remove();
+}
+
+// Corrigir um campo tira a marca de erro dele (mexer nos convidados também limpa o aviso do total e o dos vegetarianos).
+document.getElementById('churrasco-form')?.addEventListener('input', evento => {
+    const campo = evento.target;
+    if (GRUPO_CONVIDADOS.includes(campo.id)) {
+        limparErroFormulario('convidados');
+        limparErroFormulario('veg');
+        return;
+    }
+    const aviso = campo.getAttribute && campo.getAttribute('aria-describedby');
+    if (aviso && aviso.startsWith('erro-')) limparErroFormulario(aviso.slice(5));
+});
+
 async function criarChurrasco(e) {
     e.preventDefault();
     
@@ -734,18 +815,7 @@ async function criarChurrasco(e) {
     const btn = document.getElementById('btn-submit-churras');
 
     const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.adultosSemAlcool;
-    if (totalPessoas === 0) {
-        showToast("Por favor, informe a quantidade de convidados.", "error");
-        return;
-    }
-    if (totalPessoas > 1000) {
-        showToast("A quantidade máxima permitida é de 1.000 convidados.", "error");
-        return;
-    }
-    if (payload.convidados.naoComemCarne > totalPessoas) {
-        showToast("Quem não come carne não pode ser mais que o total de convidados.", "error");
-        return;
-    }
+    if (!validarFormularioChurrasco(payload, totalPessoas)) return;
 
     if (salvandoChurrasco) return;
     salvandoChurrasco = true;
@@ -914,6 +984,7 @@ function cancelarEdicao() {
         horarioInput.value = '';
     }
     document.getElementById('churrasco-form').reset();
+    limparErrosFormulario();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
     definirDuracaoEvento(4);
@@ -3232,6 +3303,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
 
     document.getElementById('auth-form').reset();
     document.getElementById('churrasco-form').reset();
+    limparErrosFormulario();
     definirDuracaoEvento(4);
     resetarAccordion();
     combosCache = null;

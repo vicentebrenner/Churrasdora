@@ -1671,3 +1671,38 @@ a.sentry-issue-titulo:hover {
 .novidade-alcance-info { display: block; font-size: 12px; color: var(--admin-text-secondary); }
 .combo-oculto-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.12); color: var(--admin-text-secondary); vertical-align: middle; }
 .combo-linha-oculta td:not(:last-child) { opacity: 0.6; }
+
+/* Editor de produto (Produtos novos): grade de 2 colunas, campos do mesmo tamanho, 1 coluna no celular */
+.produto-form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; text-align: left; }
+.pf-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.pf-cheio { grid-column: 1 / -1; }
+.pf-campo > span { font-size: 13px; font-weight: 600; color: var(--admin-text-secondary); }
+.pf-campo small { font-size: 12px; color: var(--admin-text-secondary); opacity: 0.85; }
+.produto-form input[type="text"], .produto-form select {
+    width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; margin: 0;
+    border-radius: 10px; border: 1px solid var(--admin-border); background-color: rgba(255, 255, 255, 0.04);
+    color: var(--admin-text-primary); font-family: inherit; font-size: 15px;
+}
+.produto-form select {
+    appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23bbbbbb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+}
+.produto-form select option { background: var(--admin-surface); color: var(--admin-text-primary); }
+.produto-form input[type="text"]:focus, .produto-form select:focus { outline: none; border-color: var(--admin-accent); box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.22); }
+.pf-entrada { position: relative; }
+.pf-entrada input[type="text"] { padding-right: 70px; }
+.pf-entrada em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--admin-text-secondary); pointer-events: none; }
+.pf-entrada-prefixo input[type="text"] { padding-left: 40px; padding-right: 12px; }
+.pf-entrada-prefixo em { right: auto; left: 14px; }
+.pf-segmentos { display: flex; gap: 8px; }
+.pf-segmentos button {
+    flex: 1; height: 44px; border-radius: 10px; border: 1px solid var(--admin-border); background: rgba(255, 255, 255, 0.04);
+    color: var(--admin-text-primary); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pf-segmentos button:hover { border-color: var(--admin-accent); }
+.pf-segmentos button.ativo { border-color: var(--admin-accent); background: rgba(255, 78, 0, 0.16); color: var(--admin-accent); }
+.pf-segmentos button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 78, 0, 0.22); }
+.pf-dica { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-secondary); opacity: 0.85; }
+@media (max-width: 520px) { .produto-form { grid-template-columns: 1fr; gap: 16px; } }

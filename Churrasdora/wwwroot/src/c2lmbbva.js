@@ -1860,54 +1860,77 @@ async function abrirEditorProduto(id) {
         title: existente ? 'Editar produto' : 'Novo produto',
         width: 'min(620px, 96vw)',
         html: `
-            <div class="combo-editor-campos">
-                <label>Nome
-                    <input type="text" id="produto-nome" maxlength="40" value="${escapeHtml(existente ? existente.nome : '')}">
+            <div class="produto-form">
+                <label class="pf-campo pf-cheio">
+                    <span>Nome</span>
+                    <input type="text" id="produto-nome" maxlength="40" autocomplete="off" value="${escapeHtml(existente ? existente.nome : '')}">
                 </label>
-                <label>Categoria
+                <label class="pf-campo">
+                    <span>Categoria</span>
                     <select id="produto-categoria">${opcoes(PRODUTO_CATEGORIAS, existente ? existente.categoria : 3)}</select>
                 </label>
-                <label id="produto-alcool-campo" style="display:none;">Essa bebida é alcoólica?
-                    <select id="produto-alcoolico">
-                        <option value="">Selecione</option>
-                        <option value="nao"${existente && existente.categoria === 5 && !existente.alcoolico ? ' selected' : ''}>Não</option>
-                        <option value="sim"${existente && existente.categoria === 5 && existente.alcoolico ? ' selected' : ''}>Sim</option>
-                    </select>
-                    <span class="novidade-dica">Alcoólica é calculada só para homens e mulheres e entra na divisão do valor só entre quem bebe.</span>
-                </label>
-                <label>Unidade de compra
+                <label class="pf-campo">
+                    <span>Unidade de compra</span>
                     <select id="produto-unidade">${opcoes(PRODUTO_UNIDADES, existente ? existente.unidade : 2)}</select>
                 </label>
-                <label><span id="produto-rendimento-rotulo"></span>
-                    <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}">
+                <div class="pf-campo pf-cheio" id="produto-alcool-campo" style="display:none;">
+                    <span>Essa bebida é alcoólica?</span>
+                    <input type="hidden" id="produto-alcoolico" value="${existente && existente.categoria === 5 ? (existente.alcoolico ? 'sim' : 'nao') : ''}">
+                    <div class="pf-segmentos" role="radiogroup" aria-label="Bebida alcoólica">
+                        <button type="button" role="radio" data-valor="nao">Não</button>
+                        <button type="button" role="radio" data-valor="sim">Sim</button>
+                    </div>
+                    <small>Conta só homens e mulheres e divide o valor só entre quem bebe.</small>
+                </div>
+                <label class="pf-campo">
+                    <span id="produto-rendimento-rotulo"></span>
+                    <div class="pf-entrada">
+                        <input type="text" id="produto-rendimento" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? existente.rendimento : '')}">
+                        <em id="produto-rendimento-sufixo"></em>
+                    </div>
                 </label>
-                <label><span id="produto-preco-rotulo"></span>
-                    <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}">
+                <label class="pf-campo">
+                    <span id="produto-preco-rotulo"></span>
+                    <div class="pf-entrada pf-entrada-prefixo">
+                        <em>R$</em>
+                        <input type="text" id="produto-preco" inputmode="decimal" autocomplete="off" value="${numeroTexto(existente ? Number(existente.preco).toFixed(2) : '')}">
+                    </div>
                 </label>
-            </div>
-            <div class="novidade-dica" id="produto-dica" style="text-align:left;"></div>`,
+                <p class="pf-dica" id="produto-dica"></p>
+            </div>`,
         didOpen: () => {
             const selUnidade = document.getElementById('produto-unidade');
             const atualizar = () => {
                 const unidade = parseInt(selUnidade.value, 10);
                 const nomeUnidade = rotuloProduto(PRODUTO_UNIDADES, unidade);
-                document.getElementById('produto-rendimento-rotulo').textContent = unidade <= 1
-                    ? `Consumo por pessoa (${nomeUnidade})`
-                    : `Quantas pessoas 1 ${nomeUnidade} serve`;
-                document.getElementById('produto-preco-rotulo').textContent = `Preço (R$ por ${nomeUnidade})`;
-                document.getElementById('produto-dica').textContent = unidade <= 1
-                    ? `Quantidade comprada = pessoas x consumo por pessoa, arredondada pra cima em litros. Preço é o de 1 ${nomeUnidade}.`
-                    : `Quantidade comprada = pessoas / quantas pessoas 1 ${nomeUnidade} serve, arredondada pra cima. Aceita decimal (0,5 = 2 por pessoa).`;
+                const porPessoa = unidade <= 1;
+                document.getElementById('produto-rendimento-rotulo').textContent = porPessoa ? 'Consumo por pessoa' : `1 ${nomeUnidade} serve`;
+                document.getElementById('produto-rendimento-sufixo').textContent = porPessoa ? (unidade === 0 ? 'kg' : 'L') : 'pessoas';
+                document.getElementById('produto-preco-rotulo').textContent = `Preço por ${nomeUnidade}`;
+                document.getElementById('produto-dica').textContent = unidade === 0
+                    ? 'Compra = pessoas × consumo por pessoa.'
+                    : unidade === 1
+                        ? 'Compra = pessoas × consumo por pessoa, arredondado pra cima.'
+                        : `Compra = pessoas ÷ pessoas por ${nomeUnidade}, arredondado pra cima. Aceita decimal (0,5 = 2 por pessoa).`;
             };
             selUnidade.addEventListener('change', atualizar);
             atualizar();
 
             const selCategoria = document.getElementById('produto-categoria');
-            const selAlcool = document.getElementById('produto-alcoolico');
             const campoAlcool = document.getElementById('produto-alcool-campo');
+            const respostaAlcool = document.getElementById('produto-alcoolico');
+            const botoesAlcool = campoAlcool.querySelectorAll('.pf-segmentos button');
+            const pintarResposta = () => botoesAlcool.forEach(b => {
+                const marcado = b.dataset.valor === respostaAlcool.value;
+                b.classList.toggle('ativo', marcado);
+                b.setAttribute('aria-checked', marcado ? 'true' : 'false');
+            });
+            botoesAlcool.forEach(b => b.addEventListener('click', () => { respostaAlcool.value = b.dataset.valor; pintarResposta(); }));
+            pintarResposta();
             const mostrarPergunta = () => { campoAlcool.style.display = parseInt(selCategoria.value, 10) === 5 ? '' : 'none'; };
             selCategoria.addEventListener('change', mostrarPergunta);
             mostrarPergunta();
+            if (!existente) document.getElementById('produto-nome').focus();
         },
         showCancelButton: true,
         confirmButtonText: 'Salvar',

@@ -736,7 +736,8 @@ function validarFormularioChurrasco(payload, totalPessoas) {
         erros.push(marcarErroFormulario('nome', [nome], nome.closest('.input-field'), 'Informe o nome do churrasco.'));
     }
 
-    const camposGrupo = GRUPO_CONVIDADOS.map(porId);
+    const veg = porId('qtdNaoComemCarne');
+    const camposGrupo = [...GRUPO_CONVIDADOS.map(porId), veg];
     const cartaoConvidados = porId('qtdHomens').closest('.section-card');
     if (totalPessoas === 0) {
         erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'Informe pelo menos 1 convidado.'));
@@ -744,7 +745,6 @@ function validarFormularioChurrasco(payload, totalPessoas) {
         erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'O máximo é 1.000 convidados.'));
     }
 
-    const veg = porId('qtdNaoComemCarne');
     if (totalPessoas > 0 && payload.convidados.naoComemCarne > totalPessoas) {
         erros.push(marcarErroFormulario('veg', [veg], veg.closest('.input-field'), 'Não pode passar do total de convidados.'));
     }
@@ -771,6 +771,10 @@ document.getElementById('churrasco-form')?.addEventListener('input', evento => {
     const campo = evento.target;
     if (GRUPO_CONVIDADOS.includes(campo.id)) {
         limparErroFormulario('convidados');
+        limparErroFormulario('veg');
+        return;
+    }
+    if (campo.id === 'qtdNaoComemCarne') {
         limparErroFormulario('veg');
         return;
     }

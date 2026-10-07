@@ -1016,7 +1016,7 @@ button.profile-item:hover {
 
 .guests-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
 }
 @media (max-width: 768px) {
@@ -4790,6 +4790,24 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
     }
 }
 
-.guests-sub {
+.guests-grid-extra {
     margin-top: 16px;
+}
+.guests-grid:not(.guests-grid-extra) {
+    grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 600px) {
+    .guests-grid-extra {
+        margin-top: 10px;
+    }
+}
+@media (max-width: 420px) {
+    .guests-grid-extra label {
+        min-height: 2.4em;
+        line-height: 1.2;
+    }
+    .guests-grid:not(.guests-grid-extra) .input-field input {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
 }

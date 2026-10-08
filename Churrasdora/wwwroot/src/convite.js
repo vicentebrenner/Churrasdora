@@ -83,12 +83,16 @@ function htmlBlocoConvite(churrascoId) {
     const pendentes = estado.pendentes;
     return `
         <span class="convidado-bloco-titulo">Lista de presença</span>
-        <div class="convite-linha">
+        <div class="convite-card">
             ${htmlBotaoCopiarConvite(churrascoId)}
             ${estado.token ? `
             <div class="convite-acoes">
-                <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">Gerar novo link</button>
-                <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('desativar', '${churrascoId}')">Desativar link</button>
+                <button type="button" class="btn secondary-btn convite-sec" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">
+                    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Gerar novo link
+                </button>
+                <button type="button" class="btn secondary-btn convite-sec" onclick="abrirConfirmarConvite('desativar', '${churrascoId}')">
+                    <span class="material-symbols-outlined" aria-hidden="true">link_off</span>Desativar link
+                </button>
             </div>` : ''}
         </div>
         ${pendentes.length === 0 ? '' : `

@@ -6607,10 +6607,14 @@ body.light-theme .pix-qr-cor {
     accent-color: var(--md-sys-color-primary);
 }
 
-.convite-linha {
+.convite-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
 }
 
 .convite-copiar {
@@ -6624,15 +6628,40 @@ body.light-theme .pix-qr-cor {
     text-wrap: balance;
 }
 
+.convite-card .convite-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.convite-sec {
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 6px;
+    justify-content: center;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.convite-sec .material-symbols-outlined {
+    font-size: 20px;
+}
+
 @media (min-width: 601px) {
-    .convite-linha {
+    .convite-card {
         flex-direction: row;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 8px 16px;
+        gap: 12px;
     }
 
-    .convite-copiar {
+    .convite-card .convite-copiar {
+        flex: 0 1 auto;
         width: auto;
+    }
+
+    .convite-card .convite-acoes {
+        display: flex;
+        margin-left: auto;
     }
 }

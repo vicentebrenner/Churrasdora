@@ -433,7 +433,7 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
     escrever(formatarChavePix(chave, tipo), topo + lado + alturaValor + 94, 700, 32, 640);
 }
 
-// No app Android (Capacitor) o WebView não tem a Web Share API; com os plugins Share e Filesystem instalados no app, o compartilhamento é nativo.
+// No app Android (Capacitor) o WebView não tem a Web Share API; com os plugins Share e Filesystem o compartilhamento é nativo. O arquivo vai em cache/shared/ porque é a única pasta liberada no file_paths.xml do FileProvider.
 function pluginsDeCompartilhar() {
     const plugins = window.Capacitor?.Plugins;
     return plugins?.Share && plugins?.Filesystem ? { Share: plugins.Share, Filesystem: plugins.Filesystem } : null;
@@ -645,7 +645,7 @@ async function compartilharQrPix() {
         const blob = await pngDoQrPix();
         const nativo = pluginsDeCompartilhar();
         if (nativo) {
-            const { uri } = await nativo.Filesystem.writeFile({ path: nomeArquivoQrPix(), data: await blobParaBase64(blob), directory: 'CACHE' });
+            const { uri } = await nativo.Filesystem.writeFile({ path: `shared/${nomeArquivoQrPix()}`, data: await blobParaBase64(blob), directory: 'CACHE', recursive: true });
             await nativo.Share.share({ title: 'Pix do churrasco', text: texto, url: uri, dialogTitle: 'Compartilhar QR Code' });
         } else {
             await navigator.share({ files: [new File([blob], nomeArquivoQrPix(), { type: 'image/png' })], title: 'Pix do churrasco', text: texto });

@@ -47,6 +47,7 @@ namespace Churrasdora.Business.Repositorio
                     NomeEvento = r.NomeEvento,
                     DataEvento = r.DataEvento,
                     HorarioEvento = r.HorarioEvento,
+                    DuracaoHoras = r.DuracaoHoras,
                     LocalEvento = r.LocalEvento
                 })
                 .FirstOrDefaultAsync();

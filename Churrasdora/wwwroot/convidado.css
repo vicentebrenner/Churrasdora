@@ -493,3 +493,35 @@ h2 {
     outline: 2px solid var(--cv-primaria);
     outline-offset: 1px;
 }
+
+.cv-status-icone.cv-neutro {
+    color: var(--cv-texto-suave);
+}
+
+.cv-agenda {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 6px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cv-borda);
+}
+
+.cv-agenda .cv-botao {
+    width: 100%;
+    gap: 8px;
+}
+
+.cv-link {
+    padding: 8px;
+    border: 0;
+    background: none;
+    color: var(--cv-texto-suave);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}

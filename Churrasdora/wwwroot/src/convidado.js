@@ -67,14 +67,15 @@
         return json;
     }
 
-    function preencherEvento(evento) {
-        $('cv-nome-evento').textContent = evento.nomeEvento;
-        const campos = [['cv-data', dataLegivel(evento.dataEvento)], ['cv-hora', evento.horarioEvento ? `${evento.horarioEvento}h` : ''], ['cv-local', evento.localEvento || '']];
+    function preencherEvento(dados) {
+        evento = dados;
+        $('cv-nome-evento').textContent = dados.nomeEvento;
+        const campos = [['cv-data', dataLegivel(dados.dataEvento)], ['cv-hora', dados.horarioEvento ? `${dados.horarioEvento}h` : ''], ['cv-local', dados.localEvento || '']];
         campos.forEach(([id, texto]) => {
             $(id).hidden = !texto;
             $(id).querySelector('.cv-detalhe-texto').textContent = texto;
         });
-        document.title = `${evento.nomeEvento} | Confirme sua presença`;
+        document.title = `${dados.nomeEvento} | Confirme sua presença`;
     }
 
     function dataLegivel(data) {
@@ -110,7 +111,7 @@
         const textos = {
             pendente: ['check_circle', 'cv-ok', 'Resposta enviada!', 'Pronto, a sua parte está feita. O anfitrião confirma no app dele. Pode fechar esta página.'],
             aprovado: ['check_circle', 'cv-ok', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
-            recusado: ['error', 'cv-alerta', 'Não foi possível confirmar', 'Fale com o anfitrião para entender o motivo.']
+            recusado: ['info', 'cv-neutro', 'Sua presença não foi confirmada', 'O anfitrião não aceitou esta resposta. Se foi engano, é só falar com ele.']
         };
         const [icone, classe, titulo, texto] = textos[status] || textos.pendente;
         $('cv-status-icone').textContent = icone;
@@ -118,7 +119,8 @@
         $('cv-status-titulo').textContent = titulo;
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';
-        $('cv-corrigir').textContent = status === 'recusado' ? 'Enviar de novo' : 'Corrigir minha resposta';
+        $('cv-corrigir').textContent = status === 'recusado' ? 'Responder de novo' : 'Corrigir minha resposta';
+        $('cv-agenda').hidden = status === 'recusado' || !dadosDaAgenda();
         const levando = (salvo?.leva || []);
         $('cv-status-leva').hidden = status === 'recusado' || levando.length === 0;
         $('cv-status-leva').textContent = levando.length ? `Você vai levar: ${levando.join(', ')}` : '';
@@ -127,7 +129,92 @@
         mostrar('cv-evento', 'cv-status');
     }
 
+    let evento = null;
     let itensDaLeva = [];
+
+    // Agenda: horário "flutuante" (sem fuso), igual ao app do anfitrião; sem horário vira evento de dia inteiro.
+    function dadosDaAgenda() {
+        const data = /^(\d{4})-(\d{2})-(\d{2})/.exec(evento?.dataEvento || '');
+        if (!data) return null;
+        const hora = /^(\d{1,2}):(\d{2})/.exec(evento.horarioEvento || '');
+        const inicio = Date.UTC(+data[1], +data[2] - 1, +data[3], hora ? +hora[1] : 0, hora ? +hora[2] : 0);
+        const horas = Number(evento.duracaoHoras) > 0 ? Number(evento.duracaoHoras) : 4;
+        const fim = hora ? inicio + horas * 3600000 : inicio + 86400000;
+        const formatar = ms => {
+            const d = new Date(ms);
+            const p = n => String(n).padStart(2, '0');
+            const dia = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`;
+            return hora ? `${dia}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00` : dia;
+        };
+        const linhas = ['Presença confirmada pelo Churrasdora.'];
+        if (salvo?.leva?.length) linhas.push('', `🍖 Eu vou levar: ${salvo.leva.join(', ')}`);
+        return { diaInteiro: !hora, inicio: formatar(inicio), fim: formatar(fim), titulo: evento.nomeEvento || 'Churrasco', local: evento.localEvento || '', descricao: linhas.join('\n') };
+    }
+
+    function escaparIcs(texto) {
+        return String(texto).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    }
+
+    // Linhas do .ics têm no máximo 75 bytes; as seguintes começam com um espaço.
+    function dobrarIcs(linha) {
+        const codificador = new TextEncoder();
+        let saida = '';
+        let atual = '';
+        let bytes = 0;
+        for (const caractere of linha) {
+            const tamanho = codificador.encode(caractere).length;
+            if (bytes + tamanho > 75) {
+                saida += atual + '\r\n ';
+                atual = '';
+                bytes = 1;
+            }
+            atual += caractere;
+            bytes += tamanho;
+        }
+        return saida + atual;
+    }
+
+    function gerarIcs(d) {
+        const agora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+        const quando = (nome, valor) => d.diaInteiro ? `${nome};VALUE=DATE:${valor}` : `${nome}:${valor}`;
+        const linhas = [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Churrasdora//PT-BR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+            `UID:${(salvo?.id || Date.now())}@churrasdora-convidado`, `DTSTAMP:${agora}`,
+            quando('DTSTART', d.inicio), quando('DTEND', d.fim),
+            `SUMMARY:${escaparIcs(d.titulo)}`,
+            ...(d.local ? [`LOCATION:${escaparIcs(d.local)}`] : []),
+            `DESCRIPTION:${escaparIcs(d.descricao)}`,
+            'END:VEVENT', 'END:VCALENDAR'
+        ];
+        return linhas.map(dobrarIcs).join('\r\n') + '\r\n';
+    }
+
+    function abrirGoogleAgenda(d) {
+        const params = new URLSearchParams({ action: 'TEMPLATE', text: d.titulo, dates: `${d.inicio}/${d.fim}`, details: d.descricao });
+        if (d.local) params.set('location', d.local);
+        window.open(`https://calendar.google.com/calendar/render?${params}`, '_blank', 'noopener');
+    }
+
+    function baixarIcs(d) {
+        const url = URL.createObjectURL(new Blob([gerarIcs(d)], { type: 'text/calendar;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'churrasco.ics';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    // iPhone e Mac abrem o .ics direto na Agenda; nos demais o caminho mais curto é o Google Agenda.
+    const prefereIcs = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+
+    function adicionarNaAgenda(forcarIcs) {
+        const d = dadosDaAgenda();
+        if (!d) return;
+        if (forcarIcs || prefereIcs) baixarIcs(d);
+        else abrirGoogleAgenda(d);
+    }
 
     function nomeDaChave(chave) {
         return chave.slice(chave.indexOf('|') + 1);
@@ -270,6 +357,8 @@
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', ajustarAlcool));
         $('cv-corrigir').addEventListener('click', abrirFormulario);
         $('cv-editar-leva').addEventListener('click', abrirLeva);
+        $('cv-agenda-botao').addEventListener('click', () => adicionarNaAgenda(false));
+        $('cv-agenda-outra').addEventListener('click', () => adicionarNaAgenda(true));
         $('cv-leva-salvar').addEventListener('click', () => salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value)));
         $('cv-leva-pular').addEventListener('click', () => salvarLeva([]));
 

@@ -84,6 +84,7 @@ namespace Churrasdora.Controllers
                     nomeEvento = evento.NomeEvento,
                     dataEvento = evento.DataEvento,
                     horarioEvento = evento.HorarioEvento,
+                    duracaoHoras = evento.DuracaoHoras,
                     localEvento = evento.LocalEvento
                 });
             }

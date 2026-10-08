@@ -13,6 +13,7 @@ namespace Churrasdora.Interfaces.Repositorio
         public string NomeEvento { get; set; } = string.Empty;
         public string? DataEvento { get; set; }
         public string? HorarioEvento { get; set; }
+        public int? DuracaoHoras { get; set; }
         public string? LocalEvento { get; set; }
     }
 

@@ -1602,6 +1602,29 @@
         </div>
     </div>
 
+    <div id="convite-pix-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2 id="convite-pix-titulo">Adicionar uma chave Pix?</h2>
+                <button class="icon-btn" onclick="responderPixDoConvite('cancelar')" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <form class="modal-body" onsubmit="confirmarPixDoConvite(event)" oninput="atualizarDicaPixDoConvite()" novalidate>
+                <p class="confirm-modal-text" id="convite-pix-texto" style="text-align: left; margin-bottom: 16px;"></p>
+                <div class="input-field" id="convite-pix-campo">
+                    <label for="convite-pix-chave">Chave Pix</label>
+                    <input type="text" id="convite-pix-chave" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+                    <span class="campo-dica" id="convite-pix-dica"></span>
+                </div>
+            </form>
+            <div class="modal-footer modal-footer-confirm" style="gap: 12px;">
+                <button type="button" class="btn text-btn" onclick="responderPixDoConvite(false)">Agora não</button>
+                <button type="button" class="btn primary-btn" id="convite-pix-sim" onclick="confirmarPixDoConvite()">Adicionar e criar link</button>
+            </div>
+        </div>
+    </div>
+
     <div id="convite-confirmar-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 420px;">
             <div class="modal-header">
@@ -1868,8 +1891,8 @@
 
     <script src="catalogo-itens.js?v=3"></script>
     <script src="pix.js?v=1.0.4"></script>
-    <script src="convite.js?v=1.0.4"></script>
-    <script src="app.js?v=1.1.237"></script>
+    <script src="convite.js?v=1.0.5"></script>
+    <script src="app.js?v=1.1.238"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

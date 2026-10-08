@@ -29,10 +29,103 @@ async function carregarConvite(churrascoId) {
     return estado;
 }
 
+function churrascoDoConvite(churrascoId) {
+    return [churrascoConvidadosAtual, churrascoDivisaoAtual, churrascoExibindoModal, churrascoChecklistAtual].find(c => c?.id === churrascoId) || null;
+}
+
+let resolverPixDoConvite = null;
+let pedidoPixDoConvite = null;
+
+// Ao criar o link de um churrasco sem chave Pix, pergunta se a pessoa quer adicionar uma agora. Resolve 'cancelar' se ela fechar o pop-up.
+async function oferecerPixAoCriarLink(churrascoId) {
+    const churras = churrascoDoConvite(churrascoId);
+    if (!churras || chaveEfetivaDoChurrasco(churras)) return 'seguir';
+    try { await carregarPixPadrao(); } catch (e) { /* sem a chave padrão: segue só com o campo */ }
+
+    const padrao = pixPadrao?.chave ? pixPadrao : null;
+    pedidoPixDoConvite = { churrascoId, padrao };
+    document.getElementById('convite-pix-titulo').textContent = padrao ? 'Usar a sua chave Pix?' : 'Adicionar uma chave Pix?';
+    document.getElementById('convite-pix-texto').textContent = padrao
+        ? `Este churrasco ainda não tem chave Pix. Quer usar a sua chave padrão (${formatarChavePix(padrao.chave, padrao.tipo)}) para os convidados também pagarem por este link?`
+        : 'Você não tem nenhuma chave Pix neste churrasco. Quer adicionar uma para os convidados também pagarem por este link?';
+    document.getElementById('convite-pix-campo').hidden = !!padrao;
+    document.getElementById('convite-pix-chave').value = '';
+    document.getElementById('convite-pix-sim').textContent = padrao ? 'Sim, usar essa chave' : 'Adicionar e criar link';
+    atualizarDicaPixDoConvite();
+    document.getElementById('convite-pix-modal').classList.add('active');
+    if (!padrao) document.getElementById('convite-pix-chave').focus({ preventScroll: true });
+    return new Promise(resolve => { resolverPixDoConvite = resolve; });
+}
+
+function fecharPixDoConvite(resultado) {
+    document.getElementById('convite-pix-modal').classList.remove('active');
+    limparErroConvidado();
+    const resolver = resolverPixDoConvite;
+    resolverPixDoConvite = null;
+    pedidoPixDoConvite = null;
+    if (resolver) resolver(resultado);
+}
+
+// false = "Agora não" (cria o link sem Pix); 'cancelar' = fechou o pop-up (não cria nada).
+function responderPixDoConvite(resposta) {
+    fecharPixDoConvite(resposta === false ? 'seguir' : 'cancelar');
+}
+
+function atualizarDicaPixDoConvite() {
+    const dica = document.getElementById('convite-pix-dica');
+    const r = normalizarChavePix(document.getElementById('convite-pix-chave').value);
+    if (r.vazio) dica.textContent = 'CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+    else if (r.erro) dica.textContent = 'Ainda não é uma chave válida: use CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+    else dica.textContent = `Reconhecida como ${ROTULO_TIPO_PIX[r.tipo]}: ${formatarChavePix(r.chave, r.tipo)}`;
+}
+
+let salvandoPixDoConvite = false;
+
+async function confirmarPixDoConvite(evento) {
+    evento?.preventDefault();
+    const pedido = pedidoPixDoConvite;
+    if (!pedido || salvandoPixDoConvite) return;
+
+    let chave = pedido.padrao?.chave;
+    if (!chave) {
+        const campo = document.getElementById('convite-pix-chave');
+        const r = normalizarChavePix(campo.value);
+        if (r.erro || r.vazio) {
+            marcarErroConvidado(campo, r.erro || 'Informe a chave Pix.');
+            campo.focus();
+            return;
+        }
+        chave = r.chave;
+    }
+
+    salvandoPixDoConvite = true;
+    const botoes = document.querySelectorAll('#convite-pix-modal .modal-footer .btn');
+    botoes.forEach(b => { b.disabled = true; });
+    try {
+        const salvo = await executarNaFila(() => chamarApiChurrasco(`/${pedido.churrascoId}/chave-pix`, 'PUT', { chave }));
+        if (!salvo) return;
+        atualizarChurrascoNaMemoria({ id: pedido.churrascoId, chavePix: salvo.chave });
+        const churras = churrascoDoConvite(pedido.churrascoId);
+        if (churras) churras.chavePix = salvo.chave;
+        showToast('Chave Pix do churrasco salva.');
+        fecharPixDoConvite('seguir');
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        salvandoPixDoConvite = false;
+        botoes.forEach(b => { b.disabled = false; });
+    }
+}
+
 // Cria o link se ainda não existe (o servidor devolve o mesmo se já existir).
 async function obterLinkConvite(churrascoId) {
     const estado = conviteDe(churrascoId);
     if (estado.token) return estado.token;
+    if (await oferecerPixAoCriarLink(churrascoId) === 'cancelar') {
+        const cancelado = new Error('cancelado');
+        cancelado.cancelado = true;
+        throw cancelado;
+    }
     const resposta = await chamarApiChurrasco(`/${churrascoId}/convite/link`, 'POST');
     if (!resposta?.token) throw new Error('Não consegui criar o link. Tente de novo.');
     estado.token = resposta.token;
@@ -46,7 +139,7 @@ async function copiarLinkConvite(churrascoId) {
         const token = await obterLinkConvite(churrascoId);
         copiarTexto(urlDoConvite(token), criando ? 'Link criado e copiado.' : 'Link para confirmar presença copiado.');
     } catch (e) {
-        showToast(e.message, 'error');
+        if (!e.cancelado) showToast(e.message, 'error');
     }
 }
 
@@ -240,7 +333,7 @@ async function alternarLinkNaExportacao(marcado) {
         aplicarLinkNaExportacao(marcado ? await obterLinkConvite(churras.id) : null);
     } catch (e) {
         caixa.checked = false;
-        showToast(e.message, 'error');
+        if (!e.cancelado) showToast(e.message, 'error');
     }
 }
 

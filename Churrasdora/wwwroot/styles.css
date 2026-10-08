@@ -6199,17 +6199,8 @@ body.light-theme .divisao-pessoa-status.extra {
     margin-right: auto;
 }
 
-.pix-qr-corpo.editando .pix-qr-previa {
-    position: sticky;
-    top: -16px;
-    z-index: 5;
-    padding: 16px 0 8px;
-    margin-top: -16px;
-    background: var(--md-sys-color-surface);
-}
-
 .pix-qr-corpo.editando .pix-qr-canvas {
-    max-width: clamp(120px, 22vh, 190px);
+    max-width: clamp(140px, 28vh, 220px);
     margin-bottom: 0;
 }
 
@@ -6443,13 +6434,6 @@ body.light-theme .pix-qr-cor {
         text-align: left;
     }
 
-    .pix-qr-corpo.editando .pix-qr-previa {
-        position: static;
-        margin: 0;
-        padding: 0;
-        background: none;
-    }
-
     .pix-qr-corpo.editando .pix-qr-canvas {
         max-width: 100%;
     }
@@ -6485,5 +6469,51 @@ body.light-theme .pix-qr-cor {
 
     .pix-qr-corpo.editando.com-valor .pix-qr-cores {
         grid-template-columns: repeat(14, minmax(0, 1fr));
+    }
+}
+
+#pix-qr-modal .modal-surface {
+    max-height: min(85vh, calc(var(--qr-altura, 100dvh) - 32px));
+}
+
+.pix-qr-copiar {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.pix-qr-copiar[hidden] {
+    display: none;
+}
+
+.pix-qr-corpo.editando .pix-qr-copiar {
+    display: none;
+}
+
+.history-btn-texto {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .history-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    .history-actions .icon-btn {
+        width: auto;
+        height: 58px;
+        flex-direction: column;
+        gap: 4px;
+        padding: 0 4px;
+    }
+
+    .history-btn-texto {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
     }
 }

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Só a minificação do JS servido em wwwroot/ (ver build-js.js e CLAUDE.md) -- não faz parte do app em si, que continua sendo ASP.NET Core puro.",
   "scripts": {
-    "build:js": "node build-js.js"
+    "build:js": "node build-js.js",
+    "test": "node --test tests/pix.test.js"
   },
   "devDependencies": {
     "terser": "^5.36.0"

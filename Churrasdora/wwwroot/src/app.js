@@ -3774,17 +3774,55 @@ function htmlPerguntaDivisao(churras) {
     `;
 }
 
+function htmlModoDivisao(churras) {
+    const dividindo = churras.dividirConta !== false;
+    return `
+        <div class="divisao-modo">
+            <div class="segmentado" role="radiogroup" aria-label="Como vai ser o pagamento">
+                <label><input type="radio" name="divisao-modo" ${dividindo ? 'checked' : ''} onchange="definirDividirConta(true)"><span>Dividir a conta</span></label>
+                <label><input type="radio" name="divisao-modo" ${dividindo ? '' : 'checked'} onchange="definirDividirConta(false)"><span>Pagar sozinho</span></label>
+            </div>
+        </div>
+    `;
+}
+
+function htmlTagsPerfil(perfil, d) {
+    const tags = [];
+    if (d.alcoolSoParaQuemBebe) tags.push(perfil.bebe ? ['', 'local_bar', 'Bebe'] : ['alcool', 'no_drinks', 'Não bebe']);
+    if (d.carneSoParaQuemCome) tags.push(perfil.come ? ['', 'kebab_dining', 'Come carne'] : ['carne', 'grass', 'Sem carne']);
+    if (tags.length === 0) return '<span class="convidado-tag">Cada pessoa</span>';
+    return tags.map(([classe, icone, texto]) =>
+        `<span class="convidado-tag${classe ? ` convidado-tag-${classe}` : ''}"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${texto}</span>`).join('');
+}
+
+function htmlPerfisDivisao(d, perfis) {
+    if (d.pagantes === 0) return '<p class="divisao-nota">Ninguém está marcado para pagar.</p>';
+    return `<div class="divisao-perfis">${perfis.map(p => `
+        <div class="divisao-perfil-card">
+            <div class="divisao-perfil-tags">${htmlTagsPerfil(p, d)}</div>
+            <strong class="divisao-perfil-valor">${reais(p.valor)}</strong>
+            <span class="divisao-perfil-sub">por pessoa</span>
+        </div>`).join('')}</div>`;
+}
+
+function subtituloConvidadoDivisao(c, motivo) {
+    if (motivo) return motivo.charAt(0).toUpperCase() + motivo.slice(1);
+    const partes = [TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'];
+    if (c.naoBebeAlcool && c.tipo !== 2) partes.push('não bebe');
+    if (c.naoComeCarne) partes.push('não come carne');
+    return partes.join(' · ');
+}
+
 function htmlLinhaConvidadoDivisao(c, d, churras) {
     const { valor, motivo } = valorDoConvidado(d, c, churras);
-    const nome = escapeHtml(c.nome);
-    const valorTexto = valor === null ? `<span class="divisao-sem-valor">${motivo}</span>` : `<strong>${reais(valor)}</strong>`;
     const marca = valor === null ? '' : htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou');
     return `
-        <div class="divisao-pessoa">
+        <div class="divisao-pessoa${valor !== null && c.jaPagou ? ' pago' : ''}">
             <div class="divisao-pessoa-info">
-                <span class="divisao-pessoa-nome">${nome}</span>
-                ${valorTexto}
+                <span class="divisao-pessoa-nome">${escapeHtml(c.nome)}</span>
+                <span class="divisao-pessoa-sub">${escapeHtml(subtituloConvidadoDivisao(c, motivo))}</span>
             </div>
+            <strong class="divisao-pessoa-valor">${valor === null ? '—' : reais(valor)}</strong>
             ${marca}
         </div>
     `;
@@ -3798,12 +3836,24 @@ function htmlQuemJaPagou(churras, d) {
     }
     const ordenados = [...convidadosLista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const quemPaga = ordenados.filter(g => valorDoConvidado(d, g, churras).valor !== null);
-    const jaPagaram = quemPaga.filter(g => g.jaPagou).length;
-    const percentual = quemPaga.length > 0 ? Math.round((jaPagaram / quemPaga.length) * 100) : 0;
+    const pagaram = quemPaga.filter(g => g.jaPagou);
+    const recebido = pagaram.reduce((soma, g) => soma + valorDoConvidado(d, g, churras).valor, 0);
+    const percentual = d.valorTotal > 0 ? Math.min(100, Math.round((recebido / d.valorTotal) * 100)) : 0;
+    const semNome = Math.max(0, d.pagantes - quemPaga.length);
+    const valorSemNome = Math.max(0, d.valorTotal - quemPaga.reduce((soma, g) => soma + valorDoConvidado(d, g, churras).valor, 0));
+    const avisoSemNome = semNome === 0 ? '' : `
+            <span class="divisao-recebido-aviso"><span class="material-symbols-outlined" aria-hidden="true">info</span>
+                ${semNome === 1 ? '1 pessoa que paga não está' : `${semNome} pessoas que pagam não estão`} na lista de convidados, mas
+                ${semNome === 1 ? 'entra' : 'entram'} no cálculo (${reais(valorSemNome)} no total). Por isso o valor só fecha quando
+                ${semNome === 1 ? 'ela' : 'elas'} pagar${semNome === 1 ? '' : 'em'}.</span>`;
     return `
-        <div class="divisao-progresso">
-            <span><strong>${jaPagaram}</strong> de ${quemPaga.length} já ${jaPagaram === 1 ? 'pagou' : 'pagaram'}</span>
+        <div class="divisao-recebido">
+            <div class="divisao-recebido-linha">
+                <span>Você já recebeu</span>
+                <span><strong>${reais(recebido)}</strong> <small>de ${reais(d.valorTotal)}</small></span>
+            </div>
             <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
+            <span class="divisao-recebido-contagem">${pagaram.length} de ${quemPaga.length} ${quemPaga.length === 1 ? 'pessoa da lista pagou' : 'pessoas da lista pagaram'}</span>${avisoSemNome}
         </div>
         ${ordenados.map(g => htmlLinhaConvidadoDivisao(g, d, churras)).join('')}
     `;
@@ -3821,24 +3871,25 @@ function renderizarDivisao() {
 
     if (churras.dividirConta === false) {
         conteudo.innerHTML = `
+            ${htmlModoDivisao(churras)}
             <div class="material-card section-card divisao-sozinho">
                 <h3 class="card-title">Você paga sozinho</h3>
                 <div class="divisao-total-sozinho">${reais(churras.listaDeCompras.reduce((soma, i) => soma + i.valorAproximado, 0))}</div>
                 <p class="divisao-nota">Total estimado do churrasco. Nenhuma divisão é feita.</p>
-                <button type="button" class="btn secondary-btn" onclick="definirDividirConta(true)">Quero dividir a conta</button>
             </div>
         `;
         return;
     }
 
     const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
-    const perfis = perfisDaDivisao(d);
     const notas = [];
     if (d.carneSoParaQuemCome) notas.push(`A carne é dividida só entre quem come carne; considera que os ${d.vegetarianos} que não comem estão entre quem paga.`);
     if (d.alcoolSoParaQuemBebe) notas.push('A bebida alcoólica é dividida só entre quem bebe.');
     if (d.convidadosNaoPagam > 0) notas.push(`${d.convidadosNaoPagam} ${d.convidadosNaoPagam === 1 ? 'convidado marcado' : 'convidados marcados'} como "não paga" ${d.convidadosNaoPagam === 1 ? 'fica' : 'ficam'} de fora da divisão.`);
 
     conteudo.innerHTML = `
+        ${htmlModoDivisao(churras)}
+
         <div class="divisao-resumo">
             <div class="convidados-stat">
                 <div class="convidados-stat-valor">${reais(d.valorTotal)}</div>
@@ -3852,11 +3903,9 @@ function renderizarDivisao() {
 
         ${htmlCriancasDivisao(churras)}
 
-        <div class="material-card section-card divisao-valores">
-            <h3 class="card-title">Quanto cada um paga</h3>
-            ${d.pagantes === 0
-                ? '<p class="divisao-nota">Ninguém está marcado para pagar.</p>'
-                : perfis.map(p => `<div class="divisao-perfil"><span>${p.rotulo}</span><strong>${reais(p.valor)}</strong></div>`).join('')}
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Quanto cada um paga</span>
+            ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
             ${notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('')}
         </div>
 
@@ -3864,8 +3913,6 @@ function renderizarDivisao() {
             <span class="convidado-bloco-titulo">Quem já pagou</span>
             ${htmlQuemJaPagou(churras, d)}
         </div>
-
-        <button type="button" class="btn text-btn divisao-voltar-sozinho" onclick="definirDividirConta(false)">Prefiro pagar sozinho</button>
     `;
 }
 

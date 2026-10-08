@@ -618,7 +618,8 @@ h2 {
     background: #ffffff;
 }
 
-.cv-pix .cv-botao {
+.cv-pix .cv-botao,
+#cv-pagamento > .cv-botao {
     width: 100%;
     gap: 8px;
 }

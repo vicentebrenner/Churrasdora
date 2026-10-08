@@ -133,7 +133,7 @@
         }[andamento?.pagamento];
         $('cv-status-pagamento').hidden = !textoPagamento || status === 'recusado';
         $('cv-status-pagamento').textContent = textoPagamento || '';
-        $('cv-ver-pagamento').hidden = !andamento?.dividir || status === 'recusado' || andamento.pagamento === 'confirmado' || andamento.pagamento === 'informado';
+        $('cv-ver-pagamento').hidden = true;
         mostrar('cv-evento', 'cv-status');
     }
 
@@ -456,6 +456,15 @@
         return valorDoConvidado(divisao, c.eu, churras);
     }
 
+    // O botão "Ver pagamento" só aparece se há algo a pagar ou a receber (criança fora da conta, por exemplo, não tem).
+    async function mostrarBotaoPagamento() {
+        try {
+            const dados = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/pagamento`);
+            const meu = dados.dividir ? calcularMeuValor(dados) : null;
+            $('cv-ver-pagamento').hidden = !(meu && (emCentavosPag(meu.devido) > 0 || emCentavosPag(meu.aReceber) > 0));
+        } catch (e) { /* sem o botão */ }
+    }
+
     async function abrirPagamento() {
         if (!salvo) return;
         try {
@@ -571,6 +580,7 @@
         try {
             const andamento = await chamar(`/convidados/${encodeURIComponent(salvo.id)}`);
             mostrarStatus(andamento.status, andamento.nome, andamento);
+            if (andamento.dividir && andamento.status !== 'recusado' && andamento.pagamento !== 'informado' && andamento.pagamento !== 'confirmado') mostrarBotaoPagamento();
         } catch (e) {
             if (e.status === 404 && !silencioso) {
                 esquecerSalvo();

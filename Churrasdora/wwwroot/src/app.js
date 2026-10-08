@@ -121,6 +121,7 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
     'convidado-adicionar-modal': () => fecharAdicionarConvidado(),
+    'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
 
@@ -2751,17 +2752,56 @@ function avisarCalculoRefeito(texto, churrascoId, antes, desfazerAcao) {
     showAvisoDesfazer(texto, () => desfazerCalculo(churrascoId, antes, desfazerAcao));
 }
 
-async function ajustarCalculoPelaLista(excessos, desfazerAcao) {
+// Restrições que ficaram com menos marcas na lista: propõe baixar o número do cálculo, nunca abaixo do que já está marcado.
+function reducoesDoCalculo(listaAntes, listaDepois) {
+    const antes = contagemDe(listaAntes);
+    const depois = contagemDe(listaDepois);
+    const noCalculo = churrascoConvidadosAtual.convidados;
+    return CAMPOS_CALCULO.slice(3)
+        .filter(({ campo }) => depois[campo] < antes[campo])
+        .map(({ campo, rotulo }) => {
+            const de = noCalculo[campo] || 0;
+            return { campo, rotulo, de, para: Math.max(depois[campo], de - (antes[campo] - depois[campo])) };
+        })
+        .filter(r => r.para < r.de);
+}
+
+let resolverBaixarCalculo = null;
+
+function perguntarBaixarCalculo(reducoes) {
+    const lista = document.getElementById('convidados-baixar-lista');
+    lista.innerHTML = '';
+    reducoes.forEach(r => {
+        const linha = document.createElement('p');
+        linha.className = 'confirm-modal-text';
+        const rotulo = document.createElement('b');
+        rotulo.textContent = r.rotulo;
+        linha.append(rotulo, `: de ${r.de} para ${r.para}`);
+        lista.appendChild(linha);
+    });
+    document.getElementById('convidados-baixar-modal').classList.add('active');
+    return new Promise(resolve => { resolverBaixarCalculo = resolve; });
+}
+
+function responderBaixarCalculo(sim) {
+    document.getElementById('convidados-baixar-modal').classList.remove('active');
+    const resolver = resolverBaixarCalculo;
+    resolverBaixarCalculo = null;
+    if (resolver) resolver(sim);
+}
+
+async function ajustarCalculoPelaLista(excessos, desfazerAcao, reducoes = []) {
     const churrascoId = churrascoConvidadosAtual.id;
     try {
         const n = contagemDaLista();
         const feito = await aplicarNoCalculo(churrascoId, convidados => {
             CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(convidados[campo], n[campo]); });
+            reducoes.forEach(r => { convidados[r.campo] = r.para; });
         });
         if (!feito) return;
         restricoesLocais = null;
         await carregarConvidados();
-        const mudancas = excessos.map(e => `${e.rotulo}: de ${e.noCalculo} para ${e.naLista}`).join('; ');
+        const mudancas = [...excessos.map(e => `${e.rotulo}: de ${e.noCalculo} para ${e.naLista}`), ...reducoes.map(r => `${r.rotulo}: de ${r.de} para ${r.para}`)].join('; ');
         avisarCalculoRefeito(`Cálculo atualizado. ${mudancas}.`, churrascoId, feito.antes, desfazerAcao);
     } catch (e) {
         showToast(`O convidado foi salvo, mas não consegui atualizar o cálculo: ${e.message}`, 'error');
@@ -3304,6 +3344,8 @@ async function salvarEdicaoConvidado() {
     try {
         const listaDepois = convidadosLista.map(x => x === c ? { ...x, naoBebeAlcool: dados.naoBebeAlcool, naoComeCarne: dados.naoComeCarne } : x);
         const excessos = excessosDoCalculo(convidadosLista, listaDepois);
+        const reducoesPropostas = reducoesDoCalculo(convidadosLista, listaDepois);
+        const reducoes = reducoesPropostas.length && await perguntarBaixarCalculo(reducoesPropostas) ? reducoesPropostas : [];
         const dadosAntes = dadosDoConvidado(c);
 
         const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
@@ -3312,7 +3354,7 @@ async function salvarEdicaoConvidado() {
             renderizarConvidados();
         }
         fecharEditarConvidado();
-        if (salvo && excessos.length) await ajustarCalculoPelaLista(excessos, () => chamarConvidados(churras.id, `/${c.id}`, 'PUT', dadosAntes));
+        if (salvo && (excessos.length || reducoes.length)) await ajustarCalculoPelaLista(excessos, () => chamarConvidados(churras.id, `/${c.id}`, 'PUT', dadosAntes), reducoes);
     } catch (e) {
         showToast(e.message, 'error');
     } finally {

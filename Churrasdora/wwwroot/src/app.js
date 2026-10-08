@@ -4484,7 +4484,7 @@ function gerarPixCopiaECola({ chave, valor }) {
     const conta = campoEmv('00', 'br.gov.bcb.pix') + campoEmv('01', chave);
     let payload = campoEmv('00', '01') + campoEmv('01', '11') + campoEmv('26', conta) + campoEmv('52', '0000') + campoEmv('53', '986');
     if (valor > 0) payload += campoEmv('54', valor.toFixed(2));
-    payload += campoEmv('58', 'BR') + campoEmv('59', nomeParaPix(nomeDoRecebedor(churrascoDivisaoAtual))) + campoEmv('60', 'BRASIL') + campoEmv('62', campoEmv('05', '***'));
+    payload += campoEmv('58', 'BR') + campoEmv('59', nomeParaPix(localStorage.getItem('churras_name'))) + campoEmv('60', 'BRASIL') + campoEmv('62', campoEmv('05', '***'));
     payload += '6304';
     return payload + crc16Pix(payload);
 }
@@ -4640,14 +4640,9 @@ function salvarPersonalizacaoQr(churras, dados) {
     } catch (e) { /* sem armazenamento: vale só até fechar o pop-up */ }
 }
 
-// Nome que o banco mostra a quem paga (BR Code) e que aparece no cartão.
-function nomeDoRecebedor(churras) {
-    return (personalizacaoQr(churras).nome || localStorage.getItem('churras_name') || '').trim();
-}
-
 // Cartão branco (título, QR, nome e chave) desenhado direto no canvas: é o que aparece na tela e o que vira a imagem para baixar.
 function desenharCartaoQrPix(canvas, { chave, tipo }) {
-    const personalizado = personalizacaoQr(churrascoDivisaoAtual);
+    const personalizado = rascunhoQr || personalizacaoQr(churrascoDivisaoAtual);
     const qr = qrcode(0, 'M');
     qr.addData(gerarPixCopiaECola({ chave, valor: 0 }));
     qr.make();
@@ -4697,14 +4692,25 @@ function podeCompartilharImagem() {
     }
 }
 
+// Texto que está sendo digitado no modo de edição: só vale (e fica guardado) quando a pessoa toca em Salvar.
+let rascunhoQr = null;
+
 function redesenharQrPix() {
     const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (efetiva) desenharCartaoQrPix(document.getElementById('pix-qr-canvas'), efetiva);
 }
 
+function definirModoEdicaoQr(editando) {
+    document.getElementById('pix-qr-edicao').hidden = !editando;
+    document.getElementById('pix-qr-corpo').classList.toggle('editando', editando);
+    document.getElementById('pix-qr-rodape-ver').hidden = editando;
+    document.getElementById('pix-qr-rodape-editar').hidden = !editando;
+}
+
 async function abrirQrPix() {
     const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (!efetiva) return;
+    rascunhoQr = null;
     try {
         await carregarBibliotecaQr();
         redesenharQrPix();
@@ -4712,34 +4718,46 @@ async function abrirQrPix() {
         showToast(e.message || 'Não consegui gerar o QR Code.', 'error');
         return;
     }
-    const personalizado = personalizacaoQr(churrascoDivisaoAtual);
-    document.getElementById('pix-qr-titulo').value = personalizado.titulo || '';
-    document.getElementById('pix-qr-nome').value = personalizado.nome || '';
-    document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
-    document.getElementById('pix-qr-edicao').hidden = true;
-    document.getElementById('btn-qr-editar').setAttribute('aria-expanded', 'false');
+    definirModoEdicaoQr(false);
     document.getElementById('btn-qr-compartilhar').hidden = !podeCompartilharImagem();
     document.getElementById('pix-qr-modal').classList.add('active');
 }
 
-function alternarEdicaoQr() {
-    const painel = document.getElementById('pix-qr-edicao');
-    painel.hidden = !painel.hidden;
-    document.getElementById('btn-qr-editar').setAttribute('aria-expanded', String(!painel.hidden));
-    if (!painel.hidden) document.getElementById('pix-qr-titulo').focus({ preventScroll: true });
+function iniciarEdicaoQr() {
+    const salvo = personalizacaoQr(churrascoDivisaoAtual);
+    document.getElementById('pix-qr-titulo').value = salvo.titulo || '';
+    document.getElementById('pix-qr-nome').value = salvo.nome || '';
+    document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
+    rascunhoQr = { titulo: salvo.titulo || '', nome: salvo.nome || '' };
+    definirModoEdicaoQr(true);
+    document.getElementById('pix-qr-titulo').focus({ preventScroll: true });
 }
 
-// Cada letra digitada já redesenha o cartão e fica guardada para este churrasco.
+// A prévia do cartão acompanha o que é digitado; o QR em si não muda.
 function aoEditarTextoQr() {
-    if (!churrascoDivisaoAtual) return;
-    salvarPersonalizacaoQr(churrascoDivisaoAtual, {
+    rascunhoQr = {
         titulo: document.getElementById('pix-qr-titulo').value.trim(),
         nome: document.getElementById('pix-qr-nome').value.trim()
-    });
+    };
+    redesenharQrPix();
+}
+
+function salvarEdicaoQr() {
+    if (churrascoDivisaoAtual) salvarPersonalizacaoQr(churrascoDivisaoAtual, rascunhoQr || {});
+    rascunhoQr = null;
+    definirModoEdicaoQr(false);
+    redesenharQrPix();
+    showToast('Textos do QR Code salvos.');
+}
+
+function cancelarEdicaoQr() {
+    rascunhoQr = null;
+    definirModoEdicaoQr(false);
     redesenharQrPix();
 }
 
 function fecharQrPix() {
+    rascunhoQr = null;
     document.getElementById('pix-qr-modal').classList.remove('active');
 }
 

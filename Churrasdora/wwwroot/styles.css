@@ -3256,14 +3256,17 @@ body.light-theme .recent-empty-state {
 .aviso-servidor-lento {
     position: fixed;
     top: calc(env(safe-area-inset-top) + 12px);
-    left: 50%;
-    transform: translate(-50%, -16px);
-    max-width: calc(100vw - 24px);
+    left: 12px;
+    right: 12px;
+    width: fit-content;
+    max-width: min(420px, calc(100vw - 24px));
+    margin: 0 auto;
+    transform: translateY(-16px);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding: 10px 16px;
-    border-radius: 999px;
+    border-radius: 18px;
     background: var(--md-sys-color-surface);
     border: 1px solid var(--md-sys-color-outline);
     box-shadow: var(--md-sys-elevation-2);
@@ -3280,9 +3283,10 @@ body.light-theme .recent-empty-state {
 .aviso-servidor-lento.visivel {
     opacity: 1;
     visibility: visible;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
 }
 .aviso-servidor-lento .material-symbols-outlined {
+    flex-shrink: 0;
     font-size: 18px;
     color: var(--md-sys-color-primary);
     animation: avisoServidorPulsa 1.2s ease-in-out infinite;

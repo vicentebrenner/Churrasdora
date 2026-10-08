@@ -625,6 +625,12 @@ function pngDoQrPix() {
 async function baixarQrPix() {
     try {
         const blob = await pngDoQrPix();
+        // <a download> não baixa nada na WebView do Android: no app, salva na galeria pelo plugin Media (capacitor-bridge.js).
+        if (typeof salvarArquivoNativo === 'function') {
+            await salvarArquivoNativo(nomeArquivoQrPix(), `data:image/png;base64,${await blobParaBase64(blob)}`);
+            showToast('Imagem do QR Code salva na galeria.');
+            return;
+        }
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Churrasdora.Business.Enums;
 
 namespace Churrasdora.Business.Models
@@ -19,6 +20,9 @@ namespace Churrasdora.Business.Models
         public TipoConvidado Tipo { get; set; }
         public bool NaoBebeAlcool { get; set; }
         public bool NaoComeCarne { get; set; }
+
+        // Itens do churrasco que a pessoa quer levar, no formato "categoria|nome" (mesmo de ConvidadoNomeado.Leva); só valem depois de aprovada.
+        public List<string> Leva { get; set; } = new List<string>();
 
         public StatusConvidadoPendente Status { get; set; }
 

@@ -81,6 +81,28 @@ namespace Churrasdora.Business.Repositorio
         public Task<int> ContarPendentesAsync(Guid resultadoId) =>
             _context.ConvidadosPendentes.CountAsync(p => p.ResultadoId == resultadoId && p.Status == StatusConvidadoPendente.Pendente);
 
+        public Task<List<ItemDoChurrasco>> ListarItensAsync(Guid resultadoId) =>
+            _context.ItensCompra
+                .AsNoTracking()
+                .Where(i => i.ResultadoId == resultadoId && !i.Avulso)
+                .Select(i => new ItemDoChurrasco { Categoria = (int)i.Categoria, Nome = i.Nome })
+                .ToListAsync();
+
+        public async Task<HashSet<string>> ListarChavesLevadasAsync(Guid resultadoId, Guid? excetoPendente, Guid? excetoNomeado)
+        {
+            var nomeados = await _context.ConvidadosNomeados
+                .AsNoTracking()
+                .Where(c => c.ResultadoId == resultadoId && c.Id != excetoNomeado)
+                .Select(c => c.Leva)
+                .ToListAsync();
+            var pendentes = await _context.ConvidadosPendentes
+                .AsNoTracking()
+                .Where(p => p.ResultadoId == resultadoId && p.Status == StatusConvidadoPendente.Pendente && p.Id != excetoPendente)
+                .Select(p => p.Leva)
+                .ToListAsync();
+            return nomeados.Concat(pendentes).SelectMany(leva => leva).ToHashSet();
+        }
+
         public async Task AdicionarAsync(IEnumerable<ConvidadoPendente> pendentes)
         {
             _context.ConvidadosPendentes.AddRange(pendentes);

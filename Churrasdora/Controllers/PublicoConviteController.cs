@@ -24,11 +24,13 @@ namespace Churrasdora.Controllers
         private const string LinkInvalido = "Este link não está mais ativo. Peça um novo ao anfitrião.";
 
         private readonly IConviteRepository _convites;
+        private readonly IConvidadoNomeadoRepository _convidados;
         private readonly ILogger<PublicoConviteController> _logger;
 
-        public PublicoConviteController(IConviteRepository convites, ILogger<PublicoConviteController> logger)
+        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, ILogger<PublicoConviteController> logger)
         {
             _convites = convites;
+            _convidados = convidados;
             _logger = logger;
         }
 
@@ -119,6 +121,95 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Itens da lista de compras (só nomes), com a marca de quais alguém já vai levar, e o que a própria pessoa escolheu.
+        [HttpGet("itens")]
+        public async Task<IActionResult> ListarItens(string token, [FromQuery] Guid? convidado)
+        {
+            try
+            {
+                var evento = await ObterEvento(token);
+                if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                var itens = await _convites.ListarItensAsync(evento.ResultadoId);
+                var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
+
+                ConvidadoPendente? resposta = convidado.HasValue ? await _convites.ObterAsync(convidado.Value, evento.ResultadoId) : null;
+                var minhas = new List<string>();
+                Guid? nomeadoId = null;
+                if (resposta != null && resposta.Status == StatusConvidadoPendente.Pendente)
+                {
+                    minhas = ConvidadoNomeadoValidacao.ManterExistentes(resposta.Leva, chavesDosItens);
+                }
+                else if (resposta != null && resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
+                {
+                    nomeadoId = resposta.ConvidadoNomeadoId;
+                    var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
+                    if (nomeado != null) minhas = ConvidadoNomeadoValidacao.ManterExistentes(nomeado.Leva, chavesDosItens);
+                }
+
+                var deOutros = await _convites.ListarChavesLevadasAsync(
+                    evento.ResultadoId,
+                    resposta != null && resposta.Status == StatusConvidadoPendente.Pendente ? resposta.Id : null,
+                    nomeadoId);
+
+                return Ok(new
+                {
+                    itens = itens.Select(i =>
+                    {
+                        var chave = $"{i.Categoria}|{i.Nome}";
+                        return new { chave, categoria = i.Categoria, nome = i.Nome, outroLeva = deOutros.Contains(chave) };
+                    }),
+                    levo = minhas
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao listar os itens do convite público");
+                return StatusCode(500, new { mensagem = "Não foi possível carregar a lista. Tente de novo." });
+            }
+        }
+
+        // Guarda o que a pessoa vai levar: na resposta pendente ou, se o anfitrião já aprovou, direto no convidado.
+        [HttpPut("convidados/{id:guid}/leva")]
+        [RequestSizeLimit(8192)]
+        public async Task<IActionResult> DefinirLeva(string token, Guid id, [FromBody] DadosLevaConvite dados)
+        {
+            try
+            {
+                var evento = await ObterEvento(token);
+                if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
+                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
+                    return NotFound(new { mensagem = "Resposta não encontrada." });
+
+                var itens = await _convites.ListarItensAsync(evento.ResultadoId);
+                var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
+                var erro = ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chavesDosItens, out var leva);
+                if (erro != null) return BadRequest(new { mensagem = erro });
+
+                if (resposta.Status == StatusConvidadoPendente.Pendente)
+                {
+                    resposta.Leva = leva;
+                    await _convites.SalvarAsync();
+                }
+                else if (resposta.ConvidadoNomeadoId.HasValue)
+                {
+                    var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
+                    if (nomeado == null) return NotFound(new { mensagem = "Resposta não encontrada." });
+                    nomeado.Leva = leva;
+                    await _convidados.SalvarAsync();
+                }
+
+                return Ok(new { levo = leva });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao salvar o que um convidado vai levar");
+                return StatusCode(500, new { mensagem = "Não foi possível salvar agora. Tente de novo." });
+            }
+        }
+
         [HttpGet("convidados/{id:guid}")]
         public async Task<IActionResult> Andamento(string token, Guid id)
         {
@@ -138,6 +229,11 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Não foi possível consultar agora. Tente de novo." });
             }
         }
+    }
+
+    public class DadosLevaConvite
+    {
+        public List<string>? Leva { get; set; }
     }
 
     public class DadosRespostaConvite

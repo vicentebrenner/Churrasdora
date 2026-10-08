@@ -260,6 +260,10 @@ namespace Churrasdora.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
+                    b.PrimitiveCollection<List<string>>("Leva")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<bool>("NaoBebeAlcool")
                         .HasColumnType("boolean");
 

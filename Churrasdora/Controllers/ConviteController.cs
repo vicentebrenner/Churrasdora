@@ -38,6 +38,7 @@ namespace Churrasdora.Controllers
             tipo = (int)p.Tipo,
             naoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(p.Tipo, p.NaoBebeAlcool),
             naoComeCarne = p.NaoComeCarne,
+            leva = p.Leva,
             dataCriacao = p.DataCriacao
         };
 
@@ -120,6 +121,9 @@ namespace Churrasdora.Controllers
                 if (pendente == null || pendente.Status != StatusConvidadoPendente.Pendente)
                     return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
 
+                var chaves = await _convidados.ObterChavesDosItensAsync(churrascoId, UserId);
+                if (chaves == null) return NotFound(new { mensagem = NaoEncontrado });
+
                 if (await _convidados.ContarAsync(churrascoId) >= ConvidadoNomeadoValidacao.LimiteConvidados)
                     return BadRequest(new { mensagem = $"A lista aceita no máximo {ConvidadoNomeadoValidacao.LimiteConvidados} convidados." });
 
@@ -130,7 +134,8 @@ namespace Churrasdora.Controllers
                     Tipo = pendente.Tipo,
                     NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(pendente.Tipo, pendente.NaoBebeAlcool),
                     NaoComeCarne = pendente.NaoComeCarne,
-                    ConfirmouPresenca = true
+                    ConfirmouPresenca = true,
+                    Leva = ConvidadoNomeadoValidacao.ManterExistentes(pendente.Leva, chaves)
                 };
 
                 // O mesmo DbContext guarda as duas mudanças em um único SaveChanges.

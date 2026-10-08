@@ -63,12 +63,17 @@ function htmlTagsPendente(p) {
     return [TIPOS_CONVIDADO[p.tipo] ?? 'Convidado', ...tags].join(' · ');
 }
 
+function nomesDaLeva(leva) {
+    return (leva || []).map(chave => chave.slice(chave.indexOf('|') + 1));
+}
+
 function htmlPendenteConvite(churrascoId, p) {
     return `
         <div class="convite-pendente" data-pendente-id="${p.id}">
             <div class="convite-pendente-info">
                 <span class="convite-pendente-nome">${escapeHtml(p.nome)}</span>
                 <span class="convite-pendente-sub">${escapeHtml(htmlTagsPendente(p))}</span>
+                ${p.leva?.length ? `<span class="convite-pendente-sub">Vai levar: ${escapeHtml(nomesDaLeva(p.leva).join(', '))}</span>` : ''}
             </div>
             <div class="convite-pendente-acoes">
                 <button type="button" class="btn text-btn" onclick="recusarPendenteConvite('${churrascoId}', '${p.id}')">Recusar</button>

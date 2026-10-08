@@ -428,3 +428,68 @@ h2 {
     width: 100%;
     min-height: 48px;
 }
+
+.cv-leva-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cv-leva-grupo {
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cv-texto-suave);
+}
+
+.cv-pilulas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cv-pilula {
+    position: relative;
+    cursor: pointer;
+}
+
+.cv-pilula input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+.cv-pilula span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--cv-borda);
+    background: var(--cv-campo);
+    font-weight: 600;
+}
+
+.cv-pilula small {
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cv-texto-suave);
+}
+
+.cv-pilula input:checked + span {
+    border-color: var(--cv-primaria);
+    background: rgba(255, 78, 0, 0.16);
+    color: var(--cv-primaria);
+}
+
+.cv-pilula input:focus-visible + span {
+    outline: 2px solid var(--cv-primaria);
+    outline-offset: 1px;
+}

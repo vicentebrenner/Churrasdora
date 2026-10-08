@@ -5,6 +5,7 @@
 
     const API = '/api/publico/churrasco/';
     const FORMATO_TOKEN = /^[A-Za-z0-9_-]{32}$/;
+    const CATEGORIAS = ['Carnes Bovinas', 'Carnes de Frango', 'Carnes Suínas', 'Petiscos', 'Outros', 'Bebidas', 'Molhos', 'Temperos', 'Cordeiro'];
 
     const $ = id => document.getElementById(id);
     const token = decodeURIComponent((location.hash || '').replace(/^#/, ''));
@@ -36,7 +37,7 @@
     }
 
     function mostrar(...ids) {
-        ['cv-carregando', 'cv-erro', 'cv-evento', 'cv-form', 'cv-status'].forEach(id => { $(id).hidden = !ids.includes(id); });
+        ['cv-carregando', 'cv-erro', 'cv-evento', 'cv-form', 'cv-leva', 'cv-status'].forEach(id => { $(id).hidden = !ids.includes(id); });
     }
 
     function mostrarErro(texto) {
@@ -118,7 +119,93 @@
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';
         $('cv-corrigir').textContent = status === 'recusado' ? 'Enviar de novo' : 'Corrigir minha resposta';
+        const levando = (salvo?.leva || []);
+        $('cv-status-leva').hidden = status === 'recusado' || levando.length === 0;
+        $('cv-status-leva').textContent = levando.length ? `Você vai levar: ${levando.join(', ')}` : '';
+        $('cv-editar-leva').hidden = status === 'recusado';
+        $('cv-editar-leva').textContent = levando.length ? 'Mudar o que vou levar' : 'Escolher o que vou levar';
         mostrar('cv-evento', 'cv-status');
+    }
+
+    let itensDaLeva = [];
+
+    function nomeDaChave(chave) {
+        return chave.slice(chave.indexOf('|') + 1);
+    }
+
+    function montarLeva(itens, levo) {
+        const marcados = new Set(levo);
+        const lista = $('cv-leva-lista');
+        lista.textContent = '';
+        CATEGORIAS.forEach((rotulo, indice) => {
+            const doGrupo = itens.filter(i => i.categoria === indice).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+            if (doGrupo.length === 0) return;
+            const grupo = document.createElement('div');
+            const titulo = document.createElement('h3');
+            titulo.className = 'cv-leva-grupo';
+            titulo.textContent = rotulo;
+            const pilulas = document.createElement('div');
+            pilulas.className = 'cv-pilulas';
+            doGrupo.forEach(item => {
+                const rotuloItem = document.createElement('label');
+                rotuloItem.className = 'cv-pilula';
+                const caixa = document.createElement('input');
+                caixa.type = 'checkbox';
+                caixa.value = item.chave;
+                caixa.checked = marcados.has(item.chave);
+                const texto = document.createElement('span');
+                texto.textContent = item.nome;
+                if (item.outroLeva) {
+                    const aviso = document.createElement('small');
+                    aviso.textContent = 'alguém já leva';
+                    texto.appendChild(aviso);
+                }
+                rotuloItem.append(caixa, texto);
+                pilulas.appendChild(rotuloItem);
+            });
+            grupo.append(titulo, pilulas);
+            lista.appendChild(grupo);
+        });
+    }
+
+    // Tela 2: o que a pessoa vai levar. Sem itens na lista de compras, vai direto para o status.
+    async function abrirLeva() {
+        if (!salvo) return;
+        try {
+            const resposta = await chamar(`/itens?convidado=${encodeURIComponent(salvo.id)}`);
+            itensDaLeva = resposta.itens || [];
+            if (itensDaLeva.length === 0) {
+                await consultarAndamento(false);
+                return;
+            }
+            montarLeva(itensDaLeva, resposta.levo || []);
+            $('cv-leva-erro').hidden = true;
+            mostrar('cv-evento', 'cv-leva');
+        } catch (e) {
+            if (e.status === 404) {
+                esquecerSalvo();
+                abrirFormulario();
+                return;
+            }
+            await consultarAndamento(false);
+        }
+    }
+
+    async function salvarLeva(chaves) {
+        const botoes = [$('cv-leva-salvar'), $('cv-leva-pular')];
+        botoes.forEach(b => { b.disabled = true; });
+        $('cv-leva-erro').hidden = true;
+        try {
+            const resposta = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/leva`, 'PUT', { leva: chaves });
+            const nomes = (resposta.levo || []).map(nomeDaChave);
+            gravarSalvo({ ...salvo, leva: nomes });
+            await consultarAndamento(false);
+        } catch (e) {
+            $('cv-leva-erro').textContent = e.message;
+            $('cv-leva-erro').hidden = false;
+        } finally {
+            botoes.forEach(b => { b.disabled = false; });
+        }
     }
 
     async function consultarAndamento(silencioso) {
@@ -156,8 +243,8 @@
         erro.hidden = true;
         try {
             const resposta = await chamar('/convidados', 'POST', dados);
-            gravarSalvo({ id: resposta.id, nome, tipo, naoComeCarne: dados.naoComeCarne, naoBebeAlcool: dados.naoBebeAlcool });
-            mostrarStatus(resposta.status, nome);
+            gravarSalvo({ id: resposta.id, nome, tipo, naoComeCarne: dados.naoComeCarne, naoBebeAlcool: dados.naoBebeAlcool, leva: salvo?.id === resposta.id ? salvo.leva : [] });
+            await abrirLeva();
         } catch (e) {
             falhar(e.message);
         } finally {
@@ -182,6 +269,9 @@
         $('cv-form').addEventListener('submit', enviar);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', ajustarAlcool));
         $('cv-corrigir').addEventListener('click', abrirFormulario);
+        $('cv-editar-leva').addEventListener('click', abrirLeva);
+        $('cv-leva-salvar').addEventListener('click', () => salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value)));
+        $('cv-leva-pular').addEventListener('click', () => salvarLeva([]));
 
         try {
             const evento = await chamar('');

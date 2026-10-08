@@ -15,6 +15,13 @@ namespace Churrasdora.Interfaces.Repositorio
         public string? LocalEvento { get; set; }
     }
 
+    /// <summary>Item da lista de compras do churrasco (sem despesas avulsas), como a página pública do convidado enxerga: sem valores.</summary>
+    public class ItemDoChurrasco
+    {
+        public int Categoria { get; set; }
+        public string Nome { get; set; } = string.Empty;
+    }
+
     public interface IConviteRepository
     {
         /// <summary>Token do link; Existe = false se o churrasco não existe ou não é do usuário.</summary>
@@ -36,6 +43,11 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<int> ContarAsync(Guid resultadoId);
 
         Task<int> ContarPendentesAsync(Guid resultadoId);
+
+        Task<List<ItemDoChurrasco>> ListarItensAsync(Guid resultadoId);
+
+        /// <summary>Chaves "categoria|nome" que alguém já vai levar (convidados da lista e respostas pendentes), sem contar a própria pessoa.</summary>
+        Task<HashSet<string>> ListarChavesLevadasAsync(Guid resultadoId, Guid? excetoPendente, Guid? excetoNomeado);
 
         Task AdicionarAsync(IEnumerable<ConvidadoPendente> pendentes);
 

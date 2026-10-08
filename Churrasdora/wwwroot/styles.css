@@ -1389,6 +1389,9 @@ button.profile-item:hover {
     color: #ffd54f;
 }
 .history-actions .checklist-btn:hover {
+    color: #BA68C8;
+}
+.history-actions .divisao-btn:hover {
     color: #81C784;
 }
 .history-actions .convidados-btn:hover {
@@ -2167,6 +2170,9 @@ body.light-theme .history-actions .view-btn:hover {
     color: #b8860b;
 }
 body.light-theme .history-actions .checklist-btn:hover {
+    color: #7b1fa2;
+}
+body.light-theme .history-actions .divisao-btn:hover {
     color: #2e7d32;
 }
 body.light-theme .history-actions .convidados-btn:hover {
@@ -6449,5 +6455,33 @@ body.light-theme .pix-qr-cor {
     .pix-qr-corpo.editando .pix-qr-edicao {
         margin-top: 0;
         gap: 14px;
+    }
+}
+
+@media (min-width: 761px) {
+    .pix-qr-corpo.editando.com-valor {
+        column-gap: 24px;
+        row-gap: 14px;
+    }
+
+    .pix-qr-corpo.editando.com-valor .pix-qr-edicao {
+        display: contents;
+    }
+
+    .pix-qr-corpo.editando.com-valor .pix-qr-previa {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+    }
+
+    .pix-qr-corpo.editando.com-valor .pix-qr-edicao > .input-field {
+        grid-column: 2;
+    }
+
+    .pix-qr-corpo.editando.com-valor .pix-qr-cor-grupo {
+        grid-column: 1 / -1;
+    }
+
+    .pix-qr-corpo.editando.com-valor .pix-qr-cores {
+        grid-template-columns: repeat(14, minmax(0, 1fr));
     }
 }

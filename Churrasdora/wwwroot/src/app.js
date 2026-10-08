@@ -491,9 +491,16 @@ const TITULO_TELA = {
     'combos-section': 'Meus combos'
 };
 
+function atualizarCabecalhoCalculadora() {
+    const editando = !!churrascoEditandoId;
+    document.getElementById('calculator-titulo').textContent = editando ? 'Editar Churrasco' : 'Novo Churrasco';
+    document.getElementById('calculator-subtitulo').textContent = editando ? 'Altere o que precisar e salve.' : 'Preencha os dados para planejar o evento.';
+}
+
 function atualizarTituloTela(sectionId = telaAtiva()) {
     const el = document.getElementById('top-titulo-tela');
     if (!el) return;
+    atualizarCabecalhoCalculadora();
     const titulo = sectionId === 'calculator-section' && churrascoEditandoId ? 'Editar churrasco' : (TITULO_TELA[sectionId] || '');
     if (el.textContent === titulo) return;
     el.textContent = titulo;
@@ -602,6 +609,9 @@ async function carregarHistorico() {
                         </button>
                         <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
                             <span class="material-symbols-outlined">groups</span>
+                        </button>
+                        <button type="button" class="icon-btn divisao-btn" onclick='abrirDivisao(${escapeHtml(JSON.stringify(churras))})' title="Divisão">
+                            <span class="material-symbols-outlined">money_bag</span>
                         </button>
                         <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
                             <span class="material-symbols-outlined">edit</span>
@@ -1125,6 +1135,7 @@ function editarChurrasco(id) {
 
 function cancelarEdicao() {
     churrascoEditandoId = null;
+    atualizarCabecalhoCalculadora();
     document.getElementById('churrasco-form').classList.remove('modo-edicao');
     const horarioInput = document.getElementById('horarioEvento');
     if (horarioInput) {
@@ -4906,6 +4917,7 @@ function iniciarEdicaoQr() {
     campoValor.value = contextoQr.valorTravado ? '' : salvo.valores[contextoQr.id] || '';
     campoValor.classList.remove('input-erro');
     document.getElementById('pix-qr-valor-campo').hidden = contextoQr.valorTravado;
+    document.getElementById('pix-qr-corpo').classList.toggle('com-valor', !contextoQr.valorTravado);
     document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
     document.getElementById('pix-qr-titulo').placeholder = churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix';
     campoValor.placeholder = contextoQr.valorPadrao ? textoDoValor(contextoQr.valorPadrao) : 'Sem valor';

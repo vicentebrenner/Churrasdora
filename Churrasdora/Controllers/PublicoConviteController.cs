@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,8 +12,8 @@ using Churrasdora.Interfaces.Repositorio;
 
 namespace Churrasdora.Controllers
 {
-    // Página pública do convidado (sem login): o token do link é a única "credencial". Só devolve o que a própria
-    // pessoa precisa ver (dados do evento e o andamento da resposta dela) — nunca valores, chave Pix ou outros convidados.
+    // Página pública do convidado (sem login): o token do link é a única "credencial". Nunca devolve nome de outro
+    // convidado; a chave Pix só sai com o Pix público ligado pelo dono.
     [ApiController]
     [Route("api/publico/churrasco/{token}")]
     [AllowAnonymous]
@@ -60,6 +62,27 @@ namespace Churrasdora.Controllers
                 _logger.LogWarning(ex, "Não foi possível avisar o dono sobre a resposta de um convidado");
             }
         }
+
+        private static readonly CultureInfo PtBr = new CultureInfo("pt-BR");
+
+        private static string NomeDoPagamento(StatusPagamentoConvidado status) => status switch
+        {
+            StatusPagamentoConvidado.Informado => "informado",
+            StatusPagamentoConvidado.Confirmado => "confirmado",
+            StatusPagamentoConvidado.Negado => "negado",
+            _ => "nenhum"
+        };
+
+        // O que o motor da divisão precisa de cada convidado, sem nome nem id.
+        private static object DadosDaConta(ConvidadoNomeado c) => new
+        {
+            tipo = (int)c.Tipo,
+            naoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(c.Tipo, c.NaoBebeAlcool),
+            naoComeCarne = c.NaoComeCarne,
+            naoPaga = c.NaoPaga,
+            ajuda = c.Ajuda,
+            levaDetalhes = LevaDetalhes.Dto(c.LevaDetalhes)
+        };
 
         private static string NomeDoStatus(StatusConvidadoPendente status) => status switch
         {
@@ -261,7 +284,14 @@ namespace Churrasdora.Controllers
                 var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
                 if (resposta == null) return NotFound(new { mensagem = "Resposta não encontrada." });
 
-                return Ok(new { id = resposta.Id, nome = resposta.Nome, status = NomeDoStatus(resposta.Status) });
+                return Ok(new
+                {
+                    id = resposta.Id,
+                    nome = resposta.Nome,
+                    status = NomeDoStatus(resposta.Status),
+                    pagamento = NomeDoPagamento(resposta.PagamentoStatus),
+                    dividir = evento.DividirConta == true
+                });
             }
             catch (Exception ex)
             {
@@ -269,6 +299,133 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Não foi possível consultar agora. Tente de novo." });
             }
         }
+
+        // Tela 3: tudo o que a página precisa para calcular o valor estimado desta pessoa "como se já estivesse na lista".
+        // A chave Pix só sai se o dono ligou "Mostrar o Pix na página do convidado".
+        [HttpGet("convidados/{id:guid}/pagamento")]
+        public async Task<IActionResult> Pagamento(string token, Guid id)
+        {
+            try
+            {
+                var evento = await ObterEvento(token);
+                if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
+                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
+                    return NotFound(new { mensagem = "Resposta não encontrada." });
+
+                var conta = await _convites.ObterContaPublicaAsync(evento.ResultadoId);
+                if (conta == null) return NotFound(new { mensagem = LinkInvalido });
+                if (conta.DividirConta != true) return Ok(new { dividir = false });
+
+                ConvidadoNomeado? nomeado = null;
+                if (resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
+                    nomeado = conta.Nomeados.FirstOrDefault(c => c.Id == resposta.ConvidadoNomeadoId.Value);
+
+                object eu = nomeado != null
+                    ? DadosDaConta(nomeado)
+                    : new
+                    {
+                        tipo = (int)resposta.Tipo,
+                        naoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(resposta.Tipo, resposta.NaoBebeAlcool),
+                        naoComeCarne = resposta.NaoComeCarne,
+                        naoPaga = false,
+                        ajuda = 0.0,
+                        levaDetalhes = LevaDetalhes.Dto(resposta.LevaDetalhes)
+                    };
+
+                var pix = conta.PixPublico && !string.IsNullOrEmpty(conta.Chave);
+                return Ok(new
+                {
+                    dividir = true,
+                    pix,
+                    chave = pix ? conta.Chave : null,
+                    recebedor = pix ? conta.Recebedor : null,
+                    status = NomeDoPagamento(resposta.PagamentoStatus),
+                    valorInformado = resposta.PagamentoValor,
+                    conta = new
+                    {
+                        convidados = new { homens = conta.Homens, mulheres = conta.Mulheres, criancas = conta.Criancas, naoBebemAlcool = conta.NaoBebemAlcool, naoComemCarne = conta.NaoComemCarne },
+                        cobrarCriancas = conta.CobrarCriancas,
+                        itens = conta.Itens.Select(i => new { categoria = i.Categoria, nome = i.Nome, valorAproximado = i.ValorAproximado, bebidaAlcoolica = i.BebidaAlcoolica }),
+                        nomeados = conta.Nomeados.Where(c => nomeado == null || c.Id != nomeado.Id).Select(DadosDaConta),
+                        eu
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao carregar o pagamento do convite público");
+                return StatusCode(500, new { mensagem = "Não foi possível carregar o pagamento. Tente de novo." });
+            }
+        }
+
+        // "Já paguei": só avisa o dono (que confere no extrato); nada muda na conta até ele confirmar.
+        [HttpPost("convidados/{id:guid}/pagou")]
+        [RequestSizeLimit(512)]
+        public async Task<IActionResult> Pagou(string token, Guid id, [FromBody] DadosPagouConvite dados)
+        {
+            try
+            {
+                var evento = await ObterEvento(token);
+                if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+                if (evento.DividirConta != true) return BadRequest(new { mensagem = "Este churrasco não divide a conta." });
+
+                var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
+                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
+                    return NotFound(new { mensagem = "Resposta não encontrada." });
+
+                if (resposta.PagamentoStatus == StatusPagamentoConvidado.Informado || resposta.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
+                    return Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) });
+
+                double? valor = null;
+                if (dados.Valor.HasValue)
+                {
+                    if (!double.IsFinite(dados.Valor.Value) || dados.Valor.Value < 0 || dados.Valor.Value > ConvidadoNomeadoValidacao.LimiteValor)
+                        return BadRequest(new { mensagem = "Valor inválido." });
+                    valor = Math.Round(dados.Valor.Value, 2);
+                }
+
+                resposta.PagamentoStatus = StatusPagamentoConvidado.Informado;
+                resposta.PagamentoValor = valor > 0 ? valor : null;
+                await _convites.SalvarAsync();
+                await AvisarPagamento(evento, resposta);
+                return Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao registrar o pagamento de um convidado");
+                return StatusCode(500, new { mensagem = "Não foi possível enviar agora. Tente de novo em instantes." });
+            }
+        }
+
+        private async Task AvisarPagamento(EventoPublico evento, ConvidadoPendente resposta)
+        {
+            if (string.IsNullOrEmpty(evento.UsuarioId)) return;
+            try
+            {
+                var quanto = resposta.PagamentoValor.HasValue ? $" R$ {resposta.PagamentoValor.Value.ToString("N2", PtBr)}" : string.Empty;
+                await _notificacoes.AdicionarSeNaoExiste(new Notificacao
+                {
+                    UsuarioId = evento.UsuarioId,
+                    Tipo = TipoNotificacao.Churrasco,
+                    Titulo = "Pagamento informado",
+                    Texto = $"{resposta.Nome} disse que pagou{quanto}. Confira o extrato.",
+                    Destino = $"convidados:{evento.ResultadoId}",
+                    Chave = $"pagou:{resposta.Id}:{DateTime.UtcNow.Ticks}"
+                });
+                await _notificacoes.LimparExcedentes(evento.UsuarioId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível avisar o dono sobre um pagamento informado");
+            }
+        }
+    }
+
+    public class DadosPagouConvite
+    {
+        public double? Valor { get; set; }
     }
 
     public class DadosLevaConvite

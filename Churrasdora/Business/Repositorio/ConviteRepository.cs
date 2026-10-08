@@ -48,7 +48,8 @@ namespace Churrasdora.Business.Repositorio
                     DataEvento = r.DataEvento,
                     HorarioEvento = r.HorarioEvento,
                     DuracaoHoras = r.DuracaoHoras,
-                    LocalEvento = r.LocalEvento
+                    LocalEvento = r.LocalEvento,
+                    DividirConta = r.DividirConta
                 })
                 .FirstOrDefaultAsync();
 
@@ -88,6 +89,63 @@ namespace Churrasdora.Business.Repositorio
                 .AsNoTracking()
                 .Where(i => i.ResultadoId == resultadoId && !i.Avulso)
                 .Select(i => new ItemDoChurrasco { Categoria = (int)i.Categoria, Nome = i.Nome })
+                .ToListAsync();
+
+        public async Task<ContaPublica?> ObterContaPublicaAsync(Guid resultadoId)
+        {
+            var r = await _context.Resultados
+                .AsNoTracking()
+                .Where(x => x.Id == resultadoId)
+                .Select(x => new
+                {
+                    x.DividirConta,
+                    x.CobrarCriancas,
+                    x.PixPublico,
+                    x.ChavePix,
+                    Recebedor = x.Usuario!.Nome,
+                    x.Convidados.Homens,
+                    x.Convidados.Mulheres,
+                    x.Convidados.Criancas,
+                    x.Convidados.NaoBebemAlcool,
+                    x.Convidados.NaoComemCarne
+                })
+                .FirstOrDefaultAsync();
+            if (r == null) return null;
+
+            var itens = await _context.ItensCompra
+                .AsNoTracking()
+                .Where(i => i.ResultadoId == resultadoId)
+                .Select(i => new ItemConta { Categoria = (int)i.Categoria, Nome = i.Nome, ValorAproximado = i.ValorAproximado, BebidaAlcoolica = i.BebidaAlcoolica })
+                .ToListAsync();
+            var nomeados = await _context.ConvidadosNomeados
+                .AsNoTracking()
+                .Where(c => c.ResultadoId == resultadoId)
+                .ToListAsync();
+
+            return new ContaPublica
+            {
+                DividirConta = r.DividirConta,
+                CobrarCriancas = r.CobrarCriancas,
+                PixPublico = r.PixPublico,
+                Chave = r.ChavePix,
+                Recebedor = r.Recebedor ?? string.Empty,
+                Homens = r.Homens,
+                Mulheres = r.Mulheres,
+                Criancas = r.Criancas,
+                NaoBebemAlcool = r.NaoBebemAlcool,
+                NaoComemCarne = r.NaoComemCarne,
+                Itens = itens,
+                Nomeados = nomeados
+            };
+        }
+
+        public Task<List<ConvidadoPendente>> ListarPagamentosParaConferirAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes
+                .AsNoTracking()
+                .Where(p => p.ResultadoId == resultadoId
+                    && p.Status != StatusConvidadoPendente.Recusado
+                    && p.PagamentoStatus == StatusPagamentoConvidado.Informado)
+                .OrderBy(p => p.DataCriacao)
                 .ToListAsync();
 
         public async Task<HashSet<string>> ListarChavesLevadasAsync(Guid resultadoId, Guid? excetoPendente, Guid? excetoNomeado)

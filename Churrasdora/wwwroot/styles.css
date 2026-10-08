@@ -6752,3 +6752,12 @@ body.light-theme .pix-qr-cor {
         flex: 0 1 auto;
     }
 }
+
+.convite-pendente-pagou {
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}
+
+.pix-publico-opcao {
+    margin-top: 0;
+}

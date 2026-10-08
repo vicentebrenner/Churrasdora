@@ -37,7 +37,7 @@
     }
 
     function mostrar(...ids) {
-        ['cv-carregando', 'cv-erro', 'cv-evento', 'cv-form', 'cv-leva', 'cv-status'].forEach(id => { $(id).hidden = !ids.includes(id); });
+        ['cv-carregando', 'cv-erro', 'cv-evento', 'cv-form', 'cv-leva', 'cv-pagamento', 'cv-status'].forEach(id => { $(id).hidden = !ids.includes(id); });
     }
 
     function mostrarErro(texto) {
@@ -107,7 +107,7 @@
         mostrar('cv-evento', 'cv-form');
     }
 
-    function mostrarStatus(status, nome) {
+    function mostrarStatus(status, nome, andamento) {
         const textos = {
             pendente: ['check_circle', 'cv-ok', 'Resposta enviada!', 'Pronto, a sua parte está feita. O anfitrião confirma no app dele. Pode fechar esta página.'],
             aprovado: ['check_circle', 'cv-ok', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
@@ -126,6 +126,14 @@
         $('cv-status-leva').textContent = levando.length ? `Você vai levar: ${levando.join(', ')}` : '';
         $('cv-editar-leva').hidden = status === 'recusado';
         $('cv-editar-leva').textContent = levando.length ? 'Mudar o que vou levar' : 'Escolher o que vou levar';
+        const textoPagamento = {
+            informado: 'Você avisou que pagou. O anfitrião vai conferir.',
+            confirmado: 'Pagamento confirmado pelo anfitrião. Obrigado!',
+            negado: 'O anfitrião não encontrou o pagamento. Confira o valor e tente de novo.'
+        }[andamento?.pagamento];
+        $('cv-status-pagamento').hidden = !textoPagamento || status === 'recusado';
+        $('cv-status-pagamento').textContent = textoPagamento || '';
+        $('cv-ver-pagamento').hidden = !andamento?.dividir || status === 'recusado' || andamento.pagamento === 'confirmado' || andamento.pagamento === 'informado';
         mostrar('cv-evento', 'cv-status');
     }
 
@@ -380,7 +388,7 @@
             const resposta = await chamar(`/itens?convidado=${encodeURIComponent(salvo.id)}`);
             itensDaLeva = resposta.itens || [];
             if (itensDaLeva.length === 0) {
-                await consultarAndamento(false);
+                await abrirPagamento();
                 return;
             }
             montarLeva(itensDaLeva, resposta.levo || [], resposta.detalhes || []);
@@ -396,6 +404,151 @@
         }
     }
 
+    // Tela 3: valor estimado (o mesmo motor do app, rodando "como se já estivesse na lista"), QR Code do Pix se o dono liberou e "Já paguei".
+    let pagamento = null;
+    let carregandoQr = null;
+
+    const emCentavosPag = valor => Math.round(valor * 100);
+    const dinheiro = valor => `R$ ${valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function carregarQr() {
+        if (window.qrcode) return Promise.resolve();
+        if (!carregandoQr) {
+            carregandoQr = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'lib/qrcode.js?v=2.0.4';
+                script.onload = resolve;
+                script.onerror = () => {
+                    carregandoQr = null;
+                    script.remove();
+                    reject(new Error('Não consegui carregar o QR Code.'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return carregandoQr;
+    }
+
+    function desenharQr(canvas, texto) {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(texto);
+        qr.make();
+        const modulos = qr.getModuleCount();
+        const passo = Math.max(4, Math.floor(560 / (modulos + 8)));
+        const lado = passo * (modulos + 8);
+        canvas.width = lado;
+        canvas.height = lado;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, lado, lado);
+        ctx.fillStyle = '#111111';
+        for (let linha = 0; linha < modulos; linha++) {
+            for (let coluna = 0; coluna < modulos; coluna++) {
+                if (qr.isDark(linha, coluna)) ctx.fillRect((coluna + 4) * passo, (linha + 4) * passo, passo, passo);
+            }
+        }
+    }
+
+    function calcularMeuValor(dados) {
+        const c = dados.conta;
+        const churras = { convidados: c.convidados, cobrarCriancas: c.cobrarCriancas, listaDeCompras: c.itens };
+        const divisao = calcularDivisao(churras, [...c.nomeados, c.eu]);
+        return valorDoConvidado(divisao, c.eu, churras);
+    }
+
+    async function abrirPagamento() {
+        if (!salvo) return;
+        try {
+            const dados = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/pagamento`);
+            const meu = dados.dividir ? calcularMeuValor(dados) : null;
+            const aPagar = meu && emCentavosPag(meu.devido) > 0;
+            const aReceber = meu && emCentavosPag(meu.aReceber) > 0;
+            if (!aPagar && !aReceber) {
+                await consultarAndamento(false);
+                return;
+            }
+            pagamento = { ...dados, valor: aPagar ? emCentavosPag(meu.devido) / 100 : 0, aReceber: aReceber ? emCentavosPag(meu.aReceber) / 100 : 0 };
+            await desenharPagamento();
+            mostrar('cv-evento', 'cv-pagamento');
+        } catch (e) {
+            if (e.status === 404) {
+                esquecerSalvo();
+                abrirFormulario();
+                return;
+            }
+            await consultarAndamento(false);
+        }
+    }
+
+    async function desenharPagamento() {
+        const p = pagamento;
+        const aPagar = p.valor > 0;
+        $('cv-pag-erro').hidden = true;
+        $('cv-pag-titulo').textContent = aPagar ? 'Seu pagamento' : 'Você tem troco';
+        $('cv-pag-valor').textContent = dinheiro(aPagar ? p.valor : p.aReceber);
+        $('cv-pag-estimado').textContent = aPagar ? 'Valor estimado. Pode mudar se entrar mais gente.' : 'A receber do anfitrião pelo que você leva. Valor estimado.';
+
+        const aviso = { informado: 'Você avisou que pagou. O anfitrião vai conferir.', confirmado: 'Pagamento confirmado pelo anfitrião. Obrigado!', negado: 'O anfitrião não encontrou o pagamento. Confira o valor e tente de novo.' }[p.status];
+        $('cv-pag-aviso').hidden = !aviso || !aPagar;
+        $('cv-pag-aviso').textContent = aviso || '';
+
+        const mostrarPix = aPagar && p.pix && p.status !== 'confirmado';
+        $('cv-pag-pix').hidden = !mostrarPix;
+        $('cv-pag-combine').hidden = !aPagar || mostrarPix || p.status === 'confirmado';
+        if (mostrarPix) {
+            try {
+                await carregarQr();
+                desenharQr($('cv-pag-qr'), gerarPixCopiaECola({ chave: p.chave, valor: p.valor, nome: p.recebedor }));
+                const tipo = normalizarChavePix(p.chave);
+                $('cv-pag-chave').textContent = `${p.recebedor ? `Pix para ${p.recebedor} · ` : ''}${tipo.chave ? formatarChavePix(tipo.chave, tipo.tipo) : p.chave}`;
+            } catch (e) {
+                $('cv-pag-pix').hidden = true;
+                $('cv-pag-combine').hidden = false;
+            }
+        }
+
+        const jaAvisou = p.status === 'informado' || p.status === 'confirmado';
+        $('cv-pag-paguei').hidden = !aPagar || jaAvisou;
+        $('cv-pag-depois').textContent = aPagar && !jaAvisou ? 'Pagar depois' : 'Continuar';
+    }
+
+    async function copiarPix() {
+        const texto = gerarPixCopiaECola({ chave: pagamento.chave, valor: pagamento.valor, nome: pagamento.recebedor });
+        const botao = $('cv-pag-copiar');
+        try {
+            await navigator.clipboard.writeText(texto);
+        } catch (e) {
+            const area = document.createElement('textarea');
+            area.value = texto;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            area.remove();
+        }
+        const rotulo = botao.lastChild;
+        const original = rotulo.textContent;
+        rotulo.textContent = 'Copiado!';
+        setTimeout(() => { rotulo.textContent = original; }, 2000);
+    }
+
+    async function jaPaguei() {
+        const botoes = [$('cv-pag-paguei'), $('cv-pag-depois')];
+        botoes.forEach(b => { b.disabled = true; });
+        $('cv-pag-erro').hidden = true;
+        try {
+            await chamar(`/convidados/${encodeURIComponent(salvo.id)}/pagou`, 'POST', { valor: pagamento.valor });
+            await consultarAndamento(false);
+        } catch (e) {
+            $('cv-pag-erro').textContent = e.message;
+            $('cv-pag-erro').hidden = false;
+        } finally {
+            botoes.forEach(b => { b.disabled = false; });
+        }
+    }
+
     async function salvarLeva(chaves, levaDetalhes) {
         const botoes = [$('cv-leva-salvar'), $('cv-leva-pular')];
         botoes.forEach(b => { b.disabled = true; });
@@ -404,7 +557,7 @@
             const resposta = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/leva`, 'PUT', { leva: chaves, levaDetalhes });
             const nomes = (resposta.levo || []).map(nomeDaChave);
             gravarSalvo({ ...salvo, leva: nomes });
-            await consultarAndamento(false);
+            await abrirPagamento();
         } catch (e) {
             $('cv-leva-erro').textContent = e.message;
             $('cv-leva-erro').hidden = false;
@@ -417,7 +570,7 @@
         if (!salvo) return;
         try {
             const andamento = await chamar(`/convidados/${encodeURIComponent(salvo.id)}`);
-            mostrarStatus(andamento.status, andamento.nome);
+            mostrarStatus(andamento.status, andamento.nome, andamento);
         } catch (e) {
             if (e.status === 404 && !silencioso) {
                 esquecerSalvo();
@@ -484,6 +637,10 @@
             if (detalhes) salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value), detalhes);
         });
         $('cv-leva-pular').addEventListener('click', () => salvarLeva([], []));
+        $('cv-ver-pagamento').addEventListener('click', abrirPagamento);
+        $('cv-pag-paguei').addEventListener('click', jaPaguei);
+        $('cv-pag-copiar').addEventListener('click', copiarPix);
+        $('cv-pag-depois').addEventListener('click', () => consultarAndamento(false));
 
         try {
             const evento = await chamar('');

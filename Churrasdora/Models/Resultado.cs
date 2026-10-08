@@ -14,6 +14,9 @@ namespace Churrasdora.Business.Models
         public string? HorarioEvento { get; set; }
         public int? DuracaoHoras { get; set; }
 
+        // O dono liberou o QR Code do Pix na página pública do convidado.
+        public bool PixPublico { get; set; }
+
         // Nulo = o dono ainda não respondeu "dividir a conta ou pagar sozinho".
         public bool? DividirConta { get; set; }
         public bool CobrarCriancas { get; set; }

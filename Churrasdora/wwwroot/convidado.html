@@ -12,8 +12,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=arrow_forward,calendar_month,check_circle,eco,event,hourglass_top,info,location_on,no_drinks,outdoor_grill,schedule&display=block">
-    <link rel="stylesheet" href="convidado.css?v=1.4.0">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=arrow_forward,calendar_month,check_circle,content_copy,eco,event,hourglass_top,info,location_on,no_drinks,outdoor_grill,payments,schedule&display=block">
+    <link rel="stylesheet" href="convidado.css?v=1.5.0">
 </head>
 <body>
     <main class="cv">
@@ -94,12 +94,31 @@
             <button type="button" id="cv-leva-pular" class="cv-botao cv-botao-sec">Não vou levar nada</button>
         </section>
 
+        <section id="cv-pagamento" class="cv-card cv-centro" hidden>
+            <span class="material-symbols-outlined cv-status-icone cv-ok" aria-hidden="true">payments</span>
+            <h2 id="cv-pag-titulo">Seu pagamento</h2>
+            <p id="cv-pag-valor" class="cv-valor"></p>
+            <p id="cv-pag-estimado" class="cv-nota">Valor estimado. Pode mudar se entrar mais gente.</p>
+            <p id="cv-pag-aviso" class="cv-nota cv-aviso" hidden></p>
+            <div id="cv-pag-pix" class="cv-pix" hidden>
+                <canvas id="cv-pag-qr" class="cv-qr" aria-label="QR Code do Pix"></canvas>
+                <p id="cv-pag-chave" class="cv-nota"></p>
+                <button type="button" id="cv-pag-copiar" class="cv-botao cv-botao-sec"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span>Copiar Pix copia e cola</button>
+            </div>
+            <p id="cv-pag-combine" class="cv-nota" hidden>Combine o pagamento com o anfitrião.</p>
+            <p id="cv-pag-erro" class="cv-erro" role="alert" hidden></p>
+            <button type="button" id="cv-pag-paguei" class="cv-botao">Já paguei</button>
+            <button type="button" id="cv-pag-depois" class="cv-botao cv-botao-sec">Continuar</button>
+        </section>
+
         <section id="cv-status" class="cv-card cv-centro" hidden aria-live="polite">
             <span id="cv-status-icone" class="material-symbols-outlined cv-status-icone" aria-hidden="true"></span>
             <h2 id="cv-status-titulo"></h2>
             <p id="cv-status-texto"></p>
             <p id="cv-status-leva" class="cv-nota" hidden></p>
+            <p id="cv-status-pagamento" class="cv-nota" hidden></p>
             <div class="cv-acoes">
+                <button type="button" id="cv-ver-pagamento" class="cv-botao cv-botao-sec" hidden>Ver pagamento</button>
                 <button type="button" id="cv-editar-leva" class="cv-botao cv-botao-sec">Escolher o que vou levar</button>
                 <button type="button" id="cv-corrigir" class="cv-botao cv-botao-sec">Corrigir minha resposta</button>
             </div>
@@ -118,6 +137,8 @@
             <a class="cv-botao cv-botao-sec" href="baixar.html" target="_blank" rel="noopener">Conhecer o app</a>
         </aside>
     </main>
-    <script src="convidado.js?v=1.5.0"></script>
+    <script src="divisao.js?v=1.0.0"></script>
+    <script src="pixbr.js?v=1.0.0"></script>
+    <script src="convidado.js?v=1.6.0"></script>
 </body>
 </html>

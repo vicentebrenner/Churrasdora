@@ -282,6 +282,12 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("PagamentoStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("PagamentoValor")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid>("ResultadoId")
                         .HasColumnType("uuid");
 
@@ -720,6 +726,9 @@ namespace Churrasdora.Migrations
                     b.Property<string>("NomeEvento")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("PixPublico")
+                        .HasColumnType("boolean");
 
                     b.Property<double>("TotalCarneKg")
                         .HasColumnType("double precision")

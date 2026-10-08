@@ -15,7 +15,7 @@ function carregarPix(nomeDaConta = 'Vicente') {
         console
     };
     vm.createContext(contexto);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'pix.js'), 'utf8'), contexto);
+    ['pixbr.js', 'pix.js'].forEach(arquivo => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
     return vm.runInContext(`({ normalizarChavePix, formatarChavePix, crc16Pix, nomeParaPix, gerarPixCopiaECola, lerValorQr, temaQrPorId, TEMAS_QR, personalizacaoQr })`, contexto);
 }
 
@@ -130,3 +130,10 @@ test('temas do cartão: ids e nomes únicos, cores válidas e id desconhecido ca
 function plain(objeto) {
     return JSON.parse(JSON.stringify(objeto));
 }
+
+test('copia e cola: o nome do recebedor pode vir de fora (página do convidado) e o CRC continua certo', () => {
+    const codigo = pix.gerarPixCopiaECola({ chave: 'maria@exemplo.com', valor: 12.5, nome: 'Maria Sousa' });
+    assert.ok(codigo.includes('5911MARIA SOUSA'));
+    assert.ok(codigo.includes('540512.50'));
+    assert.equal(codigo.slice(-4), pix.crc16Pix(codigo.slice(0, -4)));
+});

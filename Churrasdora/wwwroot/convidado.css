@@ -590,3 +590,35 @@ h2 {
 .cv-custo input[aria-invalid="true"] {
     border-color: var(--cv-erro);
 }
+
+.cv-valor {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.cv-aviso {
+    color: var(--cv-primaria);
+}
+
+.cv-pix {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.cv-qr {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    border-radius: 16px;
+    background: #ffffff;
+}
+
+.cv-pix .cv-botao {
+    width: 100%;
+    gap: 8px;
+}

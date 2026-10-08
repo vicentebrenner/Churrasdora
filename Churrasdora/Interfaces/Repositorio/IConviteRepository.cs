@@ -15,6 +15,32 @@ namespace Churrasdora.Interfaces.Repositorio
         public string? HorarioEvento { get; set; }
         public int? DuracaoHoras { get; set; }
         public string? LocalEvento { get; set; }
+        public bool? DividirConta { get; set; }
+    }
+
+    public class ItemConta
+    {
+        public int Categoria { get; set; }
+        public string Nome { get; set; } = string.Empty;
+        public double ValorAproximado { get; set; }
+        public bool BebidaAlcoolica { get; set; }
+    }
+
+    /// <summary>Dados que a página pública precisa para calcular o valor estimado de um convidado (sem nomes de ninguém).</summary>
+    public class ContaPublica
+    {
+        public bool? DividirConta { get; set; }
+        public bool CobrarCriancas { get; set; }
+        public bool PixPublico { get; set; }
+        public string? Chave { get; set; }
+        public string Recebedor { get; set; } = string.Empty;
+        public int Homens { get; set; }
+        public int Mulheres { get; set; }
+        public int Criancas { get; set; }
+        public int NaoBebemAlcool { get; set; }
+        public int NaoComemCarne { get; set; }
+        public List<ItemConta> Itens { get; set; } = new List<ItemConta>();
+        public List<ConvidadoNomeado> Nomeados { get; set; } = new List<ConvidadoNomeado>();
     }
 
     /// <summary>Item da lista de compras do churrasco (sem despesas avulsas), como a página pública do convidado enxerga: sem valores.</summary>
@@ -47,6 +73,11 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<int> ContarPendentesAsync(Guid resultadoId);
 
         Task<List<ItemDoChurrasco>> ListarItensAsync(Guid resultadoId);
+
+        Task<ContaPublica?> ObterContaPublicaAsync(Guid resultadoId);
+
+        /// <summary>Respostas (pendentes ou aprovadas) em que o convidado avisou que pagou e o dono ainda não conferiu.</summary>
+        Task<List<ConvidadoPendente>> ListarPagamentosParaConferirAsync(Guid resultadoId);
 
         /// <summary>Chaves "categoria|nome" que alguém já vai levar (convidados da lista e respostas pendentes), sem contar a própria pessoa.</summary>
         Task<HashSet<string>> ListarChavesLevadasAsync(Guid resultadoId, Guid? excetoPendente, Guid? excetoNomeado);

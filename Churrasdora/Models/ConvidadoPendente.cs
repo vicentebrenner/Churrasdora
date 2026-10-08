@@ -11,6 +11,14 @@ namespace Churrasdora.Business.Models
         Recusado = 2
     }
 
+    public enum StatusPagamentoConvidado
+    {
+        Nenhum = 0,
+        Informado = 1,
+        Confirmado = 2,
+        Negado = 3
+    }
+
     // Resposta que um convidado mandou pelo link público: só vira ConvidadoNomeado (e entra na conta) quando o dono aprova.
     public class ConvidadoPendente : Base
     {
@@ -28,6 +36,10 @@ namespace Churrasdora.Business.Models
         public List<string> LevaDetalhes { get; set; } = new List<string>();
 
         public StatusConvidadoPendente Status { get; set; }
+
+        // "Já paguei" da página pública: o convidado avisa, o dono confere no extrato (Confirmado) ou nega.
+        public StatusPagamentoConvidado PagamentoStatus { get; set; }
+        public double? PagamentoValor { get; set; }
 
         // Preenchido ao aprovar: liga a resposta ao convidado criado na lista do dono.
         public Guid? ConvidadoNomeadoId { get; set; }

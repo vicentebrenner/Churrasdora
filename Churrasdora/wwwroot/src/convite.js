@@ -11,7 +11,7 @@ const LINHA_CONVITE_EXPORTACAO = '✅ Confirme sua presença: ';
 const convites = new Map();
 
 function conviteDe(churrascoId) {
-    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], carregado: false, recusando: new Set() });
+    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], pagamentos: [], carregado: false, recusando: new Set(), conferindo: new Set() });
     return convites.get(churrascoId);
 }
 
@@ -25,6 +25,7 @@ async function carregarConvite(churrascoId) {
     const estado = conviteDe(churrascoId);
     estado.token = resposta.token || null;
     estado.pendentes = resposta.pendentes || [];
+    estado.pagamentos = resposta.pagamentos || [];
     estado.carregado = true;
     return estado;
 }
@@ -198,19 +199,75 @@ function textoLevaPendente(p) {
     }).join(', ');
 }
 
+function quantoPagou(valor) {
+    return valor > 0 ? ` ${reais(valor)}` : '';
+}
+
+function seloPagamentoPendente(p) {
+    if (p.pagamentoStatus === 1) return `Disse que pagou${quantoPagou(p.pagamentoValor)} (a conferir)`;
+    if (p.pagamentoStatus === 2) return `Pagou${quantoPagou(p.pagamentoValor)}`;
+    return '';
+}
+
 function htmlPendenteConvite(churrascoId, p) {
+    const selo = seloPagamentoPendente(p);
     return `
         <div class="convite-pendente" data-pendente-id="${p.id}">
             <div class="convite-pendente-info">
                 <span class="convite-pendente-nome">${escapeHtml(p.nome)}</span>
                 <span class="convite-pendente-sub">${escapeHtml(htmlTagsPendente(p))}</span>
                 ${p.leva?.length ? `<span class="convite-pendente-sub">Vai levar: ${escapeHtml(textoLevaPendente(p))}</span>` : ''}
+                ${selo ? `<span class="convite-pendente-sub convite-pendente-pagou">${escapeHtml(selo)}</span>` : ''}
             </div>
             <div class="convite-pendente-acoes">
                 <button type="button" class="btn text-btn" onclick="recusarPendenteConvite('${churrascoId}', '${p.id}')">Recusar</button>
                 <button type="button" class="btn primary-btn" onclick="aprovarPendenteConvite('${churrascoId}', '${p.id}')">Aprovar</button>
             </div>
         </div>`;
+}
+
+// Pagamentos que os convidados disseram ter feito: o dono confere no extrato e responde Sim ou Não.
+function htmlPagamentosConvite(churrascoId) {
+    const estado = conviteDe(churrascoId);
+    const pagamentos = estado.pagamentos.filter(p => !estado.conferindo.has(p.id));
+    if (pagamentos.length === 0) return '';
+    const churras = churrascoDoConvite(churrascoId);
+    const pergunta = churras?.pixPublico && chaveEfetivaDoChurrasco(churras) ? 'Caiu o Pix?' : 'Recebeu?';
+    return `
+        <span class="convidado-bloco-titulo convite-pendentes-titulo">Conferir pagamentos (${pagamentos.length})</span>
+        ${pagamentos.map(p => `
+        <div class="convite-pendente">
+            <div class="convite-pendente-info">
+                <span class="convite-pendente-nome">${escapeHtml(p.nome)}</span>
+                <span class="convite-pendente-sub">Disse que pagou${quantoPagou(p.valor)}. Confira o extrato.</span>
+                <span class="convite-pendente-sub convite-pendente-pagou">${pergunta}</span>
+            </div>
+            <div class="convite-pendente-acoes">
+                <button type="button" class="btn text-btn" onclick="conferirPagamentoConvite('${churrascoId}', '${p.id}', false)">Não</button>
+                <button type="button" class="btn primary-btn" onclick="conferirPagamentoConvite('${churrascoId}', '${p.id}', true)">Sim</button>
+            </div>
+        </div>`).join('')}`;
+}
+
+async function conferirPagamentoConvite(churrascoId, respostaId, recebido) {
+    const estado = conviteDe(churrascoId);
+    if (estado.conferindo.has(respostaId)) return;
+    estado.conferindo.add(respostaId);
+    atualizarTelasDoConvite(churrascoId);
+    try {
+        await chamarApiChurrasco(`/${churrascoId}/convite/pendentes/${respostaId}/pagamento`, 'POST', { recebido });
+        estado.pagamentos = estado.pagamentos.filter(p => p.id !== respostaId);
+        const pendente = estado.pendentes.find(p => p.id === respostaId);
+        if (pendente) pendente.pagamentoStatus = recebido ? 2 : 3;
+        showToast(recebido ? 'Pagamento confirmado.' : 'Certo. O convidado verá que o pagamento não apareceu.');
+        if (recebido && churrascoConvidadosAtual?.id === churrascoId) await carregarConvidados();
+    } catch (e) {
+        showToast(e.message, 'error');
+        atualizarConviteDaTela(churrascoId);
+    } finally {
+        estado.conferindo.delete(respostaId);
+        atualizarTelasDoConvite(churrascoId);
+    }
 }
 
 // Bloco "Lista de presença" da aba Convidados.
@@ -231,6 +288,7 @@ function htmlBlocoConvite(churrascoId) {
                 </button>
             </div>` : ''}
         </div>
+        ${htmlPagamentosConvite(churrascoId)}
         ${pendentes.length === 0 ? '' : `
         <span class="convidado-bloco-titulo convite-pendentes-titulo">Aguardando aprovação (${pendentes.length})</span>
         ${pendentes.map(p => htmlPendenteConvite(churrascoId, p)).join('')}`}`;
@@ -300,8 +358,10 @@ function recusarPendenteConvite(churrascoId, pendenteId) {
         },
         async () => {
             try {
-                await chamarApiChurrasco(`/${churrascoId}/convite/pendentes/${pendenteId}/recusar`, 'POST');
+                const resposta = await chamarApiChurrasco(`/${churrascoId}/convite/pendentes/${pendenteId}/recusar`, 'POST');
                 estado.pendentes = estado.pendentes.filter(p => p.id !== pendenteId);
+                estado.pagamentos = estado.pagamentos.filter(p => p.id !== pendenteId);
+                if (resposta?.devolver) showToast(`${pendente.nome} tinha avisado que pagou${quantoPagou(resposta.valor)}. Devolva se o valor caiu.`, 'error');
             } catch (e) {
                 showToast(e.message, 'error');
             } finally {

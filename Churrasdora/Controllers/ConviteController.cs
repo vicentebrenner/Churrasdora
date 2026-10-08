@@ -20,12 +20,14 @@ namespace Churrasdora.Controllers
 
         private readonly IConviteRepository _convites;
         private readonly IConvidadoNomeadoRepository _convidados;
+        private readonly INotificacaoRepository _notificacoes;
         private readonly ILogger<ConviteController> _logger;
 
-        public ConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, ILogger<ConviteController> logger)
+        public ConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, ILogger<ConviteController> logger)
         {
             _convites = convites;
             _convidados = convidados;
+            _notificacoes = notificacoes;
             _logger = logger;
         }
 
@@ -40,7 +42,17 @@ namespace Churrasdora.Controllers
             naoComeCarne = p.NaoComeCarne,
             leva = p.Leva,
             levaDetalhes = LevaDetalhes.Dto(p.LevaDetalhes),
+            pagamentoStatus = (int)p.PagamentoStatus,
+            pagamentoValor = p.PagamentoValor,
             dataCriacao = p.DataCriacao
+        };
+
+        private static object DtoPagamento(ConvidadoPendente p) => new
+        {
+            id = p.Id,
+            nome = p.Nome,
+            valor = p.PagamentoValor,
+            aprovado = p.Status == StatusConvidadoPendente.Aprovado
         };
 
         [HttpGet]
@@ -53,7 +65,8 @@ namespace Churrasdora.Controllers
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
                 var pendentes = await _convites.ListarPendentesAsync(churrascoId);
-                return Ok(new { token, pendentes = pendentes.Select(DtoPendente) });
+                var pagamentos = await _convites.ListarPagamentosParaConferirAsync(churrascoId);
+                return Ok(new { token, pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
             }
             catch (Exception ex)
             {
@@ -139,6 +152,11 @@ namespace Churrasdora.Controllers
                     Leva = ConvidadoNomeadoValidacao.ManterExistentes(pendente.Leva, chaves)
                 };
                 convidado.LevaDetalhes = LevaDetalhes.Manter(pendente.LevaDetalhes, convidado.Leva);
+                if (pendente.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
+                {
+                    convidado.JaPagou = true;
+                    convidado.ValorPago = pendente.PagamentoValor;
+                }
 
                 // O mesmo DbContext guarda as duas mudanças em um único SaveChanges.
                 pendente.Status = StatusConvidadoPendente.Aprovado;
@@ -150,6 +168,71 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao aprovar a resposta {PendenteId} do churrasco {Id}", pendenteId, churrascoId);
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
+        // O dono confere o extrato: recebido = true confirma (e, se a pessoa já foi aprovada, marca "Pagou" nela); false nega.
+        [HttpPost("pendentes/{pendenteId:guid}/pagamento")]
+        public async Task<IActionResult> ConferirPagamento(Guid churrascoId, Guid pendenteId, [FromBody] DadosConferirPagamento dados)
+        {
+            try
+            {
+                if (UserId == null) return NotFound(new { mensagem = NaoEncontrado });
+                var (existe, _) = await _convites.ObterLinkAsync(churrascoId, UserId);
+                if (!existe) return NotFound(new { mensagem = NaoEncontrado });
+
+                var resposta = await _convites.ObterAsync(pendenteId, churrascoId);
+                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado || resposta.PagamentoStatus != StatusPagamentoConvidado.Informado)
+                    return NotFound(new { mensagem = "Não há pagamento para conferir (talvez já tenha sido tratado)." });
+
+                if (!dados.Recebido)
+                {
+                    resposta.PagamentoStatus = StatusPagamentoConvidado.Negado;
+                    await _convites.SalvarAsync();
+                    return Ok(new { status = "negado" });
+                }
+
+                resposta.PagamentoStatus = StatusPagamentoConvidado.Confirmado;
+                if (resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
+                {
+                    var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, churrascoId);
+                    if (nomeado != null)
+                    {
+                        nomeado.JaPagou = true;
+                        nomeado.ValorPago = resposta.PagamentoValor;
+                    }
+                }
+                await _convites.SalvarAsync();
+                return Ok(new { status = "confirmado" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao conferir o pagamento {PendenteId} do churrasco {Id}", pendenteId, churrascoId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
+        // Recusar quem disse que pagou deixa um aviso no sino para o dono não esquecer de devolver.
+        private async Task AvisarDevolucao(Guid churrascoId, ConvidadoPendente pendente)
+        {
+            if (UserId == null) return;
+            try
+            {
+                var quanto = pendente.PagamentoValor.HasValue ? $" R$ {pendente.PagamentoValor.Value.ToString("N2", new System.Globalization.CultureInfo("pt-BR"))}" : string.Empty;
+                await _notificacoes.AdicionarSeNaoExiste(new Notificacao
+                {
+                    UsuarioId = UserId,
+                    Tipo = TipoNotificacao.Churrasco,
+                    Titulo = "Devolva o pagamento",
+                    Texto = $"{pendente.Nome} disse que pagou{quanto}, mas a resposta foi recusada. Devolva o valor se ele caiu.",
+                    Destino = $"convidados:{churrascoId}",
+                    Chave = $"devolver:{pendente.Id}"
+                });
+                await _notificacoes.LimparExcedentes(UserId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível avisar sobre a devolução do pagamento");
             }
         }
 
@@ -166,9 +249,12 @@ namespace Churrasdora.Controllers
                 if (pendente == null || pendente.Status != StatusConvidadoPendente.Pendente)
                     return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
 
+                var avisouPagamento = pendente.PagamentoStatus == StatusPagamentoConvidado.Informado
+                    || pendente.PagamentoStatus == StatusPagamentoConvidado.Confirmado;
                 pendente.Status = StatusConvidadoPendente.Recusado;
                 await _convites.SalvarAsync();
-                return Ok(new { mensagem = "Recusado." });
+                if (avisouPagamento) await AvisarDevolucao(churrascoId, pendente);
+                return Ok(new { mensagem = "Recusado.", devolver = avisouPagamento, valor = pendente.PagamentoValor });
             }
             catch (Exception ex)
             {
@@ -176,5 +262,10 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
+    }
+
+    public class DadosConferirPagamento
+    {
+        public bool Recebido { get; set; }
     }
 }

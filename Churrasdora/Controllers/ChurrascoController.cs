@@ -289,6 +289,7 @@ namespace Churrasdora.Controllers
                 novoResultado.DividirConta = churrascoExistente.DividirConta;
                 novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
                 novoResultado.ChavePix = churrascoExistente.ChavePix;
+                novoResultado.PixPublico = churrascoExistente.PixPublico;
                 novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
 
                 // Preserva o mesmo Id apesar do remove+recria acima

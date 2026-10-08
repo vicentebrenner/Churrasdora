@@ -16,6 +16,9 @@ namespace Churrasdora.Business.Models
         // Nulo = o dono ainda não respondeu "dividir a conta ou pagar sozinho".
         public bool? DividirConta { get; set; }
         public bool CobrarCriancas { get; set; }
+
+        // Nulo = vale a chave padrão da conta.
+        public string? ChavePix { get; set; }
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango

@@ -330,6 +330,49 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpGet("chave-pix")]
+        [Authorize]
+        public async Task<IActionResult> ObterChavePix()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { mensagem = "Usuário não encontrado." });
+            }
+
+            ChavePixValidacao.Normalizar(user.ChavePixPadrao, out var chave, out var tipo);
+            return Ok(new { chave, tipo });
+        }
+
+        [HttpPut("chave-pix")]
+        [Authorize]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> AlterarChavePix([FromBody] DadosChavePix model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = userId == null ? null : await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { mensagem = "Usuário não encontrado." });
+            }
+
+            var erro = ChavePixValidacao.Normalizar(model.Chave, out var chave, out var tipo);
+            if (erro != null)
+            {
+                return BadRequest(new { mensagem = erro });
+            }
+
+            user.ChavePixPadrao = chave;
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { mensagem = "Não foi possível salvar a chave Pix." });
+            }
+
+            return Ok(new { chave, tipo });
+        }
+
         [HttpPut("nome")]
         [Authorize]
         [EnableRateLimiting("login")]

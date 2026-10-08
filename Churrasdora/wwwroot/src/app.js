@@ -123,6 +123,8 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-adicionar-modal': () => fecharAdicionarConvidado(),
     'despesa-extra-modal': () => fecharDespesaExtra(),
     'convidado-valores-modal': () => fecharValoresConvidado(),
+    'pix-modal': () => fecharPix(),
+    'pix-padrao-modal': () => responderPixPadrao(false),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
@@ -3187,7 +3189,7 @@ function marcarErroConvidado(campo, mensagem, ancora) {
 
 function limparErroConvidado() {
     document.getElementById('erro-convidado')?.remove();
-    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro, #despesa-extra-modal .input-erro, #convidado-valores-modal .input-erro').forEach(el => {
+    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro, #despesa-extra-modal .input-erro, #convidado-valores-modal .input-erro, #pix-modal .input-erro').forEach(el => {
         el.classList.remove('input-erro');
         el.removeAttribute('aria-invalid');
         el.removeAttribute('aria-describedby');
@@ -4033,6 +4035,11 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     renderizarDivisao();
     navigate('divisao-section');
     carregarConvidados();
+    if (!pixPadrao) {
+        carregarPixPadrao()
+            .then(() => { if (churrascoDivisaoAtual === churras && telaAtiva() === 'divisao-section') renderizarDivisao(); })
+            .catch(() => {});
+    }
 }
 
 async function salvarDivisao(alteracoes) {
@@ -4138,6 +4145,7 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
     const { motivo, devido } = valorDoConvidado(d, c, churras);
     const participa = devido > 0.004;
     const situacao = participa ? situacaoDoPagamento(c, devido) : null;
+    const cobravel = participa && emCentavos(devido) - emCentavos(valorRecebidoDe(c, devido)) > 0 && chaveEfetivaDoChurrasco(churras);
     return `
         <div class="divisao-pessoa${situacao ? ' pago' : ''}">
             <div class="divisao-pessoa-topo">
@@ -4154,6 +4162,7 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
             </div>` : ''}
             <div class="divisao-pessoa-acoes">
                 ${participa ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
+                ${cobravel ? htmlBotaoCobrar(c) : ''}
                 <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar valores de ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined" aria-hidden="true">edit</span> Valores
                 </button>
@@ -4245,12 +4254,358 @@ function renderizarDivisao() {
             ${d.ajudaTotal > 0 ? `<p class="divisao-nota">Ajuda de ${reais(d.ajudaTotal)} dos convidados já descontada do valor de cada um.</p>` : ''}
         </div>
 
+        ${htmlPixDivisao(churras)}
+
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Quem já pagou</span>
             ${htmlQuemJaPagou(churras, d)}
         </div>
     `;
 }
+
+const ROTULO_TIPO_PIX = { cpf: 'CPF', cnpj: 'CNPJ', telefone: 'Telefone', email: 'E-mail', aleatoria: 'Chave aleatória' };
+const MENSAGEM_PIX_INVALIDO = 'Chave Pix inválida. Use CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+
+function cpfValido(d) {
+    if (/^(\d)\1+$/.test(d)) return false;
+    for (let n = 9; n < 11; n++) {
+        let soma = 0;
+        for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+        const dv = (soma * 10 % 11) % 10;
+        if (dv !== Number(d[n])) return false;
+    }
+    return true;
+}
+
+function cnpjValido(d) {
+    if (/^(\d)\1+$/.test(d)) return false;
+    const digito = pesos => {
+        const soma = pesos.reduce((s, peso, i) => s + Number(d[i]) * peso, 0);
+        const resto = soma % 11;
+        return resto < 2 ? 0 : 11 - resto;
+    };
+    return digito([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[12]) && digito([6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[13]);
+}
+
+function telefonePix(digitos) {
+    if (digitos.length === 13 && digitos.startsWith('55')) digitos = digitos.slice(2);
+    if (digitos.length !== 11 || digitos[0] === '0' || digitos[2] !== '9') return null;
+    return `+55${digitos}`;
+}
+
+// Mesma regra do servidor (ChavePixValidacao): telefone sai como +55DDDNUMERO, CPF/CNPJ só com dígitos.
+function normalizarChavePix(texto) {
+    const bruto = (texto || '').trim();
+    if (!bruto) return { vazio: true };
+    const invalida = { erro: MENSAGEM_PIX_INVALIDO };
+    if (bruto.length > 100) return invalida;
+
+    const minusculo = bruto.toLowerCase();
+    if (minusculo.includes('@')) {
+        const email = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+        return minusculo.length <= 77 && email.test(minusculo) ? { chave: minusculo, tipo: 'email' } : invalida;
+    }
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(minusculo)) return { chave: minusculo, tipo: 'aleatoria' };
+    if (!/^[\d\s().\-/+]+$/.test(bruto)) return invalida;
+
+    const digitos = bruto.replace(/\D/g, '');
+    const telefone = telefonePix(digitos);
+    if ((bruto.startsWith('+') || bruto.includes('(')) && telefone) return { chave: telefone, tipo: 'telefone' };
+    if (digitos.length === 11 && cpfValido(digitos)) return { chave: digitos, tipo: 'cpf' };
+    if (digitos.length === 14 && cnpjValido(digitos)) return { chave: digitos, tipo: 'cnpj' };
+    return telefone ? { chave: telefone, tipo: 'telefone' } : invalida;
+}
+
+function formatarChavePix(chave, tipo) {
+    if (tipo === 'cpf') return chave.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+    if (tipo === 'cnpj') return chave.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    if (tipo === 'telefone') return chave.replace(/^\+55(\d{2})(\d{5})(\d{4})$/, '+55 ($1) $2-$3');
+    return chave;
+}
+
+function campoEmv(id, valor) {
+    return `${id}${String(valor.length).padStart(2, '0')}${valor}`;
+}
+
+function crc16Pix(texto) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < texto.length; i++) {
+        crc ^= texto.charCodeAt(i) << 8;
+        for (let bit = 0; bit < 8; bit++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+// Nome do recebedor no Pix: sem acento, maiúsculo, só letras/números/espaço, até 25 caracteres.
+function nomeParaPix(nome) {
+    const limpo = (nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 25).trim();
+    return limpo || 'CHURRASDORA';
+}
+
+// "Pix copia e cola" estático (BR Code); sem valor, quem paga digita o quanto.
+function gerarPixCopiaECola({ chave, valor }) {
+    const conta = campoEmv('00', 'br.gov.bcb.pix') + campoEmv('01', chave);
+    let payload = campoEmv('00', '01') + campoEmv('01', '11') + campoEmv('26', conta) + campoEmv('52', '0000') + campoEmv('53', '986');
+    if (valor > 0) payload += campoEmv('54', valor.toFixed(2));
+    payload += campoEmv('58', 'BR') + campoEmv('59', nomeParaPix(localStorage.getItem('churras_name'))) + campoEmv('60', 'BRASIL') + campoEmv('62', campoEmv('05', '***'));
+    payload += '6304';
+    return payload + crc16Pix(payload);
+}
+
+let pixPadrao = null;
+
+async function chamarApiConta(caminho, metodo = 'GET', corpo = null) {
+    let res;
+    try {
+        res = await fetch(`${API_URL}/auth${caminho}`, {
+            method: metodo,
+            headers: { 'Authorization': `Bearer ${currentToken}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+            body: corpo ? JSON.stringify(corpo) : undefined
+        });
+    } catch (e) {
+        throw new Error('Sem conexão. Tente de novo.');
+    }
+    if (res.status === 401) {
+        logout('Sua sessão expirou. Faça login novamente.');
+        return null;
+    }
+    const resposta = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(resposta?.mensagem || 'Não consegui concluir. Tente de novo.');
+    return resposta;
+}
+
+async function carregarPixPadrao() {
+    if (pixPadrao) return pixPadrao;
+    pixPadrao = (await chamarApiConta('/chave-pix')) || { chave: null, tipo: null };
+    return pixPadrao;
+}
+
+// A chave do próprio churrasco, ou a padrão da conta.
+function chaveEfetivaDoChurrasco(churras) {
+    const propria = churras.chavePix ? normalizarChavePix(churras.chavePix) : null;
+    if (propria?.chave) return { ...propria, origem: 'churrasco' };
+    if (pixPadrao?.chave) return { chave: pixPadrao.chave, tipo: pixPadrao.tipo, origem: 'padrao' };
+    return null;
+}
+
+function copiarTexto(texto, mensagem) {
+    const copiou = () => showToast(mensagem);
+    const falhou = () => showToast('Não consegui copiar. Tente de novo.', 'error');
+    const alternativa = () => {
+        const area = document.createElement('textarea');
+        area.value = texto;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy') ? copiou() : falhou(); } catch (e) { falhou(); }
+        area.remove();
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(texto).then(copiou).catch(alternativa);
+    else alternativa();
+}
+
+function htmlPixDivisao(churras) {
+    const efetiva = chaveEfetivaDoChurrasco(churras);
+    if (!efetiva) {
+        return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Chave Pix</span>
+            <button type="button" class="btn secondary-btn" onclick="abrirPixChurrasco()">
+                <span class="material-symbols-outlined" style="font-size: 20px;">key</span> Adicionar chave Pix
+            </button>
+        </div>
+    `;
+    }
+    return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Chave Pix</span>
+            <div class="pix-card">
+                <div class="pix-card-chave">
+                    <span class="pix-tipo">${ROTULO_TIPO_PIX[efetiva.tipo] ?? 'Chave'}</span>
+                    <strong class="pix-valor">${escapeHtml(formatarChavePix(efetiva.chave, efetiva.tipo))}</strong>
+                    ${efetiva.origem === 'padrao' ? '<span class="pix-origem">Chave padrão da conta</span>' : ''}
+                </div>
+                <div class="pix-card-acoes">
+                    <button type="button" class="convidado-marca" onclick="copiarChavePix()">
+                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar chave
+                    </button>
+                    <button type="button" class="convidado-marca" onclick="copiarPixCopiaECola()">
+                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copia e cola
+                    </button>
+                    <button type="button" class="convidado-marca" onclick="abrirPixChurrasco()">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span> Alterar
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function copiarChavePix() {
+    const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
+    if (efetiva) copiarTexto(efetiva.chave, 'Chave Pix copiada.');
+}
+
+function copiarPixCopiaECola() {
+    const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
+    if (efetiva) copiarTexto(gerarPixCopiaECola({ chave: efetiva.chave, valor: 0 }), 'Pix copia e cola copiado.');
+}
+
+function htmlBotaoCobrar(c) {
+    return `<button type="button" class="convidado-marca" onclick="cobrarConvidado('${c.id}')" aria-label="Cobrar ${escapeHtml(c.nome)} no WhatsApp">
+        <span class="material-symbols-outlined" aria-hidden="true">share</span> Cobrar
+    </button>`;
+}
+
+// Abre o WhatsApp com a parte do convidado (ou o que falta dela), a chave e o Pix copia e cola já com o valor.
+function cobrarConvidado(id) {
+    const c = convidadosLista.find(x => x.id === id);
+    const churras = churrascoDivisaoAtual;
+    const efetiva = churras && chaveEfetivaDoChurrasco(churras);
+    if (!c || !efetiva) return;
+
+    const d = calcularDivisao(churras, convidadosLista);
+    const { devido } = valorDoConvidado(d, c, churras);
+    const restante = emReais(emCentavos(devido) - emCentavos(valorRecebidoDe(c, devido)));
+    if (restante <= 0) return;
+
+    const parte = c.jaPagou ? `Falta ${reais(restante)} da sua parte` : `Sua parte ficou em ${reais(restante)}`;
+    const mensagem = [
+        `Oi, ${c.nome}! ${parte} no churrasco "${churras.nomeEvento}".`,
+        '',
+        `Chave Pix (${ROTULO_TIPO_PIX[efetiva.tipo]}): ${formatarChavePix(efetiva.chave, efetiva.tipo)}`,
+        '',
+        'Pix copia e cola:',
+        gerarPixCopiaECola({ chave: efetiva.chave, valor: restante })
+    ].join('\n');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`, '_blank');
+}
+
+let pixContexto = 'churrasco';
+
+function atualizarDicaPix() {
+    const dica = document.getElementById('pix-dica');
+    const texto = document.getElementById('pix-chave').value;
+    const r = normalizarChavePix(texto);
+    const padrao = pixContexto === 'churrasco' && pixPadrao?.chave ? pixPadrao : null;
+    if (r.vazio) {
+        dica.textContent = padrao
+            ? `Vazio: vale a chave padrão da conta (${formatarChavePix(padrao.chave, padrao.tipo)}).`
+            : 'CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+    } else if (r.erro) {
+        dica.textContent = 'Ainda não é uma chave válida: use CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+    } else {
+        dica.textContent = `Reconhecida como ${ROTULO_TIPO_PIX[r.tipo]}: ${formatarChavePix(r.chave, r.tipo)}`;
+    }
+}
+
+function prepararModalPix(titulo, atual, textoRemover) {
+    limparErroConvidado();
+    document.getElementById('pix-titulo').textContent = titulo;
+    const campo = document.getElementById('pix-chave');
+    const r = atual ? normalizarChavePix(atual) : null;
+    campo.value = r?.chave ? formatarChavePix(r.chave, r.tipo) : '';
+    const remover = document.getElementById('btn-pix-remover');
+    remover.hidden = !atual;
+    remover.textContent = textoRemover;
+    atualizarDicaPix();
+    document.getElementById('pix-modal').classList.add('active');
+    campo.focus({ preventScroll: true });
+}
+
+async function abrirPixChurrasco() {
+    const churras = churrascoDivisaoAtual;
+    if (!churras) return;
+    pixContexto = 'churrasco';
+    try { await carregarPixPadrao(); } catch (e) { /* sem a padrão o modal funciona do mesmo jeito */ }
+    prepararModalPix('Chave Pix deste churrasco', churras.chavePix, pixPadrao?.chave ? 'Usar a chave padrão' : 'Remover chave');
+}
+
+async function abrirPixPerfil() {
+    pixContexto = 'perfil';
+    try { await carregarPixPadrao(); } catch (e) { showToast(e.message, 'error'); return; }
+    prepararModalPix('Chave Pix padrão', pixPadrao?.chave, 'Remover chave');
+}
+
+function fecharPix() {
+    limparErroConvidado();
+    document.getElementById('pix-modal').classList.remove('active');
+}
+
+let salvandoPix = false;
+
+async function salvarChavePix(chave) {
+    if (salvandoPix) return;
+    salvandoPix = true;
+    const botoes = document.querySelectorAll('#pix-modal .modal-footer .btn');
+    botoes.forEach(b => { b.disabled = true; });
+    try {
+        if (pixContexto === 'perfil') {
+            const salvo = await chamarApiConta('/chave-pix', 'PUT', { chave });
+            if (!salvo) return;
+            pixPadrao = { chave: salvo.chave, tipo: salvo.tipo };
+            fecharPix();
+            showToast(salvo.chave ? 'Chave Pix padrão salva.' : 'Chave Pix padrão removida.');
+            return;
+        }
+
+        const churras = churrascoDivisaoAtual;
+        const salvo = await executarNaFila(() => chamarApiChurrasco(`/${churras.id}/chave-pix`, 'PUT', { chave }));
+        if (!salvo) return;
+        atualizarChurrascoNaMemoria({ id: churras.id, chavePix: salvo.chave });
+        fecharPix();
+        renderizarDivisao();
+        showToast(salvo.chave ? 'Chave Pix do churrasco salva.' : (pixPadrao?.chave ? 'Agora vale a chave padrão da conta.' : 'Chave Pix removida.'));
+        if (salvo.chave && !pixPadrao?.chave) document.getElementById('pix-padrao-modal').classList.add('active');
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        salvandoPix = false;
+        botoes.forEach(b => { b.disabled = false; });
+    }
+}
+
+function confirmarPix(evento) {
+    evento?.preventDefault();
+    const campo = document.getElementById('pix-chave');
+    const r = normalizarChavePix(campo.value);
+    if (r.erro) {
+        marcarErroConvidado(campo, r.erro);
+        campo.focus();
+        return;
+    }
+    salvarChavePix(r.vazio ? null : r.chave);
+}
+
+function removerPix() {
+    salvarChavePix(null);
+}
+
+async function responderPixPadrao(sim) {
+    document.getElementById('pix-padrao-modal').classList.remove('active');
+    if (!sim) return;
+    const chave = churrascoDivisaoAtual?.chavePix;
+    if (!chave) return;
+    try {
+        const salvo = await chamarApiConta('/chave-pix', 'PUT', { chave });
+        if (!salvo) return;
+        pixPadrao = { chave: salvo.chave, tipo: salvo.tipo };
+        showToast('Pronto: essa chave vale para os próximos churrascos.');
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+document.getElementById('pix-modal')?.addEventListener('input', () => {
+    limparErroConvidado();
+    atualizarDicaPix();
+});
+
+document.getElementById('pix-modal')?.addEventListener('keydown', evento => {
+    if (evento.key === 'Enter' && evento.target.tagName === 'INPUT') confirmarPix(evento);
+});
 
 const LIMITE_DESPESAS_EXTRAS = 30;
 
@@ -4883,6 +5238,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
 
     churrascosCarregados = [];
     cacheConvidados.clear();
+    pixPadrao = null;
     churrascoEditandoId = null;
     meuFeedbackCache = null;
     limparEstadoNotificacoes();

@@ -52,6 +52,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// </summary>
         Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
 
+        /// <summary>Guarda a chave Pix do churrasco (nulo = usa a padrão da conta). False = churrasco não encontrado ou de outro usuário.</summary>
+        Task<bool> AtualizarChavePixAsync(Guid id, string userId, string? chave);
+
         /// <summary>Remove definitivamente um item da lista de compras (checklist, card #25).</summary>
         Task<bool> RemoverItemCompraAsync(Guid itemId, string userId);
 

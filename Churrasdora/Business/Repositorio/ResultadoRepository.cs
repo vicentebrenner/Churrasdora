@@ -69,6 +69,14 @@ namespace Churrasdora.Business.Repositorio
             return linhas > 0;
         }
 
+        public async Task<bool> AtualizarChavePixAsync(Guid id, string userId, string? chave)
+        {
+            var linhas = await _context.Resultados
+                .Where(r => r.Id == id && r.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.ChavePix, chave));
+            return linhas > 0;
+        }
+
         public async Task<(List<Resultado> Itens, int TotalCount)> ObterResultadosPaginadosAsync(int pagina, int tamanhoPagina, string? usuarioId, string? status)
         {
             var query = _context.Resultados.AsQueryable();

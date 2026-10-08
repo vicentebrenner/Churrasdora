@@ -631,6 +631,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ChavePix")
+                        .HasColumnType("text");
+
                     b.Property<bool>("CobrarCriancas")
                         .HasColumnType("boolean");
 
@@ -692,6 +695,9 @@ namespace Churrasdora.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ChavePixPadrao")
+                        .HasColumnType("text");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()

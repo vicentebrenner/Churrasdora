@@ -282,6 +282,7 @@ namespace Churrasdora.Controllers
                 novoResultado.DuracaoHoras = request.DuracaoHoras;
                 novoResultado.DividirConta = churrascoExistente.DividirConta;
                 novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
+                novoResultado.ChavePix = churrascoExistente.ChavePix;
 
                 // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;

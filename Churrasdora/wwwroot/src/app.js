@@ -4848,7 +4848,6 @@ function definirModoEdicaoQr(editando) {
     document.getElementById('pix-qr-modal').classList.toggle('editando', editando);
     document.getElementById('pix-qr-rodape-ver').hidden = editando;
     document.getElementById('pix-qr-rodape-editar').hidden = !editando;
-    if (!editando) definirPainelCoresQr(false);
 }
 
 async function abrirQrPix(contexto) {
@@ -4912,7 +4911,7 @@ function iniciarEdicaoQr() {
     campoValor.placeholder = contextoQr.valorPadrao ? textoDoValor(contextoQr.valorPadrao) : 'Sem valor';
     rascunhoQr = { ...salvo, valores: { ...salvo.valores } };
     montarPainelCoresQr();
-    atualizarBotaoCorQr();
+    atualizarCorSelecionadaQr();
     definirModoEdicaoQr(true);
     document.getElementById('pix-qr-titulo').focus({ preventScroll: true });
 }
@@ -4931,27 +4930,14 @@ function aoEditarTextoQr() {
     redesenharQrPix();
 }
 
-function definirPainelCoresQr(aberto) {
-    const painel = document.getElementById('pix-qr-cores');
-    painel.hidden = !aberto;
-    document.getElementById('pix-qr-cor-btn').setAttribute('aria-expanded', String(aberto));
-}
-
-function alternarCoresQr() {
-    const painel = document.getElementById('pix-qr-cores');
-    definirPainelCoresQr(painel.hidden);
-    if (!painel.hidden) painel.scrollIntoView({ block: 'nearest' });
-}
-
 function montarPainelCoresQr() {
     document.getElementById('pix-qr-cores').innerHTML = TEMAS_QR.map(t => `
         <button type="button" class="pix-qr-cor" data-tema="${t.id}" style="background: ${t.css}" title="${t.nome}" aria-label="${t.nome}" aria-pressed="false" onclick="escolherCorQr('${t.id}')"></button>`).join('');
 }
 
-function atualizarBotaoCorQr() {
+function atualizarCorSelecionadaQr() {
     const tema = temaQrPorId(rascunhoQr?.tema);
-    document.getElementById('pix-qr-cor-btn').style.background = tema.css;
-    document.getElementById('pix-qr-cor-btn').setAttribute('aria-label', `Cor do cartão: ${tema.nome}. Tocar para escolher outra.`);
+    document.getElementById('pix-qr-cor-nome').textContent = tema.nome;
     document.querySelectorAll('#pix-qr-cores .pix-qr-cor').forEach(botao => {
         const marcado = botao.dataset.tema === tema.id;
         botao.classList.toggle('selecionada', marcado);
@@ -4961,8 +4947,7 @@ function atualizarBotaoCorQr() {
 
 function escolherCorQr(id) {
     rascunhoQr = { ...rascunhoQr, tema: temaQrPorId(id).id };
-    atualizarBotaoCorQr();
-    definirPainelCoresQr(false);
+    atualizarCorSelecionadaQr();
     redesenharQrPix();
 }
 

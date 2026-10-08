@@ -4171,6 +4171,17 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
     `;
 }
 
+// Diz quem ajudou e quanto, e que isso já saiu do total antes da divisão.
+function htmlNotaAjuda() {
+    const ajudantes = convidadosLista.filter(g => g.ajuda > 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    if (ajudantes.length === 0) return '';
+    const total = ajudantes.reduce((soma, g) => soma + g.ajuda, 0);
+    const texto = ajudantes.length === 1
+        ? `${ajudantes[0].nome} ajudou com ${reais(ajudantes[0].ajuda)}, descontado do total antes de dividir.`
+        : `Ajudaram: ${ajudantes.map(g => `${g.nome} (${reais(g.ajuda)})`).join(', ')}. Total de ${reais(total)} descontado antes de dividir.`;
+    return `<p class="divisao-nota">${escapeHtml(texto)}</p>`;
+}
+
 function htmlQuemJaPagou(churras, d) {
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
     if (convidadosLista.length === 0) {
@@ -4251,7 +4262,7 @@ function renderizarDivisao() {
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Quanto cada um paga</span>
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
-            ${d.ajudaTotal > 0 ? `<p class="divisao-nota">Ajuda de ${reais(d.ajudaTotal)} dos convidados já descontada do valor de cada um.</p>` : ''}
+            ${htmlNotaAjuda()}
         </div>
 
         ${htmlPixDivisao(churras)}

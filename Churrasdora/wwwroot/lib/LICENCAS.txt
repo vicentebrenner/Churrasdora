@@ -1,0 +1,7 @@
+qrcode.js
+  Biblioteca: qrcode-generator 2.0.4 (dist/qrcode.js, sem alterações)
+  Autor: Kazuhiko Arase
+  Licença: MIT (aviso de copyright mantido no topo do arquivo)
+  Origem: https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-2.0.4.tgz
+  Repositório: https://github.com/kazuhikoarase/qrcode-generator
+  Uso: gera o QR Code da chave Pix (carregado só quando a pessoa abre o QR Code).

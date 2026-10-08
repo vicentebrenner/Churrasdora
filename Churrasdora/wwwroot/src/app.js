@@ -126,6 +126,7 @@ const FECHAR_MODAL_POR_ID = {
     'pix-modal': () => fecharPix(),
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
+    'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
@@ -4553,6 +4554,9 @@ function htmlPixDivisao(churras) {
                     <button type="button" class="convidado-marca" onclick="copiarChavePix()">
                         <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar chave
                     </button>
+                    <button type="button" class="convidado-marca" onclick="abrirQrPix()">
+                        <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> QR Code
+                    </button>
                 </div>
                 <div class="pix-card-icones">
                     <button type="button" class="icon-btn" onclick="abrirPixChurrasco()" title="Editar chave" aria-label="Editar chave Pix">
@@ -4598,6 +4602,136 @@ function htmlPixDivisao(churras) {
 function copiarChavePix() {
     const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (efetiva) copiarTexto(efetiva.chave, 'Chave Pix copiada.');
+}
+
+let carregandoBibliotecaQr = null;
+
+// A biblioteca de QR Code (wwwroot/lib/qrcode.js) só é baixada quando alguém abre o QR Code.
+function carregarBibliotecaQr() {
+    if (window.qrcode) return Promise.resolve();
+    if (!carregandoBibliotecaQr) {
+        carregandoBibliotecaQr = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'lib/qrcode.js?v=2.0.4';
+            script.onload = resolve;
+            script.onerror = () => {
+                carregandoBibliotecaQr = null;
+                script.remove();
+                reject(new Error('Não consegui carregar o QR Code. Tente de novo.'));
+            };
+            document.head.appendChild(script);
+        });
+    }
+    return carregandoBibliotecaQr;
+}
+
+// Cartão branco (título, QR, nome e chave) desenhado direto no canvas: é o que aparece na tela e o que vira a imagem para baixar.
+function desenharCartaoQrPix(canvas, { chave, tipo }) {
+    const qr = qrcode(0, 'M');
+    qr.addData(gerarPixCopiaECola({ chave, valor: 0 }));
+    qr.make();
+
+    const modulos = qr.getModuleCount();
+    const largura = 720;
+    const passo = Math.floor(560 / (modulos + 8));
+    const lado = passo * (modulos + 8);
+    const topo = 120;
+    canvas.width = largura;
+    canvas.height = topo + lado + 200;
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'center';
+    ctx.font = '700 44px sans-serif';
+    ctx.fillText('Pague com Pix', largura / 2, 78);
+
+    const x0 = (largura - lado) / 2 + 4 * passo;
+    const y0 = topo + 4 * passo;
+    for (let linha = 0; linha < modulos; linha++) {
+        for (let coluna = 0; coluna < modulos; coluna++) {
+            if (qr.isDark(linha, coluna)) ctx.fillRect(x0 + coluna * passo, y0 + linha * passo, passo, passo);
+        }
+    }
+
+    ctx.font = '600 28px sans-serif';
+    ctx.fillText(nomeParaPix(localStorage.getItem('churras_name')), largura / 2, topo + lado + 46);
+
+    const texto = formatarChavePix(chave, tipo);
+    let tamanho = 32;
+    do {
+        ctx.font = `700 ${tamanho}px sans-serif`;
+        tamanho -= 2;
+    } while (ctx.measureText(texto).width > 640 && tamanho > 14);
+    ctx.fillText(texto, largura / 2, topo + lado + 94);
+
+    ctx.fillStyle = '#555555';
+    ctx.font = '400 22px sans-serif';
+    ctx.fillText('No app do seu banco, escolha Pix e leia o QR Code', largura / 2, topo + lado + 146);
+}
+
+function podeCompartilharImagem() {
+    try {
+        return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([''], 'pix.png', { type: 'image/png' })] }));
+    } catch (e) {
+        return false;
+    }
+}
+
+async function abrirQrPix() {
+    const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
+    if (!efetiva) return;
+    try {
+        await carregarBibliotecaQr();
+        desenharCartaoQrPix(document.getElementById('pix-qr-canvas'), efetiva);
+    } catch (e) {
+        showToast(e.message || 'Não consegui gerar o QR Code.', 'error');
+        return;
+    }
+    document.getElementById('btn-qr-compartilhar').hidden = !podeCompartilharImagem();
+    document.getElementById('pix-qr-modal').classList.add('active');
+}
+
+function fecharQrPix() {
+    document.getElementById('pix-qr-modal').classList.remove('active');
+}
+
+function nomeArquivoQrPix() {
+    const evento = (churrascoDivisaoAtual?.nomeEvento || 'churrasco').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return `pix-${evento || 'churrasco'}.png`;
+}
+
+function pngDoQrPix() {
+    return new Promise((resolve, reject) => {
+        document.getElementById('pix-qr-canvas').toBlob(blob => (blob ? resolve(blob) : reject(new Error('Não consegui gerar a imagem.'))), 'image/png');
+    });
+}
+
+async function baixarQrPix() {
+    try {
+        const blob = await pngDoQrPix();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = nomeArquivoQrPix();
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast('Imagem do QR Code baixada.');
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function compartilharQrPix() {
+    try {
+        const arquivo = new File([await pngDoQrPix()], nomeArquivoQrPix(), { type: 'image/png' });
+        await navigator.share({ files: [arquivo], title: 'Pix do churrasco', text: `Pague com Pix no churrasco "${churrascoDivisaoAtual?.nomeEvento || ''}"` });
+    } catch (e) {
+        if (e.name !== 'AbortError') showToast('Não consegui compartilhar. Use "Baixar imagem".', 'error');
+    }
 }
 
 function htmlBotaoCobrar(c) {

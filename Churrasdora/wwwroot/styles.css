@@ -6136,3 +6136,17 @@ body.light-theme .divisao-pessoa-status.extra {
         margin-right: auto;
     }
 }
+
+.pix-qr-corpo {
+    text-align: center;
+}
+
+.pix-qr-canvas {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 0 auto 8px;
+    border-radius: 12px;
+    background: #ffffff;
+}

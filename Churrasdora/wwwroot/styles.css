@@ -6665,3 +6665,90 @@ body.light-theme .pix-qr-cor {
         margin-left: auto;
     }
 }
+
+.leva-detalhe {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+}
+
+.leva-detalhe:last-child {
+    border-bottom: 0;
+    padding-bottom: 4px;
+}
+
+.leva-detalhe-nome {
+    font-size: 14px;
+}
+
+.leva-detalhe .divisao-nota {
+    margin-top: 0;
+}
+
+.leva-detalhe .input-field {
+    margin-bottom: 0;
+}
+
+.segmentado.leva-modos span {
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.convidado-leva-chip small {
+    font-weight: 600;
+    opacity: 0.75;
+}
+
+.convite-linha {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.convite-linha .convite-copiar {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+.convite-compartilhar {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 52px;
+    padding: 0 14px;
+    gap: 6px;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.convite-linha .material-symbols-outlined,
+.convite-sec .material-symbols-outlined {
+    flex-shrink: 0;
+}
+
+@media (max-width: 340px) {
+    .convite-compartilhar-texto {
+        display: none;
+    }
+
+    .convite-sec {
+        padding: 0 8px;
+        gap: 4px;
+        font-size: 13px;
+    }
+}
+
+@media (min-width: 601px) {
+    .convite-card .convite-linha {
+        flex: 0 1 auto;
+    }
+
+    .convite-card .convite-linha .convite-copiar {
+        flex: 0 1 auto;
+    }
+}

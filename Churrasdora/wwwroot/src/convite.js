@@ -143,10 +143,43 @@ async function copiarLinkConvite(churrascoId) {
     }
 }
 
+// No app Android usa o compartilhar nativo (plugin Share do Capacitor); no navegador, o Web Share quando existe.
+function podeCompartilharLink() {
+    return !!(window.Capacitor?.Plugins?.Share || navigator.share);
+}
+
+async function compartilharLinkConvite(churrascoId) {
+    let token;
+    try {
+        token = await obterLinkConvite(churrascoId);
+    } catch (e) {
+        if (!e.cancelado) showToast(e.message, 'error');
+        return;
+    }
+    const nome = churrascoDoConvite(churrascoId)?.nomeEvento;
+    const dados = {
+        title: 'Convite para o churrasco',
+        text: nome ? `Confirme sua presença no churrasco "${nome}":` : 'Confirme sua presença no churrasco:',
+        url: urlDoConvite(token)
+    };
+    try {
+        const nativo = window.Capacitor?.Plugins?.Share;
+        if (nativo) await nativo.share({ ...dados, dialogTitle: 'Compartilhar convite' });
+        else await navigator.share(dados);
+    } catch (e) {
+        if (e.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) showToast('Não consegui compartilhar. Use "Copiar link".', 'error');
+    }
+}
+
 function htmlBotaoCopiarConvite(churrascoId) {
-    return `<button type="button" class="btn secondary-btn convite-copiar" onclick="copiarLinkConvite('${churrascoId}')">
-        <span class="material-symbols-outlined" aria-hidden="true">link</span><span class="convite-copiar-texto">Copiar link para confirmar presença</span>
-    </button>`;
+    return `<div class="convite-linha">
+        <button type="button" class="btn secondary-btn convite-copiar" onclick="copiarLinkConvite('${churrascoId}')">
+            <span class="material-symbols-outlined" aria-hidden="true">link</span><span class="convite-copiar-texto">Copiar link para confirmar presença</span>
+        </button>
+        ${podeCompartilharLink() ? `<button type="button" class="btn secondary-btn convite-compartilhar" onclick="compartilharLinkConvite('${churrascoId}')" aria-label="Compartilhar link para confirmar presença">
+            <span class="material-symbols-outlined" aria-hidden="true">share</span><span class="convite-compartilhar-texto">Compartilhar</span>
+        </button>` : ''}
+    </div>`;
 }
 
 function htmlTagsPendente(p) {
@@ -156,8 +189,13 @@ function htmlTagsPendente(p) {
     return [TIPOS_CONVIDADO[p.tipo] ?? 'Convidado', ...tags].join(' · ');
 }
 
-function nomesDaLeva(leva) {
-    return (leva || []).map(chave => chave.slice(chave.indexOf('|') + 1));
+function textoLevaPendente(p) {
+    const detalhes = new Map((p.levaDetalhes || []).map(d => [d.chave, d]));
+    return (p.leva || []).map(chave => {
+        const nome = chave.slice(chave.indexOf('|') + 1);
+        const extra = extraDaLeva(detalhes.get(chave));
+        return extra ? `${nome} (${extra})` : nome;
+    }).join(', ');
 }
 
 function htmlPendenteConvite(churrascoId, p) {
@@ -166,7 +204,7 @@ function htmlPendenteConvite(churrascoId, p) {
             <div class="convite-pendente-info">
                 <span class="convite-pendente-nome">${escapeHtml(p.nome)}</span>
                 <span class="convite-pendente-sub">${escapeHtml(htmlTagsPendente(p))}</span>
-                ${p.leva?.length ? `<span class="convite-pendente-sub">Vai levar: ${escapeHtml(nomesDaLeva(p.leva).join(', '))}</span>` : ''}
+                ${p.leva?.length ? `<span class="convite-pendente-sub">Vai levar: ${escapeHtml(textoLevaPendente(p))}</span>` : ''}
             </div>
             <div class="convite-pendente-acoes">
                 <button type="button" class="btn text-btn" onclick="recusarPendenteConvite('${churrascoId}', '${p.id}')">Recusar</button>

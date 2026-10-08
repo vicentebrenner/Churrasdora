@@ -20,6 +20,7 @@ namespace Churrasdora.Business.Services
         public double? ValorPago { get; set; }
         public double Ajuda { get; set; }
         public List<string>? Leva { get; set; }
+        public List<DadosLevaDetalhe>? LevaDetalhes { get; set; }
     }
 
     public class DadosConvidadosEmLote

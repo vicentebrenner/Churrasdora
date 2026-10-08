@@ -39,6 +39,7 @@ namespace Churrasdora.Controllers
             naoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(p.Tipo, p.NaoBebeAlcool),
             naoComeCarne = p.NaoComeCarne,
             leva = p.Leva,
+            levaDetalhes = LevaDetalhes.Dto(p.LevaDetalhes),
             dataCriacao = p.DataCriacao
         };
 
@@ -137,6 +138,7 @@ namespace Churrasdora.Controllers
                     ConfirmouPresenca = true,
                     Leva = ConvidadoNomeadoValidacao.ManterExistentes(pendente.Leva, chaves)
                 };
+                convidado.LevaDetalhes = LevaDetalhes.Manter(pendente.LevaDetalhes, convidado.Leva);
 
                 // O mesmo DbContext guarda as duas mudanças em um único SaveChanges.
                 pendente.Status = StatusConvidadoPendente.Aprovado;

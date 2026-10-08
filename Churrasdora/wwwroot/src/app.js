@@ -2082,8 +2082,6 @@ function abrirDetalhes(churras) {
 
 // Mesmos pesos médios de Resultado.PesoUnidadeKg (C#) -- itens vendidos em "unidade".
 const PESO_UNIDADE_KG = { 'Frango Inteiro': 1.8, 'Leitão': 7.0 };
-// Ordem de exibição; os números são o ordinal de CategoriaItem (C#): bovina, suína, frango, cordeiro.
-const CATEGORIAS_CARNE = [0, 2, 1, 8];
 
 function formatarKg(kg) {
     return kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
@@ -2589,10 +2587,6 @@ async function chamarApiChurrasco(caminho, metodo = 'GET', corpo = null) {
     return resposta;
 }
 
-function chaveDoItemLista(item) {
-    return `${item.categoria}|${item.nome}`;
-}
-
 function itensDoChurrascoConvidados() {
     return churrascoConvidadosAtual?.listaDeCompras || [];
 }
@@ -2601,9 +2595,26 @@ function chavesExistentesConvidados() {
     return new Set(itensDoChurrascoConvidados().map(chaveDoItemLista));
 }
 
-function nomesQueLeva(convidado) {
-    const nomePorChave = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
-    return convidado.leva.map(chave => nomePorChave.get(chave)).filter(Boolean);
+const ROTULOS_MODO_LEVA = ['Dividir', 'Por conta própria', 'Sem troco'];
+
+const DICAS_MODO_LEVA = [
+    'Entra na conta de todos; o que passar da parte da pessoa volta como troco.',
+    'Não cobra nada: o item sai do total e a parte de todos diminui.',
+    'O valor abate só a parte da pessoa; se passar, a sobra ajuda a pagar a dos outros.'
+];
+
+// O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · dividido"); vazio se nada.
+function extraDaLeva(detalhe) {
+    if (!detalhe) return '';
+    if (detalhe.modo === MODO_LEVA.POR_CONTA_DELE) return 'por conta própria';
+    return `${reais(detalhe.custo)} · ${detalhe.modo === MODO_LEVA.SEM_TROCO ? 'sem troco' : 'dividido'}`;
+}
+
+function itensLevadosComConta(convidado, itens) {
+    const itemPorChave = new Map(itens.map(i => [chaveDoItemLista(i), i]));
+    const detalhePorChave = new Map((convidado.levaDetalhes || []).map(d => [d.chave, d]));
+    return (convidado.leva || []).filter(chave => itemPorChave.has(chave)).map(chave =>
+        ({ chave, nome: itemPorChave.get(chave).nome, extra: extraDaLeva(detalhePorChave.get(chave)) }));
 }
 
 function dadosDoConvidado(c) {
@@ -2619,7 +2630,8 @@ function dadosDoConvidado(c) {
         motivoNaoPaga: c.motivoNaoPaga ?? null,
         valorPago: c.valorPago ?? null,
         ajuda: c.ajuda || 0,
-        leva: c.leva.filter(chave => existentes.has(chave))
+        leva: c.leva.filter(chave => existentes.has(chave)),
+        levaDetalhes: (c.levaDetalhes || []).filter(d => existentes.has(d.chave))
     };
 }
 
@@ -2803,7 +2815,7 @@ function htmlMarcaConvidado(c, campo, icone, texto) {
 }
 
 function htmlConvidado(c) {
-    const leva = nomesQueLeva(c);
+    const leva = itensLevadosComConta(c, itensDoChurrascoConvidados());
     const nome = escapeHtml(c.nome);
     return `
         <div class="convidado-card" data-convidado-id="${c.id}">
@@ -2825,7 +2837,7 @@ function htmlConvidado(c) {
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou presença')}
                 ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}
             </div>
-            ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(n => `<span class="convidado-leva-chip">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+            ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(l => `<span class="convidado-leva-chip">${escapeHtml(l.nome)}${l.extra ? ` <small>${escapeHtml(l.extra)}</small>` : ''}</span>`).join('')}</div>` : ''}
         </div>
     `;
 }
@@ -3484,24 +3496,108 @@ function responderLevaRepetida(querLevar) {
 
 // Dois levando o mesmo item é permitido (um pode complementar o outro), mas a pessoa confirma antes.
 async function aoMudarItemLeva(evento) {
-    atualizarContagemLeva();
     const caixa = evento.target;
-    if (!caixa.classList.contains('convidado-leva-check') || !caixa.checked) return;
+    if (!caixa.classList.contains('convidado-leva-check')) return;
+    atualizarContagemLeva();
+    if (!caixa.checked) return;
 
     const outros = convidadosLista.filter(c => c.id !== convidadoEditandoId && c.leva.includes(caixa.value));
-    if (outros.length === 0) return;
-
-    const editando = convidadosLista.find(c => c.id === convidadoEditandoId);
-    const quer = await perguntarLevaRepetida(caixa.nextElementSibling.textContent, outros.map(c => c.nome), editando?.nome || 'essa pessoa');
-    if (!quer) {
-        caixa.checked = false;
-        atualizarContagemLeva();
+    if (outros.length > 0) {
+        const editando = convidadosLista.find(c => c.id === convidadoEditandoId);
+        const quer = await perguntarLevaRepetida(caixa.nextElementSibling.textContent, outros.map(c => c.nome), editando?.nome || 'essa pessoa');
+        if (!quer) {
+            caixa.checked = false;
+            atualizarContagemLeva();
+            return;
+        }
     }
+    mostrarDetalheLeva(caixa.value);
+}
+
+function mostrarDetalheLeva(chave) {
+    document.querySelectorAll('#convidado-editar-leva-detalhes .leva-detalhe')[chavesDosDetalhesLeva.indexOf(chave)]
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function atualizarContagemLeva() {
     const n = document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked').length;
     document.getElementById('convidado-editar-leva-contagem').textContent = n === 0 ? 'nenhum item' : n === 1 ? '1 item' : `${n} itens`;
+    renderizarDetalhesLeva();
+}
+
+// Como cada item levado entra na conta: o que foi escolhido fica aqui até salvar (itens desmarcados guardam a escolha, mas não são enviados).
+let detalhesLevaEmEdicao = new Map();
+let chavesDosDetalhesLeva = [];
+
+function carregarDetalhesLeva(c) {
+    detalhesLevaEmEdicao = new Map((c.levaDetalhes || []).map(d => [d.chave, {
+        modo: d.modo,
+        custo: d.custo != null ? d.custo.toFixed(2).replace('.', ',') : ''
+    }]));
+}
+
+function htmlDetalheLeva(chave, nome, indice) {
+    const estado = detalhesLevaEmEdicao.get(chave) || { modo: null, custo: '' };
+    const pedeCusto = estado.modo === MODO_LEVA.RACHAR || estado.modo === MODO_LEVA.SEM_TROCO;
+    const opcoes = ROTULOS_MODO_LEVA.map((rotulo, modo) =>
+        `<label><input type="radio" name="leva-modo-${indice}" ${estado.modo === modo ? 'checked' : ''} onchange="escolherModoLeva(${indice}, ${modo})"><span>${rotulo}</span></label>`).join('');
+    return `
+        <div class="leva-detalhe">
+            <strong class="leva-detalhe-nome">${escapeHtml(nome)}</strong>
+            <div class="segmentado leva-modos" role="radiogroup" aria-label="Como ${escapeHtml(nome)} entra na conta">${opcoes}</div>
+            ${estado.modo === null ? '' : `<p class="divisao-nota">${DICAS_MODO_LEVA[estado.modo]}</p>`}
+            ${pedeCusto ? `<div class="input-field leva-detalhe-custo">
+                <label for="leva-custo-${indice}">Quanto foi gasto (R$)</label>
+                <input type="text" id="leva-custo-${indice}" inputmode="decimal" autocomplete="off" maxlength="12" value="${escapeHtml(estado.custo)}" oninput="digitarCustoLeva(${indice}, this.value)">
+            </div>` : ''}
+        </div>`;
+}
+
+function renderizarDetalhesLeva() {
+    const alvo = document.getElementById('convidado-editar-leva-detalhes');
+    if (!alvo) return;
+    const nomes = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
+    chavesDosDetalhesLeva = Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value);
+    alvo.innerHTML = chavesDosDetalhesLeva.length === 0 ? '' : `
+        <h5 class="convidado-leva-grupo">Como entra na conta</h5>
+        ${chavesDosDetalhesLeva.map((chave, indice) => htmlDetalheLeva(chave, nomes.get(chave) || '', indice)).join('')}`;
+}
+
+function escolherModoLeva(indice, modo) {
+    const chave = chavesDosDetalhesLeva[indice];
+    if (chave === undefined) return;
+    detalhesLevaEmEdicao.set(chave, { custo: '', ...detalhesLevaEmEdicao.get(chave), modo });
+    renderizarDetalhesLeva();
+    document.getElementById(`leva-custo-${indice}`)?.focus();
+}
+
+function digitarCustoLeva(indice, valor) {
+    const chave = chavesDosDetalhesLeva[indice];
+    if (chave === undefined) return;
+    detalhesLevaEmEdicao.set(chave, { modo: null, ...detalhesLevaEmEdicao.get(chave), custo: valor });
+}
+
+// Devolve os detalhes dos itens marcados (só os que tiveram um jeito escolhido); nulo se algum custo estiver faltando.
+function lerDetalhesLeva() {
+    const resultado = [];
+    for (let indice = 0; indice < chavesDosDetalhesLeva.length; indice++) {
+        const chave = chavesDosDetalhesLeva[indice];
+        const estado = detalhesLevaEmEdicao.get(chave);
+        if (!estado || estado.modo === null) continue;
+        if (estado.modo === MODO_LEVA.POR_CONTA_DELE) {
+            resultado.push({ chave, modo: estado.modo, custo: null });
+            continue;
+        }
+        const custo = lerValorDespesa(estado.custo || '');
+        if (!(custo >= 0.01 && custo <= 100000)) {
+            const campo = document.getElementById(`leva-custo-${indice}`);
+            marcarErroConvidado(campo, 'Informe quanto foi gasto, entre R$ 0,01 e R$ 100.000,00.');
+            campo.focus();
+            return null;
+        }
+        resultado.push({ chave, modo: estado.modo, custo: emReais(emCentavos(custo)) });
+    }
+    return resultado;
 }
 
 function abrirEditarConvidado(id) {
@@ -3522,6 +3618,7 @@ function abrirEditarConvidado(id) {
     document.getElementById('convidado-editar-motivo').value = c.motivoNaoPaga || '';
     atualizarMotivoNaoPaga();
     document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
+    carregarDetalhesLeva(c);
     atualizarContagemLeva();
     document.getElementById('convidado-editar-modal').classList.add('active');
     document.getElementById('convidado-editar-nome').focus({ preventScroll: true });
@@ -3550,6 +3647,9 @@ async function salvarEdicaoConvidado() {
     const nome = nomeValido(document.getElementById('convidado-editar-nome').value, document.getElementById('convidado-editar-nome'));
     if (!nome) return;
 
+    const levaDetalhes = lerDetalhesLeva();
+    if (!levaDetalhes) return;
+
     // O tipo não muda aqui (ele define em qual grupo do cálculo a pessoa conta); presença e pagamento ficam nos botões do cartão.
     const dados = {
         nome,
@@ -3562,7 +3662,8 @@ async function salvarEdicaoConvidado() {
         motivoNaoPaga: document.getElementById('convidado-editar-nao-paga').checked ? document.getElementById('convidado-editar-motivo').value.trim() : null,
         valorPago: c.valorPago ?? null,
         ajuda: c.ajuda || 0,
-        leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value)
+        leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value),
+        levaDetalhes
     };
 
     const botao = document.getElementById('btn-salvar-convidado');
@@ -4027,109 +4128,11 @@ function atualizarChecklistResumo() {
     });
 }
 
-// Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de
-// propósito. Atualizar se um novo tipo alcoólico for adicionado.
-const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];
-
-// Os produtos genéricos alcoólicos chegam marcados pelo servidor (bebidaAlcoolica); os fixos são reconhecidos pelo nome.
-function ehBebidaAlcoolica(item) {
-    return item.bebidaAlcoolica === true || NOMES_BEBIDA_ALCOOLICA.includes(item.nome);
-}
-
 let churrascoDivisaoAtual = null;
 let telaVoltarDivisao = 'history-section';
 let convidadosListaPronta = false;
 
 const reais = valor => `R$ ${formatarMoeda(valor)}`;
-
-// Quem paga cada parte: carne só quem paga e come carne; álcool só quem paga e bebe; o resto, todo mundo que paga.
-function calcularDivisao(churras, nomeados = []) {
-    const c = churras.convidados;
-    const naoPagam = { homens: 0, mulheres: 0, criancas: 0 };
-    const foraDaConta = { naoBebem: 0, naoComem: 0 };
-    nomeados.forEach(g => {
-        const fora = g.naoPaga || (g.tipo === 2 && !churras.cobrarCriancas);
-        if (g.naoPaga) naoPagam[g.tipo === 2 ? 'criancas' : g.tipo === 1 ? 'mulheres' : 'homens']++;
-        if (!fora) return;
-        if (g.tipo !== 2 && g.naoBebeAlcool) foraDaConta.naoBebem++;
-        if (g.naoComeCarne) foraDaConta.naoComem++;
-    });
-    const paga = campo => Math.max(0, (c[campo] || 0) - naoPagam[campo]);
-
-    const homens = paga('homens');
-    const mulheres = paga('mulheres');
-    const criancasPagantes = churras.cobrarCriancas ? paga('criancas') : 0;
-    const pagantes = homens + mulheres + criancasPagantes;
-    const adultosPagantes = homens + mulheres;
-    const bebedores = adultosPagantes - Math.min(adultosPagantes, Math.max(0, (c.naoBebemAlcool || 0) - foraDaConta.naoBebem));
-    const vegetarianos = Math.min(pagantes, Math.max(0, (c.naoComemCarne || 0) - foraDaConta.naoComem));
-    const comemCarne = pagantes - vegetarianos;
-
-    const itens = churras.listaDeCompras || [];
-    const somar = lista => lista.reduce((soma, item) => soma + item.valorAproximado, 0);
-    const valorTotal = somar(itens);
-    const ajudaTotal = nomeados.reduce((soma, g) => soma + (g.ajuda || 0), 0);
-    const fator = valorTotal > 0 ? Math.max(0, valorTotal - ajudaTotal) / valorTotal : 1;
-    const valorCarne = somar(itens.filter(i => CATEGORIAS_CARNE.includes(i.categoria))) * fator;
-    const valorAlcool = somar(itens.filter(ehBebidaAlcoolica)) * fator;
-    const resto = valorTotal * fator - valorCarne - valorAlcool;
-
-    const carneSoParaQuemCome = valorCarne > 0 && comemCarne > 0 && vegetarianos > 0;
-    const alcoolSoParaQuemBebe = valorAlcool > 0 && bebedores > 0 && bebedores < pagantes;
-    const base = pagantes > 0 ? resto / pagantes : 0;
-    const parteCarne = valorCarne / (comemCarne > 0 ? comemCarne : pagantes || 1);
-    const parteAlcool = valorAlcool / (bebedores > 0 ? bebedores : pagantes || 1);
-
-    const valorPara = ({ bebe, come }) => base
-        + (come || !carneSoParaQuemCome ? parteCarne : 0)
-        + (bebe || !alcoolSoParaQuemBebe ? parteAlcool : 0);
-
-    return {
-        pagantes,
-        bebedores,
-        comemCarne,
-        vegetarianos,
-        valorTotal,
-        ajudaTotal,
-        valorMedio: pagantes > 0 ? Math.max(0, valorTotal - ajudaTotal) / pagantes : 0,
-        criancasFora: churras.cobrarCriancas ? 0 : (c.criancas || 0),
-        convidadosNaoPagam: nomeados.filter(g => g.naoPaga).length,
-        carneSoParaQuemCome,
-        alcoolSoParaQuemBebe,
-        valorPara
-    };
-}
-
-function perfisDaDivisao(d) {
-    const perfis = [];
-    (d.alcoolSoParaQuemBebe ? [true, false] : [true]).forEach(bebe => {
-        (d.carneSoParaQuemCome ? [true, false] : [true]).forEach(come => {
-            const partes = [];
-            if (d.alcoolSoParaQuemBebe) partes.push(bebe ? 'bebe' : 'não bebe');
-            if (d.carneSoParaQuemCome) partes.push(come ? 'come carne' : 'não come carne');
-            const rotulo = partes.length > 0 ? partes.join(' e ') : 'Cada pessoa';
-            perfis.push({ bebe, come, rotulo: rotulo.charAt(0).toUpperCase() + rotulo.slice(1), valor: d.valorPara({ bebe, come }) });
-        });
-    });
-    return perfis;
-}
-
-// Quanto cada convidado nomeado paga (null = não entra na conta), conforme as marcas dele; "devido" soma a ajuda que ele quis dar.
-function valorDoConvidado(d, g, churras) {
-    const ajuda = g.ajuda || 0;
-    if (g.naoPaga) return { valor: null, motivo: g.motivoNaoPaga ? `não paga · ${g.motivoNaoPaga}` : 'não paga', devido: ajuda };
-    if (g.tipo === 2 && !churras.cobrarCriancas) return { valor: null, motivo: 'criança · não paga, fora da conta', devido: ajuda };
-    const valor = d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne });
-    return { valor, motivo: '', devido: valor + ajuda };
-}
-
-const emCentavos = valor => Math.round(valor * 100);
-const emReais = centavos => centavos / 100;
-
-// O que o convidado já entregou: o valor guardado, ou (marcado antes do valor existir) o que ele devia.
-function valorRecebidoDe(g, devido) {
-    return g.jaPagou ? (g.valorPago ?? devido) : 0;
-}
 
 function situacaoDoPagamento(g, devido) {
     if (!g.jaPagou) return null;
@@ -4291,27 +4294,40 @@ function subtituloConvidadoDivisao(c, motivo) {
     return partes.join(' · ');
 }
 
+function textoLevaDivisao(c, churras) {
+    const levados = itensLevadosComConta(c, churras.listaDeCompras || []);
+    return levados.length === 0 ? '' : `Levou ${levados.map(l => l.extra ? `${l.nome} (${l.extra})` : l.nome).join(', ')}`;
+}
+
 function htmlLinhaConvidadoDivisao(c, d, churras) {
-    const { motivo, devido } = valorDoConvidado(d, c, churras);
-    const participa = devido > 0.004;
-    const situacao = participa ? situacaoDoPagamento(c, devido) : null;
-    const cobravel = participa && emCentavos(devido) - emCentavos(valorRecebidoDe(c, devido)) > 0 && chaveEfetivaDoChurrasco(churras);
+    const { motivo, devido, aReceber, credito } = valorDoConvidado(d, c, churras);
+    const aPagar = devido > 0.004;
+    const recebe = emCentavos(aReceber) > 0;
+    const participa = aPagar || credito > 0.004;
+    const situacao = c.jaPagou && participa ? situacaoDoPagamento(c, devido) : null;
+    const cobravel = aPagar && emCentavos(devido) - emCentavos(valorRecebidoDe(c, devido)) > 0 && chaveEfetivaDoChurrasco(churras);
+    const levou = textoLevaDivisao(c, churras);
     return `
         <div class="divisao-pessoa${situacao ? ' pago' : ''}">
             <div class="divisao-pessoa-topo">
                 <div class="divisao-pessoa-info">
                     <span class="divisao-pessoa-nome">${escapeHtml(c.nome)}</span>
                     <span class="divisao-pessoa-sub">${escapeHtml(subtituloConvidadoDivisao(c, motivo))}</span>
+                    ${levou ? `<span class="divisao-pessoa-sub">${escapeHtml(levou)}</span>` : ''}
                 </div>
                 ${participa ? `<strong class="divisao-pessoa-valor">${reais(devido)}</strong>` : ''}
             </div>
+            ${recebe ? `
+            <div class="divisao-pessoa-status extra">
+                <span>A receber ${reais(aReceber)} pelo que levou</span>
+            </div>` : ''}
             ${situacao ? `
             <div class="divisao-pessoa-status ${situacao.classe}">
                 <span>${situacao.texto}</span>
                 ${situacao.acertar ? `<button type="button" class="divisao-acertar" onclick="acertarConvidado('${c.id}')">Acertar</button>` : ''}
             </div>` : ''}
             <div class="divisao-pessoa-acoes">
-                ${participa ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
+                ${aPagar || (c.jaPagou && participa) ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
                 ${cobravel ? htmlBotaoCobrar(c) : ''}
                 <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar valores de ${escapeHtml(c.nome)}">
                     <span class="material-symbols-outlined" aria-hidden="true">edit</span> Valores
@@ -4332,6 +4348,17 @@ function htmlNotaAjuda() {
     return `<p class="divisao-nota">${escapeHtml(texto)}</p>`;
 }
 
+// Diz o que os itens levados pelos convidados mudaram no total e na parte dos outros.
+function htmlNotaLeva(d) {
+    const notas = [];
+    if (d.itensRemovidos.length > 0) {
+        const dono = chave => convidadosLista.filter(g => (g.levaDetalhes || []).some(x => x.chave === chave && x.modo === MODO_LEVA.POR_CONTA_DELE)).map(g => g.nome);
+        notas.push(`Saíram do total por conta de quem leva: ${d.itensRemovidos.map(i => `${i.nome} (${reais(i.valorAproximado)}, ${dono(chaveDoItemLista(i)).join(' e ')})`).join('; ')}.`);
+    }
+    if (d.ajudaAbsorvida > 0.004) notas.push(`O que passou da parte de quem levou sem troco (${reais(d.ajudaAbsorvida)}) abateu a parte dos outros.`);
+    return notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('');
+}
+
 function htmlQuemJaPagou(churras, d) {
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
     if (convidadosLista.length === 0) {
@@ -4344,9 +4371,9 @@ function htmlQuemJaPagou(churras, d) {
     const recebido = quemPaga.reduce((soma, g) => soma + valorRecebidoDe(g, devidoDe(g)), 0);
     const quitados = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.classe === 'ok');
     const aAcertar = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.acertar).length;
-    const percentual = d.valorTotal > 0 ? Math.min(100, Math.round((recebido / d.valorTotal) * 100)) : 0;
+    const percentual = d.valorACobrar > 0 ? Math.min(100, Math.round((recebido / d.valorACobrar) * 100)) : 0;
     const semNome = Math.max(0, d.pagantes - ordenados.filter(g => valorDoConvidado(d, g, churras).valor !== null).length);
-    const valorSemNome = Math.max(0, d.valorTotal - quemPaga.reduce((soma, g) => soma + devidoDe(g), 0));
+    const valorSemNome = Math.max(0, d.valorACobrar - quemPaga.reduce((soma, g) => soma + devidoDe(g), 0));
     const avisoSemNome = semNome === 0 ? '' : `
             <span class="divisao-recebido-aviso"><span class="material-symbols-outlined" aria-hidden="true">info</span>
                 ${semNome === 1 ? '1 pessoa que paga não está' : `${semNome} pessoas que pagam não estão`} na lista de convidados, mas
@@ -4357,7 +4384,7 @@ function htmlQuemJaPagou(churras, d) {
         <div class="divisao-recebido">
             <div class="divisao-recebido-linha">
                 <span>Você já recebeu</span>
-                <span><strong>${reais(recebido)}</strong> <small>de ${reais(d.valorTotal)}</small></span>
+                <span><strong>${reais(recebido)}</strong> <small>de ${reais(d.valorACobrar)}</small></span>
             </div>
             <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
             <span class="divisao-recebido-contagem">${quitados.length} de ${quemPaga.length} ${quemPaga.length === 1 ? 'pessoa da lista pagou' : 'pessoas da lista pagaram'}${acertos}</span>${avisoSemNome}
@@ -4413,6 +4440,7 @@ function renderizarDivisao() {
             <span class="convidado-bloco-titulo">Quanto cada um paga</span>
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
             ${htmlNotaAjuda()}
+            ${htmlNotaLeva(d)}
         </div>
 
         ${htmlPixDivisao(churras)}

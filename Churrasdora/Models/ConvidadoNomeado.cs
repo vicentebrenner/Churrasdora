@@ -24,5 +24,8 @@ namespace Churrasdora.Business.Models
 
         // Itens do churrasco que a pessoa leva, no formato "categoria|nome" (ver ConvidadoNomeadoValidacao.ChaveDoItem).
         public List<string> Leva { get; set; } = new List<string>();
+
+        // Como cada item levado entra na conta (modo e custo), no formato de LevaDetalhes; itens sem detalhe não mexem na divisão.
+        public List<string> LevaDetalhes { get; set; } = new List<string>();
     }
 }

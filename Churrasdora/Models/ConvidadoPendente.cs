@@ -24,6 +24,9 @@ namespace Churrasdora.Business.Models
         // Itens do churrasco que a pessoa quer levar, no formato "categoria|nome" (mesmo de ConvidadoNomeado.Leva); só valem depois de aprovada.
         public List<string> Leva { get; set; } = new List<string>();
 
+        // Igual a ConvidadoNomeado.LevaDetalhes; só vale depois de aprovada.
+        public List<string> LevaDetalhes { get; set; } = new List<string>();
+
         public StatusConvidadoPendente Status { get; set; }
 
         // Preenchido ao aprovar: liga a resposta ao convidado criado na lista do dono.

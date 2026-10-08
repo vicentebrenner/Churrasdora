@@ -21,7 +21,8 @@ namespace Churrasdora.Business.Services
             motivoNaoPaga = c.MotivoNaoPaga,
             valorPago = c.ValorPago,
             ajuda = c.Ajuda,
-            leva = c.Leva
+            leva = c.Leva,
+            levaDetalhes = LevaDetalhes.Dto(c.LevaDetalhes)
         };
     }
 }

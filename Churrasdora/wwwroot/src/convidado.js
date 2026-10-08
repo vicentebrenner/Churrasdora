@@ -220,8 +220,125 @@
         return chave.slice(chave.indexOf('|') + 1);
     }
 
-    function montarLeva(itens, levo) {
+    const ROTULOS_MODO = ['Dividir com todos', 'Por minha conta', 'Dividir, sem troco'];
+    const DICAS_MODO = [
+        'O valor entra na conta de todos e o que passar da sua parte volta para você.',
+        'Você não cobra nada: o item sai da conta e a parte de todos diminui.',
+        'O valor abate a sua parte. Se passar dela, a sobra ajuda a pagar a dos outros.'
+    ];
+
+    // Como cada item marcado entra na conta; a escolha de um item desmarcado fica guardada, mas não é enviada.
+    let detalhesLeva = new Map();
+    let chavesDosDetalhes = [];
+
+    function lerValor(texto) {
+        const limpo = String(texto).replace(/[^\d.,]/g, '');
+        if (!limpo) return NaN;
+        if (limpo.includes(',')) return Number(limpo.replace(/\./g, '').replace(',', '.'));
+        return Number(/^\d{1,3}(\.\d{3})+$/.test(limpo) ? limpo.replace(/\./g, '') : limpo);
+    }
+
+    function desenharDetalhesLeva() {
+        const alvo = $('cv-leva-detalhes');
+        alvo.textContent = '';
+        chavesDosDetalhes = [...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value);
+        if (chavesDosDetalhes.length > 0) {
+            const titulo = document.createElement('h3');
+            titulo.className = 'cv-leva-grupo';
+            titulo.textContent = 'Como entra na conta';
+            alvo.appendChild(titulo);
+        }
+        chavesDosDetalhes.forEach((chave, indice) => {
+            const estado = detalhesLeva.get(chave) || { modo: null, custo: '' };
+            const bloco = document.createElement('div');
+            bloco.className = 'cv-leva-detalhe';
+
+            const nome = document.createElement('strong');
+            nome.className = 'cv-leva-detalhe-nome';
+            nome.textContent = nomeDaChave(chave);
+
+            const modos = document.createElement('div');
+            modos.className = 'cv-segmentado cv-modos';
+            modos.setAttribute('role', 'radiogroup');
+            modos.setAttribute('aria-label', `Como ${nomeDaChave(chave)} entra na conta`);
+            ROTULOS_MODO.forEach((rotulo, modo) => {
+                const label = document.createElement('label');
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = `cv-modo-${indice}`;
+                radio.checked = estado.modo === modo;
+                radio.addEventListener('change', () => {
+                    detalhesLeva.set(chave, { custo: '', ...detalhesLeva.get(chave), modo });
+                    desenharDetalhesLeva();
+                    const campo = $(`cv-custo-${indice}`);
+                    if (campo) campo.focus({ preventScroll: true });
+                });
+                const texto = document.createElement('span');
+                texto.textContent = rotulo;
+                label.append(radio, texto);
+                modos.appendChild(label);
+            });
+            bloco.append(nome, modos);
+
+            if (estado.modo !== null) {
+                const dica = document.createElement('p');
+                dica.className = 'cv-nota';
+                dica.textContent = DICAS_MODO[estado.modo];
+                bloco.appendChild(dica);
+            }
+            if (estado.modo === 0 || estado.modo === 2) {
+                const campo = document.createElement('div');
+                campo.className = 'cv-custo';
+                const rotulo = document.createElement('label');
+                rotulo.className = 'cv-campo';
+                rotulo.htmlFor = `cv-custo-${indice}`;
+                rotulo.textContent = 'Quanto você gastou (R$)';
+                const entrada = document.createElement('input');
+                entrada.type = 'text';
+                entrada.id = `cv-custo-${indice}`;
+                entrada.inputMode = 'decimal';
+                entrada.autocomplete = 'off';
+                entrada.maxLength = 12;
+                entrada.value = estado.custo;
+                entrada.addEventListener('input', () => {
+                    detalhesLeva.set(chave, { modo: null, ...detalhesLeva.get(chave), custo: entrada.value });
+                    entrada.removeAttribute('aria-invalid');
+                });
+                campo.append(rotulo, entrada);
+                bloco.appendChild(campo);
+            }
+            alvo.appendChild(bloco);
+        });
+    }
+
+    // Detalhes dos itens marcados que tiveram um jeito escolhido; nulo (e aviso na tela) se faltar o quanto gastou.
+    function lerDetalhesLeva() {
+        const resultado = [];
+        for (let indice = 0; indice < chavesDosDetalhes.length; indice++) {
+            const chave = chavesDosDetalhes[indice];
+            const estado = detalhesLeva.get(chave);
+            if (!estado || estado.modo === null) continue;
+            if (estado.modo === 1) {
+                resultado.push({ chave, modo: 1, custo: null });
+                continue;
+            }
+            const custo = lerValor(estado.custo);
+            if (!(custo >= 0.01 && custo <= 100000)) {
+                const campo = $(`cv-custo-${indice}`);
+                campo.setAttribute('aria-invalid', 'true');
+                campo.focus();
+                $('cv-leva-erro').textContent = `Informe quanto você gastou em ${nomeDaChave(chave)}, entre R$ 0,01 e R$ 100.000,00.`;
+                $('cv-leva-erro').hidden = false;
+                return null;
+            }
+            resultado.push({ chave, modo: estado.modo, custo: Math.round(custo * 100) / 100 });
+        }
+        return resultado;
+    }
+
+    function montarLeva(itens, levo, detalhes) {
         const marcados = new Set(levo);
+        detalhesLeva = new Map((detalhes || []).map(d => [d.chave, { modo: d.modo, custo: d.custo != null ? d.custo.toFixed(2).replace('.', ',') : '' }]));
         const lista = $('cv-leva-lista');
         lista.textContent = '';
         CATEGORIAS.forEach((rotulo, indice) => {
@@ -253,6 +370,7 @@
             grupo.append(titulo, pilulas);
             lista.appendChild(grupo);
         });
+        desenharDetalhesLeva();
     }
 
     // Tela 2: o que a pessoa vai levar. Sem itens na lista de compras, vai direto para o status.
@@ -265,7 +383,7 @@
                 await consultarAndamento(false);
                 return;
             }
-            montarLeva(itensDaLeva, resposta.levo || []);
+            montarLeva(itensDaLeva, resposta.levo || [], resposta.detalhes || []);
             $('cv-leva-erro').hidden = true;
             mostrar('cv-evento', 'cv-leva');
         } catch (e) {
@@ -278,12 +396,12 @@
         }
     }
 
-    async function salvarLeva(chaves) {
+    async function salvarLeva(chaves, levaDetalhes) {
         const botoes = [$('cv-leva-salvar'), $('cv-leva-pular')];
         botoes.forEach(b => { b.disabled = true; });
         $('cv-leva-erro').hidden = true;
         try {
-            const resposta = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/leva`, 'PUT', { leva: chaves });
+            const resposta = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/leva`, 'PUT', { leva: chaves, levaDetalhes });
             const nomes = (resposta.levo || []).map(nomeDaChave);
             gravarSalvo({ ...salvo, leva: nomes });
             await consultarAndamento(false);
@@ -359,8 +477,13 @@
         $('cv-editar-leva').addEventListener('click', abrirLeva);
         $('cv-agenda-botao').addEventListener('click', () => adicionarNaAgenda(false));
         $('cv-agenda-outra').addEventListener('click', () => adicionarNaAgenda(true));
-        $('cv-leva-salvar').addEventListener('click', () => salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value)));
-        $('cv-leva-pular').addEventListener('click', () => salvarLeva([]));
+        $('cv-leva-lista').addEventListener('change', desenharDetalhesLeva);
+        $('cv-leva-salvar').addEventListener('click', () => {
+            $('cv-leva-erro').hidden = true;
+            const detalhes = lerDetalhesLeva();
+            if (detalhes) salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value), detalhes);
+        });
+        $('cv-leva-pular').addEventListener('click', () => salvarLeva([], []));
 
         try {
             const evento = await chamar('');

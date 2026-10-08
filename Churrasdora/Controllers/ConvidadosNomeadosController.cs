@@ -61,6 +61,7 @@ namespace Churrasdora.Controllers
                 if (chaves == null) return NotFound(new { mensagem = NaoEncontrado });
 
                 var leva = new List<string>();
+                var levaDetalhes = new List<string>();
                 double? valorPago = null;
                 var ajuda = 0.0;
                 string? motivo = null;
@@ -68,7 +69,8 @@ namespace Churrasdora.Controllers
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
                     ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
-                    ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva);
+                    ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva)
+                    ?? LevaDetalhes.Validar(dados.LevaDetalhes, leva, out levaDetalhes);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 if (await _repositorio.ContarAsync(churrascoId) >= ConvidadoNomeadoValidacao.LimiteConvidados)
@@ -87,7 +89,8 @@ namespace Churrasdora.Controllers
                     MotivoNaoPaga = motivo,
                     ValorPago = valorPago,
                     Ajuda = ajuda,
-                    Leva = leva
+                    Leva = leva,
+                    LevaDetalhes = levaDetalhes
                 };
                 await _repositorio.AdicionarAsync(new[] { convidado });
                 return Ok(Dto(convidado));
@@ -162,6 +165,7 @@ namespace Churrasdora.Controllers
                 if (convidado == null) return NotFound(new { mensagem = "Convidado não encontrado." });
 
                 var leva = new List<string>();
+                var levaDetalhes = new List<string>();
                 double? valorPago = null;
                 var ajuda = 0.0;
                 string? motivo = null;
@@ -169,7 +173,8 @@ namespace Churrasdora.Controllers
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
                     ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
-                    ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva);
+                    ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva)
+                    ?? LevaDetalhes.Validar(dados.LevaDetalhes, leva, out levaDetalhes);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 convidado.Nome = nome;
@@ -183,6 +188,7 @@ namespace Churrasdora.Controllers
                 convidado.ValorPago = valorPago;
                 convidado.Ajuda = ajuda;
                 convidado.Leva = leva;
+                convidado.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(convidado.LevaDetalhes, leva) : levaDetalhes;
                 await _repositorio.SalvarAsync();
                 return Ok(Dto(convidado));
             }

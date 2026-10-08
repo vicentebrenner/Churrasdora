@@ -525,3 +525,68 @@ h2 {
     text-decoration: underline;
     cursor: pointer;
 }
+
+.cv-leva-detalhes {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+}
+
+.cv-leva-detalhes .cv-leva-grupo {
+    margin-bottom: 0;
+}
+
+.cv-leva-detalhe {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 0;
+    border-top: 1px solid var(--cv-borda);
+}
+
+.cv-leva-detalhes .cv-leva-grupo + .cv-leva-detalhe {
+    border-top: 0;
+}
+
+.cv-leva-detalhe-nome {
+    font-weight: 700;
+}
+
+.cv-modos span {
+    min-height: 52px;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.cv-leva-detalhe .cv-nota {
+    font-size: 13px;
+}
+
+.cv-custo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cv-custo input {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--cv-borda);
+    background: var(--cv-campo);
+    color: var(--cv-texto);
+    font: inherit;
+    font-size: 16px;
+}
+
+.cv-custo input:focus-visible {
+    outline: 2px solid var(--cv-primaria);
+    outline-offset: 1px;
+}
+
+.cv-custo input[aria-invalid="true"] {
+    border-color: var(--cv-erro);
+}

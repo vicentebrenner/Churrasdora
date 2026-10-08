@@ -86,7 +86,10 @@ namespace Churrasdora.Controllers
 
             var chaves = novoResultado.ListaDeCompras.Select(ConvidadoNomeadoValidacao.ChaveDoItem).ToHashSet();
             foreach (var convidado in convidados)
+            {
                 convidado.Leva = ConvidadoNomeadoValidacao.ManterExistentes(convidado.Leva, chaves);
+                convidado.LevaDetalhes = LevaDetalhes.Manter(convidado.LevaDetalhes, convidado.Leva);
+            }
 
             await _convidadoRepository.AdicionarAsync(convidados);
         }

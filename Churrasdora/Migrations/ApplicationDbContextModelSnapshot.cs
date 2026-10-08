@@ -216,6 +216,10 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.PrimitiveCollection<List<string>>("LevaDetalhes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<string>("MotivoNaoPaga")
                         .HasColumnType("text");
 
@@ -261,6 +265,10 @@ namespace Churrasdora.Migrations
                         .HasColumnType("timestamp without time zone");
 
                     b.PrimitiveCollection<List<string>>("Leva")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("LevaDetalhes")
                         .IsRequired()
                         .HasColumnType("text[]");
 

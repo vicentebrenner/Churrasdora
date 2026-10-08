@@ -164,16 +164,22 @@ namespace Churrasdora.Controllers
 
                 ConvidadoPendente? resposta = convidado.HasValue ? await _convites.ObterAsync(convidado.Value, evento.ResultadoId) : null;
                 var minhas = new List<string>();
+                var meusDetalhes = new List<string>();
                 Guid? nomeadoId = null;
                 if (resposta != null && resposta.Status == StatusConvidadoPendente.Pendente)
                 {
                     minhas = ConvidadoNomeadoValidacao.ManterExistentes(resposta.Leva, chavesDosItens);
+                    meusDetalhes = LevaDetalhes.Manter(resposta.LevaDetalhes, minhas);
                 }
                 else if (resposta != null && resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
                 {
                     nomeadoId = resposta.ConvidadoNomeadoId;
                     var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
-                    if (nomeado != null) minhas = ConvidadoNomeadoValidacao.ManterExistentes(nomeado.Leva, chavesDosItens);
+                    if (nomeado != null)
+                    {
+                        minhas = ConvidadoNomeadoValidacao.ManterExistentes(nomeado.Leva, chavesDosItens);
+                        meusDetalhes = LevaDetalhes.Manter(nomeado.LevaDetalhes, minhas);
+                    }
                 }
 
                 var deOutros = await _convites.ListarChavesLevadasAsync(
@@ -188,7 +194,8 @@ namespace Churrasdora.Controllers
                         var chave = $"{i.Categoria}|{i.Nome}";
                         return new { chave, categoria = i.Categoria, nome = i.Nome, outroLeva = deOutros.Contains(chave) };
                     }),
-                    levo = minhas
+                    levo = minhas,
+                    detalhes = LevaDetalhes.Dto(meusDetalhes)
                 });
             }
             catch (Exception ex)
@@ -200,7 +207,7 @@ namespace Churrasdora.Controllers
 
         // Guarda o que a pessoa vai levar: na resposta pendente ou, se o anfitrião já aprovou, direto no convidado.
         [HttpPut("convidados/{id:guid}/leva")]
-        [RequestSizeLimit(8192)]
+        [RequestSizeLimit(16384)]
         public async Task<IActionResult> DefinirLeva(string token, Guid id, [FromBody] DadosLevaConvite dados)
         {
             try
@@ -214,12 +221,15 @@ namespace Churrasdora.Controllers
 
                 var itens = await _convites.ListarItensAsync(evento.ResultadoId);
                 var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
-                var erro = ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chavesDosItens, out var leva);
+                var detalhes = new List<string>();
+                var erro = ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chavesDosItens, out var leva)
+                    ?? LevaDetalhes.Validar(dados.LevaDetalhes, leva, out detalhes);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 if (resposta.Status == StatusConvidadoPendente.Pendente)
                 {
                     resposta.Leva = leva;
+                    resposta.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(resposta.LevaDetalhes, leva) : detalhes;
                     await _convites.SalvarAsync();
                 }
                 else if (resposta.ConvidadoNomeadoId.HasValue)
@@ -227,6 +237,7 @@ namespace Churrasdora.Controllers
                     var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
                     if (nomeado == null) return NotFound(new { mensagem = "Resposta não encontrada." });
                     nomeado.Leva = leva;
+                    nomeado.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(nomeado.LevaDetalhes, leva) : detalhes;
                     await _convidados.SalvarAsync();
                 }
 
@@ -263,6 +274,7 @@ namespace Churrasdora.Controllers
     public class DadosLevaConvite
     {
         public List<string>? Leva { get; set; }
+        public List<DadosLevaDetalhe>? LevaDetalhes { get; set; }
     }
 
     public class DadosRespostaConvite

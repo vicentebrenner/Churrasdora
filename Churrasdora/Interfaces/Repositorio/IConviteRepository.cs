@@ -9,6 +9,7 @@ namespace Churrasdora.Interfaces.Repositorio
     public class EventoPublico
     {
         public Guid ResultadoId { get; set; }
+        public string? UsuarioId { get; set; }
         public string NomeEvento { get; set; } = string.Empty;
         public string? DataEvento { get; set; }
         public string? HorarioEvento { get; set; }

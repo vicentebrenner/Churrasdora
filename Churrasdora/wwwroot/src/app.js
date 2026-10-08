@@ -5666,6 +5666,7 @@ function tempoRelativo(iso) {
 function acaoDaNotificacao(n) {
     if (!n.destino) return null;
     if (n.destino.startsWith('churrasco:')) return { texto: 'Ver churrasco', dica: 'Abrir os detalhes do churrasco' };
+    if (n.destino.startsWith('convidados:')) return { texto: 'Ver respostas', dica: 'Abrir a lista de convidados do churrasco' };
     const destino = DESTINOS_NOTIFICACAO[n.destino];
     return destino ? { texto: destino.acao, dica: destino.dica } : null;
 }
@@ -5804,12 +5805,14 @@ async function abrirNotificacao(id) {
 
     if (n.destino.startsWith('churrasco:')) {
         await abrirChurrascoPorId(n.destino.slice('churrasco:'.length));
+    } else if (n.destino.startsWith('convidados:')) {
+        await abrirConvidadosPorId(n.destino.slice('convidados:'.length));
     } else if (DESTINOS_NOTIFICACAO[n.destino]) {
         navigate(DESTINOS_NOTIFICACAO[n.destino].secao);
     }
 }
 
-async function abrirChurrascoPorId(id) {
+async function carregarChurrascoPorId(id) {
     let churras = churrascosCarregados.find(c => c.id === id);
     if (!churras) {
         try {
@@ -5819,11 +5822,18 @@ async function abrirChurrascoPorId(id) {
             churras = null;
         }
     }
-    if (!churras) {
-        showToast('Esse churrasco não existe mais.', 'error');
-        return;
-    }
-    abrirDetalhes(churras);
+    if (!churras) showToast('Esse churrasco não existe mais.', 'error');
+    return churras || null;
+}
+
+async function abrirChurrascoPorId(id) {
+    const churras = await carregarChurrascoPorId(id);
+    if (churras) abrirDetalhes(churras);
+}
+
+async function abrirConvidadosPorId(id) {
+    const churras = await carregarChurrascoPorId(id);
+    if (churras) abrirConvidados(churras, 'history-section');
 }
 
 async function removerNotificacao(id) {
@@ -5940,7 +5950,7 @@ function showToast(message, type = 'success') {
 // Ação some da tela na hora, mas só é confirmada no servidor (aoConfirmar) se a pessoa deixar
 // os `duracaoMs` passarem sem clicar em "Desfazer" (aoDesfazer). "nome" (variável, trunca com
 // reticências) e "sufixo" (fixo, sempre visível por inteiro) ficam em spans separados.
-function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) {
+function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000, icone = 'delete') {
     const container = document.getElementById('toast-container');
     if (!container) { aoConfirmar(); return; }
 
@@ -5948,7 +5958,7 @@ function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) 
     toast.className = 'toast toast-undo';
     toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
     toast.innerHTML = `
-        <span class="material-symbols-outlined toast-icon">delete</span>
+        <span class="material-symbols-outlined toast-icon">${icone}</span>
         <div class="toast-message">
             <span class="toast-message-nome">"${escapeHtml(nome)}"</span>
             <span class="toast-message-sufixo">${escapeHtml(sufixo)}</span>

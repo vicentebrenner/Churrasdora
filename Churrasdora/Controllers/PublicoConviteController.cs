@@ -25,13 +25,40 @@ namespace Churrasdora.Controllers
 
         private readonly IConviteRepository _convites;
         private readonly IConvidadoNomeadoRepository _convidados;
+        private readonly INotificacaoRepository _notificacoes;
         private readonly ILogger<PublicoConviteController> _logger;
 
-        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, ILogger<PublicoConviteController> logger)
+        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, ILogger<PublicoConviteController> logger)
         {
             _convites = convites;
             _convidados = convidados;
+            _notificacoes = notificacoes;
             _logger = logger;
+        }
+
+        // Aviso no sino do dono: é só um complemento, então qualquer falha aqui não pode derrubar a resposta do convidado.
+        private async Task AvisarDono(EventoPublico evento, ConvidadoPendente resposta)
+        {
+            if (string.IsNullOrEmpty(evento.UsuarioId)) return;
+            try
+            {
+                var nomeEvento = evento.NomeEvento.Trim();
+                if (nomeEvento.Length > 80) nomeEvento = nomeEvento.Substring(0, 80) + "…";
+                await _notificacoes.AdicionarSeNaoExiste(new Notificacao
+                {
+                    UsuarioId = evento.UsuarioId,
+                    Tipo = TipoNotificacao.Churrasco,
+                    Titulo = "Nova resposta de convidado",
+                    Texto = $"{resposta.Nome} quer confirmar presença em \"{nomeEvento}\".",
+                    Destino = $"convidados:{evento.ResultadoId}",
+                    Chave = $"convite:{resposta.Id}"
+                });
+                await _notificacoes.LimparExcedentes(evento.UsuarioId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível avisar o dono sobre a resposta de um convidado");
+            }
         }
 
         private static string NomeDoStatus(StatusConvidadoPendente status) => status switch
@@ -112,6 +139,7 @@ namespace Churrasdora.Controllers
                     Status = StatusConvidadoPendente.Pendente
                 };
                 await _convites.AdicionarAsync(new[] { novo });
+                await AvisarDono(evento, novo);
                 return Ok(new { id = novo.Id, nome = novo.Nome, status = NomeDoStatus(novo.Status) });
             }
             catch (Exception ex)

@@ -125,8 +125,9 @@ namespace Churrasdora.Business.Repositorio
         public Task DesvincularChurrasco(string usuarioId, Guid churrascoId)
         {
             var destino = $"churrasco:{churrascoId}";
+            var destinoConvidados = $"convidados:{churrascoId}";
             return _context.Notificacoes
-                .Where(n => n.UsuarioId == usuarioId && n.Destino == destino)
+                .Where(n => n.UsuarioId == usuarioId && (n.Destino == destino || n.Destino == destinoConvidados))
                 .ExecuteUpdateAsync(s => s.SetProperty(n => n.Destino, (string?)null));
         }
 

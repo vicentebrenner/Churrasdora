@@ -11,7 +11,7 @@ const LINHA_CONVITE_EXPORTACAO = '✅ Confirme sua presença: ';
 const convites = new Map();
 
 function conviteDe(churrascoId) {
-    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], carregado: false });
+    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], carregado: false, recusando: new Set() });
     return convites.get(churrascoId);
 }
 
@@ -85,7 +85,7 @@ function htmlPendenteConvite(churrascoId, p) {
 // Bloco "Lista de presença" da aba Convidados.
 function htmlBlocoConvite(churrascoId) {
     const estado = conviteDe(churrascoId);
-    const pendentes = estado.pendentes;
+    const pendentes = estado.pendentes.filter(p => !estado.recusando.has(p.id));
     return `
         <span class="convidado-bloco-titulo">Lista de presença</span>
         <div class="convite-card">
@@ -152,16 +152,35 @@ async function aprovarPendenteConvite(churrascoId, pendenteId) {
     }
 }
 
-async function recusarPendenteConvite(churrascoId, pendenteId) {
+// Recusar tem "Desfazer": a resposta some da lista na hora e só é recusada de verdade quando o aviso termina sem desfazer.
+function recusarPendenteConvite(churrascoId, pendenteId) {
     const estado = conviteDe(churrascoId);
-    try {
-        await chamarApiChurrasco(`/${churrascoId}/convite/pendentes/${pendenteId}/recusar`, 'POST');
-        estado.pendentes = estado.pendentes.filter(p => p.id !== pendenteId);
-        atualizarTelasDoConvite(churrascoId);
-    } catch (e) {
-        showToast(e.message, 'error');
-        atualizarConviteDaTela(churrascoId);
-    }
+    const pendente = estado.pendentes.find(p => p.id === pendenteId);
+    if (!pendente || estado.recusando.has(pendenteId)) return;
+
+    estado.recusando.add(pendenteId);
+    atualizarTelasDoConvite(churrascoId);
+
+    showUndoToast(
+        pendente.nome, 'recusado.',
+        () => {
+            estado.recusando.delete(pendenteId);
+            atualizarTelasDoConvite(churrascoId);
+        },
+        async () => {
+            try {
+                await chamarApiChurrasco(`/${churrascoId}/convite/pendentes/${pendenteId}/recusar`, 'POST');
+                estado.pendentes = estado.pendentes.filter(p => p.id !== pendenteId);
+            } catch (e) {
+                showToast(e.message, 'error');
+            } finally {
+                estado.recusando.delete(pendenteId);
+                atualizarTelasDoConvite(churrascoId);
+            }
+        },
+        5000,
+        'person_off'
+    );
 }
 
 let confirmandoConvite = null;

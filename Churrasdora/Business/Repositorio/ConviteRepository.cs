@@ -43,6 +43,7 @@ namespace Churrasdora.Business.Repositorio
                 .Select(r => new EventoPublico
                 {
                     ResultadoId = r.Id,
+                    UsuarioId = r.UsuarioId,
                     NomeEvento = r.NomeEvento,
                     DataEvento = r.DataEvento,
                     HorarioEvento = r.HorarioEvento,

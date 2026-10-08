@@ -260,7 +260,22 @@ namespace Churrasdora.Migrations
                     b.Property<int>("NaoBebemAlcool")
                         .HasColumnType("integer");
 
+                    b.Property<int>("NaoBebemHomens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaoBebemMulheres")
+                        .HasColumnType("integer");
+
                     b.Property<int>("NaoComemCarne")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaoComemCarneCriancas")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaoComemCarneHomens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaoComemCarneMulheres")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

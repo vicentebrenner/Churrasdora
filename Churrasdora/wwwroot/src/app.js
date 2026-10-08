@@ -798,6 +798,7 @@ async function criarChurrasco(e) {
     const mulheres = parseInt(document.getElementById('qtdMulheres').value) || 0;
     const criancas = parseInt(document.getElementById('qtdCriancas').value) || 0;
     const anteriores = churrascosCarregados.find(c => c.id === churrascoEditandoId)?.convidados;
+    const manter = (campo, maximo) => Math.min(anteriores?.[campo] || 0, maximo);
     const payload = {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
@@ -808,8 +809,11 @@ async function criarChurrasco(e) {
             homens,
             mulheres,
             criancas,
-            naoBebemAlcool: Math.min(anteriores?.naoBebemAlcool || 0, homens + mulheres),
-            naoComemCarne: Math.min(anteriores?.naoComemCarne || 0, homens + mulheres + criancas)
+            naoBebemHomens: manter('naoBebemHomens', homens),
+            naoBebemMulheres: manter('naoBebemMulheres', mulheres),
+            naoComemCarneHomens: manter('naoComemCarneHomens', homens),
+            naoComemCarneMulheres: manter('naoComemCarneMulheres', mulheres),
+            naoComemCarneCriancas: manter('naoComemCarneCriancas', criancas)
         },
         configuracao: {
             cortesBovinos: obterSelecionados('bovino'),
@@ -2476,6 +2480,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     convidadosLista = [];
     convidadosListaPronta = false;
     restricoesLocais = null;
+    restricoesAbertas = {};
     document.getElementById('convidados-restricoes').hidden = true;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
@@ -2650,20 +2655,20 @@ const CAMPOS_CALCULO = [
     { campo: 'homens', rotulo: 'Homens' },
     { campo: 'mulheres', rotulo: 'Mulheres' },
     { campo: 'criancas', rotulo: 'Crianças' },
-    { campo: 'naoBebemAlcool', rotulo: 'Não bebem álcool' },
-    { campo: 'naoComemCarne', rotulo: 'Não comem carne' }
+    { campo: 'naoBebemHomens', rotulo: 'Homens que não bebem álcool' },
+    { campo: 'naoBebemMulheres', rotulo: 'Mulheres que não bebem álcool' },
+    { campo: 'naoComemCarneHomens', rotulo: 'Homens vegetarianos ou veganos' },
+    { campo: 'naoComemCarneMulheres', rotulo: 'Mulheres vegetarianas ou veganas' },
+    { campo: 'naoComemCarneCriancas', rotulo: 'Crianças vegetarianas ou veganas' }
 ];
 
 function contagemDe(lista) {
-    const contagem = { homens: 0, mulheres: 0, criancas: 0, naoBebemAlcool: 0, naoComemCarne: 0 };
+    const contagem = Object.fromEntries(CAMPOS_CALCULO.map(({ campo }) => [campo, 0]));
     lista.forEach(c => {
-        if (c.tipo === 2) contagem.criancas++;
-        else {
-            if (c.tipo === 1) contagem.mulheres++;
-            else contagem.homens++;
-            if (c.naoBebeAlcool) contagem.naoBebemAlcool++;
-        }
-        if (c.naoComeCarne) contagem.naoComemCarne++;
+        const tipo = ['Homens', 'Mulheres', 'Criancas'][c.tipo] || 'Homens';
+        contagem[tipo.toLowerCase()]++;
+        if (c.naoBebeAlcool && c.tipo !== 2) contagem[`naoBebem${tipo}`]++;
+        if (c.naoComeCarne) contagem[`naoComemCarne${tipo}`]++;
     });
     return contagem;
 }
@@ -2784,11 +2789,29 @@ function textoRestricoes(g) {
 }
 
 const RESTRICOES = [
-    { campo: 'naoComemCarne', rotulo: 'Não comem carne', icone: 'grass' },
-    { campo: 'naoBebemAlcool', rotulo: 'Não bebem álcool', icone: 'no_drinks' }
+    {
+        chave: 'bebe',
+        pergunta: 'Tem alguém que não bebe álcool?',
+        icone: 'no_drinks',
+        campos: [
+            { campo: 'naoBebemHomens', rotulo: 'Homens', tipo: 'homens' },
+            { campo: 'naoBebemMulheres', rotulo: 'Mulheres', tipo: 'mulheres' }
+        ]
+    },
+    {
+        chave: 'carne',
+        pergunta: 'Tem alguém vegetariano ou vegano?',
+        icone: 'grass',
+        campos: [
+            { campo: 'naoComemCarneHomens', rotulo: 'Homens', tipo: 'homens' },
+            { campo: 'naoComemCarneMulheres', rotulo: 'Mulheres', tipo: 'mulheres' },
+            { campo: 'naoComemCarneCriancas', rotulo: 'Crianças', tipo: 'criancas' }
+        ]
+    }
 ];
 
 let restricoesLocais = null;
+let restricoesAbertas = {};
 let timerRestricoes = null;
 let salvandoRestricoes = false;
 let restricoesPendentes = false;
@@ -2798,31 +2821,56 @@ function valorRestricao(campo) {
     return restricoesLocais?.[campo] ?? churrascoConvidadosAtual.convidados[campo] ?? 0;
 }
 
-function tetoRestricao(campo) {
-    const c = churrascoConvidadosAtual.convidados;
-    const adultos = (c.homens || 0) + (c.mulheres || 0);
-    return campo === 'naoBebemAlcool' ? adultos : adultos + (c.criancas || 0);
+function camposDaRestricao(restricao) {
+    return restricao.campos.filter(({ tipo }) => (churrascoConvidadosAtual.convidados[tipo] || 0) > 0);
 }
 
-function htmlRestricao({ campo, rotulo, icone }) {
+function restricaoAberta(restricao) {
+    return restricoesAbertas[restricao.chave] || restricao.campos.some(({ campo }) => valorRestricao(campo) > 0);
+}
+
+function iniciarRestricoesLocais() {
+    if (restricoesLocais) return;
+    restricoesLocais = {};
+    RESTRICOES.forEach(r => r.campos.forEach(({ campo }) => { restricoesLocais[campo] = valorRestricao(campo); }));
+}
+
+function htmlCampoRestricao({ campo, rotulo, tipo }) {
     const valor = valorRestricao(campo);
     const marcados = contagemDaLista()[campo];
+    const teto = churrascoConvidadosAtual.convidados[tipo] || 0;
     return `
-        <div class="restricao-linha">
-            <span class="restricao-icone" aria-hidden="true"><span class="material-symbols-outlined">${icone}</span></span>
+        <div class="restricao-campo">
             <div class="restricao-texto">
                 <strong>${rotulo}</strong>
-                <span class="restricao-sub">${marcados} ${marcados === 1 ? 'marcado' : 'marcados'} na lista</span>
+                ${marcados > 0 ? `<span class="restricao-sub">${marcados} ${marcados === 1 ? 'marcado' : 'marcados'} na lista</span>` : ''}
             </div>
             <div class="restricao-stepper">
-                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', -1)" aria-label="Diminuir: ${rotulo}" ${valor <= marcados ? 'disabled' : ''}>
+                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', '${tipo}', -1)" aria-label="Diminuir: ${rotulo}" ${valor <= marcados ? 'disabled' : ''}>
                     <span class="material-symbols-outlined">remove</span>
                 </button>
                 <output class="restricao-valor" aria-live="polite">${valor}</output>
-                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', 1)" aria-label="Aumentar: ${rotulo}" ${valor >= tetoRestricao(campo) ? 'disabled' : ''}>
+                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', '${tipo}', 1)" aria-label="Aumentar: ${rotulo}" ${valor >= teto ? 'disabled' : ''}>
                     <span class="material-symbols-outlined">add</span>
                 </button>
             </div>
+        </div>
+    `;
+}
+
+function htmlRestricao(restricao) {
+    const campos = camposDaRestricao(restricao);
+    if (campos.length === 0) return '';
+    const aberta = restricaoAberta(restricao);
+    const opcao = (sim, texto) => `<label><input type="radio" name="restricao-${restricao.chave}" ${sim === aberta ? 'checked' : ''} onchange="definirRestricao('${restricao.chave}', ${sim})"><span>${texto}</span></label>`;
+    return `
+        <div class="restricao-bloco">
+            <div class="restricao-pergunta">
+                <span class="restricao-icone" aria-hidden="true"><span class="material-symbols-outlined">${restricao.icone}</span></span>
+                <strong>${restricao.pergunta}</strong>
+            </div>
+            <div class="segmentado" role="radiogroup" aria-label="${restricao.pergunta}">${opcao(false, 'Não')}${opcao(true, 'Sim')}</div>
+            ${aberta ? `<div class="restricao-campos">${campos.map(htmlCampoRestricao).join('')}</div>` : ''}
         </div>
     `;
 }
@@ -2833,24 +2881,48 @@ function renderizarRestricoes() {
         bloco.hidden = true;
         return;
     }
-    document.getElementById('convidados-restricoes-lista').innerHTML = RESTRICOES.map(htmlRestricao).join('');
-    bloco.hidden = false;
+    const html = RESTRICOES.map(htmlRestricao).join('');
+    document.getElementById('convidados-restricoes-lista').innerHTML = html;
+    bloco.hidden = html === '';
 }
 
-function ajustarRestricao(campo, passo) {
-    const atual = valorRestricao(campo);
-    if (passo < 0 && atual <= contagemDaLista()[campo]) return;
-    if (passo > 0 && atual >= tetoRestricao(campo)) return;
-
-    restricoesLocais = {
-        naoBebemAlcool: valorRestricao('naoBebemAlcool'),
-        naoComemCarne: valorRestricao('naoComemCarne'),
-        [campo]: atual + passo
-    };
-    renderizarRestricoes();
+function agendarSalvarRestricoes() {
     restricoesAgendadas = true;
     clearTimeout(timerRestricoes);
     timerRestricoes = setTimeout(salvarRestricoes, 700);
+}
+
+function definirRestricao(chave, sim) {
+    const restricao = RESTRICOES.find(r => r.chave === chave);
+    if (sim) {
+        restricoesAbertas[chave] = true;
+        renderizarRestricoes();
+        return;
+    }
+    const marcados = contagemDaLista();
+    if (restricao.campos.some(({ campo }) => marcados[campo] > 0)) {
+        showToast('Há convidados marcados nessa restrição. Desmarque eles antes de responder Não.', 'error');
+        renderizarRestricoes();
+        return;
+    }
+    restricoesAbertas[chave] = false;
+    if (restricao.campos.some(({ campo }) => valorRestricao(campo) > 0)) {
+        iniciarRestricoesLocais();
+        restricao.campos.forEach(({ campo }) => { restricoesLocais[campo] = 0; });
+        agendarSalvarRestricoes();
+    }
+    renderizarRestricoes();
+}
+
+function ajustarRestricao(campo, tipo, passo) {
+    const atual = valorRestricao(campo);
+    if (passo < 0 && atual <= contagemDaLista()[campo]) return;
+    if (passo > 0 && atual >= (churrascoConvidadosAtual.convidados[tipo] || 0)) return;
+
+    iniciarRestricoesLocais();
+    restricoesLocais[campo] = atual + passo;
+    renderizarRestricoes();
+    agendarSalvarRestricoes();
 }
 
 async function salvarRestricoes() {

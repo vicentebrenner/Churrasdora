@@ -94,14 +94,12 @@ namespace Churrasdora.Controllers
         private static bool DuracaoValida(int? horas) =>
             horas == null || (horas >= CalculadoraService.DuracaoMinimaHoras && horas <= CalculadoraService.DuracaoMaximaHoras);
 
-        private const string NaoComemCarneInvalidoMensagem = "A quantidade de convidados que não comem carne não pode passar do total de convidados.";
-        private const string NaoBebemAlcoolInvalidoMensagem = "A quantidade de convidados que não bebem álcool não pode passar do total de homens e mulheres.";
+        private const string NaoComemCarneInvalidoMensagem = "Quem não come carne não pode passar do total de homens, mulheres e crianças do churrasco.";
+        private const string NaoBebemAlcoolInvalidoMensagem = "Quem não bebe álcool não pode passar do total de homens e de mulheres do churrasco.";
 
-        private static bool NaoComemCarneValido(Convidados? c) =>
-            c == null || (c.NaoComemCarne >= 0 && c.NaoComemCarne <= c.CalcularTotalPessoas());
+        private static bool NaoComemCarneValido(Convidados? c) => c == null || c.NaoComemCarneValido();
 
-        private static bool NaoBebemAlcoolValido(Convidados? c) =>
-            c == null || (c.NaoBebemAlcool >= 0 && c.NaoBebemAlcool <= c.CalcularTotalPagantes());
+        private static bool NaoBebemAlcoolValido(Convidados? c) => c == null || c.NaoBebemValido();
 
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
@@ -147,6 +145,8 @@ namespace Churrasdora.Controllers
                 {
                     return BadRequest(new { mensagem = NaoBebemAlcoolInvalidoMensagem });
                 }
+
+                request.Convidados?.SincronizarTotais();
 
                 var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
 
@@ -244,6 +244,8 @@ namespace Churrasdora.Controllers
                 {
                     return BadRequest(new { mensagem = NaoBebemAlcoolInvalidoMensagem });
                 }
+
+                request.Convidados?.SincronizarTotais();
 
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 

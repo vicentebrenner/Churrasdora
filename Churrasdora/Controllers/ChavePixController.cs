@@ -31,13 +31,19 @@ namespace Churrasdora.Controllers
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (userId == null || !await _repositorio.AtualizarChavePixAsync(churrascoId, userId, chave))
+                if (userId == null) return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+
+                var (existe, chaveAnterior) = await _repositorio.ObterChaveEfetivaAsync(churrascoId, userId);
+                if (!existe || !await _repositorio.AtualizarChavePixAsync(churrascoId, userId, chave))
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
 
-                var (_, efetiva) = await _repositorio.ObterChaveEfetivaAsync(churrascoId, userId);
-                if (efetiva == null) await _repositorio.AtualizarPixPublicoAsync(churrascoId, userId, false);
+                // O Pix na página do convidado nasce ligado quando o churrasco ganha a primeira chave; sem chave, desliga. Trocar a chave não mexe na escolha.
+                bool? pixPublico = null;
+                if (chave == null) pixPublico = false;
+                else if (chaveAnterior == null) pixPublico = true;
+                if (pixPublico.HasValue) await _repositorio.AtualizarPixPublicoAsync(churrascoId, userId, pixPublico.Value);
 
-                return Ok(new { chave, tipo });
+                return Ok(new { chave, tipo, pixPublico });
             }
             catch (Exception ex)
             {

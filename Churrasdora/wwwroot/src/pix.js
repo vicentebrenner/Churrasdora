@@ -754,7 +754,7 @@ async function salvarChavePix(chave) {
         const churras = churrascoDivisaoAtual;
         const salvo = await executarNaFila(() => chamarApiChurrasco(`/${churras.id}/chave-pix`, 'PUT', { chave }));
         if (!salvo) return;
-        atualizarChurrascoNaMemoria({ id: churras.id, chavePix: salvo.chave, ...(salvo.chave ? {} : { pixPublico: false }) });
+        atualizarChurrascoNaMemoria({ id: churras.id, chavePix: salvo.chave, ...(typeof salvo.pixPublico === 'boolean' ? { pixPublico: salvo.pixPublico } : {}) });
         fecharPix();
         renderizarDivisao();
         showToast(salvo.chave ? 'Chave Pix do churrasco salva.' : 'Chave Pix removida deste churrasco.');

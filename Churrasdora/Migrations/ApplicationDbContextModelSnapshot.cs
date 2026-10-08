@@ -216,6 +216,9 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<string>("MotivoNaoPaga")
+                        .HasColumnType("text");
+
                     b.Property<bool>("NaoBebeAlcool")
                         .HasColumnType("boolean");
 

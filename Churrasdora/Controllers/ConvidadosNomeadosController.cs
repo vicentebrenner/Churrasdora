@@ -43,6 +43,7 @@ namespace Churrasdora.Controllers
             confirmouPresenca = c.ConfirmouPresenca,
             jaPagou = c.JaPagou,
             naoPaga = c.NaoPaga,
+            motivoNaoPaga = c.MotivoNaoPaga,
             valorPago = c.ValorPago,
             ajuda = c.Ajuda,
             leva = c.Leva
@@ -77,8 +78,10 @@ namespace Churrasdora.Controllers
                 var leva = new List<string>();
                 double? valorPago = null;
                 var ajuda = 0.0;
+                string? motivo = null;
                 var erro = ConvidadoNomeadoValidacao.ValidarNome(dados.Nome, out var nome)
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
+                    ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
                     ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva);
                 if (erro != null) return BadRequest(new { mensagem = erro });
@@ -96,6 +99,7 @@ namespace Churrasdora.Controllers
                     ConfirmouPresenca = dados.ConfirmouPresenca,
                     JaPagou = dados.JaPagou,
                     NaoPaga = dados.NaoPaga,
+                    MotivoNaoPaga = motivo,
                     ValorPago = valorPago,
                     Ajuda = ajuda,
                     Leva = leva
@@ -175,8 +179,10 @@ namespace Churrasdora.Controllers
                 var leva = new List<string>();
                 double? valorPago = null;
                 var ajuda = 0.0;
+                string? motivo = null;
                 var erro = ConvidadoNomeadoValidacao.ValidarNome(dados.Nome, out var nome)
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
+                    ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
                     ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva);
                 if (erro != null) return BadRequest(new { mensagem = erro });
@@ -188,6 +194,7 @@ namespace Churrasdora.Controllers
                 convidado.ConfirmouPresenca = dados.ConfirmouPresenca;
                 convidado.JaPagou = dados.JaPagou;
                 convidado.NaoPaga = dados.NaoPaga;
+                convidado.MotivoNaoPaga = motivo;
                 convidado.ValorPago = valorPago;
                 convidado.Ajuda = ajuda;
                 convidado.Leva = leva;

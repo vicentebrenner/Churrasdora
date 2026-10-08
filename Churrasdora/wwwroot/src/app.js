@@ -2472,6 +2472,7 @@ function dadosDoConvidado(c) {
         confirmouPresenca: c.confirmouPresenca,
         jaPagou: c.jaPagou,
         naoPaga: c.naoPaga,
+        motivoNaoPaga: c.motivoNaoPaga ?? null,
         valorPago: c.valorPago ?? null,
         ajuda: c.ajuda || 0,
         leva: c.leva.filter(chave => existentes.has(chave))
@@ -2643,7 +2644,7 @@ function htmlTagsConvidado(c) {
     const restricoes = [
         c.naoBebeAlcool ? { classe: 'alcool', icone: 'no_drinks', texto: 'Não bebe álcool' } : null,
         c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null,
-        c.naoPaga ? { classe: 'naopaga', icone: 'money_off', texto: 'Não paga' } : null
+        c.naoPaga ? { classe: 'naopaga', icone: 'money_off', texto: c.motivoNaoPaga ? `Não paga · ${escapeHtml(c.motivoNaoPaga)}` : 'Não paga' } : null
     ].filter(Boolean);
     return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + restricoes.map(r =>
         `<span class="convidado-tag convidado-tag-${r.classe}"><span class="material-symbols-outlined" aria-hidden="true">${r.icone}</span>${r.texto}</span>`).join('');
@@ -3373,10 +3374,22 @@ function abrirEditarConvidado(id) {
     naoBebe.closest('.convidado-opcao').classList.toggle('convidado-opcao-travada', crianca);
     document.getElementById('convidado-editar-nao-come-carne').checked = c.naoComeCarne;
     document.getElementById('convidado-editar-nao-paga').checked = c.naoPaga;
+    document.getElementById('convidado-editar-motivo').value = c.motivoNaoPaga || '';
+    atualizarMotivoNaoPaga();
     document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
     atualizarContagemLeva();
     document.getElementById('convidado-editar-modal').classList.add('active');
     document.getElementById('convidado-editar-nome').focus({ preventScroll: true });
+}
+
+function atualizarMotivoNaoPaga() {
+    document.getElementById('convidado-editar-motivo-campo').hidden = !document.getElementById('convidado-editar-nao-paga').checked;
+}
+
+function sugerirMotivoNaoPaga(texto) {
+    const campo = document.getElementById('convidado-editar-motivo');
+    campo.value = texto;
+    campo.focus({ preventScroll: true });
 }
 
 function fecharEditarConvidado() {
@@ -3401,6 +3414,7 @@ async function salvarEdicaoConvidado() {
         confirmouPresenca: c.confirmouPresenca,
         jaPagou: c.jaPagou,
         naoPaga: document.getElementById('convidado-editar-nao-paga').checked,
+        motivoNaoPaga: document.getElementById('convidado-editar-nao-paga').checked ? document.getElementById('convidado-editar-motivo').value.trim() : null,
         valorPago: c.valorPago ?? null,
         ajuda: c.ajuda || 0,
         leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value)
@@ -3957,8 +3971,8 @@ function perfisDaDivisao(d) {
 // Quanto cada convidado nomeado paga (null = não entra na conta), conforme as marcas dele; "devido" soma a ajuda que ele quis dar.
 function valorDoConvidado(d, g, churras) {
     const ajuda = g.ajuda || 0;
-    if (g.naoPaga) return { valor: null, motivo: 'não paga', devido: ajuda };
-    if (g.tipo === 2 && !churras.cobrarCriancas) return { valor: null, motivo: 'criança fora da conta', devido: ajuda };
+    if (g.naoPaga) return { valor: null, motivo: g.motivoNaoPaga ? `não paga · ${g.motivoNaoPaga}` : 'não paga', devido: ajuda };
+    if (g.tipo === 2 && !churras.cobrarCriancas) return { valor: null, motivo: 'criança · não paga, fora da conta', devido: ajuda };
     const valor = d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne });
     return { valor, motivo: '', devido: valor + ajuda };
 }
@@ -4126,18 +4140,24 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
     const situacao = participa ? situacaoDoPagamento(c, devido) : null;
     return `
         <div class="divisao-pessoa${situacao ? ' pago' : ''}">
-            <div class="divisao-pessoa-info">
-                <span class="divisao-pessoa-nome">${escapeHtml(c.nome)}</span>
-                <span class="divisao-pessoa-sub">${escapeHtml(subtituloConvidadoDivisao(c, motivo))}</span>
-                ${situacao ? `<span class="divisao-pessoa-pago ${situacao.classe}">${situacao.texto}${situacao.acertar ? ` <button type="button" class="divisao-acertar" onclick="acertarConvidado('${c.id}')">Acertar</button>` : ''}</span>` : ''}
+            <div class="divisao-pessoa-topo">
+                <div class="divisao-pessoa-info">
+                    <span class="divisao-pessoa-nome">${escapeHtml(c.nome)}</span>
+                    <span class="divisao-pessoa-sub">${escapeHtml(subtituloConvidadoDivisao(c, motivo))}</span>
+                </div>
+                ${participa ? `<strong class="divisao-pessoa-valor">${reais(devido)}</strong>` : ''}
             </div>
-            <div class="divisao-pessoa-lado">
-                <strong class="divisao-pessoa-valor">${participa ? reais(devido) : '—'}</strong>
-                <button type="button" class="icon-btn" onclick="abrirValoresConvidado('${c.id}')" title="Ajustar valores" aria-label="Ajustar valores de ${escapeHtml(c.nome)}">
-                    <span class="material-symbols-outlined">edit</span>
+            ${situacao ? `
+            <div class="divisao-pessoa-status ${situacao.classe}">
+                <span>${situacao.texto}</span>
+                ${situacao.acertar ? `<button type="button" class="divisao-acertar" onclick="acertarConvidado('${c.id}')">Acertar</button>` : ''}
+            </div>` : ''}
+            <div class="divisao-pessoa-acoes">
+                ${participa ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
+                <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar valores de ${escapeHtml(c.nome)}">
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span> Valores
                 </button>
             </div>
-            ${participa ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
         </div>
     `;
 }
@@ -4245,7 +4265,7 @@ function abrirValoresConvidado(id) {
     const { valor, devido } = valorDoConvidado(d, c, churras);
     limparErroConvidado();
     document.getElementById('valores-titulo').textContent = 'Valores de ' + c.nome;
-    document.getElementById('valores-parte').textContent = valor === null ? 'Fora da divisão' : `Parte na divisão: ${reais(valor)}`;
+    document.getElementById('valores-parte').textContent = valor === null ? 'Fora da divisão' : reais(valor);
     document.getElementById('valores-ajuda').value = c.ajuda > 0 ? String(c.ajuda).replace('.', ',') : '';
     document.getElementById('valores-pago').value = c.jaPagou ? String(valorRecebidoDe(c, devido)).replace('.', ',') : '';
     document.getElementById('convidado-valores-modal').classList.add('active');

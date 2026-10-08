@@ -16,6 +16,7 @@ namespace Churrasdora.Business.Services
         public bool ConfirmouPresenca { get; set; }
         public bool JaPagou { get; set; }
         public bool NaoPaga { get; set; }
+        public string? MotivoNaoPaga { get; set; }
         public double? ValorPago { get; set; }
         public double Ajuda { get; set; }
         public List<string>? Leva { get; set; }
@@ -67,6 +68,20 @@ namespace Churrasdora.Business.Services
             if (limpo == null) return "Informe o nome do convidado.";
             if (limpo.Length > LimiteNome) return $"O nome pode ter no máximo {LimiteNome} caracteres.";
             normalizado = limpo;
+            return null;
+        }
+
+        public const int LimiteMotivo = 40;
+
+        // Só vale para quem não paga a divisão (cortesia, anfitrião...); vazio vira nulo.
+        public static string? ValidarMotivo(bool naoPaga, string? motivo, out string? limpo)
+        {
+            limpo = null;
+            if (!naoPaga) return null;
+            var normalizado = NormalizarNome(motivo);
+            if (normalizado == null) return null;
+            if (normalizado.Length > LimiteMotivo) return $"O motivo pode ter no máximo {LimiteMotivo} caracteres.";
+            limpo = normalizado;
             return null;
         }
 

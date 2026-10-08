@@ -4246,13 +4246,15 @@ function htmlTagsPerfil(perfil, d) {
 function htmlPerfisDivisao(d, perfis) {
     if (d.pagantes === 0) return '<p class="divisao-nota">Ninguém está marcado para pagar.</p>';
     const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
-    return `<div class="divisao-perfis">${perfis.map(p => `
+    return `<div class="divisao-perfis" data-qtd="${perfis.length}">${perfis.map(p => `
         <div class="divisao-perfil-card">
-            <div class="divisao-perfil-tags">${htmlTagsPerfil(p, d)}</div>
-            <strong class="divisao-perfil-valor">${reais(p.valor)}</strong>
-            <span class="divisao-perfil-sub">por pessoa</span>
+            <div class="divisao-perfil-info">
+                <div class="divisao-perfil-tags">${htmlTagsPerfil(p, d)}</div>
+                <strong class="divisao-perfil-valor">${reais(p.valor)}</strong>
+                <span class="divisao-perfil-sub">por pessoa</span>
+            </div>
             ${efetiva ? `<button type="button" class="convidado-marca divisao-perfil-qr" onclick="abrirQrPerfil('${p.bebe ? 1 : 0}${p.come ? 1 : 0}')" aria-label="QR Code do Pix: ${escapeHtml(p.rotulo)}">
-                <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> QR Code
+                <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span><span class="divisao-perfil-qr-texto">QR Code</span>
             </button>` : ''}
         </div>`).join('')}</div>`;
 }
@@ -4644,8 +4646,7 @@ const TEMAS_QR = [
     { id: 'por-do-sol', nome: 'Pôr do sol', css: 'linear-gradient(135deg, #6d28d9, #db2777, #fb923c)', cores: ['#6d28d9', '#db2777', '#fb923c'], texto: '#ffffff' },
     { id: 'carvao', nome: 'Carvão', css: 'linear-gradient(135deg, #0a0808, #3b2418)', cores: ['#0a0808', '#3b2418'], texto: '#ffffff' },
     { id: 'arte-brasas', nome: 'Arte: brasas', css: 'radial-gradient(circle at 30% 70%, #ff9a3c 0, transparent 22%), radial-gradient(circle at 70% 40%, #ff5a00 0, transparent 20%), linear-gradient(135deg, #1a0a05, #4a1c08)', cores: ['#1a0a05', '#4a1c08'], texto: '#ffffff', arte: 'brasas' },
-    { id: 'arte-chamas', nome: 'Arte: chamas', css: 'radial-gradient(ellipse at 30% 100%, #7f1d1d 0, transparent 45%), radial-gradient(ellipse at 75% 100%, #c2410c 0, transparent 45%), linear-gradient(180deg, #ffb300, #ff5a00)', cores: ['#ffb300', '#ff5a00'], texto: '#1b0b00', arte: 'chamas' },
-    { id: 'arte-grelha', nome: 'Arte: grelha', css: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0 3px, transparent 3px 9px), radial-gradient(ellipse at 50% 120%, #ff5a00 0, transparent 60%), #1c1917', cores: ['#1c1917', '#292524'], texto: '#ffffff', arte: 'grelha' }
+    { id: 'arte-chamas', nome: 'Arte: chamas', css: 'radial-gradient(ellipse at 30% 100%, #7f1d1d 0, transparent 45%), radial-gradient(ellipse at 75% 100%, #c2410c 0, transparent 45%), linear-gradient(180deg, #ffb300, #ff5a00)', cores: ['#ffb300', '#ff5a00'], texto: '#1b0b00', arte: 'chamas' }
 ];
 
 const TEMA_QR_PADRAO = TEMAS_QR[0];
@@ -4701,15 +4702,6 @@ const ARTES_QR = {
                 ctx.fill();
             }
         });
-    },
-    grelha(ctx, largura, altura) {
-        ctx.fillStyle = 'rgba(255,255,255,0.07)';
-        for (let x = 18; x < largura; x += 42) ctx.fillRect(x, 0, 8, altura);
-        const brasa = ctx.createRadialGradient(largura / 2, altura * 1.15, 0, largura / 2, altura * 1.15, altura * 0.75);
-        brasa.addColorStop(0, 'rgba(255,90,0,0.45)');
-        brasa.addColorStop(1, 'rgba(255,90,0,0)');
-        ctx.fillStyle = brasa;
-        ctx.fillRect(0, 0, largura, altura);
     }
 };
 

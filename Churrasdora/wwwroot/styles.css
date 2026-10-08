@@ -6193,14 +6193,15 @@ body.light-theme .divisao-pessoa-status.extra {
 
 .pix-qr-corpo.editando .pix-qr-previa {
     position: sticky;
-    top: 0;
+    top: -16px;
     z-index: 5;
-    padding-bottom: 8px;
+    padding: 16px 0 8px;
+    margin-top: -16px;
     background: var(--md-sys-color-surface);
 }
 
 .pix-qr-corpo.editando .pix-qr-canvas {
-    max-width: 124px;
+    max-width: clamp(120px, 22vh, 190px);
     margin-bottom: 0;
 }
 
@@ -6209,15 +6210,24 @@ body.light-theme .divisao-pessoa-status.extra {
     margin-top: 6px;
 }
 
+@media (min-width: 601px) {
+    .pix-qr-corpo.editando .pix-qr-canvas {
+        max-width: clamp(160px, 30vh, 260px);
+    }
+}
+
 @media (max-width: 600px) {
     #pix-qr-modal .modal-footer {
         padding: 12px 16px;
+        gap: 8px !important;
     }
 
     #pix-qr-modal .modal-footer .btn {
         flex: 1 1 0;
-        padding-left: 10px;
-        padding-right: 10px;
+        min-width: 0;
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 14px;
     }
 
     .pix-qr-editar {
@@ -6258,7 +6268,7 @@ body.light-theme .divisao-pessoa-status.extra {
 
 .pix-qr-cores {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -6277,11 +6287,148 @@ body.light-theme .divisao-pessoa-status.extra {
     outline-offset: 2px;
 }
 
+.divisao-perfil-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
 .divisao-perfil-qr {
     margin-top: 2px;
+}
+
+.divisao-perfil-qr .material-symbols-outlined {
+    font-size: 20px;
+}
+
+/* Poucos cards: o QR Code vira um bloco à direita; com quatro, um botão pequeno no canto. */
+.divisao-perfis[data-qtd="4"] .divisao-perfil-card {
+    position: relative;
+}
+
+.divisao-perfis[data-qtd="4"] .divisao-perfil-qr {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+    justify-content: center;
+}
+
+.divisao-perfis[data-qtd="4"] .divisao-perfil-qr-texto {
+    display: none;
+}
+
+.divisao-perfis[data-qtd="4"] .divisao-perfil-tags {
+    padding-right: 34px;
+}
+
+.divisao-perfis[data-qtd="1"] .divisao-perfil-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.divisao-perfis[data-qtd="1"] .divisao-perfil-qr {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    width: 104px;
+    min-height: 104px;
+    margin: 0;
+    border-radius: 16px;
+    background: var(--md-sys-color-primary-container);
+    border-color: transparent;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}
+
+.divisao-perfis[data-qtd="1"] .divisao-perfil-qr .material-symbols-outlined {
+    font-size: 44px;
+}
+
+@media (min-width: 601px) {
+    .divisao-perfis[data-qtd="2"] .divisao-perfil-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .divisao-perfis[data-qtd="2"] .divisao-perfil-qr {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: 84px;
+        min-height: 84px;
+        margin: 0;
+        border-radius: 14px;
+        background: var(--md-sys-color-primary-container);
+        border-color: transparent;
+        color: var(--md-sys-color-primary);
+        font-weight: 700;
+    }
+
+    .divisao-perfis[data-qtd="2"] .divisao-perfil-qr .material-symbols-outlined {
+        font-size: 34px;
+    }
+
+    .divisao-perfis[data-qtd="1"] .divisao-perfil-qr {
+        width: 150px;
+        min-height: 150px;
+    }
+
+    .divisao-perfis[data-qtd="1"] .divisao-perfil-qr .material-symbols-outlined {
+        font-size: 64px;
+    }
 }
 
 body.light-theme .pix-qr-cor-btn,
 body.light-theme .pix-qr-cor {
     border-color: rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 400px) {
+    #pix-qr-modal .modal-footer {
+        padding: 12px;
+        gap: 6px !important;
+    }
+
+    #pix-qr-modal .modal-footer .btn {
+        flex: 1 1 auto;
+        padding-left: 4px;
+        padding-right: 4px;
+        font-size: 13px;
+    }
+
+    #pix-qr-modal .pix-qr-editar {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 340px) {
+    #pix-qr-modal .modal-footer .btn {
+        font-size: 12px;
+    }
+}
+
+@media (min-width: 601px) {
+    .pix-qr-cores {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+.divisao-perfil-qr-texto {
+    white-space: nowrap;
+}
+
+.divisao-perfis[data-qtd="1"] .divisao-perfil-qr,
+.divisao-perfis[data-qtd="2"] .divisao-perfil-qr {
+    padding-left: 6px;
+    padding-right: 6px;
 }

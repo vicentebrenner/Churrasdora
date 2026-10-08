@@ -256,7 +256,8 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras);
+                var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
+                var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
                 var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
 
                 // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
@@ -265,6 +266,11 @@ namespace Churrasdora.Controllers
 
                 var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
                 ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
+                foreach (var avulso in avulsos)
+                {
+                    avulso.NomeEvento = novoResultado.NomeEvento;
+                    novoResultado.ListaDeCompras.Add(avulso);
+                }
 
                 novoResultado.UsuarioId = userId;
                 novoResultado.Configuracao = request.Configuracao;
@@ -447,6 +453,63 @@ namespace Churrasdora.Controllers
             }
         }
 
+        private static ItemCompra CopiarAvulso(ItemCompra i) => new()
+        {
+            Nome = i.Nome,
+            Categoria = i.Categoria,
+            Quantidade = i.Quantidade,
+            UnidadeMedida = i.UnidadeMedida,
+            ValorAproximado = i.ValorAproximado,
+            Comprado = i.Comprado,
+            AjustadoPeloUsuario = i.AjustadoPeloUsuario,
+            QuantidadeAjustadaPeloUsuario = i.QuantidadeAjustadaPeloUsuario,
+            QuantidadeComprada = i.QuantidadeComprada,
+            QuantidadeOriginal = i.QuantidadeOriginal,
+            ValorOriginal = i.ValorOriginal,
+            Avulso = true
+        };
+
+        [HttpPost("{id}/avulsos")]
+        public async Task<IActionResult> AdicionarItemAvulso(Guid id, [FromBody] ItemAvulsoRequest request)
+        {
+            try
+            {
+                var nome = ConvidadoNomeadoValidacao.NormalizarNome(request.Nome);
+                if (nome == null)
+                {
+                    return BadRequest(new { mensagem = "Informe o nome da despesa." });
+                }
+                if (nome.Length > ConvidadoNomeadoValidacao.LimiteNome)
+                {
+                    return BadRequest(new { mensagem = $"O nome pode ter no máximo {ConvidadoNomeadoValidacao.LimiteNome} caracteres." });
+                }
+
+                var valor = double.IsFinite(request.Valor) ? Math.Round(request.Valor, 2) : 0;
+                if (valor < 0.01 || valor > 100000)
+                {
+                    return BadRequest(new { mensagem = "Informe um valor entre R$ 0,01 e R$ 100.000,00." });
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var (item, erro) = await _resultadoRepository.AdicionarItemAvulsoAsync(id, userId, nome, valor);
+                if (erro != null)
+                {
+                    return BadRequest(new { mensagem = erro });
+                }
+                if (item == null)
+                {
+                    return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+                }
+
+                return Ok(new { id = item.Id });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao adicionar despesa avulsa no churrasco {Id}", id);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpDelete("item/{itemId}")]
         public async Task<IActionResult> RemoverItemCompra(Guid itemId)
         {
@@ -513,6 +576,12 @@ namespace Churrasdora.Controllers
     public class AlternarCompradoRequest
     {
         public bool Comprado { get; set; }
+    }
+
+    public class ItemAvulsoRequest
+    {
+        public string? Nome { get; set; }
+        public double Valor { get; set; }
     }
 
     public class AjustarPrecoRequest

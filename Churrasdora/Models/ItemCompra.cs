@@ -35,5 +35,8 @@ namespace Churrasdora.Business.Models
 
         // Só os produtos genéricos alcoólicos marcam isso; as bebidas alcoólicas fixas o app reconhece pelo nome.
         public bool BebidaAlcoolica { get; set; } = false;
+
+        // Despesa digitada pelo usuário (gelo, aluguel...): vale 1 unidade com o valor informado e sobrevive a editar o churrasco.
+        public bool Avulso { get; set; } = false;
     }
 }

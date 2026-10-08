@@ -121,6 +121,7 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
     'convidado-adicionar-modal': () => fecharAdicionarConvidado(),
+    'despesa-extra-modal': () => fecharDespesaExtra(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
@@ -3121,7 +3122,7 @@ function marcarErroConvidado(campo, mensagem, ancora) {
 
 function limparErroConvidado() {
     document.getElementById('erro-convidado')?.remove();
-    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro').forEach(el => {
+    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro, #despesa-extra-modal .input-erro').forEach(el => {
         el.classList.remove('input-erro');
         el.removeAttribute('aria-invalid');
         el.removeAttribute('aria-describedby');
@@ -4070,6 +4071,7 @@ function renderizarDivisao() {
                 <div class="divisao-total-sozinho">${reais(churras.listaDeCompras.reduce((soma, i) => soma + i.valorAproximado, 0))}</div>
                 <p class="divisao-nota">Total estimado do churrasco. Nenhuma divisão é feita.</p>
             </div>
+            ${htmlDespesasExtras(churras)}
         `;
         return;
     }
@@ -4091,6 +4093,8 @@ function renderizarDivisao() {
 
         ${htmlCriancasDivisao(churras)}
 
+        ${htmlDespesasExtras(churras)}
+
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Quanto cada um paga</span>
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
@@ -4102,6 +4106,132 @@ function renderizarDivisao() {
         </div>
     `;
 }
+
+const LIMITE_DESPESAS_EXTRAS = 30;
+
+function htmlDespesasExtras(churras) {
+    const itens = (churras.listaDeCompras || []).filter(i => i.avulso);
+    return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Despesas extras</span>
+            ${itens.map(i => `
+                <div class="despesa-linha">
+                    <span class="despesa-nome">${escapeHtml(i.nome)}</span>
+                    <strong>${reais(i.valorAproximado)}</strong>
+                    <button type="button" class="icon-btn danger" onclick="removerDespesaExtra('${i.id}')" title="Remover" aria-label="Remover ${escapeHtml(i.nome)}">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>`).join('')}
+            <button type="button" class="btn secondary-btn" onclick="abrirDespesaExtra()">
+                <span class="material-symbols-outlined" style="font-size: 20px;">add</span> Adicionar despesa
+            </button>
+        </div>
+    `;
+}
+
+function abrirDespesaExtra() {
+    limparErroConvidado();
+    document.getElementById('despesa-extra-nome').value = '';
+    document.getElementById('despesa-extra-valor').value = '';
+    document.getElementById('despesa-extra-modal').classList.add('active');
+    document.getElementById('despesa-extra-nome').focus({ preventScroll: true });
+}
+
+function fecharDespesaExtra() {
+    limparErroConvidado();
+    document.getElementById('despesa-extra-modal').classList.remove('active');
+}
+
+function lerValorDespesa(texto) {
+    const limpo = texto.replace(/[^\d.,]/g, '');
+    if (!limpo) return NaN;
+    if (limpo.includes(',')) return Number(limpo.replace(/\./g, '').replace(',', '.'));
+    return Number(/^\d{1,3}(\.\d{3})+$/.test(limpo) ? limpo.replace(/\./g, '') : limpo);
+}
+
+let salvandoDespesaExtra = false;
+
+async function confirmarDespesaExtra(evento) {
+    evento?.preventDefault();
+    if (salvandoDespesaExtra) return;
+    const churras = churrascoDivisaoAtual;
+    const campoNome = document.getElementById('despesa-extra-nome');
+    const campoValor = document.getElementById('despesa-extra-valor');
+
+    const nome = campoNome.value.replace(/\s+/g, ' ').trim();
+    if (!nome) {
+        marcarErroConvidado(campoNome, 'Informe o que foi a despesa.');
+        campoNome.focus();
+        return;
+    }
+    const valor = lerValorDespesa(campoValor.value);
+    if (!(valor >= 0.01 && valor <= 100000)) {
+        marcarErroConvidado(campoValor, 'Informe um valor entre R$ 0,01 e R$ 100.000,00.');
+        campoValor.focus();
+        return;
+    }
+    if ((churras.listaDeCompras || []).filter(i => i.avulso).length >= LIMITE_DESPESAS_EXTRAS) {
+        showToast(`O churrasco aceita no máximo ${LIMITE_DESPESAS_EXTRAS} despesas extras.`, 'error');
+        return;
+    }
+
+    const botao = document.getElementById('btn-salvar-despesa-extra');
+    salvandoDespesaExtra = true;
+    botao.disabled = true;
+    try {
+        if (!(await chamarApiChurrasco(`/${churras.id}/avulsos`, 'POST', { nome, valor }))) return;
+        const fresco = await chamarApiChurrasco(`/${churras.id}`);
+        if (!fresco) return;
+        atualizarChurrascoNaMemoria(fresco);
+        carregarHistorico();
+        fecharDespesaExtra();
+        renderizarDivisao();
+        showToast('Despesa adicionada. A divisão foi atualizada.');
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        salvandoDespesaExtra = false;
+        botao.disabled = false;
+    }
+}
+
+function removerDespesaExtra(id) {
+    const churras = churrascoDivisaoAtual;
+    const lista = churras.listaDeCompras;
+    const indice = lista.findIndex(i => i.id === id);
+    if (indice === -1) return;
+    const [item] = lista.splice(indice, 1);
+    renderizarDivisao();
+
+    const devolver = () => {
+        lista.splice(Math.min(indice, lista.length), 0, item);
+        if (churras === churrascoDivisaoAtual) renderizarDivisao();
+    };
+
+    showUndoToast(item.nome, 'removida.', devolver, async () => {
+        try {
+            await chamarApiChurrasco(`/item/${id}`, 'DELETE');
+            const fresco = await chamarApiChurrasco(`/${churras.id}`);
+            if (fresco) atualizarChurrascoNaMemoria(fresco);
+            carregarHistorico();
+        } catch (e) {
+            devolver();
+            showToast(e.message, 'error');
+        }
+    });
+}
+
+document.getElementById('despesa-extra-modal')?.addEventListener('input', evento => {
+    limparErroConvidado();
+    if (evento.target.id === 'despesa-extra-valor') {
+        const limpo = evento.target.value.replace(/[^\d.,]/g, '');
+        if (limpo !== evento.target.value) evento.target.value = limpo;
+    }
+});
+
+document.getElementById('despesa-extra-modal')?.addEventListener('keydown', evento => {
+    if (evento.key === 'Enter' && evento.target.tagName === 'INPUT') confirmarDespesaExtra(evento);
+});
 
 function irParaAba(destino) {
     const origens = {
@@ -5490,7 +5620,8 @@ async function abrirExportacaoWhatsApp() {
     let itensStr = '';
     ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
-        itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(item.valorAproximado)}\n`;
+        const quantidade = item.avulso ? '' : ` (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni})`;
+        itensStr += `- ${item.nome}${quantidade} : R$ ${formatarMoeda(item.valorAproximado)}\n`;
     });
     
     const divisao = calcularDivisao(c, await convidadosParaDivisao(c.id));

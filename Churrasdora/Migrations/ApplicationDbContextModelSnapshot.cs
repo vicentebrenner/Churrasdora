@@ -376,6 +376,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("AjustadoPeloUsuario")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("Avulso")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("BebidaAlcoolica")
                         .HasColumnType("boolean");
 

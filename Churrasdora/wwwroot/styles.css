@@ -5875,3 +5875,27 @@ body.light-theme .convidado-tag-naopaga {
     opacity: 0.35;
     cursor: not-allowed;
 }
+
+.despesa-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 14px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+}
+
+.despesa-nome {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.despesa-linha strong {
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+}

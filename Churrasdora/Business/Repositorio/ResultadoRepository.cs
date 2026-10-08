@@ -173,16 +173,51 @@ namespace Churrasdora.Business.Repositorio
                 .FirstOrDefaultAsync(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
             if (item == null) return false;
 
-            var config = item.Resultado.Configuracao;
-            ChecklistEdicao.DesmarcarNaConfiguracao(config, item);
+            if (!item.Avulso)
+            {
+                var config = item.Resultado.Configuracao;
+                ChecklistEdicao.DesmarcarNaConfiguracao(config, item);
 
-            var idsProduto = await _context.ProdutosGenericos.Where(p => p.Nome == item.Nome).Select(p => p.Id).ToListAsync();
-            if (idsProduto.Count > 0)
-                config.ProdutosGenericos = config.ProdutosGenericos.Where(id => !idsProduto.Contains(id)).ToList();
+                var idsProduto = await _context.ProdutosGenericos.Where(p => p.Nome == item.Nome).Select(p => p.Id).ToListAsync();
+                if (idsProduto.Count > 0)
+                    config.ProdutosGenericos = config.ProdutosGenericos.Where(id => !idsProduto.Contains(id)).ToList();
+            }
 
             _context.ItensCompra.Remove(item);
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        public const int LimiteItensAvulsos = 30;
+
+        public async Task<(ItemCompra? Item, string? Erro)> AdicionarItemAvulsoAsync(Guid resultadoId, string userId, string nome, double valor)
+        {
+            var churrasco = await _context.Resultados
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .Select(r => new { r.Id, r.NomeEvento })
+                .FirstOrDefaultAsync();
+            if (churrasco == null) return (null, null);
+
+            var quantos = await _context.ItensCompra.CountAsync(i => i.ResultadoId == resultadoId && i.Avulso);
+            if (quantos >= LimiteItensAvulsos)
+                return (null, $"O churrasco aceita no máximo {LimiteItensAvulsos} despesas avulsas.");
+
+            var item = new ItemCompra
+            {
+                NomeEvento = churrasco.NomeEvento,
+                ResultadoId = churrasco.Id,
+                Nome = nome,
+                Categoria = CategoriaItem.Outros,
+                Quantidade = 1,
+                UnidadeMedida = "unidade",
+                ValorAproximado = valor,
+                QuantidadeOriginal = 1,
+                ValorOriginal = valor,
+                Avulso = true
+            };
+            _context.ItensCompra.Add(item);
+            await _context.SaveChangesAsync();
+            return (item, null);
         }
 
         // Só sobrescreve ValorAproximado/AjustadoPeloUsuario -- ValorTotal recalcula sozinho a

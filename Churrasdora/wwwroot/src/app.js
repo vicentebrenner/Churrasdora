@@ -3821,7 +3821,7 @@ function renderizarDivisao() {
 
     if (churras.dividirConta === false) {
         conteudo.innerHTML = `
-            <div class="material-card section-card">
+            <div class="material-card section-card divisao-sozinho">
                 <h3 class="card-title">Você paga sozinho</h3>
                 <div class="divisao-total-sozinho">${reais(churras.listaDeCompras.reduce((soma, i) => soma + i.valorAproximado, 0))}</div>
                 <p class="divisao-nota">Total estimado do churrasco. Nenhuma divisão é feita.</p>

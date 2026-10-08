@@ -5603,11 +5603,11 @@ body.light-theme .convidado-tag-naopaga {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-top: 16px;
+    margin-top: 4px;
 }
 
 .divisao-total-sozinho {
-    margin: 12px 0 4px;
+    margin: 0;
     font-size: 28px;
     font-weight: 800;
 }
@@ -5680,9 +5680,23 @@ body.light-theme .convidado-tag-naopaga {
     margin-bottom: 16px;
 }
 
+.divisao-pergunta,
+.divisao-sozinho {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.divisao-pergunta .card-title,
+.divisao-sozinho .card-title,
+.divisao-pergunta > .divisao-nota,
+.divisao-sozinho > .divisao-nota,
 .divisao-pergunta .divisao-bloco {
-    margin-top: 16px;
-    margin-bottom: 0;
+    margin: 0;
+}
+
+.divisao-sozinho .btn {
+    align-self: flex-start;
 }
 
 .per-person-row #modal-per-person-value {
@@ -5690,4 +5704,8 @@ body.light-theme .convidado-tag-naopaga {
     align-items: center;
     color: var(--md-sys-color-primary);
     font-weight: 700;
+}
+
+.divisao-bloco .divisao-nota {
+    margin-top: 10px;
 }

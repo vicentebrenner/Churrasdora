@@ -3882,11 +3882,6 @@ function renderizarDivisao() {
     }
 
     const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
-    const notas = [];
-    if (d.carneSoParaQuemCome) notas.push(`A carne é dividida só entre quem come carne; considera que os ${d.vegetarianos} que não comem estão entre quem paga.`);
-    if (d.alcoolSoParaQuemBebe) notas.push('A bebida alcoólica é dividida só entre quem bebe.');
-    if (d.convidadosNaoPagam > 0) notas.push(`${d.convidadosNaoPagam} ${d.convidadosNaoPagam === 1 ? 'convidado marcado' : 'convidados marcados'} como "não paga" ${d.convidadosNaoPagam === 1 ? 'fica' : 'ficam'} de fora da divisão.`);
-
     conteudo.innerHTML = `
         ${htmlModoDivisao(churras)}
 
@@ -3906,7 +3901,6 @@ function renderizarDivisao() {
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Quanto cada um paga</span>
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
-            ${notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('')}
         </div>
 
         <div class="divisao-bloco">

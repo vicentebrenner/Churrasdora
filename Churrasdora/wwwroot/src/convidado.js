@@ -5,16 +5,12 @@
 
     const API = '/api/publico/churrasco/';
     const FORMATO_TOKEN = /^[A-Za-z0-9_-]{32}$/;
-    const INTERVALO_MS = 15000;
-    const LIMITE_CONSULTA_MS = 40 * 60 * 1000;
 
     const $ = id => document.getElementById(id);
     const token = decodeURIComponent((location.hash || '').replace(/^#/, ''));
     const chaveSalva = `churras_convite_${token}`;
 
     let salvo = null;
-    let temporizador = null;
-    let consultandoDesde = 0;
 
     function lerSalvo() {
         try {
@@ -98,7 +94,6 @@
     }
 
     function abrirFormulario() {
-        pararConsulta();
         $('cv-nome').value = salvo?.nome || '';
         const tipo = document.querySelector(`input[name="cv-tipo"][value="${salvo?.tipo ?? ''}"]`);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => { r.checked = false; });
@@ -112,7 +107,7 @@
 
     function mostrarStatus(status, nome) {
         const textos = {
-            pendente: ['hourglass_top', 'cv-espera', 'Resposta enviada', 'Agora é só aguardar o anfitrião aprovar. Esta página atualiza sozinha.'],
+            pendente: ['check_circle', 'cv-ok', 'Resposta enviada!', 'Pronto, a sua parte está feita. O anfitrião confirma no app dele. Pode fechar esta página.'],
             aprovado: ['check_circle', 'cv-ok', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
             recusado: ['error', 'cv-alerta', 'Não foi possível confirmar', 'Fale com o anfitrião para entender o motivo.']
         };
@@ -123,10 +118,7 @@
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';
         $('cv-corrigir').textContent = status === 'recusado' ? 'Enviar de novo' : 'Corrigir minha resposta';
-        $('cv-atualizar').hidden = status !== 'pendente';
         mostrar('cv-evento', 'cv-status');
-        if (status === 'pendente') iniciarConsulta();
-        else pararConsulta();
     }
 
     async function consultarAndamento(silencioso) {
@@ -142,24 +134,6 @@
                 mostrarStatus('pendente', salvo.nome);
             }
         }
-    }
-
-    function iniciarConsulta() {
-        if (temporizador) return;
-        consultandoDesde = Date.now();
-        temporizador = setInterval(() => {
-            if (document.hidden) return;
-            if (Date.now() - consultandoDesde > LIMITE_CONSULTA_MS) {
-                pararConsulta();
-                return;
-            }
-            consultarAndamento(true);
-        }, INTERVALO_MS);
-    }
-
-    function pararConsulta() {
-        if (temporizador) clearInterval(temporizador);
-        temporizador = null;
     }
 
     async function enviar(evento) {
@@ -208,10 +182,6 @@
         $('cv-form').addEventListener('submit', enviar);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', ajustarAlcool));
         $('cv-corrigir').addEventListener('click', abrirFormulario);
-        $('cv-atualizar').addEventListener('click', () => consultarAndamento(false));
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && temporizador) consultarAndamento(true);
-        });
 
         try {
             const evento = await chamar('');

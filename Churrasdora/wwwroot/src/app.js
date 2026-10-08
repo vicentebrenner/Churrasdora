@@ -4424,24 +4424,20 @@ function htmlPixDivisao(churras) {
         return `
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Chave Pix</span>
-            <div class="pix-card">
-                <div class="pix-card-topo">
-                    <div class="pix-card-chave">
-                        <span class="pix-tipo">${ROTULO_TIPO_PIX[efetiva.tipo] ?? 'Chave'}</span>
-                        <strong class="pix-valor">${escapeHtml(formatarChavePix(efetiva.chave, efetiva.tipo))}</strong>
-                    </div>
-                    <div class="pix-card-icones">
-                        <button type="button" class="icon-btn" onclick="abrirPixChurrasco()" title="Editar chave" aria-label="Editar chave Pix">
-                            <span class="material-symbols-outlined">edit</span>
-                        </button>
-                        <button type="button" class="icon-btn danger" onclick="abrirRemoverPix()" title="Remover chave" aria-label="Remover chave Pix">
-                            <span class="material-symbols-outlined">delete</span>
-                        </button>
-                    </div>
-                </div>
+            <div class="pix-card pix-card-definida">
+                <span class="pix-tipo">${ROTULO_TIPO_PIX[efetiva.tipo] ?? 'Chave'}</span>
+                <strong class="pix-valor">${escapeHtml(formatarChavePix(efetiva.chave, efetiva.tipo))}</strong>
                 <div class="pix-card-acoes">
                     <button type="button" class="convidado-marca" onclick="copiarChavePix()">
                         <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar chave
+                    </button>
+                </div>
+                <div class="pix-card-icones">
+                    <button type="button" class="icon-btn" onclick="abrirPixChurrasco()" title="Editar chave" aria-label="Editar chave Pix">
+                        <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button type="button" class="icon-btn danger" onclick="abrirRemoverPix()" title="Remover chave" aria-label="Remover chave Pix">
+                        <span class="material-symbols-outlined">delete</span>
                     </button>
                 </div>
             </div>
@@ -4453,7 +4449,7 @@ function htmlPixDivisao(churras) {
         return `
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Chave Pix</span>
-            <div class="pix-card">
+            <div class="pix-card pix-card-pergunta">
                 <div class="pix-card-chave">
                     <span class="pix-pergunta-texto">Usar a sua chave padrão?</span>
                     <span class="pix-tipo">${ROTULO_TIPO_PIX[pixPadrao.tipo] ?? 'Chave'}</span>

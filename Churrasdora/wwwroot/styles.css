@@ -5927,7 +5927,11 @@ body.light-theme .convidado-tag-naopaga {
 }
 
 .divisao-pessoa-pago.extra {
-    color: var(--md-sys-color-primary);
+    color: #64b5f6;
+}
+
+body.light-theme .divisao-pessoa-pago.extra {
+    color: #1565c0;
 }
 
 body.light-theme .divisao-pessoa-pago.ok {

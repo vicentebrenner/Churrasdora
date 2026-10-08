@@ -6648,24 +6648,6 @@ body.light-theme .pix-qr-cor {
     font-size: 20px;
 }
 
-@media (min-width: 601px) {
-    .convite-card {
-        flex-direction: row;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .convite-card .convite-copiar {
-        flex: 0 1 auto;
-        width: auto;
-    }
-
-    .convite-card .convite-acoes {
-        display: flex;
-        margin-left: auto;
-    }
-}
-
 .leva-detalhe {
     display: flex;
     flex-direction: column;
@@ -6731,25 +6713,22 @@ body.light-theme .pix-qr-cor {
     flex-shrink: 0;
 }
 
-@media (max-width: 340px) {
+@media (max-width: 480px) {
     .convite-compartilhar-texto {
         display: none;
     }
 
+    .convite-compartilhar {
+        width: 52px;
+        padding: 0;
+    }
+}
+
+@media (max-width: 340px) {
     .convite-sec {
         padding: 0 8px;
         gap: 4px;
         font-size: 13px;
-    }
-}
-
-@media (min-width: 601px) {
-    .convite-card .convite-linha {
-        flex: 0 1 auto;
-    }
-
-    .convite-card .convite-linha .convite-copiar {
-        flex: 0 1 auto;
     }
 }
 

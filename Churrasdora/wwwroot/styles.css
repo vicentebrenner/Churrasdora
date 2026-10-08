@@ -6154,8 +6154,8 @@ body.light-theme .divisao-pessoa-status.extra {
     max-width: 340px;
     height: auto;
     margin: 0 auto 8px;
+    border: 1px solid #000000;
     border-radius: 12px;
-    background: #ffffff;
 }
 
 .pix-qr-edicao {

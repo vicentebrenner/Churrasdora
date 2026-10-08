@@ -2643,7 +2643,7 @@ function htmlConvidado(c) {
             </div>
             <div class="convidado-tags">${htmlTagsConvidado(c)}</div>
             <div class="convidado-marcas">
-                ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou')}
+                ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou presença')}
                 ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}
             </div>
             ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(n => `<span class="convidado-leva-chip">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
@@ -3040,7 +3040,7 @@ function textoListaVazia() {
 function atualizarResumoConvidados() {
     const total = convidadosLista.length;
     document.getElementById('convidados-resumo').innerHTML = total === 0 ? '' :
-        htmlEstatisticaConvidados('Confirmaram', convidadosLista.filter(c => c.confirmouPresenca).length, total, 'check') +
+        htmlEstatisticaConvidados('Confirmaram presença', convidadosLista.filter(c => c.confirmouPresenca).length, total, 'check') +
         htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total, 'attach_money');
 
     document.getElementById('btn-limpar-convidados').hidden = total === 0;

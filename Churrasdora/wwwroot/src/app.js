@@ -2595,19 +2595,19 @@ function chavesExistentesConvidados() {
     return new Set(itensDoChurrascoConvidados().map(chaveDoItemLista));
 }
 
-const ROTULOS_MODO_LEVA = ['Dividir', 'Por conta própria', 'Sem troco'];
+const ROTULOS_MODO_LEVA = ['Reembolsar', 'Por conta própria', 'Abater da parte'];
 
 const DICAS_MODO_LEVA = [
-    'Entra na conta de todos; o que passar da parte da pessoa volta como troco.',
+    'O gasto entra na conta de todos; o que passar da parte da pessoa você devolve a ela.',
     'Não cobra nada: o item sai do total e a parte de todos diminui.',
-    'O valor abate só a parte da pessoa; se passar, a sobra ajuda a pagar a dos outros.'
+    'O gasto só desconta a parte da pessoa; se passar, não há devolução e a sobra baixa a parte dos outros.'
 ];
 
-// O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · dividido"); vazio se nada.
+// O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · reembolso"); vazio se nada.
 function extraDaLeva(detalhe) {
     if (!detalhe) return '';
     if (detalhe.modo === MODO_LEVA.POR_CONTA_DELE) return 'por conta própria';
-    return `${reais(detalhe.custo)} · ${detalhe.modo === MODO_LEVA.SEM_TROCO ? 'sem troco' : 'dividido'}`;
+    return `${reais(detalhe.custo)} · ${detalhe.modo === MODO_LEVA.SEM_TROCO ? 'abate da parte' : 'reembolso'}`;
 }
 
 function itensLevadosComConta(convidado, itens) {
@@ -3559,7 +3559,7 @@ function renderizarDetalhesLeva() {
     const nomes = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
     chavesDosDetalhesLeva = Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value);
     alvo.innerHTML = chavesDosDetalhesLeva.length === 0 ? '' : `
-        <h5 class="convidado-leva-grupo">Como entra na conta</h5>
+        <h5 class="convidado-leva-grupo">Como acertar o gasto</h5>
         ${chavesDosDetalhesLeva.map((chave, indice) => htmlDetalheLeva(chave, nomes.get(chave) || '', indice)).join('')}`;
 }
 

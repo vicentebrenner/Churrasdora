@@ -623,3 +623,8 @@ h2 {
     width: 100%;
     gap: 8px;
 }
+
+.cv-modos.cv-invalido span {
+    border-color: var(--cv-erro);
+    background: var(--cv-erro-fundo);
+}

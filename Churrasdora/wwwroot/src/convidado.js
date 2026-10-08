@@ -36,9 +36,38 @@
         } catch (e) { /* ignora */ }
     }
 
+    const TELAS = { 'cv-form': 'form', 'cv-leva': 'leva', 'cv-pagamento': 'pagamento', 'cv-status': 'status' };
+    let telaAtual = null;
+    let restaurando = false;
+
+    // Cada tela vira uma entrada do histórico: o Voltar do navegador volta uma tela em vez de sair da página.
+    function registrarTela(tela) {
+        if (!restaurando) {
+            if (telaAtual && telaAtual !== tela) history.pushState({ tela }, '');
+            else history.replaceState({ tela }, '');
+        }
+        telaAtual = tela;
+    }
+
     function mostrar(...ids) {
         ['cv-carregando', 'cv-erro', 'cv-evento', 'cv-form', 'cv-leva', 'cv-pagamento', 'cv-status'].forEach(id => { $(id).hidden = !ids.includes(id); });
+        const tela = ids.map(id => TELAS[id]).find(Boolean);
+        if (tela) registrarTela(tela);
     }
+
+    window.addEventListener('popstate', async evento => {
+        const tela = evento.state?.tela;
+        if (!tela) return;
+        restaurando = true;
+        try {
+            if (tela === 'form' || !salvo) abrirFormulario();
+            else if (tela === 'leva') await abrirLeva();
+            else if (tela === 'pagamento') await abrirPagamento();
+            else await consultarAndamento(false);
+        } finally {
+            restaurando = false;
+        }
+    });
 
     function mostrarErro(texto) {
         $('cv-erro-texto').textContent = texto;
@@ -228,11 +257,11 @@
         return chave.slice(chave.indexOf('|') + 1);
     }
 
-    const ROTULOS_MODO = ['Dividir com todos', 'Por minha conta', 'Dividir, sem troco'];
+    const ROTULOS_MODO = ['Receber de volta', 'Por minha conta', 'Abater da minha parte'];
     const DICAS_MODO = [
-        'O valor entra na conta de todos e o que passar da sua parte volta para você.',
-        'Você não cobra nada: o item sai da conta e a parte de todos diminui.',
-        'O valor abate a sua parte. Se passar dela, a sobra ajuda a pagar a dos outros.'
+        'Você pagou este item e o gasto entra na conta de todos. O que passar da sua parte, o anfitrião devolve para você.',
+        'Você não cobra nada por este item. Ele sai da conta e todo mundo paga um pouco menos.',
+        'O gasto só desconta da sua parte. Se passar dela, você não recebe a diferença: ela baixa a parte dos outros.'
     ];
 
     // Como cada item marcado entra na conta; a escolha de um item desmarcado fica guardada, mas não é enviada.
@@ -253,7 +282,7 @@
         if (chavesDosDetalhes.length > 0) {
             const titulo = document.createElement('h3');
             titulo.className = 'cv-leva-grupo';
-            titulo.textContent = 'Como entra na conta';
+            titulo.textContent = 'Como acertar o gasto?';
             alvo.appendChild(titulo);
         }
         chavesDosDetalhes.forEach((chave, indice) => {
@@ -268,7 +297,7 @@
             const modos = document.createElement('div');
             modos.className = 'cv-segmentado cv-modos';
             modos.setAttribute('role', 'radiogroup');
-            modos.setAttribute('aria-label', `Como ${nomeDaChave(chave)} entra na conta`);
+            modos.setAttribute('aria-label', `Como acertar o gasto com ${nomeDaChave(chave)}`);
             ROTULOS_MODO.forEach((rotulo, modo) => {
                 const label = document.createElement('label');
                 const radio = document.createElement('input');
@@ -276,6 +305,7 @@
                 radio.name = `cv-modo-${indice}`;
                 radio.checked = estado.modo === modo;
                 radio.addEventListener('change', () => {
+                    $('cv-leva-erro').hidden = true;
                     detalhesLeva.set(chave, { custo: '', ...detalhesLeva.get(chave), modo });
                     desenharDetalhesLeva();
                     const campo = $(`cv-custo-${indice}`);
@@ -325,7 +355,15 @@
         for (let indice = 0; indice < chavesDosDetalhes.length; indice++) {
             const chave = chavesDosDetalhes[indice];
             const estado = detalhesLeva.get(chave);
-            if (!estado || estado.modo === null) continue;
+            if (!estado || estado.modo === null) {
+                const grupo = document.querySelectorAll('#cv-leva-detalhes .cv-modos')[indice];
+                grupo.classList.add('cv-invalido');
+                grupo.setAttribute('aria-invalid', 'true');
+                grupo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                $('cv-leva-erro').textContent = `Escolha como acertar o gasto com ${nomeDaChave(chave)}.`;
+                $('cv-leva-erro').hidden = false;
+                return null;
+            }
             if (estado.modo === 1) {
                 resultado.push({ chave, modo: 1, custo: null });
                 continue;

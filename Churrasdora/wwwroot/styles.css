@@ -6732,8 +6732,16 @@ body.light-theme .pix-qr-cor {
     }
 }
 
-.convite-pendente-pagou {
+.convite-pagamento-acao {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+
+.convite-pergunta {
     color: var(--md-sys-color-primary);
+    font-size: 14px;
     font-weight: 700;
 }
 

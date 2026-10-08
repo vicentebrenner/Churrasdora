@@ -6432,3 +6432,41 @@ body.light-theme .pix-qr-cor {
     padding-left: 6px;
     padding-right: 6px;
 }
+
+.pix-qr-linha > [hidden] {
+    display: none;
+}
+
+.pix-qr-linha:has(#pix-qr-valor-campo[hidden]) {
+    grid-template-columns: auto;
+}
+
+@media (min-width: 761px) {
+    #pix-qr-modal.editando .modal-surface {
+        max-width: 740px !important;
+    }
+
+    .pix-qr-corpo.editando {
+        display: grid;
+        grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        text-align: left;
+    }
+
+    .pix-qr-corpo.editando .pix-qr-previa {
+        position: static;
+        margin: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .pix-qr-corpo.editando .pix-qr-canvas {
+        max-width: 100%;
+    }
+
+    .pix-qr-corpo.editando .pix-qr-edicao {
+        margin-top: 0;
+        gap: 14px;
+    }
+}

@@ -4761,9 +4761,10 @@ function salvarPersonalizacaoQr(churras, dados) {
 }
 
 // Qual QR está aberto: o geral da chave (sem valor) ou o de uma categoria de pessoas, já com o valor dela.
-let contextoQr = { id: 'geral', subtitulo: '', valorPadrao: null };
+let contextoQr = { id: 'geral', subtitulo: '', valorPadrao: null, valorTravado: false };
 
 function valorEfetivoDoQr(personalizado) {
+    if (contextoQr.valorTravado) return contextoQr.valorPadrao;
     const digitado = personalizado.valores[contextoQr.id];
     if (digitado === undefined || digitado.trim() === '') return contextoQr.valorPadrao;
     const lido = lerValorQr(digitado);
@@ -4844,6 +4845,7 @@ function redesenharQrPix() {
 function definirModoEdicaoQr(editando) {
     document.getElementById('pix-qr-edicao').hidden = !editando;
     document.getElementById('pix-qr-corpo').classList.toggle('editando', editando);
+    document.getElementById('pix-qr-modal').classList.toggle('editando', editando);
     document.getElementById('pix-qr-rodape-ver').hidden = editando;
     document.getElementById('pix-qr-rodape-editar').hidden = !editando;
     if (!editando) definirPainelCoresQr(false);
@@ -4852,7 +4854,7 @@ function definirModoEdicaoQr(editando) {
 async function abrirQrPix(contexto) {
     const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (!efetiva) return;
-    contextoQr = contexto || { id: 'geral', subtitulo: '', valorPadrao: null };
+    contextoQr = contexto || { id: 'geral', subtitulo: '', valorPadrao: null, valorTravado: false };
     rascunhoQr = null;
     try {
         await carregarBibliotecaQr();
@@ -4888,7 +4890,8 @@ function abrirQrPerfil(chave) {
     abrirQrPix({
         id: `perfil-${chave}`,
         subtitulo: rotuloDoPerfilQr(perfil, d),
-        valorPadrao: centavos > 0 ? emReais(centavos) : null
+        valorPadrao: centavos > 0 ? emReais(centavos) : null,
+        valorTravado: true
     });
 }
 
@@ -4901,8 +4904,9 @@ function iniciarEdicaoQr() {
     const campoValor = document.getElementById('pix-qr-valor');
     document.getElementById('pix-qr-titulo').value = salvo.titulo;
     document.getElementById('pix-qr-nome').value = salvo.nome;
-    campoValor.value = salvo.valores[contextoQr.id] || '';
+    campoValor.value = contextoQr.valorTravado ? '' : salvo.valores[contextoQr.id] || '';
     campoValor.classList.remove('input-erro');
+    document.getElementById('pix-qr-valor-campo').hidden = contextoQr.valorTravado;
     document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
     document.getElementById('pix-qr-titulo').placeholder = churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix';
     campoValor.placeholder = contextoQr.valorPadrao ? textoDoValor(contextoQr.valorPadrao) : 'Sem valor';
@@ -4973,6 +4977,7 @@ function salvarEdicaoQr() {
     if (churrascoDivisaoAtual) {
         const valores = {};
         Object.keys(rascunhoQr.valores).forEach(k => { if (rascunhoQr.valores[k] !== '') valores[k] = rascunhoQr.valores[k]; });
+        if (contextoQr.valorTravado) delete valores[contextoQr.id];
         salvarPersonalizacaoQr(churrascoDivisaoAtual, { titulo: rascunhoQr.titulo, nome: rascunhoQr.nome, tema: rascunhoQr.tema, valores });
     }
     rascunhoQr = null;

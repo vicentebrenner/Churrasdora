@@ -248,6 +248,44 @@ namespace Churrasdora.Migrations
                     b.ToTable("ConvidadosNomeados");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoPendente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ConvidadoNomeadoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("NaoBebeAlcool")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NaoComeCarne")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ResultadoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResultadoId");
+
+                    b.ToTable("ConvidadosPendentes");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.Convidados", b =>
                 {
                     b.Property<Guid>("Id")
@@ -661,6 +699,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("IsNoite")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LinkConvidadoToken")
+                        .HasColumnType("text");
+
                     b.Property<string>("LocalEvento")
                         .HasColumnType("text");
 
@@ -681,6 +722,9 @@ namespace Churrasdora.Migrations
                         .IsUnique();
 
                     b.HasIndex("ConvidadosId")
+                        .IsUnique();
+
+                    b.HasIndex("LinkConvidadoToken")
                         .IsUnique();
 
                     b.HasIndex("UsuarioId");
@@ -921,6 +965,15 @@ namespace Churrasdora.Migrations
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoNomeado", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Resultado", null)
+                        .WithMany()
+                        .HasForeignKey("ResultadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoPendente", b =>
                 {
                     b.HasOne("Churrasdora.Business.Models.Resultado", null)
                         .WithMany()

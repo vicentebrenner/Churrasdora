@@ -15,6 +15,7 @@ namespace Churrasdora.Data
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
         public DbSet<ConvidadoNomeado> ConvidadosNomeados { get; set; }
+        public DbSet<ConvidadoPendente> ConvidadosPendentes { get; set; }
         public DbSet<PrecoProduto> PrecosProdutos { get; set; }
         public DbSet<ProdutoGenerico> ProdutosGenericos { get; set; }
         public DbSet<DicaChurrasco> DicasChurrasco { get; set; }
@@ -66,6 +67,16 @@ namespace Churrasdora.Data
                 .WithMany()
                 .HasForeignKey(c => c.ResultadoId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ConvidadoPendente>()
+                .HasOne<Resultado>()
+                .WithMany()
+                .HasForeignKey(c => c.ResultadoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Resultado>()
+                .HasIndex(r => r.LinkConvidadoToken)
+                .IsUnique();
 
             builder.Entity<ComboPredefinido>()
                 .HasOne<Usuario>()

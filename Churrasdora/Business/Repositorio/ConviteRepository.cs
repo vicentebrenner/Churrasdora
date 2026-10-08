@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Churrasdora.Business.Models;
+using Churrasdora.Data;
+using Churrasdora.Interfaces.Repositorio;
+
+namespace Churrasdora.Business.Repositorio
+{
+    public class ConviteRepository : IConviteRepository
+    {
+        private readonly ApplicationDbContext _context;
+
+        public ConviteRepository(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<(bool Existe, string? Token)> ObterLinkAsync(Guid resultadoId, string userId)
+        {
+            var resultado = await _context.Resultados
+                .AsNoTracking()
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .Select(r => new { r.LinkConvidadoToken })
+                .FirstOrDefaultAsync();
+            return resultado == null ? (false, null) : (true, resultado.LinkConvidadoToken);
+        }
+
+        public async Task<bool> DefinirLinkAsync(Guid resultadoId, string userId, string? token)
+        {
+            var linhas = await _context.Resultados
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.LinkConvidadoToken, token));
+            return linhas > 0;
+        }
+
+        public Task<EventoPublico?> ObterEventoPorTokenAsync(string token) =>
+            _context.Resultados
+                .AsNoTracking()
+                .Where(r => r.LinkConvidadoToken == token)
+                .Select(r => new EventoPublico
+                {
+                    ResultadoId = r.Id,
+                    NomeEvento = r.NomeEvento,
+                    DataEvento = r.DataEvento,
+                    HorarioEvento = r.HorarioEvento,
+                    LocalEvento = r.LocalEvento
+                })
+                .FirstOrDefaultAsync();
+
+        public Task<List<ConvidadoPendente>> ListarPendentesAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes
+                .AsNoTracking()
+                .Where(p => p.ResultadoId == resultadoId && p.Status == StatusConvidadoPendente.Pendente)
+                .OrderBy(p => p.DataCriacao)
+                .ToListAsync();
+
+        public Task<List<ConvidadoPendente>> ListarTodosSemRastreioAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes
+                .AsNoTracking()
+                .Where(p => p.ResultadoId == resultadoId)
+                .ToListAsync();
+
+        public Task<ConvidadoPendente?> ObterAsync(Guid id, Guid resultadoId) =>
+            _context.ConvidadosPendentes.FirstOrDefaultAsync(p => p.Id == id && p.ResultadoId == resultadoId);
+
+        public Task<ConvidadoPendente?> ObterPendentePorNomeAsync(Guid resultadoId, string nome)
+        {
+            var minusculo = nome.ToLower();
+            return _context.ConvidadosPendentes.FirstOrDefaultAsync(p =>
+                p.ResultadoId == resultadoId
+                && p.Status == StatusConvidadoPendente.Pendente
+                && p.Nome.ToLower() == minusculo);
+        }
+
+        public Task<int> ContarAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes.CountAsync(p => p.ResultadoId == resultadoId);
+
+        public Task<int> ContarPendentesAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes.CountAsync(p => p.ResultadoId == resultadoId && p.Status == StatusConvidadoPendente.Pendente);
+
+        public async Task AdicionarAsync(IEnumerable<ConvidadoPendente> pendentes)
+        {
+            _context.ConvidadosPendentes.AddRange(pendentes);
+            await _context.SaveChangesAsync();
+        }
+
+        public Task<int> RemoverRecusadasAsync(Guid resultadoId) =>
+            _context.ConvidadosPendentes
+                .Where(p => p.ResultadoId == resultadoId && p.Status == StatusConvidadoPendente.Recusado)
+                .ExecuteDeleteAsync();
+
+        public Task SalvarAsync() => _context.SaveChangesAsync();
+    }
+}

@@ -25,16 +25,18 @@ namespace Churrasdora.Controllers
         private readonly ICalculadoraService _calculadora;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IConvidadoNomeadoRepository _convidadoRepository;
+        private readonly IConviteRepository _conviteRepository;
         private readonly IDicaRepository _dicaRepository;
         private readonly INotificacaoRepository _notificacaoRepository;
         private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IConviteRepository conviteRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
             _resultadoRepository = resultadoRepository;
             _convidadoRepository = convidadoRepository;
+            _conviteRepository = conviteRepository;
             _dicaRepository = dicaRepository;
             _notificacaoRepository = notificacaoRepository;
             _userManager = userManager;
@@ -259,6 +261,7 @@ namespace Churrasdora.Controllers
                 var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
                 var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
                 var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
+                var respostasAnteriores = await _conviteRepository.ListarTodosSemRastreioAsync(id);
 
                 // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
@@ -283,6 +286,7 @@ namespace Churrasdora.Controllers
                 novoResultado.DividirConta = churrascoExistente.DividirConta;
                 novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
                 novoResultado.ChavePix = churrascoExistente.ChavePix;
+                novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
 
                 // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;
@@ -301,6 +305,7 @@ namespace Churrasdora.Controllers
 
                 await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
                 await RestaurarConvidadosNomeados(convidadosAnteriores, novoResultado);
+                if (respostasAnteriores.Count > 0) await _conviteRepository.AdicionarAsync(respostasAnteriores);
                 await LimparLembretes(userId, id);
                 await AvisarChurrasco(userId, "Churrasco atualizado", novoResultado.NomeEvento, novoResultado.HorarioEvento, id);
 

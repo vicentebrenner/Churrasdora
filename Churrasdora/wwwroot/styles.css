@@ -6517,3 +6517,88 @@ body.light-theme .pix-qr-cor {
         white-space: nowrap;
     }
 }
+
+.convite-bloco {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.convite-copiar {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+}
+
+.convite-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.convite-acoes .btn {
+    width: auto;
+    min-height: 40px;
+    padding: 0 12px;
+}
+
+.convite-pendentes-titulo {
+    margin-top: 6px;
+}
+
+.convite-pendente {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+}
+
+.convite-pendente-info {
+    display: flex;
+    flex: 1 1 140px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.convite-pendente-nome {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.convite-pendente-sub {
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convite-pendente-acoes {
+    display: flex;
+    gap: 8px;
+}
+
+.convite-pendente-acoes .btn {
+    width: auto;
+    min-height: 40px;
+    padding: 0 16px;
+}
+
+.export-convite {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.export-convite input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--md-sys-color-primary);
+}

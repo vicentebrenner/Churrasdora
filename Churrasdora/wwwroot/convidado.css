@@ -1,0 +1,220 @@
+:root {
+    --cv-fundo: #0a0808;
+    --cv-cartao: #161211;
+    --cv-borda: rgba(255, 255, 255, 0.1);
+    --cv-texto: #f5f0ee;
+    --cv-texto-suave: rgba(245, 240, 238, 0.65);
+    --cv-primaria: #ff4e00;
+    --cv-gradiente: linear-gradient(135deg, #ff4e00 0%, #ffa000 100%);
+    --cv-campo: rgba(255, 255, 255, 0.06);
+    --cv-erro: #ff8a80;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --cv-fundo: #fbf6f3;
+        --cv-cartao: #ffffff;
+        --cv-borda: rgba(0, 0, 0, 0.12);
+        --cv-texto: #1c1311;
+        --cv-texto-suave: rgba(28, 19, 17, 0.65);
+        --cv-campo: rgba(0, 0, 0, 0.04);
+        --cv-erro: #b3261e;
+    }
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--cv-fundo);
+    color: var(--cv-texto);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.45;
+}
+
+.cv {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+}
+
+.cv-marca {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--cv-primaria);
+}
+
+.cv-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border-radius: 18px;
+    background: var(--cv-cartao);
+    border: 1px solid var(--cv-borda);
+}
+
+.cv-card[hidden],
+.cv-card [hidden] {
+    display: none;
+}
+
+h1 {
+    font-size: 24px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+h2 {
+    font-size: 20px;
+}
+
+.cv-rotulo,
+.cv-nota {
+    font-size: 14px;
+    color: var(--cv-texto-suave);
+}
+
+.cv-detalhes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    list-style: none;
+}
+
+.cv-detalhes li {
+    overflow-wrap: anywhere;
+}
+
+.cv-campo {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cv-texto-suave);
+    border: 0;
+}
+
+fieldset.cv-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#cv-nome {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--cv-borda);
+    background: var(--cv-campo);
+    color: var(--cv-texto);
+    font-size: 16px;
+}
+
+#cv-nome:focus-visible {
+    outline: 2px solid var(--cv-primaria);
+    outline-offset: 1px;
+}
+
+.cv-segmentado {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.cv-segmentado label {
+    position: relative;
+    cursor: pointer;
+}
+
+.cv-segmentado input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+}
+
+.cv-segmentado span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--cv-borda);
+    background: var(--cv-campo);
+    font-weight: 600;
+    color: var(--cv-texto);
+}
+
+.cv-segmentado input:checked + span {
+    border-color: var(--cv-primaria);
+    background: rgba(255, 78, 0, 0.16);
+    color: var(--cv-primaria);
+}
+
+.cv-segmentado input:focus-visible + span {
+    outline: 2px solid var(--cv-primaria);
+    outline-offset: 1px;
+}
+
+.cv-opcao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.cv-opcao input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--cv-primaria);
+}
+
+.cv-erro {
+    color: var(--cv-erro);
+    font-weight: 600;
+}
+
+.cv-botao {
+    min-height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--cv-gradiente);
+    color: #1b0b00;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.cv-botao:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.cv-botao-sec {
+    background: var(--cv-campo);
+    border: 1px solid var(--cv-borda);
+    color: var(--cv-texto);
+    font-weight: 700;
+}
+
+.cv-status-icone {
+    font-size: 40px;
+}
+
+.cv-acoes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}

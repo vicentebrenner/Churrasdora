@@ -72,6 +72,11 @@ namespace Churrasdora.Controllers
                 var feedbackExistente = await _feedbackRepository.ObterPorUsuarioId(userId);
                 bool eEdicao = feedbackExistente != null;
 
+                if (feedbackExistente != null
+                    && feedbackExistente.Estrelas == model.Estrelas
+                    && MensagemNormalizada(feedbackExistente.Mensagem) == MensagemNormalizada(model.Mensagem))
+                    return Ok(new { mensagem = "Nada foi alterado no seu feedback.", editado = false, semAlteracao = true });
+
                 await _feedbackRepository.AdicionarOuAtualizar(userId, nome, email, model.Estrelas, model.Mensagem);
 
                 NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem, eEdicao);
@@ -84,6 +89,9 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Não foi possível salvar seu feedback." });
             }
         }
+
+        private static string? MensagemNormalizada(string? mensagem) =>
+            string.IsNullOrWhiteSpace(mensagem) ? null : mensagem.Trim();
 
         private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem, bool eEdicao)
         {

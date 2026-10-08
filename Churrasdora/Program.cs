@@ -250,6 +250,18 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    // Página pública do convidado (link de convite): sem login, então o limite por IP é o que segura abuso.
+    // A chave é o token do link (o IP pode ser forjado via X-Forwarded-For); sem token na rota cai para o IP.
+    options.AddPolicy("publico", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Request.RouteValues["token"] is string token ? "token:" + token : ObterIpParticao(contexto),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
     // Cada envio dispara um e-mail via Resend — sem limite dedicado, dava pra gerar spam de
     // e-mail / estourar a cota do Resend reenviando até o limite global (300/min).
     options.AddPolicy("feedback", contexto =>
@@ -284,6 +296,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 builder.Services.AddScoped<IPrecoProdutoRepository, PrecoProdutoRepository>();
 builder.Services.AddScoped<IResultadoRepository, ResultadoRepository>();
 builder.Services.AddScoped<IConvidadoNomeadoRepository, ConvidadoNomeadoRepository>();
+builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
 builder.Services.AddScoped<IDicaRepository, DicaRepository>();
 builder.Services.AddScoped<IComboRepository, ComboRepository>();
 builder.Services.AddScoped<IProdutoGenericoRepository, ProdutoGenericoRepository>();

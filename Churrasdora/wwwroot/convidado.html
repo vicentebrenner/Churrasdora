@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#161211">
+    <title>Confirme sua presença | Churrasdora</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="convidado.css?v=1.0.0">
+</head>
+<body>
+    <main class="cv">
+        <header class="cv-marca"><span aria-hidden="true">🔥</span> Churrasdora</header>
+
+        <section id="cv-carregando" class="cv-card" aria-live="polite">
+            <p>Carregando...</p>
+            <p id="cv-demora" class="cv-nota" hidden>Pode levar alguns segundos na primeira vez.</p>
+        </section>
+
+        <section id="cv-erro" class="cv-card" hidden>
+            <h1>Link indisponível</h1>
+            <p id="cv-erro-texto"></p>
+        </section>
+
+        <section id="cv-evento" class="cv-card" hidden>
+            <p class="cv-rotulo">Você foi convidado para</p>
+            <h1 id="cv-nome-evento"></h1>
+            <ul class="cv-detalhes">
+                <li id="cv-data" hidden></li>
+                <li id="cv-hora" hidden></li>
+                <li id="cv-local" hidden></li>
+            </ul>
+        </section>
+
+        <form id="cv-form" class="cv-card" hidden novalidate>
+            <h2>Confirme sua presença</h2>
+
+            <label class="cv-campo" for="cv-nome">Seu nome</label>
+            <input type="text" id="cv-nome" maxlength="60" autocomplete="name" placeholder="Como o anfitrião te conhece">
+
+            <fieldset class="cv-campo">
+                <legend>Você é</legend>
+                <div class="cv-segmentado">
+                    <label><input type="radio" name="cv-tipo" value="0"><span>Homem</span></label>
+                    <label><input type="radio" name="cv-tipo" value="1"><span>Mulher</span></label>
+                    <label><input type="radio" name="cv-tipo" value="2"><span>Criança</span></label>
+                </div>
+            </fieldset>
+
+            <label class="cv-opcao"><input type="checkbox" id="cv-nao-carne"><span>Não como carne</span></label>
+            <label class="cv-opcao" id="cv-opcao-alcool"><input type="checkbox" id="cv-nao-alcool"><span>Não bebo álcool</span></label>
+
+            <p id="cv-form-erro" class="cv-erro" role="alert" hidden></p>
+            <button type="submit" id="cv-enviar" class="cv-botao">Confirmar presença</button>
+        </form>
+
+        <section id="cv-status" class="cv-card" hidden aria-live="polite">
+            <div id="cv-status-icone" class="cv-status-icone" aria-hidden="true"></div>
+            <h2 id="cv-status-titulo"></h2>
+            <p id="cv-status-texto"></p>
+            <div class="cv-acoes">
+                <button type="button" id="cv-corrigir" class="cv-botao cv-botao-sec">Corrigir minha resposta</button>
+                <button type="button" id="cv-atualizar" class="cv-botao cv-botao-sec">Atualizar</button>
+            </div>
+        </section>
+    </main>
+    <script src="convidado.js?v=1.0.0"></script>
+</body>
+</html>

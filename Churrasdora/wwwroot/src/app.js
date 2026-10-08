@@ -130,6 +130,7 @@ const FECHAR_MODAL_POR_ID = {
     'pix-modal': () => fecharPix(),
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
+    'convite-confirmar-modal': () => responderConfirmarConvite(false),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
@@ -2649,6 +2650,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     navigate('convidados-section');
     if (emCache) renderizarConvidados();
     carregarConvidados();
+    atualizarConviteDaTela(churras.id);
 }
 
 let filtroConvidados = 'todos';
@@ -3872,6 +3874,7 @@ function abrirExportacaoChecklist() {
     atualizarBotoesAgenda(false);
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
+    prepararLinkNaExportacao(churras);
 }
 
 async function alternarGrupoInteiro(categoriaClasse, marcar) {
@@ -4412,6 +4415,8 @@ function renderizarDivisao() {
         </div>
 
         ${htmlPixDivisao(churras)}
+
+        ${htmlConviteDivisao(churras.id)}
 
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Quem já pagou</span>
@@ -5058,6 +5063,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     churrascosCarregados = [];
     cacheConvidados.clear();
     pixPadrao = null;
+    convites.clear();
     churrascoEditandoId = null;
     meuFeedbackCache = null;
     limparEstadoNotificacoes();
@@ -5553,6 +5559,12 @@ async function enviarFeedback() {
     }
 
     const mensagem = document.getElementById('feedback-mensagem').value.trim();
+    const anterior = feedbackJaExiste ? meuFeedbackCache : null;
+    if (anterior?.existe && anterior.estrelas === feedbackEstrelasSelecionadas && ((anterior.mensagem || '').trim() || null) === (mensagem || null)) {
+        fecharFeedback();
+        showToast('Nada foi alterado no seu feedback.');
+        return;
+    }
     const btn = document.getElementById('btn-enviar-feedback');
     const originalText = btn.innerHTML;
     btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
@@ -5575,7 +5587,10 @@ async function enviarFeedback() {
 
         const data = await res.json().catch(() => ({}));
 
-        if (res.ok) {
+        if (res.ok && data.semAlteracao) {
+            fecharFeedback();
+            showToast('Nada foi alterado no seu feedback.');
+        } else if (res.ok) {
             fecharFeedback();
             const textoObrigado = document.getElementById('feedback-obrigado-texto');
             if (textoObrigado) {
@@ -6053,6 +6068,7 @@ async function abrirExportacaoWhatsApp() {
     atualizarBotoesAgenda(true);
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
+    prepararLinkNaExportacao(c);
 }
 
 function fecharExportacao() {

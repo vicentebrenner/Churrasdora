@@ -30,24 +30,9 @@ namespace Churrasdora.Controllers
 
         private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // Criança não bebe álcool: a marca vale sempre, mesmo que o cliente não mande (ou mande desligada).
-        private static bool NaoBebe(TipoConvidado tipo, bool marcado) => tipo == TipoConvidado.Crianca || marcado;
+        private static bool NaoBebe(TipoConvidado tipo, bool marcado) => ConvidadoNomeadoDto.NaoBebe(tipo, marcado);
 
-        private static object Dto(ConvidadoNomeado c) => new
-        {
-            id = c.Id,
-            nome = c.Nome,
-            tipo = (int)c.Tipo,
-            naoBebeAlcool = NaoBebe(c.Tipo, c.NaoBebeAlcool),
-            naoComeCarne = c.NaoComeCarne,
-            confirmouPresenca = c.ConfirmouPresenca,
-            jaPagou = c.JaPagou,
-            naoPaga = c.NaoPaga,
-            motivoNaoPaga = c.MotivoNaoPaga,
-            valorPago = c.ValorPago,
-            ajuda = c.Ajuda,
-            leva = c.Leva
-        };
+        private static object Dto(ConvidadoNomeado c) => ConvidadoNomeadoDto.De(c);
 
         [HttpGet]
         public async Task<IActionResult> Listar(Guid churrascoId)

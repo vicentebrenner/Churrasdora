@@ -85,12 +85,12 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,link,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.188">
+    <link rel="stylesheet" href="styles.css?v=1.1.189">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -813,6 +813,8 @@
                         <div class="convidados-restricoes-lista" id="convidados-restricoes-lista"></div>
                     </div>
 
+                    <div class="convite-bloco" id="convidados-convite"></div>
+
                     <div class="convidados-filtro">
                         <span class="convidado-bloco-titulo" id="convidados-filtro-rotulo">Mostrar</span>
                         <div class="segmentado" role="radiogroup" aria-labelledby="convidados-filtro-rotulo">
@@ -1008,6 +1010,10 @@
                 </p>
                 <textarea id="export-textarea" rows="16"
                     style="width: 100%; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 16px; background: rgba(0,0,0,0.2); color: var(--md-sys-color-on-surface); border: 1px solid var(--md-sys-color-outline); resize: vertical; margin-bottom: 8px; outline: none;"></textarea>
+                <label class="export-convite">
+                    <input type="checkbox" id="export-incluir-link" onchange="alternarLinkNaExportacao(this.checked)">
+                    <span>Incluir link para confirmar presença</span>
+                </label>
             </div>
             <div class="modal-footer" style="flex-wrap: wrap; gap: 12px; justify-content: flex-end;">
                 <div class="export-agenda-botoes oculto" id="export-agenda-botoes">
@@ -1596,6 +1602,27 @@
         </div>
     </div>
 
+    <div id="convite-confirmar-modal" class="modal">
+        <div class="modal-surface material-card confirm-card" style="max-width: 420px;">
+            <div class="modal-header">
+                <h2 id="convite-confirmar-titulo">Gerar um novo link?</h2>
+                <button class="icon-btn" onclick="responderConfirmarConvite(false)" aria-label="Fechar">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="modal-body confirm-modal-body">
+                <div class="confirm-icon-badge">
+                    <span class="material-symbols-outlined">link</span>
+                </div>
+                <p class="confirm-modal-text" id="convite-confirmar-texto"></p>
+            </div>
+            <div class="modal-footer convidados-calculo-footer">
+                <button class="btn primary-btn" id="convite-confirmar-sim" onclick="responderConfirmarConvite(true)">Sim</button>
+                <button class="btn text-btn" onclick="responderConfirmarConvite(false)">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <div id="pix-qr-modal" class="modal">
         <div class="modal-surface material-card confirm-card" style="max-width: 440px;">
             <div class="modal-header">
@@ -1841,7 +1868,8 @@
 
     <script src="catalogo-itens.js?v=3"></script>
     <script src="pix.js?v=1.0.2"></script>
-    <script src="app.js?v=1.1.233"></script>
+    <script src="convite.js?v=1.0.0"></script>
+    <script src="app.js?v=1.1.235"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

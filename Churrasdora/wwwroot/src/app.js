@@ -295,6 +295,11 @@ let pilhaTelas = [];
 let trocandoAba = false;
 let restaurandoHistorico = false;
 
+// O endereço mostra só o nome da tela (#history, #profile...), sem o "-section" do id.
+function hashDaTela(secao) {
+    return '#' + secao.replace(/-section$/, '');
+}
+
 const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section'];
 
 function churrascoDaTela(secao) {
@@ -313,18 +318,18 @@ function registrarNoHistorico(secao) {
         const novo = { secao, idx: 1, churrascoId: churrascoDaTela(secao)?.id ?? null };
         if (!estado || typeof estado.idx !== 'number') {
             history.replaceState({ secao: '__base', idx: 0 }, '');
-            history.pushState(novo, '', '#' + secao);
+            history.pushState(novo, '', hashDaTela(secao));
             pilhaTelas = ['__base', secao];
         } else if (estado.secao === '__base') {
-            history.pushState(novo, '', '#' + secao);
+            history.pushState(novo, '', hashDaTela(secao));
             pilhaTelas = ['__base', secao];
         } else if (estado.secao === secao || trocandoAba) {
             novo.idx = estado.idx;
-            history.replaceState(novo, '', '#' + secao);
+            history.replaceState(novo, '', hashDaTela(secao));
             pilhaTelas[estado.idx] = secao;
         } else {
             novo.idx = estado.idx + 1;
-            history.pushState(novo, '', '#' + secao);
+            history.pushState(novo, '', hashDaTela(secao));
             pilhaTelas.length = novo.idx;
             pilhaTelas[novo.idx] = secao;
         }
@@ -383,7 +388,7 @@ window.addEventListener('popstate', evento => {
         const tela = telaAtiva();
         const idx = (estado?.idx ?? 0) + 1;
         try {
-            history.pushState({ secao: tela, idx, churrascoId: churrascoDaTela(tela)?.id ?? null }, '', '#' + tela);
+            history.pushState({ secao: tela, idx, churrascoId: churrascoDaTela(tela)?.id ?? null }, '', hashDaTela(tela));
             pilhaTelas.length = idx;
             pilhaTelas[idx] = tela;
         } catch (e) { /* ignora */ }

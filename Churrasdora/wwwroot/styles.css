@@ -5108,9 +5108,46 @@ body.light-theme .input-field input.input-erro {
     overflow-wrap: anywhere;
 }
 
-.convidado-detalhes {
-    font-size: 13px;
-    color: var(--md-sys-color-secondary-text);
+.convidado-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.convidado-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 14px;
+    background: var(--md-sys-color-outline);
+    color: var(--md-sys-color-on-surface);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.convidado-tag .material-symbols-outlined {
+    font-size: 18px;
+}
+
+.convidado-tag-alcool {
+    background: rgba(255, 167, 38, 0.18);
+    color: #ffb74d;
+}
+
+.convidado-tag-carne {
+    background: rgba(206, 147, 216, 0.18);
+    color: #ce93d8;
+}
+
+body.light-theme .convidado-tag-alcool {
+    background: rgba(230, 126, 0, 0.14);
+    color: #a35a00;
+}
+
+body.light-theme .convidado-tag-carne {
+    background: rgba(123, 31, 162, 0.12);
+    color: #7b1fa2;
 }
 
 .convidado-acoes {
@@ -5477,4 +5514,48 @@ body.light-theme .convidado-marca.ativa {
 .convidado-pilula input:focus-visible + span {
     outline: 2px solid var(--md-sys-color-primary);
     outline-offset: 1px;
+}
+
+/* Pop-up de editar: só "O que leva" rola; o resto do pop-up cabe na tela e a lista usa o espaço que sobrar. */
+#convidado-editar-modal .modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#convidado-editar-modal .convidado-bloco:last-child {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 0;
+}
+
+#convidado-editar-modal .convidado-leva-lista {
+    flex: 1 1 auto;
+    min-height: 80px;
+    max-height: 360px;
+}
+
+@media (max-width: 600px) {
+    #convidado-editar-modal .convidado-leva-lista {
+        max-height: none;
+    }
+
+    #convidado-editar-modal .modal-header {
+        padding: 16px 20px;
+    }
+
+    #convidado-editar-modal .modal-body {
+        padding: 16px 20px;
+    }
+
+    #convidado-editar-modal .modal-footer {
+        flex-direction: row;
+        align-items: center;
+        padding: 12px 20px;
+    }
+
+    #convidado-editar-modal .modal-footer .primary-btn {
+        flex: 1;
+    }
 }

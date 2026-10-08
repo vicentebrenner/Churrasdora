@@ -2647,11 +2647,13 @@ async function carregarConvidados() {
     }
 }
 
-function textoDetalhesConvidado(c) {
-    const partes = [TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'];
-    if (c.naoBebeAlcool) partes.push('não bebe');
-    if (c.naoComeCarne) partes.push('não come carne');
-    return partes.join(' · ');
+function htmlTagsConvidado(c) {
+    const restricoes = [
+        c.naoBebeAlcool ? { classe: 'alcool', icone: 'no_drinks', texto: 'Não bebe álcool' } : null,
+        c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null
+    ].filter(Boolean);
+    return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + restricoes.map(r =>
+        `<span class="convidado-tag convidado-tag-${r.classe}"><span class="material-symbols-outlined" aria-hidden="true">${r.icone}</span>${r.texto}</span>`).join('');
 }
 
 function htmlMarcaConvidado(c, campo, icone, texto) {
@@ -2669,7 +2671,6 @@ function htmlConvidado(c) {
             <div class="convidado-topo">
                 <div class="convidado-info">
                     <strong class="convidado-nome">${nome}</strong>
-                    <span class="convidado-detalhes">${escapeHtml(textoDetalhesConvidado(c))}</span>
                 </div>
                 <div class="convidado-acoes">
                     <button type="button" class="icon-btn" onclick="abrirEditarConvidado('${c.id}')" title="Editar" aria-label="Editar ${nome}">
@@ -2680,6 +2681,7 @@ function htmlConvidado(c) {
                     </button>
                 </div>
             </div>
+            <div class="convidado-tags">${htmlTagsConvidado(c)}</div>
             <div class="convidado-marcas">
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou')}
                 ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}

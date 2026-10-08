@@ -1294,6 +1294,7 @@ button.profile-item:hover {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 24px;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     box-shadow: var(--md-sys-elevation-1);
 }
@@ -1382,6 +1383,7 @@ button.profile-item:hover {
 .history-actions {
     display: flex;
     gap: 10px;
+    flex-shrink: 0;
 }
 
 /* Mesmo efeito nos cinco botões (fundo e borda neutros mais claros, leve aumento do .icon-btn); só a cor do ícone muda. */

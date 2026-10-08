@@ -10,6 +10,8 @@ namespace Churrasdora.Business.Services
 
         private static readonly Regex Email = new(@"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$", RegexOptions.Compiled);
         private static readonly Regex Aleatoria = new(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.Compiled);
+        private static readonly Regex MascaraCpf = new(@"^\d{3}\.\d{3}\.\d{3}-\d{2}$", RegexOptions.Compiled);
+        private static readonly Regex MascaraCnpj = new(@"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$", RegexOptions.Compiled);
         private static readonly Regex DigitosEPontuacao = new(@"^[\d\s().\-/+]+$", RegexOptions.Compiled);
 
         // Devolve a mensagem de erro (ou null); texto vazio limpa a chave. Telefone sai como +55DDDNUMERO, CPF/CNPJ só com dígitos.
@@ -40,6 +42,22 @@ namespace Churrasdora.Business.Services
             if (!DigitosEPontuacao.IsMatch(bruto)) return Mensagem;
 
             var digitos = new string(bruto.Where(char.IsDigit).ToArray());
+            if (MascaraCpf.IsMatch(bruto))
+            {
+                if (!CpfValido(digitos)) return Mensagem;
+                chave = digitos;
+                tipo = "cpf";
+                return null;
+            }
+
+            if (MascaraCnpj.IsMatch(bruto))
+            {
+                if (!CnpjValido(digitos)) return Mensagem;
+                chave = digitos;
+                tipo = "cnpj";
+                return null;
+            }
+
             var pareceTelefone = bruto.StartsWith('+') || bruto.Contains('(');
             if (pareceTelefone && Telefone(digitos, out var telefone))
             {

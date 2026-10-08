@@ -4309,6 +4309,8 @@ function normalizarChavePix(texto) {
     if (!/^[\d\s().\-/+]+$/.test(bruto)) return invalida;
 
     const digitos = bruto.replace(/\D/g, '');
+    if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(bruto)) return cpfValido(digitos) ? { chave: digitos, tipo: 'cpf' } : invalida;
+    if (/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/.test(bruto)) return cnpjValido(digitos) ? { chave: digitos, tipo: 'cnpj' } : invalida;
     const telefone = telefonePix(digitos);
     if ((bruto.startsWith('+') || bruto.includes('(')) && telefone) return { chave: telefone, tipo: 'telefone' };
     if (digitos.length === 11 && cpfValido(digitos)) return { chave: digitos, tipo: 'cpf' };

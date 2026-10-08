@@ -125,6 +125,7 @@ const FECHAR_MODAL_POR_ID = {
     'convidado-valores-modal': () => fecharValoresConvidado(),
     'pix-modal': () => fecharPix(),
     'pix-padrao-modal': () => responderPixPadrao(false),
+    'pix-remover-modal': () => responderRemoverPix(false),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
@@ -4035,10 +4036,10 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     renderizarDivisao();
     navigate('divisao-section');
     carregarConvidados();
-    if (!pixPadrao) {
+    if (!pixPadrao || pixPadrao.falhou) {
         carregarPixPadrao()
-            .then(() => { if (churrascoDivisaoAtual === churras && telaAtiva() === 'divisao-section') renderizarDivisao(); })
-            .catch(() => {});
+            .catch(() => { pixPadrao = { chave: null, tipo: null, falhou: true }; })
+            .then(() => { if (churrascoDivisaoAtual === churras && telaAtiva() === 'divisao-section') renderizarDivisao(); });
     }
 }
 
@@ -4388,17 +4389,15 @@ async function chamarApiConta(caminho, metodo = 'GET', corpo = null) {
 }
 
 async function carregarPixPadrao() {
-    if (pixPadrao) return pixPadrao;
+    if (pixPadrao && !pixPadrao.falhou) return pixPadrao;
     pixPadrao = (await chamarApiConta('/chave-pix')) || { chave: null, tipo: null };
     return pixPadrao;
 }
 
-// A chave do próprio churrasco, ou a padrão da conta.
+// A chave Pix de cada churrasco é escolhida na Divisão; a padrão da conta só entra se a pessoa responder "sim".
 function chaveEfetivaDoChurrasco(churras) {
-    const propria = churras.chavePix ? normalizarChavePix(churras.chavePix) : null;
-    if (propria?.chave) return { ...propria, origem: 'churrasco' };
-    if (pixPadrao?.chave) return { chave: pixPadrao.chave, tipo: pixPadrao.tipo, origem: 'padrao' };
-    return null;
+    const r = churras.chavePix ? normalizarChavePix(churras.chavePix) : null;
+    return r?.chave ? { chave: r.chave, tipo: r.tipo } : null;
 }
 
 function copiarTexto(texto, mensagem) {
@@ -4421,8 +4420,54 @@ function copiarTexto(texto, mensagem) {
 
 function htmlPixDivisao(churras) {
     const efetiva = chaveEfetivaDoChurrasco(churras);
-    if (!efetiva) {
+    if (efetiva) {
         return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Chave Pix</span>
+            <div class="pix-card">
+                <div class="pix-card-topo">
+                    <div class="pix-card-chave">
+                        <span class="pix-tipo">${ROTULO_TIPO_PIX[efetiva.tipo] ?? 'Chave'}</span>
+                        <strong class="pix-valor">${escapeHtml(formatarChavePix(efetiva.chave, efetiva.tipo))}</strong>
+                    </div>
+                    <div class="pix-card-icones">
+                        <button type="button" class="icon-btn" onclick="abrirPixChurrasco()" title="Editar chave" aria-label="Editar chave Pix">
+                            <span class="material-symbols-outlined">edit</span>
+                        </button>
+                        <button type="button" class="icon-btn danger" onclick="abrirRemoverPix()" title="Remover chave" aria-label="Remover chave Pix">
+                            <span class="material-symbols-outlined">delete</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="pix-card-acoes">
+                    <button type="button" class="convidado-marca" onclick="copiarChavePix()">
+                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar chave
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    }
+    if (!pixPadrao) return '';
+    if (pixPadrao.chave) {
+        return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Chave Pix</span>
+            <div class="pix-card">
+                <div class="pix-card-chave">
+                    <span class="pix-pergunta-texto">Usar a sua chave padrão?</span>
+                    <span class="pix-tipo">${ROTULO_TIPO_PIX[pixPadrao.tipo] ?? 'Chave'}</span>
+                    <strong class="pix-valor">${escapeHtml(formatarChavePix(pixPadrao.chave, pixPadrao.tipo))}</strong>
+                </div>
+                <div class="pix-card-acoes">
+                    <button type="button" class="btn primary-btn" onclick="usarChavePadraoNoChurrasco()">Sim, usar</button>
+                    <button type="button" class="btn secondary-btn" onclick="abrirPixChurrasco()">Não, usar outra</button>
+                </div>
+            </div>
+        </div>
+    `;
+    }
+    return `
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Chave Pix</span>
             <button type="button" class="btn secondary-btn" onclick="abrirPixChurrasco()">
@@ -4430,40 +4475,11 @@ function htmlPixDivisao(churras) {
             </button>
         </div>
     `;
-    }
-    return `
-        <div class="divisao-bloco">
-            <span class="convidado-bloco-titulo">Chave Pix</span>
-            <div class="pix-card">
-                <div class="pix-card-chave">
-                    <span class="pix-tipo">${ROTULO_TIPO_PIX[efetiva.tipo] ?? 'Chave'}</span>
-                    <strong class="pix-valor">${escapeHtml(formatarChavePix(efetiva.chave, efetiva.tipo))}</strong>
-                    ${efetiva.origem === 'padrao' ? '<span class="pix-origem">Chave padrão da conta</span>' : ''}
-                </div>
-                <div class="pix-card-acoes">
-                    <button type="button" class="convidado-marca" onclick="copiarChavePix()">
-                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar chave
-                    </button>
-                    <button type="button" class="convidado-marca" onclick="copiarPixCopiaECola()">
-                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copia e cola
-                    </button>
-                    <button type="button" class="convidado-marca" onclick="abrirPixChurrasco()">
-                        <span class="material-symbols-outlined" aria-hidden="true">edit</span> Alterar
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
 }
 
 function copiarChavePix() {
     const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (efetiva) copiarTexto(efetiva.chave, 'Chave Pix copiada.');
-}
-
-function copiarPixCopiaECola() {
-    const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
-    if (efetiva) copiarTexto(gerarPixCopiaECola({ chave: efetiva.chave, valor: 0 }), 'Pix copia e cola copiado.');
 }
 
 function htmlBotaoCobrar(c) {
@@ -4490,7 +4506,7 @@ function cobrarConvidado(id) {
         '',
         `Chave Pix (${ROTULO_TIPO_PIX[efetiva.tipo]}): ${formatarChavePix(efetiva.chave, efetiva.tipo)}`,
         '',
-        'Pix copia e cola:',
+        'Pix copia e cola (cole no app do seu banco):',
         gerarPixCopiaECola({ chave: efetiva.chave, valor: restante })
     ].join('\n');
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`, '_blank');
@@ -4500,13 +4516,9 @@ let pixContexto = 'churrasco';
 
 function atualizarDicaPix() {
     const dica = document.getElementById('pix-dica');
-    const texto = document.getElementById('pix-chave').value;
-    const r = normalizarChavePix(texto);
-    const padrao = pixContexto === 'churrasco' && pixPadrao?.chave ? pixPadrao : null;
+    const r = normalizarChavePix(document.getElementById('pix-chave').value);
     if (r.vazio) {
-        dica.textContent = padrao
-            ? `Vazio: vale a chave padrão da conta (${formatarChavePix(padrao.chave, padrao.tipo)}).`
-            : 'CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
+        dica.textContent = 'CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
     } else if (r.erro) {
         dica.textContent = 'Ainda não é uma chave válida: use CPF, CNPJ, telefone com DDD, e-mail ou chave aleatória.';
     } else {
@@ -4514,6 +4526,7 @@ function atualizarDicaPix() {
     }
 }
 
+// textoRemover só existe na chave padrão da conta; a do churrasco é removida pela lixeira do cartão.
 function prepararModalPix(titulo, atual, textoRemover) {
     limparErroConvidado();
     document.getElementById('pix-titulo').textContent = titulo;
@@ -4521,19 +4534,18 @@ function prepararModalPix(titulo, atual, textoRemover) {
     const r = atual ? normalizarChavePix(atual) : null;
     campo.value = r?.chave ? formatarChavePix(r.chave, r.tipo) : '';
     const remover = document.getElementById('btn-pix-remover');
-    remover.hidden = !atual;
-    remover.textContent = textoRemover;
+    remover.hidden = !(atual && textoRemover);
+    remover.textContent = textoRemover || '';
     atualizarDicaPix();
     document.getElementById('pix-modal').classList.add('active');
     campo.focus({ preventScroll: true });
 }
 
-async function abrirPixChurrasco() {
+function abrirPixChurrasco() {
     const churras = churrascoDivisaoAtual;
     if (!churras) return;
     pixContexto = 'churrasco';
-    try { await carregarPixPadrao(); } catch (e) { /* sem a padrão o modal funciona do mesmo jeito */ }
-    prepararModalPix('Chave Pix deste churrasco', churras.chavePix, pixPadrao?.chave ? 'Usar a chave padrão' : 'Remover chave');
+    prepararModalPix('Chave Pix deste churrasco', churras.chavePix, null);
 }
 
 async function abrirPixPerfil() {
@@ -4570,7 +4582,7 @@ async function salvarChavePix(chave) {
         atualizarChurrascoNaMemoria({ id: churras.id, chavePix: salvo.chave });
         fecharPix();
         renderizarDivisao();
-        showToast(salvo.chave ? 'Chave Pix do churrasco salva.' : (pixPadrao?.chave ? 'Agora vale a chave padrão da conta.' : 'Chave Pix removida.'));
+        showToast(salvo.chave ? 'Chave Pix do churrasco salva.' : 'Chave Pix removida deste churrasco.');
         if (salvo.chave && !pixPadrao?.chave) document.getElementById('pix-padrao-modal').classList.add('active');
     } catch (e) {
         showToast(e.message, 'error');
@@ -4584,8 +4596,8 @@ function confirmarPix(evento) {
     evento?.preventDefault();
     const campo = document.getElementById('pix-chave');
     const r = normalizarChavePix(campo.value);
-    if (r.erro) {
-        marcarErroConvidado(campo, r.erro);
+    if (r.erro || (r.vazio && pixContexto === 'churrasco')) {
+        marcarErroConvidado(campo, r.erro || 'Informe a chave Pix.');
         campo.focus();
         return;
     }
@@ -4593,6 +4605,23 @@ function confirmarPix(evento) {
 }
 
 function removerPix() {
+    salvarChavePix(null);
+}
+
+function usarChavePadraoNoChurrasco() {
+    if (!pixPadrao?.chave) return;
+    pixContexto = 'churrasco';
+    salvarChavePix(pixPadrao.chave);
+}
+
+function abrirRemoverPix() {
+    document.getElementById('pix-remover-modal').classList.add('active');
+}
+
+function responderRemoverPix(sim) {
+    document.getElementById('pix-remover-modal').classList.remove('active');
+    if (!sim) return;
+    pixContexto = 'churrasco';
     salvarChavePix(null);
 }
 

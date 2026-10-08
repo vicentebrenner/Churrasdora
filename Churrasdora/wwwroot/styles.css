@@ -5871,3 +5871,32 @@ body.light-theme .convidado-tag-naopaga {
     opacity: 0.35;
     cursor: not-allowed;
 }
+
+@media (max-width: 420px) {
+    .restricao-linha {
+        gap: 8px;
+        padding: 8px 10px;
+    }
+
+    .restricao-icone {
+        width: 30px;
+        height: 30px;
+    }
+
+    .restricao-icone .material-symbols-outlined {
+        font-size: 18px;
+    }
+
+    .restricao-stepper {
+        gap: 0;
+    }
+
+    .restricao-stepper .icon-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .restricao-valor {
+        min-width: 22px;
+    }
+}

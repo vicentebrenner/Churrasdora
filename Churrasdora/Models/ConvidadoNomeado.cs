@@ -12,6 +12,7 @@ namespace Churrasdora.Business.Models
         public TipoConvidado Tipo { get; set; }
         public bool NaoBebeAlcool { get; set; }
         public bool NaoComeCarne { get; set; }
+        public bool NaoPaga { get; set; }
         public bool ConfirmouPresenca { get; set; }
         public bool JaPagou { get; set; }
 

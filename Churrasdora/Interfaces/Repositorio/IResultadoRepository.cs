@@ -12,6 +12,7 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId);
         Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
         Task RemoverResultadoAsync(Resultado resultado);
+        Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas);
 
         /// <summary>
         /// Página de churrascos pra AdminController.ListarTodosChurrascos (card #58) -- filtra e

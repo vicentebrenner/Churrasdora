@@ -258,6 +258,8 @@ namespace Churrasdora.Controllers
                 novoResultado.IsNoite = request.IsNoite;
                 novoResultado.HorarioEvento = request.HorarioEvento;
                 novoResultado.DuracaoHoras = request.DuracaoHoras;
+                novoResultado.DividirConta = churrascoExistente.DividirConta;
+                novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
 
                 // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;

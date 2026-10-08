@@ -15,6 +15,7 @@ namespace Churrasdora.Business.Services
         public bool NaoComeCarne { get; set; }
         public bool ConfirmouPresenca { get; set; }
         public bool JaPagou { get; set; }
+        public bool NaoPaga { get; set; }
         public List<string>? Leva { get; set; }
     }
 

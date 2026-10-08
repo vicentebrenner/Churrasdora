@@ -219,6 +219,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("NaoComeCarne")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("NaoPaga")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("text");
@@ -601,6 +604,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CobrarCriancas")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("ConfiguracaoId")
                         .HasColumnType("uuid");
 
@@ -612,6 +618,9 @@ namespace Churrasdora.Migrations
 
                     b.Property<string>("DataEvento")
                         .HasColumnType("text");
+
+                    b.Property<bool?>("DividirConta")
+                        .HasColumnType("boolean");
 
                     b.Property<int?>("DuracaoHoras")
                         .HasColumnType("integer");

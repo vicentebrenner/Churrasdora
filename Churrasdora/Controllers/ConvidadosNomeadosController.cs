@@ -42,6 +42,7 @@ namespace Churrasdora.Controllers
             naoComeCarne = c.NaoComeCarne,
             confirmouPresenca = c.ConfirmouPresenca,
             jaPagou = c.JaPagou,
+            naoPaga = c.NaoPaga,
             leva = c.Leva
         };
 
@@ -89,6 +90,7 @@ namespace Churrasdora.Controllers
                     NaoComeCarne = dados.NaoComeCarne,
                     ConfirmouPresenca = dados.ConfirmouPresenca,
                     JaPagou = dados.JaPagou,
+                    NaoPaga = dados.NaoPaga,
                     Leva = leva
                 };
                 await _repositorio.AdicionarAsync(new[] { convidado });
@@ -175,6 +177,7 @@ namespace Churrasdora.Controllers
                 convidado.NaoComeCarne = dados.NaoComeCarne;
                 convidado.ConfirmouPresenca = dados.ConfirmouPresenca;
                 convidado.JaPagou = dados.JaPagou;
+                convidado.NaoPaga = dados.NaoPaga;
                 convidado.Leva = leva;
                 await _repositorio.SalvarAsync();
                 return Ok(Dto(convidado));

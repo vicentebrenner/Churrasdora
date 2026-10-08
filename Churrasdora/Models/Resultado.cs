@@ -12,6 +12,10 @@ namespace Churrasdora.Business.Models
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }
         public int? DuracaoHoras { get; set; }
+
+        // Nulo = o dono ainda não respondeu "dividir a conta ou pagar sozinho".
+        public bool? DividirConta { get; set; }
+        public bool CobrarCriancas { get; set; }
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango

@@ -1710,3 +1710,61 @@ a.sentry-issue-titulo:hover {
 .pf-check input[type="checkbox"] { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--admin-accent); cursor: pointer; }
 .pf-check small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--admin-text-secondary); opacity: 0.85; }
 @media (max-width: 520px) { .produto-form { grid-template-columns: 1fr; gap: 16px; } }
+
+.drawer-overlay {
+    display: none;
+}
+
+.admin-sidebar {
+    height: 100vh;
+    height: 100dvh;
+}
+
+.sidebar-scroll-area {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior: contain;
+}
+
+.sidebar-scroll-area::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .drawer-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 99;
+        background: rgba(0, 0, 0, 0.6);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    .drawer-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.sidebar-aberta {
+        overflow: hidden;
+    }
+
+    .sidebar-header {
+        padding: calc(16px + env(safe-area-inset-top)) 20px 16px 20px;
+    }
+
+    .sidebar-nav {
+        padding: 8px;
+    }
+
+    .nav-item {
+        padding: 9px 16px;
+        margin-bottom: 2px;
+    }
+
+    .sidebar-footer {
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 16px;
+    }
+}

@@ -173,10 +173,12 @@ function setupNavigation() {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
 
-    const fecharSidebarMobile = () => {
-        sidebar.classList.remove('open');
-        if (overlay) overlay.classList.remove('active');
+    const definirSidebarAberta = aberta => {
+        sidebar.classList.toggle('open', aberta);
+        if (overlay) overlay.classList.toggle('active', aberta);
+        document.body.classList.toggle('sidebar-aberta', aberta);
     };
+    const fecharSidebarMobile = () => definirSidebarAberta(false);
 
     navItems.forEach(item => {
         item.addEventListener('click', () => {
@@ -194,15 +196,20 @@ function setupNavigation() {
     });
 
     if (btnMenuMobile) {
-        btnMenuMobile.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            if (overlay) overlay.classList.toggle('active');
-        });
+        btnMenuMobile.addEventListener('click', () => definirSidebarAberta(!sidebar.classList.contains('open')));
     }
 
     if (overlay) {
         overlay.addEventListener('click', fecharSidebarMobile);
     }
+
+    document.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape' && sidebar.classList.contains('open')) fecharSidebarMobile();
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) fecharSidebarMobile();
+    });
 
     document.getElementById('btnSair').addEventListener('click', () => {
         Swal.fire({

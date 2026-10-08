@@ -6157,3 +6157,20 @@ body.light-theme .divisao-pessoa-status.extra {
     border-radius: 12px;
     background: #ffffff;
 }
+
+.pix-qr-cabecalho-acoes {
+    display: flex;
+    gap: 8px;
+}
+
+.pix-qr-edicao {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+    text-align: left;
+}
+
+.pix-qr-edicao[hidden] {
+    display: none;
+}

@@ -484,7 +484,7 @@ const TITULO_TELA = {
     'calculator-section': 'Novo churrasco',
     'history-section': 'Histórico',
     'detalhes-section': 'Detalhes',
-    'checklist-section': 'Checklist',
+    'checklist-section': 'Lista de compras',
     'convidados-section': 'Convidados',
     'divisao-section': 'Divisão',
     'profile-section': 'Perfil',
@@ -597,7 +597,7 @@ async function carregarHistorico() {
                         <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
                             <span class="material-symbols-outlined">visibility</span>
                         </button>
-                        <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Checklist de Compras">
+                        <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Lista de compras">
                             <span class="material-symbols-outlined">check_circle</span>
                         </button>
                         <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
@@ -3851,7 +3851,7 @@ function abrirExportacaoChecklist() {
     texto += `✅ Já gasto: R$ ${formatarMoeda(totalComprado)}\n`;
     texto += `🔲 Falta gastar: R$ ${formatarMoeda(totalFalta)}`;
 
-    document.getElementById('export-modal-titulo').textContent = 'Exportar Checklist';
+    document.getElementById('export-modal-titulo').textContent = 'Exportar lista de compras';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
     atualizarBotoesAgenda(false);
     document.getElementById('export-textarea').value = texto;
@@ -4484,7 +4484,7 @@ function gerarPixCopiaECola({ chave, valor }) {
     const conta = campoEmv('00', 'br.gov.bcb.pix') + campoEmv('01', chave);
     let payload = campoEmv('00', '01') + campoEmv('01', '11') + campoEmv('26', conta) + campoEmv('52', '0000') + campoEmv('53', '986');
     if (valor > 0) payload += campoEmv('54', valor.toFixed(2));
-    payload += campoEmv('58', 'BR') + campoEmv('59', nomeParaPix(localStorage.getItem('churras_name'))) + campoEmv('60', 'BRASIL') + campoEmv('62', campoEmv('05', '***'));
+    payload += campoEmv('58', 'BR') + campoEmv('59', nomeParaPix(nomeDoRecebedor(churrascoDivisaoAtual))) + campoEmv('60', 'BRASIL') + campoEmv('62', campoEmv('05', '***'));
     payload += '6304';
     return payload + crc16Pix(payload);
 }
@@ -4625,8 +4625,29 @@ function carregarBibliotecaQr() {
     return carregandoBibliotecaQr;
 }
 
+// Título e nome do cartão do QR Code ficam guardados neste aparelho, por churrasco (não são dado sensível).
+function personalizacaoQr(churras) {
+    try {
+        return (churras && JSON.parse(localStorage.getItem('churras_qr_' + churras.id))) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function salvarPersonalizacaoQr(churras, dados) {
+    try {
+        localStorage.setItem('churras_qr_' + churras.id, JSON.stringify(dados));
+    } catch (e) { /* sem armazenamento: vale só até fechar o pop-up */ }
+}
+
+// Nome que o banco mostra a quem paga (BR Code) e que aparece no cartão.
+function nomeDoRecebedor(churras) {
+    return (personalizacaoQr(churras).nome || localStorage.getItem('churras_name') || '').trim();
+}
+
 // Cartão branco (título, QR, nome e chave) desenhado direto no canvas: é o que aparece na tela e o que vira a imagem para baixar.
 function desenharCartaoQrPix(canvas, { chave, tipo }) {
+    const personalizado = personalizacaoQr(churrascoDivisaoAtual);
     const qr = qrcode(0, 'M');
     qr.addData(gerarPixCopiaECola({ chave, valor: 0 }));
     qr.make();
@@ -4637,15 +4658,24 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
     const lado = passo * (modulos + 8);
     const topo = 120;
     canvas.width = largura;
-    canvas.height = topo + lado + 200;
+    canvas.height = topo + lado + 130;
 
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#111111';
     ctx.textAlign = 'center';
-    ctx.font = '700 44px sans-serif';
-    ctx.fillText('Pague com Pix', largura / 2, 78);
+
+    const escrever = (texto, y, peso, tamanhoMaximo, larguraMaxima) => {
+        let tamanho = tamanhoMaximo;
+        do {
+            ctx.font = `${peso} ${tamanho}px sans-serif`;
+            tamanho -= 2;
+        } while (ctx.measureText(texto).width > larguraMaxima && tamanho > 14);
+        ctx.fillText(texto, largura / 2, y);
+    };
+
+    escrever(personalizado.titulo || 'Pague com Pix', 78, 700, 44, 640);
 
     const x0 = (largura - lado) / 2 + 4 * passo;
     const y0 = topo + 4 * passo;
@@ -4655,20 +4685,8 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
         }
     }
 
-    ctx.font = '600 28px sans-serif';
-    ctx.fillText(nomeParaPix(localStorage.getItem('churras_name')), largura / 2, topo + lado + 46);
-
-    const texto = formatarChavePix(chave, tipo);
-    let tamanho = 32;
-    do {
-        ctx.font = `700 ${tamanho}px sans-serif`;
-        tamanho -= 2;
-    } while (ctx.measureText(texto).width > 640 && tamanho > 14);
-    ctx.fillText(texto, largura / 2, topo + lado + 94);
-
-    ctx.fillStyle = '#555555';
-    ctx.font = '400 22px sans-serif';
-    ctx.fillText('No app do seu banco, escolha Pix e leia o QR Code', largura / 2, topo + lado + 146);
+    escrever(personalizado.nome || nomeParaPix(localStorage.getItem('churras_name')), topo + lado + 46, 600, 28, 640);
+    escrever(formatarChavePix(chave, tipo), topo + lado + 94, 700, 32, 640);
 }
 
 function podeCompartilharImagem() {
@@ -4679,18 +4697,46 @@ function podeCompartilharImagem() {
     }
 }
 
+function redesenharQrPix() {
+    const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
+    if (efetiva) desenharCartaoQrPix(document.getElementById('pix-qr-canvas'), efetiva);
+}
+
 async function abrirQrPix() {
     const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (!efetiva) return;
     try {
         await carregarBibliotecaQr();
-        desenharCartaoQrPix(document.getElementById('pix-qr-canvas'), efetiva);
+        redesenharQrPix();
     } catch (e) {
         showToast(e.message || 'Não consegui gerar o QR Code.', 'error');
         return;
     }
+    const personalizado = personalizacaoQr(churrascoDivisaoAtual);
+    document.getElementById('pix-qr-titulo').value = personalizado.titulo || '';
+    document.getElementById('pix-qr-nome').value = personalizado.nome || '';
+    document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
+    document.getElementById('pix-qr-edicao').hidden = true;
+    document.getElementById('btn-qr-editar').setAttribute('aria-expanded', 'false');
     document.getElementById('btn-qr-compartilhar').hidden = !podeCompartilharImagem();
     document.getElementById('pix-qr-modal').classList.add('active');
+}
+
+function alternarEdicaoQr() {
+    const painel = document.getElementById('pix-qr-edicao');
+    painel.hidden = !painel.hidden;
+    document.getElementById('btn-qr-editar').setAttribute('aria-expanded', String(!painel.hidden));
+    if (!painel.hidden) document.getElementById('pix-qr-titulo').focus({ preventScroll: true });
+}
+
+// Cada letra digitada já redesenha o cartão e fica guardada para este churrasco.
+function aoEditarTextoQr() {
+    if (!churrascoDivisaoAtual) return;
+    salvarPersonalizacaoQr(churrascoDivisaoAtual, {
+        titulo: document.getElementById('pix-qr-titulo').value.trim(),
+        nome: document.getElementById('pix-qr-nome').value.trim()
+    });
+    redesenharQrPix();
 }
 
 function fecharQrPix() {

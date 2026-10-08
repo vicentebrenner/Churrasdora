@@ -4245,11 +4245,15 @@ function htmlTagsPerfil(perfil, d) {
 
 function htmlPerfisDivisao(d, perfis) {
     if (d.pagantes === 0) return '<p class="divisao-nota">Ninguém está marcado para pagar.</p>';
+    const efetiva = chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     return `<div class="divisao-perfis">${perfis.map(p => `
         <div class="divisao-perfil-card">
             <div class="divisao-perfil-tags">${htmlTagsPerfil(p, d)}</div>
             <strong class="divisao-perfil-valor">${reais(p.valor)}</strong>
             <span class="divisao-perfil-sub">por pessoa</span>
+            ${efetiva ? `<button type="button" class="convidado-marca divisao-perfil-qr" onclick="abrirQrPerfil('${p.bebe ? 1 : 0}${p.come ? 1 : 0}')" aria-label="QR Code do Pix: ${escapeHtml(p.rotulo)}">
+                <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> QR Code
+            </button>` : ''}
         </div>`).join('')}</div>`;
 }
 
@@ -4625,13 +4629,137 @@ function carregarBibliotecaQr() {
     return carregandoBibliotecaQr;
 }
 
-// Título e nome do cartão do QR Code ficam guardados neste aparelho, por churrasco (não são dado sensível).
-function personalizacaoQr(churras) {
-    try {
-        return (churras && JSON.parse(localStorage.getItem('churras_qr_' + churras.id))) || {};
-    } catch (e) {
-        return {};
+// Visual do cartão do QR Code: cor sólida, degradê ou arte desenhada por código. "texto" é a cor das letras; o QR fica sempre num quadrado branco.
+const TEMAS_QR = [
+    { id: 'branco', nome: 'Branco', css: '#ffffff', cores: ['#ffffff'], texto: '#111111' },
+    { id: 'azul', nome: 'Azul', css: '#1d4ed8', cores: ['#1d4ed8'], texto: '#ffffff' },
+    { id: 'amarelo', nome: 'Amarelo', css: '#facc15', cores: ['#facc15'], texto: '#111111' },
+    { id: 'verde', nome: 'Verde', css: '#15803d', cores: ['#15803d'], texto: '#ffffff' },
+    { id: 'roxo', nome: 'Roxo', css: '#6d28d9', cores: ['#6d28d9'], texto: '#ffffff' },
+    { id: 'rosa', nome: 'Rosa', css: '#db2777', cores: ['#db2777'], texto: '#ffffff' },
+    { id: 'vermelho', nome: 'Vermelho', css: '#b91c1c', cores: ['#b91c1c'], texto: '#ffffff' },
+    { id: 'grafite', nome: 'Grafite', css: '#1f2937', cores: ['#1f2937'], texto: '#ffffff' },
+    { id: 'churrasdora', nome: 'Churrasdora', css: 'linear-gradient(135deg, #FF4E00, #FFA000)', cores: ['#FF4E00', '#FFA000'], texto: '#1b0b00' },
+    { id: 'brasa', nome: 'Brasa', css: 'linear-gradient(135deg, #7f1d1d, #ea580c)', cores: ['#7f1d1d', '#ea580c'], texto: '#ffffff' },
+    { id: 'por-do-sol', nome: 'Pôr do sol', css: 'linear-gradient(135deg, #6d28d9, #db2777, #fb923c)', cores: ['#6d28d9', '#db2777', '#fb923c'], texto: '#ffffff' },
+    { id: 'carvao', nome: 'Carvão', css: 'linear-gradient(135deg, #0a0808, #3b2418)', cores: ['#0a0808', '#3b2418'], texto: '#ffffff' },
+    { id: 'arte-brasas', nome: 'Arte: brasas', css: 'radial-gradient(circle at 30% 70%, #ff9a3c 0, transparent 22%), radial-gradient(circle at 70% 40%, #ff5a00 0, transparent 20%), linear-gradient(135deg, #1a0a05, #4a1c08)', cores: ['#1a0a05', '#4a1c08'], texto: '#ffffff', arte: 'brasas' },
+    { id: 'arte-chamas', nome: 'Arte: chamas', css: 'radial-gradient(ellipse at 30% 100%, #7f1d1d 0, transparent 45%), radial-gradient(ellipse at 75% 100%, #c2410c 0, transparent 45%), linear-gradient(180deg, #ffb300, #ff5a00)', cores: ['#ffb300', '#ff5a00'], texto: '#1b0b00', arte: 'chamas' },
+    { id: 'arte-grelha', nome: 'Arte: grelha', css: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0 3px, transparent 3px 9px), radial-gradient(ellipse at 50% 120%, #ff5a00 0, transparent 60%), #1c1917', cores: ['#1c1917', '#292524'], texto: '#ffffff', arte: 'grelha' }
+];
+
+const TEMA_QR_PADRAO = TEMAS_QR[0];
+
+function temaQrPorId(id) {
+    return TEMAS_QR.find(t => t.id === id) || TEMA_QR_PADRAO;
+}
+
+// Gerador de números repetível: a arte sai igual na prévia e na imagem baixada.
+function sorteioRepetivel(semente) {
+    let s = semente >>> 0;
+    return () => {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+const ARTES_QR = {
+    brasas(ctx, largura, altura) {
+        const sorteio = sorteioRepetivel(7);
+        const cores = ['255,122,0', '255,179,0', '255,61,0'];
+        for (let i = 0; i < 46; i++) {
+            const x = sorteio() * largura;
+            const y = altura * (0.25 + 0.75 * Math.sqrt(sorteio()));
+            const raio = 8 + sorteio() * 46;
+            const cor = cores[Math.floor(sorteio() * cores.length)];
+            const brilho = ctx.createRadialGradient(x, y, 0, x, y, raio);
+            brilho.addColorStop(0, `rgba(${cor},${(0.28 + sorteio() * 0.3).toFixed(2)})`);
+            brilho.addColorStop(1, `rgba(${cor},0)`);
+            ctx.fillStyle = brilho;
+            ctx.beginPath();
+            ctx.arc(x, y, raio, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    },
+    chamas(ctx, largura, altura) {
+        const sorteio = sorteioRepetivel(11);
+        const camadas = ['127,29,29', '194,65,12', '255,255,255'];
+        camadas.forEach((cor, camada) => {
+            for (let i = 0; i < 7; i++) {
+                const base = (i / 7) * largura + (sorteio() - 0.5) * 80 - 40;
+                const larg = 110 + sorteio() * 110;
+                const alto = (110 + sorteio() * 190) * (1 - camada * 0.22);
+                ctx.fillStyle = `rgba(${cor},${camada === 2 ? 0.14 : 0.24})`;
+                ctx.beginPath();
+                ctx.moveTo(base, altura);
+                ctx.quadraticCurveTo(base + larg * 0.05, altura - alto * 0.55, base + larg / 2, altura - alto);
+                ctx.quadraticCurveTo(base + larg * 0.95, altura - alto * 0.55, base + larg, altura);
+                ctx.closePath();
+                ctx.fill();
+            }
+        });
+    },
+    grelha(ctx, largura, altura) {
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        for (let x = 18; x < largura; x += 42) ctx.fillRect(x, 0, 8, altura);
+        const brasa = ctx.createRadialGradient(largura / 2, altura * 1.15, 0, largura / 2, altura * 1.15, altura * 0.75);
+        brasa.addColorStop(0, 'rgba(255,90,0,0.45)');
+        brasa.addColorStop(1, 'rgba(255,90,0,0)');
+        ctx.fillStyle = brasa;
+        ctx.fillRect(0, 0, largura, altura);
     }
+};
+
+function pintarFundoQr(ctx, largura, altura, tema) {
+    if (tema.cores.length === 1) {
+        ctx.fillStyle = tema.cores[0];
+    } else {
+        const degrade = ctx.createLinearGradient(0, 0, largura, altura);
+        tema.cores.forEach((cor, i) => degrade.addColorStop(i / (tema.cores.length - 1), cor));
+        ctx.fillStyle = degrade;
+    }
+    ctx.fillRect(0, 0, largura, altura);
+    if (tema.arte) ARTES_QR[tema.arte](ctx, largura, altura);
+}
+
+function quadradoArredondado(ctx, x, y, lado, raio) {
+    ctx.beginPath();
+    ctx.moveTo(x + raio, y);
+    ctx.arcTo(x + lado, y, x + lado, y + lado, raio);
+    ctx.arcTo(x + lado, y + lado, x, y + lado, raio);
+    ctx.arcTo(x, y + lado, x, y, raio);
+    ctx.arcTo(x, y, x + lado, y, raio);
+    ctx.closePath();
+}
+
+// Valor digitado no campo: vazio = sem valor; devolve { vazio } | { erro } | { valor } (de R$ 0,01 a R$ 999.999,99).
+function lerValorQr(texto) {
+    const t = (texto || '').trim().replace(/^R\$\s*/i, '');
+    if (!t) return { vazio: true };
+    let numero;
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) numero = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d+(,\d{1,2})?$/.test(t)) numero = t.replace(',', '.');
+    else if (/^\d+\.\d{1,2}$/.test(t)) numero = t;
+    else return { erro: true };
+    const valor = Math.round(parseFloat(numero) * 100) / 100;
+    return valor >= 0.01 && valor <= 999999.99 ? { valor } : { erro: true };
+}
+
+// Título, nome, cor e valores do cartão ficam guardados neste aparelho, por churrasco (não são dado sensível).
+function personalizacaoQr(churras) {
+    let salvo = null;
+    try {
+        salvo = churras && JSON.parse(localStorage.getItem('churras_qr_' + churras.id));
+    } catch (e) { /* guardado ilegível: volta ao padrão */ }
+    const texto = v => (typeof v === 'string' ? v : '');
+    const valores = {};
+    if (salvo?.valores && typeof salvo.valores === 'object') {
+        Object.keys(salvo.valores).forEach(k => { if (typeof salvo.valores[k] === 'string') valores[k] = salvo.valores[k]; });
+    }
+    return { titulo: texto(salvo?.titulo), nome: texto(salvo?.nome), tema: temaQrPorId(salvo?.tema).id, valores };
 }
 
 function salvarPersonalizacaoQr(churras, dados) {
@@ -4640,25 +4768,37 @@ function salvarPersonalizacaoQr(churras, dados) {
     } catch (e) { /* sem armazenamento: vale só até fechar o pop-up */ }
 }
 
-// Cartão branco (título, QR, nome e chave) desenhado direto no canvas: é o que aparece na tela e o que vira a imagem para baixar.
+// Qual QR está aberto: o geral da chave (sem valor) ou o de uma categoria de pessoas, já com o valor dela.
+let contextoQr = { id: 'geral', subtitulo: '', valorPadrao: null };
+
+function valorEfetivoDoQr(personalizado) {
+    const digitado = personalizado.valores[contextoQr.id];
+    if (digitado === undefined || digitado.trim() === '') return contextoQr.valorPadrao;
+    const lido = lerValorQr(digitado);
+    return lido.valor ?? contextoQr.valorPadrao;
+}
+
+// Cartão (título, categoria, QR, valor, nome e chave) desenhado direto no canvas: é o que aparece na tela e o que vira a imagem para baixar.
 function desenharCartaoQrPix(canvas, { chave, tipo }) {
     const personalizado = rascunhoQr || personalizacaoQr(churrascoDivisaoAtual);
+    const tema = temaQrPorId(personalizado.tema);
+    const valor = valorEfetivoDoQr(personalizado);
     const qr = qrcode(0, 'M');
-    qr.addData(gerarPixCopiaECola({ chave, valor: 0 }));
+    qr.addData(gerarPixCopiaECola({ chave, valor: valor || 0 }));
     qr.make();
 
     const modulos = qr.getModuleCount();
     const largura = 720;
     const passo = Math.floor(560 / (modulos + 8));
     const lado = passo * (modulos + 8);
-    const topo = 120;
+    const topo = contextoQr.subtitulo ? 168 : 120;
+    const alturaValor = valor ? 68 : 0;
     canvas.width = largura;
-    canvas.height = topo + lado + 130;
+    canvas.height = topo + lado + alturaValor + 130;
 
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#111111';
+    pintarFundoQr(ctx, canvas.width, canvas.height, tema);
+    ctx.fillStyle = tema.texto;
     ctx.textAlign = 'center';
 
     const escrever = (texto, y, peso, tamanhoMaximo, larguraMaxima) => {
@@ -4671,8 +4811,15 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
     };
 
     escrever(personalizado.titulo || churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix', 78, 700, 44, 640);
+    if (contextoQr.subtitulo) escrever(contextoQr.subtitulo, 124, 600, 30, 640);
 
-    const x0 = (largura - lado) / 2 + 4 * passo;
+    const xCartao = (largura - lado) / 2;
+    ctx.fillStyle = '#ffffff';
+    quadradoArredondado(ctx, xCartao, topo, lado, 28);
+    ctx.fill();
+
+    ctx.fillStyle = '#111111';
+    const x0 = xCartao + 4 * passo;
     const y0 = topo + 4 * passo;
     for (let linha = 0; linha < modulos; linha++) {
         for (let coluna = 0; coluna < modulos; coluna++) {
@@ -4680,8 +4827,10 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
         }
     }
 
-    escrever(personalizado.nome || nomeParaPix(localStorage.getItem('churras_name')), topo + lado + 46, 600, 28, 640);
-    escrever(formatarChavePix(chave, tipo), topo + lado + 94, 700, 32, 640);
+    ctx.fillStyle = tema.texto;
+    if (valor) escrever(reais(valor), topo + lado + 58, 800, 52, 640);
+    escrever(personalizado.nome || nomeParaPix(localStorage.getItem('churras_name')), topo + lado + alturaValor + 46, 600, 28, 640);
+    escrever(formatarChavePix(chave, tipo), topo + lado + alturaValor + 94, 700, 32, 640);
 }
 
 function podeCompartilharImagem() {
@@ -4692,7 +4841,7 @@ function podeCompartilharImagem() {
     }
 }
 
-// Texto que está sendo digitado no modo de edição: só vale (e fica guardado) quando a pessoa toca em Salvar.
+// O que está sendo digitado no modo de edição: só vale (e fica guardado) quando a pessoa toca em Salvar.
 let rascunhoQr = null;
 
 function redesenharQrPix() {
@@ -4705,11 +4854,13 @@ function definirModoEdicaoQr(editando) {
     document.getElementById('pix-qr-corpo').classList.toggle('editando', editando);
     document.getElementById('pix-qr-rodape-ver').hidden = editando;
     document.getElementById('pix-qr-rodape-editar').hidden = !editando;
+    if (!editando) definirPainelCoresQr(false);
 }
 
-async function abrirQrPix() {
+async function abrirQrPix(contexto) {
     const efetiva = churrascoDivisaoAtual && chaveEfetivaDoChurrasco(churrascoDivisaoAtual);
     if (!efetiva) return;
+    contextoQr = contexto || { id: 'geral', subtitulo: '', valorPadrao: null };
     rascunhoQr = null;
     try {
         await carregarBibliotecaQr();
@@ -4723,32 +4874,119 @@ async function abrirQrPix() {
     document.getElementById('pix-qr-modal').classList.add('active');
 }
 
+function rotuloDoPerfilQr(perfil, d) {
+    const carne = d.carneSoParaQuemCome;
+    const alcool = d.alcoolSoParaQuemBebe;
+    if (carne && alcool) {
+        if (perfil.come && perfil.bebe) return 'Come carne e bebe';
+        return `${perfil.come ? 'Come carne' : 'Vegano / vegetariano'} · ${perfil.bebe ? 'bebe' : 'sem álcool'}`;
+    }
+    if (carne) return perfil.come ? 'Come carne' : 'Vegano / vegetariano';
+    if (alcool) return perfil.bebe ? 'Bebe álcool' : 'Sem álcool';
+    return '';
+}
+
+function abrirQrPerfil(chave) {
+    const churras = churrascoDivisaoAtual;
+    if (!churras) return;
+    const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
+    const perfil = perfisDaDivisao(d).find(p => `${p.bebe ? 1 : 0}${p.come ? 1 : 0}` === chave);
+    if (!perfil) return;
+    const centavos = emCentavos(perfil.valor);
+    abrirQrPix({
+        id: `perfil-${chave}`,
+        subtitulo: rotuloDoPerfilQr(perfil, d),
+        valorPadrao: centavos > 0 ? emReais(centavos) : null
+    });
+}
+
+function textoDoValor(valor) {
+    return valor.toFixed(2).replace('.', ',');
+}
+
 function iniciarEdicaoQr() {
     const salvo = personalizacaoQr(churrascoDivisaoAtual);
-    document.getElementById('pix-qr-titulo').value = salvo.titulo || '';
-    document.getElementById('pix-qr-nome').value = salvo.nome || '';
+    const campoValor = document.getElementById('pix-qr-valor');
+    document.getElementById('pix-qr-titulo').value = salvo.titulo;
+    document.getElementById('pix-qr-nome').value = salvo.nome;
+    campoValor.value = salvo.valores[contextoQr.id] || '';
+    campoValor.classList.remove('input-erro');
     document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
     document.getElementById('pix-qr-titulo').placeholder = churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix';
-    rascunhoQr = { titulo: salvo.titulo || '', nome: salvo.nome || '' };
+    campoValor.placeholder = contextoQr.valorPadrao ? textoDoValor(contextoQr.valorPadrao) : 'Sem valor';
+    rascunhoQr = { ...salvo, valores: { ...salvo.valores } };
+    montarPainelCoresQr();
+    atualizarBotaoCorQr();
     definirModoEdicaoQr(true);
     document.getElementById('pix-qr-titulo').focus({ preventScroll: true });
 }
 
-// A prévia do cartão acompanha o que é digitado; o QR em si não muda.
+// A prévia do cartão acompanha o que é digitado; só o valor muda o QR em si.
 function aoEditarTextoQr() {
+    const campoValor = document.getElementById('pix-qr-valor');
+    const lido = lerValorQr(campoValor.value);
+    campoValor.classList.toggle('input-erro', !!lido.erro);
     rascunhoQr = {
         titulo: document.getElementById('pix-qr-titulo').value.trim(),
-        nome: document.getElementById('pix-qr-nome').value.trim()
+        nome: document.getElementById('pix-qr-nome').value.trim(),
+        tema: rascunhoQr.tema,
+        valores: { ...rascunhoQr.valores, [contextoQr.id]: campoValor.value.trim() }
     };
     redesenharQrPix();
 }
 
+function definirPainelCoresQr(aberto) {
+    const painel = document.getElementById('pix-qr-cores');
+    painel.hidden = !aberto;
+    document.getElementById('pix-qr-cor-btn').setAttribute('aria-expanded', String(aberto));
+}
+
+function alternarCoresQr() {
+    const painel = document.getElementById('pix-qr-cores');
+    definirPainelCoresQr(painel.hidden);
+    if (!painel.hidden) painel.scrollIntoView({ block: 'nearest' });
+}
+
+function montarPainelCoresQr() {
+    document.getElementById('pix-qr-cores').innerHTML = TEMAS_QR.map(t => `
+        <button type="button" class="pix-qr-cor" data-tema="${t.id}" style="background: ${t.css}" title="${t.nome}" aria-label="${t.nome}" aria-pressed="false" onclick="escolherCorQr('${t.id}')"></button>`).join('');
+}
+
+function atualizarBotaoCorQr() {
+    const tema = temaQrPorId(rascunhoQr?.tema);
+    document.getElementById('pix-qr-cor-btn').style.background = tema.css;
+    document.getElementById('pix-qr-cor-btn').setAttribute('aria-label', `Cor do cartão: ${tema.nome}. Tocar para escolher outra.`);
+    document.querySelectorAll('#pix-qr-cores .pix-qr-cor').forEach(botao => {
+        const marcado = botao.dataset.tema === tema.id;
+        botao.classList.toggle('selecionada', marcado);
+        botao.setAttribute('aria-pressed', String(marcado));
+    });
+}
+
+function escolherCorQr(id) {
+    rascunhoQr = { ...rascunhoQr, tema: temaQrPorId(id).id };
+    atualizarBotaoCorQr();
+    definirPainelCoresQr(false);
+    redesenharQrPix();
+}
+
 function salvarEdicaoQr() {
-    if (churrascoDivisaoAtual) salvarPersonalizacaoQr(churrascoDivisaoAtual, rascunhoQr || {});
+    const campoValor = document.getElementById('pix-qr-valor');
+    if (lerValorQr(campoValor.value).erro) {
+        campoValor.classList.add('input-erro');
+        campoValor.focus({ preventScroll: true });
+        showToast('Valor inválido. Use algo como 100 ou 100,50.', 'error');
+        return;
+    }
+    if (churrascoDivisaoAtual) {
+        const valores = {};
+        Object.keys(rascunhoQr.valores).forEach(k => { if (rascunhoQr.valores[k] !== '') valores[k] = rascunhoQr.valores[k]; });
+        salvarPersonalizacaoQr(churrascoDivisaoAtual, { titulo: rascunhoQr.titulo, nome: rascunhoQr.nome, tema: rascunhoQr.tema, valores });
+    }
     rascunhoQr = null;
     definirModoEdicaoQr(false);
     redesenharQrPix();
-    showToast('Textos do QR Code salvos.');
+    showToast('QR Code salvo.');
 }
 
 function cancelarEdicaoQr() {
@@ -4763,8 +5001,10 @@ function fecharQrPix() {
 }
 
 function nomeArquivoQrPix() {
-    const evento = (churrascoDivisaoAtual?.nomeEvento || 'churrasco').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    return `pix-${evento || 'churrasco'}.png`;
+    const slug = texto => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const evento = slug(churrascoDivisaoAtual?.nomeEvento || 'churrasco') || 'churrasco';
+    const categoria = contextoQr.subtitulo ? slug(contextoQr.subtitulo) : '';
+    return `pix-${evento}${categoria ? `-${categoria}` : ''}.png`;
 }
 
 function pngDoQrPix() {

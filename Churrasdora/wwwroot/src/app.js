@@ -5565,10 +5565,16 @@ function atualizarEstrelasFeedback(quantidade) {
     });
 }
 
+const ESTRELAS_PARA_MOTIVO_OPCIONAL = 3;
+
 function atualizarLabelEstrelasFeedback(quantidade) {
     const label = document.getElementById('feedback-star-label');
     if (!label) return;
     label.textContent = FEEDBACK_LABELS_ESTRELAS[quantidade] || ' ';
+
+    const obrigatorio = quantidade > 0 && quantidade < ESTRELAS_PARA_MOTIVO_OPCIONAL;
+    document.getElementById('feedback-mensagem-rotulo').textContent = obrigatorio ? 'Descrição (obrigatória):' : 'Descrição (opcional):';
+    document.getElementById('feedback-mensagem').placeholder = obrigatorio ? 'O que não foi bom?' : 'O que achou?';
 }
 
 function selecionarEstrelasFeedback(quantidade) {
@@ -5588,6 +5594,11 @@ async function enviarFeedback() {
     }
 
     const mensagem = document.getElementById('feedback-mensagem').value.trim();
+    if (feedbackEstrelasSelecionadas < ESTRELAS_PARA_MOTIVO_OPCIONAL && !mensagem) {
+        errorMsg.textContent = 'Conte o motivo: a descrição é obrigatória para menos de 3 estrelas.';
+        document.getElementById('feedback-mensagem').focus();
+        return;
+    }
     const anterior = feedbackJaExiste ? meuFeedbackCache : null;
     if (anterior?.existe && anterior.estrelas === feedbackEstrelasSelecionadas && ((anterior.mensagem || '').trim() || null) === (mensagem || null)) {
         fecharFeedback();

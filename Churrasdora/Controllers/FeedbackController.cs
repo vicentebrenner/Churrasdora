@@ -65,6 +65,9 @@ namespace Churrasdora.Controllers
         {
             try
             {
+                if (model.Estrelas < 3 && string.IsNullOrWhiteSpace(model.Mensagem))
+                    return BadRequest(new { mensagem = "Conte o motivo: a descrição é obrigatória para menos de 3 estrelas." });
+
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
                 var nome = User.FindFirstValue("nome") ?? "Usuário";
                 var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;

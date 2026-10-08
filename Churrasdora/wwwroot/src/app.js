@@ -289,6 +289,122 @@ function telaAtiva() {
     return document.querySelector('.content-section.active')?.id || 'history-section';
 }
 
+// Histórico do navegador: cada tela do app é uma entrada, então o Voltar (do navegador e do Android) volta uma tela em vez de sair do site.
+// A entrada 0 é só uma base: chegar nela com o Voltar quer dizer "sair do app".
+let pilhaTelas = [];
+let trocandoAba = false;
+let restaurandoHistorico = false;
+
+const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section'];
+
+function churrascoDaTela(secao) {
+    return {
+        'divisao-section': churrascoDivisaoAtual,
+        'convidados-section': churrascoConvidadosAtual,
+        'checklist-section': churrascoChecklistAtual,
+        'detalhes-section': churrascoExibindoModal
+    }[secao] || null;
+}
+
+function registrarNoHistorico(secao) {
+    if (restaurandoHistorico) return;
+    try {
+        const estado = history.state;
+        const novo = { secao, idx: 1, churrascoId: churrascoDaTela(secao)?.id ?? null };
+        if (!estado || typeof estado.idx !== 'number') {
+            history.replaceState({ secao: '__base', idx: 0 }, '');
+            history.pushState(novo, '', '#' + secao);
+            pilhaTelas = ['__base', secao];
+        } else if (estado.secao === '__base') {
+            history.pushState(novo, '', '#' + secao);
+            pilhaTelas = ['__base', secao];
+        } else if (estado.secao === secao || trocandoAba) {
+            novo.idx = estado.idx;
+            history.replaceState(novo, '', '#' + secao);
+            pilhaTelas[estado.idx] = secao;
+        } else {
+            novo.idx = estado.idx + 1;
+            history.pushState(novo, '', '#' + secao);
+            pilhaTelas.length = novo.idx;
+            pilhaTelas[novo.idx] = secao;
+        }
+    } catch (e) { /* sem History API: o app funciona sem o Voltar */ }
+}
+
+// Seta de voltar da tela: se a tela de origem é a entrada anterior, usa o Voltar do navegador para o histórico não crescer em círculo.
+function voltarPara(destino) {
+    const idx = history.state?.idx;
+    if (typeof idx === 'number' && idx > 1 && pilhaTelas[idx - 1] === destino) history.back();
+    else navigate(destino);
+}
+
+function atualizarTelaAoVoltar(secao) {
+    if (secao === 'divisao-section' && churrascoDivisaoAtual) renderizarDivisao();
+    else if (secao === 'convidados-section' && churrascoConvidadosAtual) renderizarConvidados();
+    else if (secao === 'checklist-section' && churrascoChecklistAtual) renderizarChecklist();
+}
+
+// Mostra a tela de uma entrada do histórico; telas de churrasco reabrem o churrasco da entrada se ele não for o que está na memória.
+function mostrarEntradaDoHistorico(estado) {
+    let secao = estado.secao;
+    if (TELAS_DE_CHURRASCO.includes(secao)) {
+        const atual = churrascoDaTela(secao);
+        if (!atual || atual.id !== estado.churrascoId) {
+            const churras = churrascosCarregados.find(c => c.id === estado.churrascoId);
+            if (!churras) {
+                secao = 'history-section';
+            } else {
+                if (secao === 'divisao-section') abrirDivisao(churras, 'history-section');
+                else if (secao === 'convidados-section') abrirConvidados(churras, 'history-section');
+                else if (secao === 'checklist-section') abrirChecklist(churras, 'history-section');
+                else {
+                    abrirDetalhes(churras);
+                    telaVoltarDetalhes = 'history-section';
+                }
+                return;
+            }
+        }
+    } else if (!document.getElementById(secao)) {
+        secao = 'history-section';
+    }
+    navigate(secao);
+    atualizarTelaAoVoltar(secao);
+}
+
+window.addEventListener('popstate', evento => {
+    if (!currentToken) return;
+    const estado = evento.state;
+
+    const modal = Array.from(document.querySelectorAll('.modal.active')).pop();
+    if (modal) {
+        const fechar = FECHAR_MODAL_POR_ID[modal.id];
+        if (fechar) fechar();
+        else modal.classList.remove('active');
+        const tela = telaAtiva();
+        const idx = (estado?.idx ?? 0) + 1;
+        try {
+            history.pushState({ secao: tela, idx, churrascoId: churrascoDaTela(tela)?.id ?? null }, '', '#' + tela);
+            pilhaTelas.length = idx;
+            pilhaTelas[idx] = tela;
+        } catch (e) { /* ignora */ }
+        return;
+    }
+
+    if (!estado) return;
+    if (estado.secao === '__base') {
+        history.back();
+        return;
+    }
+
+    restaurandoHistorico = true;
+    try {
+        mostrarEntradaDoHistorico(estado);
+    } finally {
+        restaurandoHistorico = false;
+    }
+    pilhaTelas[estado.idx] = telaAtiva();
+});
+
 function navigate(sectionId) {
     console.log(`[navigate] navigating to section: ${sectionId}`);
     const target = document.getElementById(sectionId);
@@ -311,6 +427,7 @@ function navigate(sectionId) {
 
     document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
+    registrarNoHistorico(sectionId);
 
     const mainContent = document.querySelector('.main-content');
     if (mainContent) {
@@ -4861,9 +4978,14 @@ function irParaAba(destino) {
     };
     const origem = origens[telaAtiva()];
     if (!origem || !origem[0]) return;
-    if (destino === 'checklist') abrirChecklist(origem[0], origem[1]);
-    else if (destino === 'convidados') abrirConvidados(origem[0], origem[1]);
-    else abrirDivisao(origem[0], origem[1]);
+    trocandoAba = true;
+    try {
+        if (destino === 'checklist') abrirChecklist(origem[0], origem[1]);
+        else if (destino === 'convidados') abrirConvidados(origem[0], origem[1]);
+        else abrirDivisao(origem[0], origem[1]);
+    } finally {
+        trocandoAba = false;
+    }
 }
 
 async function checkAuth() {

@@ -12,6 +12,14 @@
     if (Plugins.App) {
         Plugins.App.addListener('backButton', function () {
             var modalAberto = document.querySelector('.modal.active');
+            var estado = window.history.state;
+            var temHistoricoDoApp = estado && typeof estado.idx === 'number';
+            // O app registra cada tela no histórico: voltar fecha o pop-up ou volta uma tela; só na tela inicial sai.
+            if (temHistoricoDoApp && (modalAberto || estado.idx > 1)) {
+                window.history.back();
+                return;
+            }
+
             if (modalAberto) {
                 modalAberto.classList.remove('active');
                 return;

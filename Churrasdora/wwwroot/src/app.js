@@ -4670,7 +4670,7 @@ function desenharCartaoQrPix(canvas, { chave, tipo }) {
         ctx.fillText(texto, largura / 2, y);
     };
 
-    escrever(personalizado.titulo || 'Pague com Pix', 78, 700, 44, 640);
+    escrever(personalizado.titulo || churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix', 78, 700, 44, 640);
 
     const x0 = (largura - lado) / 2 + 4 * passo;
     const y0 = topo + 4 * passo;
@@ -4728,6 +4728,7 @@ function iniciarEdicaoQr() {
     document.getElementById('pix-qr-titulo').value = salvo.titulo || '';
     document.getElementById('pix-qr-nome').value = salvo.nome || '';
     document.getElementById('pix-qr-nome').placeholder = nomeParaPix(localStorage.getItem('churras_name'));
+    document.getElementById('pix-qr-titulo').placeholder = churrascoDivisaoAtual?.nomeEvento || 'Pague com Pix';
     rascunhoQr = { titulo: salvo.titulo || '', nome: salvo.nome || '' };
     definirModoEdicaoQr(true);
     document.getElementById('pix-qr-titulo').focus({ preventScroll: true });

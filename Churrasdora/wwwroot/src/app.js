@@ -2591,6 +2591,22 @@ function tipoNovoConvidado() {
 }
 
 
+let reparandoCalculo = false;
+
+// Marcas de restrição na lista acima do número do cálculo (ex.: a pessoa trocou de tela antes do recálculo terminar): atualiza na hora.
+async function repararRestricoesDoCalculo() {
+    if (reparandoCalculo) return;
+    const restricoes = CAMPOS_CALCULO.slice(3).map(({ campo }) => campo);
+    const faltando = excessosDoCalculo([], convidadosLista).filter(e => restricoes.includes(e.campo));
+    if (faltando.length === 0) return;
+    reparandoCalculo = true;
+    try {
+        await ajustarCalculoPelaLista(faltando, null, [], true);
+    } finally {
+        reparandoCalculo = false;
+    }
+}
+
 async function carregarConvidados() {
     const churras = churrascoConvidadosAtual;
     if (!churras) return;
@@ -2600,6 +2616,7 @@ async function carregarConvidados() {
         convidadosLista = lista.filter(c => !convidadosRemovendo.has(c.id));
         convidadosListaPronta = true;
         renderizarConvidados();
+        await repararRestricoesDoCalculo();
     } catch (e) {
         if (churras !== churrascoConvidadosAtual) return;
         convidadosListaPronta = true;
@@ -2685,7 +2702,7 @@ function excessosDoCalculo(listaAntes, listaDepois) {
     const noCalculo = churrascoConvidadosAtual.convidados;
     const acima = ({ campo }) => depois[campo] > (noCalculo[campo] || 0);
     if (!CAMPOS_CALCULO.some(g => acima(g) && depois[g.campo] > antes[g.campo])) return [];
-    return CAMPOS_CALCULO.filter(acima).map(({ campo, rotulo }) => ({ rotulo, naLista: depois[campo], noCalculo: noCalculo[campo] || 0 }));
+    return CAMPOS_CALCULO.filter(acima).map(({ campo, rotulo }) => ({ campo, rotulo, naLista: depois[campo], noCalculo: noCalculo[campo] || 0 }));
 }
 
 function atualizarChurrascoNaMemoria(fresco) {
@@ -2693,6 +2710,8 @@ function atualizarChurrascoNaMemoria(fresco) {
         if (c?.id === fresco.id) Object.assign(c, fresco);
     });
     if (churrascoExibindoModal?.id === fresco.id) detalhesDesatualizados = true;
+    if (churrascoDivisaoAtual?.id === fresco.id && telaAtiva() === 'divisao-section') renderizarDivisao();
+    if (churrascoChecklistAtual?.id === fresco.id && telaAtiva() === 'checklist-section') renderizarChecklist();
 }
 
 async function aplicarNoCalculo(churrascoId, ajustar) {
@@ -2791,19 +2810,19 @@ function responderBaixarCalculo(sim) {
     if (resolver) resolver(sim);
 }
 
-async function ajustarCalculoPelaLista(excessos, desfazerAcao, reducoes = []) {
+async function ajustarCalculoPelaLista(excessos, desfazerAcao, reducoes = [], semDesfazer = false) {
     const churrascoId = churrascoConvidadosAtual.id;
     try {
-        const n = contagemDaLista();
         const feito = await aplicarNoCalculo(churrascoId, convidados => {
-            CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(convidados[campo], n[campo]); });
+            excessos.forEach(e => { convidados[e.campo] = Math.max(convidados[e.campo], e.naLista); });
             reducoes.forEach(r => { convidados[r.campo] = r.para; });
         });
         if (!feito) return;
         restricoesLocais = null;
         await carregarConvidados();
         const mudancas = [...excessos.map(e => `${e.rotulo}: de ${e.noCalculo} para ${e.naLista}`), ...reducoes.map(r => `${r.rotulo}: de ${r.de} para ${r.para}`)].join('; ');
-        avisarCalculoRefeito(`Cálculo atualizado. ${mudancas}.`, churrascoId, feito.antes, desfazerAcao);
+        if (semDesfazer) showToast(`Cálculo atualizado. ${mudancas}.`);
+        else avisarCalculoRefeito(`Cálculo atualizado. ${mudancas}.`, churrascoId, feito.antes, desfazerAcao);
     } catch (e) {
         showToast(`O convidado foi salvo, mas não consegui atualizar o cálculo: ${e.message}`, 'error');
     }
@@ -4111,6 +4130,15 @@ const LIMITE_DESPESAS_EXTRAS = 30;
 
 function htmlDespesasExtras(churras) {
     const itens = (churras.listaDeCompras || []).filter(i => i.avulso);
+    if (itens.length === 0) {
+        return `
+        <div class="divisao-bloco">
+            <button type="button" class="btn secondary-btn" onclick="abrirDespesaExtra()">
+                <span class="material-symbols-outlined" style="font-size: 20px;">add</span> Adicionar despesa extra
+            </button>
+        </div>
+    `;
+    }
     return `
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Despesas extras</span>

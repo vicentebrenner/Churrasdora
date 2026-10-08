@@ -599,7 +599,7 @@ async function definirDicaDoDia() {
 function atualizarEstatisticasPerfil(data) {
     const convidados = data.reduce((acc, c) => {
         const g = c.convidados || {};
-        return acc + (g.homens || 0) + (g.mulheres || 0) + (g.adultosSemAlcool || 0) + (g.criancas || 0);
+        return acc + (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0);
     }, 0);
     const carneKg = data.reduce((acc, c) => acc + (c.totalCarneKg || 0), 0);
     const definir = (id, texto) => {
@@ -716,7 +716,7 @@ function definirDuracaoEvento(horas) {
 
 let salvandoChurrasco = false;
 
-const GRUPO_CONVIDADOS = ['qtdHomens', 'qtdMulheres', 'qtdCriancas', 'qtdAdultosSemAlcool'];
+const GRUPO_CONVIDADOS = ['qtdHomens', 'qtdMulheres', 'qtdCriancas'];
 
 function limparErrosFormulario() {
     document.querySelectorAll('#churrasco-form .campo-erro').forEach(el => el.remove());
@@ -755,17 +755,12 @@ function validarFormularioChurrasco(payload, totalPessoas) {
         erros.push(marcarErroFormulario('nome', [nome], nome.closest('.input-field'), 'Informe o nome do churrasco.'));
     }
 
-    const veg = porId('qtdNaoComemCarne');
-    const camposGrupo = [...GRUPO_CONVIDADOS.map(porId), veg];
+    const camposGrupo = GRUPO_CONVIDADOS.map(porId);
     const cartaoConvidados = porId('qtdHomens').closest('.section-card');
     if (totalPessoas === 0) {
         erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'Informe pelo menos 1 convidado.'));
     } else if (totalPessoas > 1000) {
         erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'O máximo é 1.000 convidados.'));
-    }
-
-    if (totalPessoas > 0 && payload.convidados.naoComemCarne > totalPessoas) {
-        erros.push(marcarErroFormulario('veg', [veg], veg.closest('.input-field'), 'Não pode passar do total de convidados.'));
     }
 
     if (erros.length === 0) return true;
@@ -785,16 +780,11 @@ function limparErroFormulario(chave) {
     document.getElementById(`erro-${chave}`)?.remove();
 }
 
-// Corrigir um campo tira a marca de erro dele (mexer nos convidados também limpa o aviso do total e o dos vegetarianos).
+// Corrigir um campo tira a marca de erro dele (mexer nos convidados também limpa o aviso do total).
 document.getElementById('churrasco-form')?.addEventListener('input', evento => {
     const campo = evento.target;
     if (GRUPO_CONVIDADOS.includes(campo.id)) {
         limparErroFormulario('convidados');
-        limparErroFormulario('veg');
-        return;
-    }
-    if (campo.id === 'qtdNaoComemCarne') {
-        limparErroFormulario('veg');
         return;
     }
     const aviso = campo.getAttribute && campo.getAttribute('aria-describedby');
@@ -804,6 +794,10 @@ document.getElementById('churrasco-form')?.addEventListener('input', evento => {
 async function criarChurrasco(e) {
     e.preventDefault();
     
+    const homens = parseInt(document.getElementById('qtdHomens').value) || 0;
+    const mulheres = parseInt(document.getElementById('qtdMulheres').value) || 0;
+    const criancas = parseInt(document.getElementById('qtdCriancas').value) || 0;
+    const anteriores = churrascosCarregados.find(c => c.id === churrascoEditandoId)?.convidados;
     const payload = {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
@@ -811,11 +805,11 @@ async function criarChurrasco(e) {
         horarioEvento: normalizarHora(document.getElementById('horarioEvento').value) || null,
         duracaoHoras: duracaoDoSlider(),
         convidados: {
-            homens: parseInt(document.getElementById('qtdHomens').value) || 0,
-            mulheres: parseInt(document.getElementById('qtdMulheres').value) || 0,
-            criancas: parseInt(document.getElementById('qtdCriancas').value) || 0,
-            adultosSemAlcool: parseInt(document.getElementById('qtdAdultosSemAlcool').value) || 0,
-            naoComemCarne: parseInt(document.getElementById('qtdNaoComemCarne').value) || 0
+            homens,
+            mulheres,
+            criancas,
+            naoBebemAlcool: Math.min(anteriores?.naoBebemAlcool || 0, homens + mulheres),
+            naoComemCarne: Math.min(anteriores?.naoComemCarne || 0, homens + mulheres + criancas)
         },
         configuracao: {
             cortesBovinos: obterSelecionados('bovino'),
@@ -837,7 +831,7 @@ async function criarChurrasco(e) {
 
     const btn = document.getElementById('btn-submit-churras');
 
-    const totalPessoas = payload.convidados.homens + payload.convidados.mulheres + payload.convidados.criancas + payload.convidados.adultosSemAlcool;
+    const totalPessoas = homens + mulheres + criancas;
     if (!validarFormularioChurrasco(payload, totalPessoas)) return;
 
     if (salvandoChurrasco) return;
@@ -931,8 +925,6 @@ function editarChurrasco(id) {
     document.getElementById('qtdHomens').value = churras.convidados.homens || '';
     document.getElementById('qtdMulheres').value = churras.convidados.mulheres || '';
     document.getElementById('qtdCriancas').value = churras.convidados.criancas || '';
-    document.getElementById('qtdAdultosSemAlcool').value = churras.convidados.adultosSemAlcool || '';
-    document.getElementById('qtdNaoComemCarne').value = churras.convidados.naoComemCarne || '';
 
     document.querySelectorAll('#churrasco-form input[type="checkbox"]').forEach(cb => cb.checked = false);
 
@@ -1817,30 +1809,6 @@ function registrarUsoCombo(id) {
     }).catch(() => {});
 }
 
-let infoAdultosSemAlcoolJaMostrado = false;
-
-function mostrarInfoAdultosSemAlcool() {
-    if (infoAdultosSemAlcoolJaMostrado) return;
-    infoAdultosSemAlcoolJaMostrado = true;
-    document.getElementById('info-adultos-sem-alcool-modal').classList.add('active');
-}
-
-function fecharInfoAdultosSemAlcool() {
-    document.getElementById('info-adultos-sem-alcool-modal').classList.remove('active');
-}
-
-let infoNaoComemCarneJaMostrado = false;
-
-function mostrarInfoNaoComemCarne() {
-    if (infoNaoComemCarneJaMostrado) return;
-    infoNaoComemCarneJaMostrado = true;
-    document.getElementById('info-nao-come-carne-modal').classList.add('active');
-}
-
-function fecharInfoNaoComemCarne() {
-    document.getElementById('info-nao-come-carne-modal').classList.remove('active');
-}
-
 let churrascoParaDeletarId = null;
 
 function abrirConfirmacao(id, nomeEvento) {
@@ -1925,9 +1893,8 @@ function abrirDetalhes(churras) {
                 ${[
                     churras.convidados.homens > 0 ? `${churras.convidados.homens} Homens` : null,
                     churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
-                    churras.convidados.criancas > 0 ? `${churras.convidados.criancas} Crianças` : null,
-                    churras.convidados.adultosSemAlcool > 0 ? `${churras.convidados.adultosSemAlcool} não bebem álcool` : null
-                ].filter(Boolean).join(', ')}${churras.convidados.naoComemCarne > 0 ? ` (${churras.convidados.naoComemCarne} não comem carne)` : ''}
+                    churras.convidados.criancas > 0 ? `${churras.convidados.criancas} Crianças` : null
+                ].filter(Boolean).join(', ')}${textoRestricoes(churras.convidados)}
             </div>
         </div>
 
@@ -2508,6 +2475,8 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     churrascoConvidadosAtual = churras;
     convidadosLista = [];
     convidadosListaPronta = false;
+    restricoesLocais = null;
+    document.getElementById('convidados-restricoes').hidden = true;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
     reiniciarFiltroConvidados();
@@ -2681,17 +2650,19 @@ const CAMPOS_CALCULO = [
     { campo: 'homens', rotulo: 'Homens' },
     { campo: 'mulheres', rotulo: 'Mulheres' },
     { campo: 'criancas', rotulo: 'Crianças' },
-    { campo: 'adultosSemAlcool', rotulo: 'Sem álcool' },
+    { campo: 'naoBebemAlcool', rotulo: 'Não bebem álcool' },
     { campo: 'naoComemCarne', rotulo: 'Não comem carne' }
 ];
 
 function contagemDe(lista) {
-    const contagem = { homens: 0, mulheres: 0, criancas: 0, adultosSemAlcool: 0, naoComemCarne: 0 };
+    const contagem = { homens: 0, mulheres: 0, criancas: 0, naoBebemAlcool: 0, naoComemCarne: 0 };
     lista.forEach(c => {
         if (c.tipo === 2) contagem.criancas++;
-        else if (c.naoBebeAlcool) contagem.adultosSemAlcool++;
-        else if (c.tipo === 1) contagem.mulheres++;
-        else contagem.homens++;
+        else {
+            if (c.tipo === 1) contagem.mulheres++;
+            else contagem.homens++;
+            if (c.naoBebeAlcool) contagem.naoBebemAlcool++;
+        }
         if (c.naoComeCarne) contagem.naoComemCarne++;
     });
     return contagem;
@@ -2748,46 +2719,55 @@ function atualizarChurrascoNaMemoria(fresco) {
     if (churrascoExibindoModal?.id === fresco.id) detalhesDesatualizados = true;
 }
 
+async function aplicarNoCalculo(churrascoId, ajustar) {
+    const atual = await chamarApiChurrasco(`/${churrascoId}`);
+    if (!atual) return null;
+
+    const convidados = {};
+    CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = atual.convidados[campo] || 0; });
+    ajustar(convidados);
+
+    const c = atual.configuracao;
+    const corpo = {
+        nomeEvento: atual.nomeEvento,
+        localEvento: atual.localEvento,
+        dataEvento: atual.dataEvento,
+        isNoite: atual.isNoite,
+        horarioEvento: atual.horarioEvento,
+        duracaoHoras: atual.duracaoHoras,
+        convidados,
+        configuracao: {
+            cortesBovinos: c.cortesBovinos || [],
+            cortesSuinos: c.cortesSuinos || [],
+            cortesFrango: c.cortesFrango || [],
+            cortesCordeiro: c.cortesCordeiro || [],
+            petiscos: c.petiscos || [],
+            calcularCarvao: c.calcularCarvao,
+            bebidas: c.bebidas || [],
+            itensExtras: c.itensExtras || [],
+            molhos: c.molhos || [],
+            temperos: c.temperos || [],
+            produtosGenericos: c.produtosGenericos || [],
+            margemExtra: c.margemExtra || 0
+        }
+    };
+    if (!(await chamarApiChurrasco(`/${churrascoId}`, 'PUT', corpo))) return null;
+
+    const fresco = await chamarApiChurrasco(`/${churrascoId}`);
+    if (!fresco) return null;
+    atualizarChurrascoNaMemoria(fresco);
+    carregarHistorico();
+    return fresco;
+}
+
 async function ajustarCalculoPelaLista() {
-    const churras = churrascoConvidadosAtual;
     try {
-        const atual = await chamarApiChurrasco(`/${churras.id}`);
-        if (!atual) return;
-
         const n = contagemDaLista();
-        const convidados = {};
-        CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(atual.convidados[campo] || 0, n[campo]); });
-
-        const c = atual.configuracao;
-        const corpo = {
-            nomeEvento: atual.nomeEvento,
-            localEvento: atual.localEvento,
-            dataEvento: atual.dataEvento,
-            isNoite: atual.isNoite,
-            horarioEvento: atual.horarioEvento,
-            duracaoHoras: atual.duracaoHoras,
-            convidados,
-            configuracao: {
-                cortesBovinos: c.cortesBovinos || [],
-                cortesSuinos: c.cortesSuinos || [],
-                cortesFrango: c.cortesFrango || [],
-                cortesCordeiro: c.cortesCordeiro || [],
-                petiscos: c.petiscos || [],
-                calcularCarvao: c.calcularCarvao,
-                bebidas: c.bebidas || [],
-                itensExtras: c.itensExtras || [],
-                molhos: c.molhos || [],
-                temperos: c.temperos || [],
-                produtosGenericos: c.produtosGenericos || [],
-                margemExtra: c.margemExtra || 0
-            }
-        };
-        if (!(await chamarApiChurrasco(`/${churras.id}`, 'PUT', corpo))) return;
-
-        const fresco = await chamarApiChurrasco(`/${churras.id}`);
+        const fresco = await aplicarNoCalculo(churrascoConvidadosAtual.id, convidados => {
+            CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(convidados[campo], n[campo]); });
+        });
         if (!fresco) return;
-        atualizarChurrascoNaMemoria(fresco);
-        carregarHistorico();
+        restricoesLocais = null;
         await carregarConvidados();
         showToast('Cálculo ajustado. A lista de compras foi atualizada.');
     } catch (e) {
@@ -2795,6 +2775,109 @@ async function ajustarCalculoPelaLista() {
     }
 }
 
+function textoRestricoes(g) {
+    const partes = [
+        g.naoBebemAlcool > 0 ? `${g.naoBebemAlcool} não ${g.naoBebemAlcool === 1 ? 'bebe' : 'bebem'} álcool` : null,
+        g.naoComemCarne > 0 ? `${g.naoComemCarne} não ${g.naoComemCarne === 1 ? 'come' : 'comem'} carne` : null
+    ].filter(Boolean);
+    return partes.length ? ` (${partes.join(', ')})` : '';
+}
+
+const RESTRICOES = [
+    { campo: 'naoComemCarne', rotulo: 'Não comem carne', icone: 'grass' },
+    { campo: 'naoBebemAlcool', rotulo: 'Não bebem álcool', icone: 'no_drinks' }
+];
+
+let restricoesLocais = null;
+let timerRestricoes = null;
+let salvandoRestricoes = false;
+let restricoesPendentes = false;
+let restricoesAgendadas = false;
+
+function valorRestricao(campo) {
+    return restricoesLocais?.[campo] ?? churrascoConvidadosAtual.convidados[campo] ?? 0;
+}
+
+function tetoRestricao(campo) {
+    const c = churrascoConvidadosAtual.convidados;
+    const adultos = (c.homens || 0) + (c.mulheres || 0);
+    return campo === 'naoBebemAlcool' ? adultos : adultos + (c.criancas || 0);
+}
+
+function htmlRestricao({ campo, rotulo, icone }) {
+    const valor = valorRestricao(campo);
+    const marcados = contagemDaLista()[campo];
+    return `
+        <div class="restricao-linha">
+            <span class="restricao-icone" aria-hidden="true"><span class="material-symbols-outlined">${icone}</span></span>
+            <div class="restricao-texto">
+                <strong>${rotulo}</strong>
+                <span class="restricao-sub">${marcados} ${marcados === 1 ? 'marcado' : 'marcados'} na lista</span>
+            </div>
+            <div class="restricao-stepper">
+                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', -1)" aria-label="Diminuir: ${rotulo}" ${valor <= marcados ? 'disabled' : ''}>
+                    <span class="material-symbols-outlined">remove</span>
+                </button>
+                <output class="restricao-valor" aria-live="polite">${valor}</output>
+                <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', 1)" aria-label="Aumentar: ${rotulo}" ${valor >= tetoRestricao(campo) ? 'disabled' : ''}>
+                    <span class="material-symbols-outlined">add</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function renderizarRestricoes() {
+    const bloco = document.getElementById('convidados-restricoes');
+    if (!churrascoConvidadosAtual || !convidadosListaPronta) {
+        bloco.hidden = true;
+        return;
+    }
+    document.getElementById('convidados-restricoes-lista').innerHTML = RESTRICOES.map(htmlRestricao).join('');
+    bloco.hidden = false;
+}
+
+function ajustarRestricao(campo, passo) {
+    const atual = valorRestricao(campo);
+    if (passo < 0 && atual <= contagemDaLista()[campo]) return;
+    if (passo > 0 && atual >= tetoRestricao(campo)) return;
+
+    restricoesLocais = {
+        naoBebemAlcool: valorRestricao('naoBebemAlcool'),
+        naoComemCarne: valorRestricao('naoComemCarne'),
+        [campo]: atual + passo
+    };
+    renderizarRestricoes();
+    restricoesAgendadas = true;
+    clearTimeout(timerRestricoes);
+    timerRestricoes = setTimeout(salvarRestricoes, 700);
+}
+
+async function salvarRestricoes() {
+    restricoesAgendadas = false;
+    if (salvandoRestricoes) {
+        restricoesPendentes = true;
+        return;
+    }
+    salvandoRestricoes = true;
+    try {
+        let salvou = false;
+        do {
+            restricoesPendentes = false;
+            if (!restricoesLocais) break;
+            const alvo = { ...restricoesLocais };
+            await aplicarNoCalculo(churrascoConvidadosAtual.id, convidados => Object.assign(convidados, alvo));
+            salvou = true;
+        } while (restricoesPendentes);
+        if (salvou) showToast('Cálculo atualizado. A lista de compras foi refeita.');
+    } catch (e) {
+        showToast(`Não consegui atualizar o cálculo: ${e.message}`, 'error');
+    } finally {
+        salvandoRestricoes = false;
+        if (!restricoesAgendadas) restricoesLocais = null;
+        renderizarRestricoes();
+    }
+}
 
 function htmlEstatisticaConvidados(rotulo, valor, total, icone) {
     const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
@@ -2808,7 +2891,7 @@ function htmlEstatisticaConvidados(rotulo, valor, total, icone) {
     `;
 }
 
-const GRUPOS_NOMEADOS = CAMPOS_CALCULO.filter(({ campo }) => campo !== 'naoComemCarne');
+const GRUPOS_NOMEADOS = CAMPOS_CALCULO.slice(0, 3);
 
 const TEXTO_VAZIO_POR_TIPO = [
     { campo: 'homens', singular: 'homem', plural: 'homens' },
@@ -2864,6 +2947,7 @@ function atualizarResumoConvidados() {
     const progresso = htmlProgressoNomes();
     document.getElementById('convidados-progresso-grade').innerHTML = progresso;
     document.getElementById('convidados-progresso').hidden = progresso === '';
+    renderizarRestricoes();
 
     if (telaAtiva() === 'divisao-section') renderizarDivisao();
 }
@@ -3627,22 +3711,24 @@ const reais = valor => `R$ ${formatarMoeda(valor)}`;
 // Quem paga cada parte: carne só quem paga e come carne; álcool só quem paga e bebe; o resto, todo mundo que paga.
 function calcularDivisao(churras, nomeados = []) {
     const c = churras.convidados;
-    const naoPagam = { homens: 0, mulheres: 0, adultosSemAlcool: 0, criancas: 0 };
-    nomeados.filter(g => g.naoPaga).forEach(g => {
-        if (g.tipo === 2) naoPagam.criancas++;
-        else if (g.naoBebeAlcool) naoPagam.adultosSemAlcool++;
-        else if (g.tipo === 1) naoPagam.mulheres++;
-        else naoPagam.homens++;
+    const naoPagam = { homens: 0, mulheres: 0, criancas: 0 };
+    const foraDaConta = { naoBebem: 0, naoComem: 0 };
+    nomeados.forEach(g => {
+        const fora = g.naoPaga || (g.tipo === 2 && !churras.cobrarCriancas);
+        if (g.naoPaga) naoPagam[g.tipo === 2 ? 'criancas' : g.tipo === 1 ? 'mulheres' : 'homens']++;
+        if (!fora) return;
+        if (g.tipo !== 2 && g.naoBebeAlcool) foraDaConta.naoBebem++;
+        if (g.naoComeCarne) foraDaConta.naoComem++;
     });
     const paga = campo => Math.max(0, (c[campo] || 0) - naoPagam[campo]);
 
     const homens = paga('homens');
     const mulheres = paga('mulheres');
-    const semAlcool = paga('adultosSemAlcool');
     const criancasPagantes = churras.cobrarCriancas ? paga('criancas') : 0;
-    const pagantes = homens + mulheres + semAlcool + criancasPagantes;
-    const bebedores = homens + mulheres;
-    const vegetarianos = Math.min(c.naoComemCarne || 0, pagantes);
+    const pagantes = homens + mulheres + criancasPagantes;
+    const adultosPagantes = homens + mulheres;
+    const bebedores = adultosPagantes - Math.min(adultosPagantes, Math.max(0, (c.naoBebemAlcool || 0) - foraDaConta.naoBebem));
+    const vegetarianos = Math.min(pagantes, Math.max(0, (c.naoComemCarne || 0) - foraDaConta.naoComem));
     const comemCarne = pagantes - vegetarianos;
 
     const itens = churras.listaDeCompras || [];
@@ -5262,7 +5348,6 @@ async function abrirExportacaoWhatsApp() {
     if (c.convidados.homens > 0) convidados.push(`${c.convidados.homens} Homens`);
     if (c.convidados.mulheres > 0) convidados.push(`${c.convidados.mulheres} Mulheres`);
     if (c.convidados.criancas > 0) convidados.push(`${c.convidados.criancas} Crianças`);
-    if (c.convidados.adultosSemAlcool > 0) convidados.push(`${c.convidados.adultosSemAlcool} não bebem álcool`);
     
     let itensStr = '';
     ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
@@ -5276,8 +5361,7 @@ async function abrirExportacaoWhatsApp() {
     texto += `📅 Data: ${dataStr}\n`;
     texto += `⏰ Horário: ${horario}\n`;
     texto += `📍 Local: ${local}\n\n`;
-    const semCarne = c.convidados.naoComemCarne > 0 ? ` (${c.convidados.naoComemCarne} não comem carne)` : '';
-    texto += `👥 Pessoas: ${convidados.join(', ')}${semCarne}\n\n`;
+    texto += `👥 Pessoas: ${convidados.join(', ')}${textoRestricoes(c.convidados)}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
     texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;
     if (c.dividirConta === false) {
@@ -5337,17 +5421,15 @@ function formatarDataAgenda(ms, comHora) {
 function descricaoDaAgenda(c) {
     const g = c.convidados || {};
     const plural = (n, singular, pluralTexto) => `${n} ${n === 1 ? singular : pluralTexto}`;
-    const total = (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0) + (g.adultosSemAlcool || 0);
+    const total = (g.homens || 0) + (g.mulheres || 0) + (g.criancas || 0);
     const grupos = [
         g.homens > 0 ? plural(g.homens, 'homem', 'homens') : null,
         g.mulheres > 0 ? plural(g.mulheres, 'mulher', 'mulheres') : null,
-        g.criancas > 0 ? plural(g.criancas, 'criança', 'crianças') : null,
-        g.adultosSemAlcool > 0 ? `${g.adultosSemAlcool} sem álcool` : null
+        g.criancas > 0 ? plural(g.criancas, 'criança', 'crianças') : null
     ].filter(Boolean).join(', ');
-    const semCarne = g.naoComemCarne > 0 ? ` (${plural(g.naoComemCarne, 'vegetariano/vegano', 'vegetarianos/veganos')})` : '';
 
     const linhas = ['Churrasco planejado no Churrasdora.', ''];
-    if (total > 0) linhas.push(`👥 ${plural(total, 'convidado', 'convidados')}: ${grupos}${semCarne}`);
+    if (total > 0) linhas.push(`👥 ${plural(total, 'convidado', 'convidados')}: ${grupos}${textoRestricoes(g)}`);
 
     const carnes = calcularResumoCarnes(c.listaDeCompras || []);
     if (carnes.length > 0) {

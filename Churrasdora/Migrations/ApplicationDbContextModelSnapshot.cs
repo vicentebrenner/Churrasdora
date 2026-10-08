@@ -245,9 +245,6 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<int>("AdultosSemAlcool")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Criancas")
                         .HasColumnType("integer");
 
@@ -258,6 +255,9 @@ namespace Churrasdora.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Mulheres")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaoBebemAlcool")
                         .HasColumnType("integer");
 
                     b.Property<int>("NaoComemCarne")

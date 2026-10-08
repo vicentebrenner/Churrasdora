@@ -4785,23 +4785,11 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
     }
 }
 
-.guests-grid-extra {
-    margin-top: 16px;
-}
-.guests-grid:not(.guests-grid-extra) {
+.guests-grid {
     grid-template-columns: repeat(3, 1fr);
 }
-@media (max-width: 600px) {
-    .guests-grid-extra {
-        margin-top: 10px;
-    }
-}
 @media (max-width: 420px) {
-    .guests-grid-extra label {
-        min-height: 2.4em;
-        line-height: 1.2;
-    }
-    .guests-grid:not(.guests-grid-extra) .input-field input {
+    .guests-grid .input-field input {
         padding-left: 12px;
         padding-right: 12px;
     }
@@ -5812,4 +5800,74 @@ body.light-theme .convidado-tag-naopaga {
 .divisao-recebido .checklist-progress-bar {
     flex: none;
     height: 10px;
+}
+
+.convidados-restricoes {
+    margin-bottom: 20px;
+}
+
+.convidados-restricoes[hidden] {
+    display: none;
+}
+
+.convidados-restricoes-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+}
+
+.restricao-linha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+}
+
+.restricao-icone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-primary);
+}
+
+.restricao-texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.restricao-texto strong {
+    font-size: 14px;
+}
+
+.restricao-sub {
+    font-size: 12px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.restricao-stepper {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.restricao-valor {
+    min-width: 28px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.restricao-stepper .icon-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }

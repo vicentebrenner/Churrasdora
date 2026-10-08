@@ -690,20 +690,23 @@ function visualizarChurrasco(id) {
         cardapio = 'Nenhum item registrado.\n';
     }
 
-    const totalAdultos = c.convidados.homens + c.convidados.mulheres + c.convidados.adultosSemAlcool;
+    const totalAdultos = c.convidados.homens + c.convidados.mulheres;
     const valorPorPessoa = totalAdultos > 0 ? formatarMoeda(c.valorTotal / totalAdultos) : '0,00';
 
     const pessoasArr = [];
     if (c.convidados.homens > 0) pessoasArr.push(`${c.convidados.homens} Homens`);
     if (c.convidados.mulheres > 0) pessoasArr.push(`${c.convidados.mulheres} Mulheres`);
     if (c.convidados.criancas > 0) pessoasArr.push(`${c.convidados.criancas} Crianças`);
-    if (c.convidados.adultosSemAlcool > 0) pessoasArr.push(`${c.convidados.adultosSemAlcool} não bebem álcool`);
+    const restricoes = [
+        c.convidados.naoBebemAlcool > 0 ? `${c.convidados.naoBebemAlcool} não bebem álcool` : null,
+        c.convidados.naoComemCarne > 0 ? `${c.convidados.naoComemCarne} não comem carne` : null
+    ].filter(Boolean);
 
     let texto = `🔥 ${escapeHtml(c.nomeEvento)} 🔥\n
 📅 Data: ${dataFormatada}
 ⏰ Horário: ${horario}
 📍 Local: ${c.localEvento ? escapeHtml(c.localEvento) : 'Não definido'}\n
-👥 Pessoas: ${pessoasArr.join(', ')}\n
+👥 Pessoas: ${pessoasArr.join(', ')}${restricoes.length ? ` (${restricoes.join(', ')})` : ''}\n
 🍖 CARDÁPIO:
 ${cardapio}
 💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal || 0)}

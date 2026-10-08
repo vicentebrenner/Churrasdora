@@ -12,7 +12,6 @@ namespace Churrasdora.Business.Services
     public class CalculadoraService : ICalculadoraService
     {
         private const double ConsumoHomem = 0.5;
-        private const double ConsumoAdultoSemAlcool = 0.4;
         private const double ConsumoMulher = 0.3;
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
@@ -37,7 +36,6 @@ namespace Churrasdora.Business.Services
         private const double PesoMedioLeitaoKg = 7.0;
 
         private const double PaoPorHomem = 3;
-        private const double PaoPorAdultoSemAlcool = 2;
         private const double PaoPorMulher = 2;
         private const double PaoPorCrianca = 1;
         private const double PrecoPadrao = 30.00;
@@ -245,7 +243,6 @@ namespace Churrasdora.Business.Services
                 {
                     // Preço fixo de R$1,00 (não vem do scraper).
                     double qtd = ((convidados.Homens * PaoPorHomem) +
-                                  (convidados.AdultosSemAlcool * PaoPorAdultoSemAlcool) +
                                   (convidados.Mulheres * PaoPorMulher) +
                                   (convidados.Criancas * PaoPorCrianca)) * fatorMargem;
                     double valor = qtd * 1.00;
@@ -388,8 +385,7 @@ namespace Churrasdora.Business.Services
 
                 if (nomeBebida == "Cerveja")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
-                    if (publico == 0) publico = totalPessoas;
+                    int publico = PublicoAlcool(convidados, totalPessoas);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoCervejaPorAdultoMl * fatorBebida;
@@ -400,8 +396,8 @@ namespace Churrasdora.Business.Services
                 {
                     if (totalPessoas == 0) continue;
 
-                    // Taxa reduzida pra quem já bebe álcool (Homens+Mulheres); taxa cheia pro resto.
-                    int adultosQueBebem = convidados.Homens + convidados.Mulheres;
+                    // Taxa reduzida pra quem já bebe álcool; taxa cheia pro resto.
+                    int adultosQueBebem = convidados.CalcularBebedores();
                     int restante = totalPessoas - adultosQueBebem;
                     double totalMl = ((adultosQueBebem * ConsumoAguaReduzidoPorPessoaMl) +
                                        (restante * ConsumoAguaPorPessoaMl)) * fatorBebida;
@@ -420,7 +416,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Refrigerante")
                 {
-                    int publico = convidados.Criancas + convidados.AdultosSemAlcool;
+                    int publico = convidados.Criancas + convidados.NaoBebemAlcool;
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
@@ -442,8 +438,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Vinho")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
-                    if (publico == 0) publico = totalPessoas;
+                    int publico = PublicoAlcool(convidados, totalPessoas);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoVinhoPorAdultoMl * fatorBebida;
@@ -505,8 +500,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Ice")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
-                    if (publico == 0) publico = totalPessoas;
+                    int publico = PublicoAlcool(convidados, totalPessoas);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoIcePorAdultoMl * fatorBebida;
@@ -523,8 +517,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Chopp")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
-                    if (publico == 0) publico = totalPessoas;
+                    int publico = PublicoAlcool(convidados, totalPessoas);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoChoppPorAdultoMl * fatorBebida;
@@ -533,8 +526,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Beats")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
-                    if (publico == 0) publico = totalPessoas;
+                    int publico = PublicoAlcool(convidados, totalPessoas);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorBebida;
@@ -699,8 +691,8 @@ namespace Churrasdora.Business.Services
             {
                 double pessoas = produto.Publico switch
                 {
-                    PublicoProduto.Adultos => convidados.Homens + convidados.Mulheres,
-                    PublicoProduto.CriancasESemAlcool => convidados.Criancas + convidados.AdultosSemAlcool,
+                    PublicoProduto.Adultos => produto.Alcoolico ? convidados.CalcularBebedores() : convidados.Homens + convidados.Mulheres,
+                    PublicoProduto.CriancasESemAlcool => convidados.Criancas + convidados.NaoBebemAlcool,
                     _ => totalPessoas
                 };
                 if (pessoas == 0) pessoas = totalPessoas;
@@ -762,6 +754,13 @@ namespace Churrasdora.Business.Services
             }
         }
 
+        private static int PublicoAlcool(Convidados c, int totalPessoas)
+        {
+            int bebedores = c.CalcularBebedores();
+            if (bebedores > 0) return bebedores;
+            return c.NaoBebemAlcool > 0 ? 0 : totalPessoas;
+        }
+
         private static double FracaoQueComeCarne(Convidados c)
         {
             int total = c.CalcularTotalPessoas();
@@ -772,7 +771,6 @@ namespace Churrasdora.Business.Services
         private double CalcularPesoTotal(Convidados c)
         {
             return ((c.Homens * ConsumoHomem) +
-                    (c.AdultosSemAlcool * ConsumoAdultoSemAlcool) +
                     (c.Mulheres * ConsumoMulher) +
                     (c.Criancas * ConsumoCrianca));
         }

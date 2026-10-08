@@ -6126,18 +6126,13 @@ body.light-theme .divisao-pessoa-status.extra {
 }
 
 #btn-pix-remover {
-    width: 100%;
     white-space: nowrap;
     color: var(--md-sys-color-error);
 }
 
 @media (min-width: 601px) {
-    #pix-modal .modal-footer {
-        flex-wrap: wrap;
-    }
-
     #btn-pix-remover {
-        order: 3;
         flex: 0 0 auto;
+        margin-right: auto;
     }
 }

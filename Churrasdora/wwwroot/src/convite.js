@@ -52,7 +52,7 @@ async function copiarLinkConvite(churrascoId) {
 
 function htmlBotaoCopiarConvite(churrascoId) {
     return `<button type="button" class="btn secondary-btn convite-copiar" onclick="copiarLinkConvite('${churrascoId}')">
-        <span class="material-symbols-outlined" aria-hidden="true">link</span> Copiar link para confirmar presença
+        <span class="material-symbols-outlined" aria-hidden="true">link</span><span class="convite-copiar-texto">Copiar link para confirmar presença</span>
     </button>`;
 }
 
@@ -83,12 +83,14 @@ function htmlBlocoConvite(churrascoId) {
     const pendentes = estado.pendentes;
     return `
         <span class="convidado-bloco-titulo">Lista de presença</span>
-        ${htmlBotaoCopiarConvite(churrascoId)}
-        ${estado.token ? `
-        <div class="convite-acoes">
-            <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">Gerar novo link</button>
-            <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('desativar', '${churrascoId}')">Desativar link</button>
-        </div>` : ''}
+        <div class="convite-linha">
+            ${htmlBotaoCopiarConvite(churrascoId)}
+            ${estado.token ? `
+            <div class="convite-acoes">
+                <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">Gerar novo link</button>
+                <button type="button" class="btn text-btn" onclick="abrirConfirmarConvite('desativar', '${churrascoId}')">Desativar link</button>
+            </div>` : ''}
+        </div>
         ${pendentes.length === 0 ? '' : `
         <span class="convidado-bloco-titulo convite-pendentes-titulo">Aguardando aprovação (${pendentes.length})</span>
         ${pendentes.map(p => htmlPendenteConvite(churrascoId, p)).join('')}`}`;

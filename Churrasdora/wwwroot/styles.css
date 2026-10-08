@@ -6606,3 +6606,33 @@ body.light-theme .pix-qr-cor {
     height: 18px;
     accent-color: var(--md-sys-color-primary);
 }
+
+.convite-linha {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.convite-copiar {
+    min-height: 52px;
+    padding: 10px 16px;
+    line-height: 1.25;
+}
+
+.convite-copiar-texto {
+    text-align: center;
+    text-wrap: balance;
+}
+
+@media (min-width: 601px) {
+    .convite-linha {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+    }
+
+    .convite-copiar {
+        width: auto;
+    }
+}

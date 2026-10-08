@@ -9,40 +9,54 @@
     <meta name="theme-color" content="#161211">
     <title>Confirme sua presença | Churrasdora</title>
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="convidado.css?v=1.0.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=arrow_forward,calendar_month,check_circle,eco,error,hourglass_top,location_on,no_drinks,outdoor_grill,schedule&display=block">
+    <link rel="stylesheet" href="convidado.css?v=1.1.0">
 </head>
 <body>
     <main class="cv">
-        <header class="cv-marca"><span aria-hidden="true">🔥</span> Churrasdora</header>
+        <header class="cv-topo">
+            <a class="cv-marca" href="./" aria-label="Conhecer o Churrasdora">
+                <span class="material-symbols-outlined cv-logo" aria-hidden="true">outdoor_grill</span>
+                <span>Churrasdora</span>
+            </a>
+            <a class="cv-app-link" href="./">Abrir o app <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+        </header>
 
-        <section id="cv-carregando" class="cv-card" aria-live="polite">
+        <section id="cv-carregando" class="cv-card cv-centro" aria-live="polite">
+            <span class="material-symbols-outlined cv-girando" aria-hidden="true">hourglass_top</span>
             <p>Carregando...</p>
             <p id="cv-demora" class="cv-nota" hidden>Pode levar alguns segundos na primeira vez.</p>
         </section>
 
-        <section id="cv-erro" class="cv-card" hidden>
+        <section id="cv-erro" class="cv-card cv-centro" hidden>
+            <span class="material-symbols-outlined cv-icone-erro" aria-hidden="true">error</span>
             <h1>Link indisponível</h1>
             <p id="cv-erro-texto"></p>
         </section>
 
-        <section id="cv-evento" class="cv-card" hidden>
+        <section id="cv-evento" class="cv-hero" hidden>
             <p class="cv-rotulo">Você foi convidado para</p>
             <h1 id="cv-nome-evento"></h1>
             <ul class="cv-detalhes">
-                <li id="cv-data" hidden></li>
-                <li id="cv-hora" hidden></li>
-                <li id="cv-local" hidden></li>
+                <li id="cv-data" hidden><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span class="cv-detalhe-texto"></span></li>
+                <li id="cv-hora" hidden><span class="material-symbols-outlined" aria-hidden="true">schedule</span><span class="cv-detalhe-texto"></span></li>
+                <li id="cv-local" hidden><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span class="cv-detalhe-texto"></span></li>
             </ul>
         </section>
 
         <form id="cv-form" class="cv-card" hidden novalidate>
             <h2>Confirme sua presença</h2>
 
-            <label class="cv-campo" for="cv-nome">Seu nome</label>
-            <input type="text" id="cv-nome" maxlength="60" autocomplete="name" placeholder="Como o anfitrião te conhece">
+            <div class="cv-grupo">
+                <label class="cv-campo" for="cv-nome">Seu nome</label>
+                <input type="text" id="cv-nome" maxlength="60" autocomplete="name">
+            </div>
 
-            <fieldset class="cv-campo">
-                <legend>Você é</legend>
+            <fieldset class="cv-grupo">
+                <legend class="cv-campo">Você é</legend>
                 <div class="cv-segmentado">
                     <label><input type="radio" name="cv-tipo" value="0"><span>Homem</span></label>
                     <label><input type="radio" name="cv-tipo" value="1"><span>Mulher</span></label>
@@ -50,15 +64,28 @@
                 </div>
             </fieldset>
 
-            <label class="cv-opcao"><input type="checkbox" id="cv-nao-carne"><span>Não como carne</span></label>
-            <label class="cv-opcao" id="cv-opcao-alcool"><input type="checkbox" id="cv-nao-alcool"><span>Não bebo álcool</span></label>
+            <div class="cv-grupo">
+                <span class="cv-campo">Preferências</span>
+                <label class="cv-opcao">
+                    <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+                    <span class="cv-opcao-texto">Sou vegetariano / vegano</span>
+                    <input type="checkbox" id="cv-nao-carne" role="switch">
+                    <span class="cv-chave" aria-hidden="true"></span>
+                </label>
+                <label class="cv-opcao" id="cv-opcao-alcool">
+                    <span class="material-symbols-outlined" aria-hidden="true">no_drinks</span>
+                    <span class="cv-opcao-texto">Não bebo álcool</span>
+                    <input type="checkbox" id="cv-nao-alcool" role="switch">
+                    <span class="cv-chave" aria-hidden="true"></span>
+                </label>
+            </div>
 
             <p id="cv-form-erro" class="cv-erro" role="alert" hidden></p>
             <button type="submit" id="cv-enviar" class="cv-botao">Confirmar presença</button>
         </form>
 
-        <section id="cv-status" class="cv-card" hidden aria-live="polite">
-            <div id="cv-status-icone" class="cv-status-icone" aria-hidden="true"></div>
+        <section id="cv-status" class="cv-card cv-centro" hidden aria-live="polite">
+            <span id="cv-status-icone" class="material-symbols-outlined cv-status-icone" aria-hidden="true"></span>
             <h2 id="cv-status-titulo"></h2>
             <p id="cv-status-texto"></p>
             <div class="cv-acoes">
@@ -66,7 +93,16 @@
                 <button type="button" id="cv-atualizar" class="cv-botao cv-botao-sec">Atualizar</button>
             </div>
         </section>
+
+        <aside class="cv-cta">
+            <span class="material-symbols-outlined cv-logo" aria-hidden="true">outdoor_grill</span>
+            <div>
+                <strong>Vai fazer o seu churrasco?</strong>
+                <p>O Churrasdora calcula a carne, divide a conta e organiza a lista de convidados.</p>
+            </div>
+            <a class="cv-botao cv-botao-sec" href="./">Conhecer o app</a>
+        </aside>
     </main>
-    <script src="convidado.js?v=1.0.0"></script>
+    <script src="convidado.js?v=1.1.0"></script>
 </body>
 </html>

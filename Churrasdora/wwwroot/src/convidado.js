@@ -73,10 +73,9 @@
     function preencherEvento(evento) {
         $('cv-nome-evento').textContent = evento.nomeEvento;
         const campos = [['cv-data', dataLegivel(evento.dataEvento)], ['cv-hora', evento.horarioEvento ? `${evento.horarioEvento}h` : ''], ['cv-local', evento.localEvento || '']];
-        const icones = { 'cv-data': '📅 ', 'cv-hora': '⏰ ', 'cv-local': '📍 ' };
         campos.forEach(([id, texto]) => {
             $(id).hidden = !texto;
-            $(id).textContent = texto ? icones[id] + texto : '';
+            $(id).querySelector('.cv-detalhe-texto').textContent = texto;
         });
         document.title = `${evento.nomeEvento} | Confirme sua presença`;
     }
@@ -113,12 +112,13 @@
 
     function mostrarStatus(status, nome) {
         const textos = {
-            pendente: ['⏳', 'Resposta enviada', 'Agora é só aguardar o anfitrião aprovar. Esta página atualiza sozinha.'],
-            aprovado: ['✅', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
-            recusado: ['⚠️', 'Não foi possível confirmar', 'Fale com o anfitrião para entender o motivo.']
+            pendente: ['hourglass_top', 'cv-espera', 'Resposta enviada', 'Agora é só aguardar o anfitrião aprovar. Esta página atualiza sozinha.'],
+            aprovado: ['check_circle', 'cv-ok', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
+            recusado: ['error', 'cv-alerta', 'Não foi possível confirmar', 'Fale com o anfitrião para entender o motivo.']
         };
-        const [icone, titulo, texto] = textos[status] || textos.pendente;
+        const [icone, classe, titulo, texto] = textos[status] || textos.pendente;
         $('cv-status-icone').textContent = icone;
+        $('cv-status-icone').className = `material-symbols-outlined cv-status-icone ${classe}`;
         $('cv-status-titulo').textContent = titulo;
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';

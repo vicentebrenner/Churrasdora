@@ -5563,3 +5563,131 @@ body.light-theme .convidado-marca.ativa {
 .convidados-stat-icone .material-symbols-outlined {
     font-size: 34px;
 }
+
+.convidado-tag-naopaga {
+    background: rgba(100, 181, 246, 0.18);
+    color: #64b5f6;
+}
+
+body.light-theme .convidado-tag-naopaga {
+    background: rgba(21, 101, 192, 0.12);
+    color: #1565c0;
+}
+
+@media (max-width: 400px) {
+    .aba-churrasco {
+        padding: 0 6px;
+        font-size: 13px;
+    }
+
+    .aba-churrasco .material-symbols-outlined {
+        display: none;
+    }
+}
+
+.divisao-bloco {
+    margin-bottom: 16px;
+}
+
+.divisao-nota {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.divisao-pergunta .divisao-nota:first-of-type {
+    margin-top: 0;
+}
+
+.divisao-botoes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.divisao-total-sozinho {
+    margin: 12px 0 4px;
+    font-size: 28px;
+    font-weight: 800;
+}
+
+.divisao-sem-valor {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.divisao-valores {
+    margin-bottom: 16px;
+}
+
+.divisao-perfil {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--md-sys-color-outline);
+    font-size: 15px;
+}
+
+.divisao-perfil strong {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--md-sys-color-primary);
+}
+
+.divisao-progresso {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.divisao-pessoa {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface);
+    border: 1px solid var(--md-sys-color-outline);
+}
+
+.divisao-pessoa-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.divisao-pessoa-nome {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.divisao-voltar-sozinho {
+    margin-top: 8px;
+}
+
+.divisao-resumo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.divisao-pergunta .divisao-bloco {
+    margin-top: 16px;
+    margin-bottom: 0;
+}
+
+.per-person-row #modal-per-person-value {
+    display: inline-flex;
+    align-items: center;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+}

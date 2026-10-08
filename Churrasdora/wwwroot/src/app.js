@@ -93,8 +93,6 @@ let churrascoChecklistAtual = null;
 let detalhesDesatualizados = false;
 let telaVoltarDetalhes = 'history-section';
 let telaVoltarChecklist = 'history-section';
-let incluirCriancasDivisao = false;
-let mostrarDivisaoBebidaAlcoolica = false;
 
 let currentToken = localStorage.getItem('churras_token') || null;
 let currentEmail = localStorage.getItem('churras_email') || null;
@@ -332,6 +330,7 @@ const SECAO_PARA_ABA = {
     'detalhes-section': 'history-section',
     'checklist-section': 'history-section',
     'convidados-section': 'history-section',
+    'divisao-section': 'history-section',
     'profile-section': 'profile-section',
     'combos-section': 'profile-section'
 };
@@ -359,6 +358,7 @@ const TITULO_TELA = {
     'detalhes-section': 'Detalhes',
     'checklist-section': 'Checklist',
     'convidados-section': 'Convidados',
+    'divisao-section': 'Divisão',
     'profile-section': 'Perfil',
     'combos-section': 'Meus combos'
 };
@@ -1901,8 +1901,6 @@ function confirmarDeletar() {
 function abrirDetalhes(churras) {
     telaVoltarDetalhes = telaAtiva();
     churrascoExibindoModal = churras;
-    incluirCriancasDivisao = false;
-    mostrarDivisaoBebidaAlcoolica = false;
     
     document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
 
@@ -1949,15 +1947,9 @@ function abrirDetalhes(churras) {
                 <div class="per-person-row">
                     <div class="per-person-left">
                         <span>Por Pessoa</span>
-                        ${churras.convidados.criancas > 0 ? `
-                        <button type="button" class="child-toggle-btn" id="child-split-toggle" onclick="toggleChildrenInSplit()" data-tooltip="Incluir crianças na conta">
-                            <span class="material-symbols-outlined">family_restroom</span>
-                        </button>
-                        ` : ''}
                     </div>
-                    <button type="button" id="modal-per-person-value" onclick="toggleDivisaoBebidaAlcoolica()">R$\u00A00,00</button>
+                    <button type="button" id="modal-per-person-value" class="clickable" onclick="abrirDivisao(churrascoExibindoModal)">Ver divisão <span class="material-symbols-outlined per-person-chevron">chevron_right</span></button>
                 </div>
-                <div id="modal-per-person-detalhe" class="per-person-detalhe" style="display: none;"></div>
             </div>
         </div>
     `;
@@ -2108,7 +2100,6 @@ async function confirmarAjustarPeso() {
     }
 }
 
-// Não chama abrirDetalhes() de novo -- resetaria o toggle "incluir crianças na divisão".
 function renderizarListaComprasDetalhes() {
     const churras = churrascoExibindoModal;
     if (!churras) return;
@@ -2127,8 +2118,6 @@ function renderizarListaComprasDetalhes() {
     churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
     const totalEl = document.getElementById('modal-total-estimado');
     if (totalEl) totalEl.textContent = `R$\u00A0${formatarMoeda(churras.valorTotal)}`;
-
-    atualizarValorDivisaoPessoa();
 }
 
 // Lápis = quantidade, saco de dinheiro = valor; coloridos quando o item já foi ajustado nesse churrasco.
@@ -2509,6 +2498,7 @@ function dadosDoConvidado(c) {
         naoComeCarne: c.naoComeCarne,
         confirmouPresenca: c.confirmouPresenca,
         jaPagou: c.jaPagou,
+        naoPaga: c.naoPaga,
         leva: c.leva.filter(chave => existentes.has(chave))
     };
 }
@@ -2517,6 +2507,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     telaVoltarConvidados = voltarPara;
     churrascoConvidadosAtual = churras;
     convidadosLista = [];
+    convidadosListaPronta = false;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
     reiniciarFiltroConvidados();
@@ -2525,14 +2516,6 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
     navigate('convidados-section');
     carregarConvidados();
-}
-
-function abrirConvidadosDaAba() {
-    abrirConvidados(churrascoChecklistAtual, telaVoltarChecklist);
-}
-
-function abrirChecklistDaAba() {
-    abrirChecklist(churrascoConvidadosAtual, telaVoltarConvidados);
 }
 
 let filtroConvidados = 'todos';
@@ -2640,9 +2623,11 @@ async function carregarConvidados() {
         const lista = await chamarConvidados(churras.id, '');
         if (lista === null || churras !== churrascoConvidadosAtual) return;
         convidadosLista = lista.filter(c => !convidadosRemovendo.has(c.id));
+        convidadosListaPronta = true;
         renderizarConvidados();
     } catch (e) {
         if (churras !== churrascoConvidadosAtual) return;
+        convidadosListaPronta = true;
         document.getElementById('convidados-lista').innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
     }
 }
@@ -2650,7 +2635,8 @@ async function carregarConvidados() {
 function htmlTagsConvidado(c) {
     const restricoes = [
         c.naoBebeAlcool ? { classe: 'alcool', icone: 'no_drinks', texto: 'Não bebe álcool' } : null,
-        c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null
+        c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null,
+        c.naoPaga ? { classe: 'naopaga', icone: 'money_off', texto: 'Não paga' } : null
     ].filter(Boolean);
     return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + restricoes.map(r =>
         `<span class="convidado-tag convidado-tag-${r.classe}"><span class="material-symbols-outlined" aria-hidden="true">${r.icone}</span>${r.texto}</span>`).join('');
@@ -2756,7 +2742,7 @@ async function decidirAjusteDoCalculo(listaAntes, listaDepois) {
 }
 
 function atualizarChurrascoNaMemoria(fresco) {
-    [churrascoConvidadosAtual, churrascoChecklistAtual, churrascoExibindoModal, ...churrascosCarregados].forEach(c => {
+    [churrascoConvidadosAtual, churrascoChecklistAtual, churrascoDivisaoAtual, churrascoExibindoModal, ...churrascosCarregados].forEach(c => {
         if (c?.id === fresco.id) Object.assign(c, fresco);
     });
     if (churrascoExibindoModal?.id === fresco.id) detalhesDesatualizados = true;
@@ -2878,6 +2864,8 @@ function atualizarResumoConvidados() {
     const progresso = htmlProgressoNomes();
     document.getElementById('convidados-progresso-grade').innerHTML = progresso;
     document.getElementById('convidados-progresso').hidden = progresso === '';
+
+    if (telaAtiva() === 'divisao-section') renderizarDivisao();
 }
 
 // Em ordem alfabética (pt-BR); o tipo aparece em cada cartão e o filtro separa por tipo.
@@ -3130,6 +3118,7 @@ function abrirEditarConvidado(id) {
     naoBebe.disabled = crianca;
     naoBebe.closest('.convidado-opcao').classList.toggle('convidado-opcao-travada', crianca);
     document.getElementById('convidado-editar-nao-come-carne').checked = c.naoComeCarne;
+    document.getElementById('convidado-editar-nao-paga').checked = c.naoPaga;
     document.getElementById('convidado-editar-leva').innerHTML = htmlItensLevaConvidado(new Set(c.leva));
     atualizarContagemLeva();
     document.getElementById('convidado-editar-modal').classList.add('active');
@@ -3157,6 +3146,7 @@ async function salvarEdicaoConvidado() {
         naoComeCarne: document.getElementById('convidado-editar-nao-come-carne').checked,
         confirmouPresenca: c.confirmouPresenca,
         jaPagou: c.jaPagou,
+        naoPaga: document.getElementById('convidado-editar-nao-paga').checked,
         leva: Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value)
     };
 
@@ -3619,19 +3609,6 @@ function atualizarChecklistResumo() {
     });
 }
 
-function toggleChildrenInSplit() {
-    incluirCriancasDivisao = !incluirCriancasDivisao;
-    const btn = document.getElementById('child-split-toggle');
-    if (btn) {
-        if (incluirCriancasDivisao) {
-            btn.classList.add('active');
-        } else {
-            btn.classList.remove('active');
-        }
-    }
-    atualizarValorDivisaoPessoa();
-}
-
 // Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de
 // propósito. Atualizar se um novo tipo alcoólico for adicionado.
 const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];
@@ -3641,78 +3618,268 @@ function ehBebidaAlcoolica(item) {
     return item.bebidaAlcoolica === true || NOMES_BEBIDA_ALCOOLICA.includes(item.nome);
 }
 
-function calcularDivisaoComBebidaAlcoolica(churras, incluirCriancas) {
-    const homens = churras.convidados.homens || 0;
-    const mulheres = churras.convidados.mulheres || 0;
-    const adultosSemAlcool = churras.convidados.adultosSemAlcool || 0;
-    const criancas = churras.convidados.criancas || 0;
+let churrascoDivisaoAtual = null;
+let telaVoltarDivisao = 'history-section';
+let convidadosListaPronta = false;
 
-    const totalBebedores = homens + mulheres;
-    const totalPagantes = (homens + mulheres + adultosSemAlcool) + (incluirCriancas ? criancas : 0);
+const reais = valor => `R$ ${formatarMoeda(valor)}`;
 
-    const valorBebidaAlcoolica = (churras.listaDeCompras || [])
-        .filter(ehBebidaAlcoolica)
-        .reduce((soma, item) => soma + item.valorAproximado, 0);
+// Quem paga cada parte: carne só quem paga e come carne; álcool só quem paga e bebe; o resto, todo mundo que paga.
+function calcularDivisao(churras, nomeados = []) {
+    const c = churras.convidados;
+    const naoPagam = { homens: 0, mulheres: 0, adultosSemAlcool: 0, criancas: 0 };
+    nomeados.filter(g => g.naoPaga).forEach(g => {
+        if (g.tipo === 2) naoPagam.criancas++;
+        else if (g.naoBebeAlcool) naoPagam.adultosSemAlcool++;
+        else if (g.tipo === 1) naoPagam.mulheres++;
+        else naoPagam.homens++;
+    });
+    const paga = campo => Math.max(0, (c[campo] || 0) - naoPagam[campo]);
 
-    const valorRestante = churras.valorTotal - valorBebidaAlcoolica;
-    const valorBaseGeral = totalPagantes > 0 ? valorRestante / totalPagantes : 0;
-    const valorUnico = totalPagantes > 0 ? churras.valorTotal / totalPagantes : 0;
+    const homens = paga('homens');
+    const mulheres = paga('mulheres');
+    const semAlcool = paga('adultosSemAlcool');
+    const criancasPagantes = churras.cobrarCriancas ? paga('criancas') : 0;
+    const pagantes = homens + mulheres + semAlcool + criancasPagantes;
+    const bebedores = homens + mulheres;
+    const vegetarianos = Math.min(c.naoComemCarne || 0, pagantes);
+    const comemCarne = pagantes - vegetarianos;
 
-    const temSeparacao = valorBebidaAlcoolica > 0 && totalBebedores > 0 && totalBebedores < totalPagantes;
-    const valorExtraBebedor = temSeparacao ? valorBebidaAlcoolica / totalBebedores : 0;
+    const itens = churras.listaDeCompras || [];
+    const somar = lista => lista.reduce((soma, item) => soma + item.valorAproximado, 0);
+    const valorCarne = somar(itens.filter(i => CATEGORIAS_CARNE.includes(i.categoria)));
+    const valorAlcool = somar(itens.filter(ehBebidaAlcoolica));
+    const valorTotal = somar(itens);
+    const resto = valorTotal - valorCarne - valorAlcool;
+
+    const carneSoParaQuemCome = valorCarne > 0 && comemCarne > 0 && vegetarianos > 0;
+    const alcoolSoParaQuemBebe = valorAlcool > 0 && bebedores > 0 && bebedores < pagantes;
+    const base = pagantes > 0 ? resto / pagantes : 0;
+    const parteCarne = valorCarne / (comemCarne > 0 ? comemCarne : pagantes || 1);
+    const parteAlcool = valorAlcool / (bebedores > 0 ? bebedores : pagantes || 1);
+
+    const valorPara = ({ bebe, come }) => base
+        + (come || !carneSoParaQuemCome ? parteCarne : 0)
+        + (bebe || !alcoolSoParaQuemBebe ? parteAlcool : 0);
 
     return {
-        temSeparacao,
-        valorUnico,
-        valorQuemBebe: valorBaseGeral + valorExtraBebedor,
-        valorQuemNaoBebe: valorBaseGeral
+        pagantes,
+        bebedores,
+        comemCarne,
+        vegetarianos,
+        valorTotal,
+        valorMedio: pagantes > 0 ? valorTotal / pagantes : 0,
+        criancasFora: churras.cobrarCriancas ? 0 : (c.criancas || 0),
+        convidadosNaoPagam: nomeados.filter(g => g.naoPaga).length,
+        carneSoParaQuemCome,
+        alcoolSoParaQuemBebe,
+        valorPara
     };
 }
 
-function toggleDivisaoBebidaAlcoolica() {
-    if (!churrascoExibindoModal) return;
-    const divisao = calcularDivisaoComBebidaAlcoolica(churrascoExibindoModal, incluirCriancasDivisao);
-    if (!divisao.temSeparacao) return;
-    mostrarDivisaoBebidaAlcoolica = !mostrarDivisaoBebidaAlcoolica;
-    atualizarValorDivisaoPessoa();
+function perfisDaDivisao(d) {
+    const perfis = [];
+    (d.alcoolSoParaQuemBebe ? [true, false] : [true]).forEach(bebe => {
+        (d.carneSoParaQuemCome ? [true, false] : [true]).forEach(come => {
+            const partes = [];
+            if (d.alcoolSoParaQuemBebe) partes.push(bebe ? 'bebe' : 'não bebe');
+            if (d.carneSoParaQuemCome) partes.push(come ? 'come carne' : 'não come carne');
+            const rotulo = partes.length > 0 ? partes.join(' e ') : 'Cada pessoa';
+            perfis.push({ bebe, come, rotulo: rotulo.charAt(0).toUpperCase() + rotulo.slice(1), valor: d.valorPara({ bebe, come }) });
+        });
+    });
+    return perfis;
 }
 
-function atualizarValorDivisaoPessoa() {
-    if (!churrascoExibindoModal) return;
-    const c = churrascoExibindoModal;
+// Quanto cada convidado nomeado paga (null = não entra na conta), conforme as marcas dele.
+function valorDoConvidado(d, g, churras) {
+    if (g.naoPaga) return { valor: null, motivo: 'não paga' };
+    if (g.tipo === 2 && !churras.cobrarCriancas) return { valor: null, motivo: 'criança fora da conta' };
+    return { valor: d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne }), motivo: '' };
+}
 
-    const divisao = calcularDivisaoComBebidaAlcoolica(c, incluirCriancasDivisao);
-    const totalPagantes = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0) + (incluirCriancasDivisao ? (c.convidados.criancas || 0) : 0);
+async function convidadosParaDivisao(churrascoId) {
+    try {
+        return (await chamarConvidados(churrascoId, '')) || [];
+    } catch (e) {
+        return [];
+    }
+}
 
-    const valueEl = document.getElementById('modal-per-person-value');
-    const detalheEl = document.getElementById('modal-per-person-detalhe');
-    const temSeparacaoAtiva = totalPagantes > 0 && divisao.temSeparacao;
+function abrirDivisao(churras, voltarPara = telaAtiva()) {
+    telaVoltarDivisao = voltarPara;
+    churrascoDivisaoAtual = churras;
+    churrascoConvidadosAtual = churras;
+    convidadosLista = [];
+    convidadosListaPronta = false;
+    document.getElementById('divisao-titulo').innerText = churras.nomeEvento;
+    renderizarDivisao();
+    navigate('divisao-section');
+    carregarConvidados();
+}
 
-    if (valueEl) {
-        valueEl.classList.toggle('clickable', temSeparacaoAtiva);
-        if (temSeparacaoAtiva) {
-            valueEl.setAttribute('data-tooltip', 'Ver divisão por bebida alcoólica');
-            valueEl.innerHTML = `R$\u00A0${formatarMoeda(divisao.valorUnico)} <span class="per-person-media-tag">média <span class="material-symbols-outlined per-person-chevron">chevron_right</span></span>`;
-        } else if (totalPagantes > 0) {
-            valueEl.removeAttribute('data-tooltip');
-            valueEl.innerText = `R$\u00A0${formatarMoeda(divisao.valorUnico)}`;
-        } else {
-            valueEl.removeAttribute('data-tooltip');
-            valueEl.innerText = `R$\u00A00,00`;
-        }
+async function salvarDivisao(alteracoes) {
+    const churras = churrascoDivisaoAtual;
+    const anterior = { dividirConta: churras.dividirConta ?? null, cobrarCriancas: !!churras.cobrarCriancas };
+    const novo = { ...anterior, ...alteracoes };
+    atualizarChurrascoNaMemoria({ id: churras.id, ...novo });
+    renderizarDivisao();
+    try {
+        await chamarApiChurrasco(`/${churras.id}/divisao`, 'PUT', novo);
+    } catch (e) {
+        atualizarChurrascoNaMemoria({ id: churras.id, ...anterior });
+        renderizarDivisao();
+        showToast(e.message, 'error');
+    }
+}
+
+function definirDividirConta(dividir) {
+    salvarDivisao({ dividirConta: dividir });
+}
+
+function definirCobrarCriancas(cobrar) {
+    salvarDivisao({ cobrarCriancas: cobrar });
+}
+
+function htmlCriancasDivisao(churras) {
+    const n = churras.convidados.criancas || 0;
+    if (n === 0) return '';
+    const cobrar = !!churras.cobrarCriancas;
+    const quantas = n === 1 ? '1 criança' : `${n} crianças`;
+    return `
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo" id="divisao-criancas-rotulo">Crianças</span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="divisao-criancas-rotulo">
+                <label><input type="radio" name="divisao-criancas" value="0" ${cobrar ? '' : 'checked'} onchange="definirCobrarCriancas(false)"><span>Não pagam</span></label>
+                <label><input type="radio" name="divisao-criancas" value="1" ${cobrar ? 'checked' : ''} onchange="definirCobrarCriancas(true)"><span>Pagam</span></label>
+            </div>
+            <p class="divisao-nota">${cobrar
+                ? `${quantas} ${n === 1 ? 'entra' : 'entram'} na divisão, sem a parte da bebida alcoólica.`
+                : `${quantas} ${n === 1 ? 'não entra' : 'não entram'} na conta: ${n === 1 ? 'não paga' : 'não pagam'} nada.`}</p>
+        </div>
+    `;
+}
+
+function htmlPerguntaDivisao(churras) {
+    return `
+        <div class="material-card section-card divisao-pergunta">
+            <h3 class="card-title">Como vai ser o pagamento?</h3>
+            <p class="divisao-nota">Divida o total do churrasco entre quem vai pagar ou deixe tudo por sua conta.</p>
+            ${htmlCriancasDivisao(churras)}
+            <div class="divisao-botoes">
+                <button type="button" class="btn primary-btn" onclick="definirDividirConta(true)">Dividir entre os convidados</button>
+                <button type="button" class="btn secondary-btn" onclick="definirDividirConta(false)">Vou pagar sozinho</button>
+            </div>
+        </div>
+    `;
+}
+
+function htmlLinhaConvidadoDivisao(c, d, churras) {
+    const { valor, motivo } = valorDoConvidado(d, c, churras);
+    const nome = escapeHtml(c.nome);
+    const valorTexto = valor === null ? `<span class="divisao-sem-valor">${motivo}</span>` : `<strong>${reais(valor)}</strong>`;
+    const marca = valor === null ? '' : htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou');
+    return `
+        <div class="divisao-pessoa">
+            <div class="divisao-pessoa-info">
+                <span class="divisao-pessoa-nome">${nome}</span>
+                ${valorTexto}
+            </div>
+            ${marca}
+        </div>
+    `;
+}
+
+function htmlQuemJaPagou(churras, d) {
+    if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
+    if (convidadosLista.length === 0) {
+        return `<p class="divisao-nota">Adicione os convidados na aba Convidados para ver quanto cada um paga e marcar quem já pagou.</p>
+            <button type="button" class="btn secondary-btn" onclick="irParaAba('convidados')">Ir para Convidados</button>`;
+    }
+    const ordenados = [...convidadosLista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const quemPaga = ordenados.filter(g => valorDoConvidado(d, g, churras).valor !== null);
+    const jaPagaram = quemPaga.filter(g => g.jaPagou).length;
+    const percentual = quemPaga.length > 0 ? Math.round((jaPagaram / quemPaga.length) * 100) : 0;
+    return `
+        <div class="divisao-progresso">
+            <span><strong>${jaPagaram}</strong> de ${quemPaga.length} já ${jaPagaram === 1 ? 'pagou' : 'pagaram'}</span>
+            <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
+        </div>
+        ${ordenados.map(g => htmlLinhaConvidadoDivisao(g, d, churras)).join('')}
+    `;
+}
+
+function renderizarDivisao() {
+    const churras = churrascoDivisaoAtual;
+    const conteudo = document.getElementById('divisao-conteudo');
+    if (!churras || !conteudo) return;
+
+    if (churras.dividirConta === null || churras.dividirConta === undefined) {
+        conteudo.innerHTML = htmlPerguntaDivisao(churras);
+        return;
     }
 
-    if (valueEl && detalheEl) {
-        const mostrar = temSeparacaoAtiva && mostrarDivisaoBebidaAlcoolica;
-        valueEl.classList.toggle('active', mostrar);
-        detalheEl.style.display = mostrar ? 'flex' : 'none';
-        if (mostrar) {
-            detalheEl.innerHTML = `
-                <span class="bebe"><span class="material-symbols-outlined">local_bar</span>quem bebe: R$\u00A0${formatarMoeda(divisao.valorQuemBebe)}</span>
-                <span>não bebe: R$\u00A0${formatarMoeda(divisao.valorQuemNaoBebe)}</span>
-            `;
-        }
+    if (churras.dividirConta === false) {
+        conteudo.innerHTML = `
+            <div class="material-card section-card">
+                <h3 class="card-title">Você paga sozinho</h3>
+                <div class="divisao-total-sozinho">${reais(churras.listaDeCompras.reduce((soma, i) => soma + i.valorAproximado, 0))}</div>
+                <p class="divisao-nota">Total estimado do churrasco. Nenhuma divisão é feita.</p>
+                <button type="button" class="btn secondary-btn" onclick="definirDividirConta(true)">Quero dividir a conta</button>
+            </div>
+        `;
+        return;
     }
+
+    const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
+    const perfis = perfisDaDivisao(d);
+    const notas = [];
+    if (d.carneSoParaQuemCome) notas.push(`A carne é dividida só entre quem come carne; considera que os ${d.vegetarianos} que não comem estão entre quem paga.`);
+    if (d.alcoolSoParaQuemBebe) notas.push('A bebida alcoólica é dividida só entre quem bebe.');
+    if (d.convidadosNaoPagam > 0) notas.push(`${d.convidadosNaoPagam} ${d.convidadosNaoPagam === 1 ? 'convidado marcado' : 'convidados marcados'} como "não paga" ${d.convidadosNaoPagam === 1 ? 'fica' : 'ficam'} de fora da divisão.`);
+
+    conteudo.innerHTML = `
+        <div class="divisao-resumo">
+            <div class="convidados-stat">
+                <div class="convidados-stat-valor">${reais(d.valorTotal)}</div>
+                <div class="convidados-stat-rotulo">Total do churrasco</div>
+            </div>
+            <div class="convidados-stat">
+                <div class="convidados-stat-valor">${d.pagantes} <small>${d.pagantes === 1 ? 'pessoa' : 'pessoas'}</small></div>
+                <div class="convidados-stat-rotulo">Dividem a conta</div>
+            </div>
+        </div>
+
+        ${htmlCriancasDivisao(churras)}
+
+        <div class="material-card section-card divisao-valores">
+            <h3 class="card-title">Quanto cada um paga</h3>
+            ${d.pagantes === 0
+                ? '<p class="divisao-nota">Ninguém está marcado para pagar.</p>'
+                : perfis.map(p => `<div class="divisao-perfil"><span>${p.rotulo}</span><strong>${reais(p.valor)}</strong></div>`).join('')}
+            ${notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('')}
+        </div>
+
+        <div class="divisao-bloco">
+            <span class="convidado-bloco-titulo">Quem já pagou</span>
+            ${htmlQuemJaPagou(churras, d)}
+        </div>
+
+        <button type="button" class="btn text-btn divisao-voltar-sozinho" onclick="definirDividirConta(false)">Prefiro pagar sozinho</button>
+    `;
+}
+
+function irParaAba(destino) {
+    const origens = {
+        'checklist-section': [churrascoChecklistAtual, telaVoltarChecklist],
+        'convidados-section': [churrascoConvidadosAtual, telaVoltarConvidados],
+        'divisao-section': [churrascoDivisaoAtual, telaVoltarDivisao]
+    };
+    const origem = origens[telaAtiva()];
+    if (!origem || !origem[0]) return;
+    if (destino === 'checklist') abrirChecklist(origem[0], origem[1]);
+    else if (destino === 'convidados') abrirConvidados(origem[0], origem[1]);
+    else abrirDivisao(origem[0], origem[1]);
 }
 
 async function checkAuth() {
@@ -5035,7 +5202,7 @@ function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) 
     });
 }
 
-function abrirExportacaoWhatsApp() {
+async function abrirExportacaoWhatsApp() {
     if (!churrascoExibindoModal) return;
     const c = churrascoExibindoModal;
     
@@ -5062,10 +5229,7 @@ function abrirExportacaoWhatsApp() {
         itensStr += `- ${item.nome} (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(item.valorAproximado)}\n`;
     });
     
-    const totalAdultos = (c.convidados.homens || 0) + (c.convidados.mulheres || 0) + (c.convidados.adultosSemAlcool || 0);
-    const totalComCriancas = totalAdultos + (c.convidados.criancas || 0);
-
-    const divisaoAdultos = calcularDivisaoComBebidaAlcoolica(c, false);
+    const divisao = calcularDivisao(c, await convidadosParaDivisao(c.id));
 
     let texto = `🔥 ${c.nomeEvento} 🔥\n\n`;
     texto += `📅 Data: ${dataStr}\n`;
@@ -5075,22 +5239,16 @@ function abrirExportacaoWhatsApp() {
     texto += `👥 Pessoas: ${convidados.join(', ')}${semCarne}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
     texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;
-    if (divisaoAdultos.temSeparacao) {
-        texto += `🍺 Valor por pessoa (${totalAdultos} adultos) quem bebe: R$ ${formatarMoeda(divisaoAdultos.valorQuemBebe)}\n`;
-        texto += `🧾 Valor por pessoa (${totalAdultos} adultos) quem não bebe: R$ ${formatarMoeda(divisaoAdultos.valorQuemNaoBebe)}\n`;
+    if (c.dividirConta === false) {
+        texto += '🧾 A conta fica por minha conta (sem divisão).\n';
     } else {
-        texto += `🧾 Valor estimado por pessoa (${totalAdultos} adultos): R$ ${formatarMoeda(divisaoAdultos.valorUnico)}\n`;
-    }
-
-    if (c.convidados.criancas > 0) {
-        const divisaoComCriancas = calcularDivisaoComBebidaAlcoolica(c, true);
-        texto += `se incluir Crianças:\n`;
-        if (divisaoComCriancas.temSeparacao) {
-            texto += `🍺 Valor por pessoa (${totalComCriancas} no total) quem bebe: R$ ${formatarMoeda(divisaoComCriancas.valorQuemBebe)}\n`;
-            texto += `🧾 Valor por pessoa (${totalComCriancas} no total) quem não bebe: R$ ${formatarMoeda(divisaoComCriancas.valorQuemNaoBebe)}\n`;
+        const perfis = perfisDaDivisao(divisao);
+        if (perfis.length === 1) {
+            texto += `🧾 Valor estimado por pessoa (${divisao.pagantes} ${divisao.pagantes === 1 ? 'pessoa' : 'pessoas'}): ${reais(perfis[0].valor).replace('\u00A0', ' ')}\n`;
         } else {
-            texto += `🧾 Valor estimado por pessoa (${totalComCriancas} no total): R$ ${formatarMoeda(divisaoComCriancas.valorUnico)}\n`;
+            perfis.forEach(p => { texto += `${p.bebe && divisao.alcoolSoParaQuemBebe ? '🍺' : '🧾'} ${p.rotulo} (valor por pessoa): ${reais(p.valor).replace('\u00A0', ' ')}\n`; });
         }
+        if (divisao.criancasFora > 0) texto += `👶 ${divisao.criancasFora === 1 ? 'A criança não paga' : `As ${divisao.criancasFora} crianças não pagam`} e não entra${divisao.criancasFora === 1 ? '' : 'm'} nessa divisão.\n`;
     }
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';

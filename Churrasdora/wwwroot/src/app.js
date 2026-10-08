@@ -2475,21 +2475,33 @@ function dadosDoConvidado(c) {
     };
 }
 
+const cacheConvidados = new Map();
+
+// Lista da última vez que o churrasco foi aberto: aparece na hora e a versão do servidor chega por cima.
+function convidadosEmCache(churrascoId) {
+    const lista = cacheConvidados.get(churrascoId);
+    return lista ? lista.filter(c => !convidadosRemovendo.has(c.id)) : null;
+}
+
 function abrirConvidados(churras, voltarPara = telaAtiva()) {
     telaVoltarConvidados = voltarPara;
     churrascoConvidadosAtual = churras;
-    convidadosLista = [];
-    convidadosListaPronta = false;
+    const emCache = convidadosEmCache(churras.id);
+    convidadosLista = emCache || [];
+    convidadosListaPronta = !!emCache;
     restricoesLocais = null;
     restricoesAbertas = {};
     document.getElementById('convidados-restricoes').hidden = true;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
     reiniciarFiltroConvidados();
-    document.getElementById('convidados-resumo').innerHTML = '';
-    document.getElementById('btn-limpar-convidados').hidden = true;
-    document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
+    if (!emCache) {
+        document.getElementById('convidados-resumo').innerHTML = '';
+        document.getElementById('btn-limpar-convidados').hidden = true;
+        document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
+    }
     navigate('convidados-section');
+    if (emCache) renderizarConvidados();
     carregarConvidados();
 }
 
@@ -2595,7 +2607,7 @@ let reparandoCalculo = false;
 
 // Marcas de restrição na lista acima do número do cálculo (ex.: a pessoa trocou de tela antes do recálculo terminar): atualiza na hora.
 async function repararRestricoesDoCalculo() {
-    if (reparandoCalculo) return;
+    if (reparandoCalculo || calculosEmAndamento > 0) return;
     const restricoes = CAMPOS_CALCULO.slice(3).map(({ campo }) => campo);
     const faltando = excessosDoCalculo([], convidadosLista).filter(e => restricoes.includes(e.campo));
     if (faltando.length === 0) return;
@@ -2714,7 +2726,23 @@ function atualizarChurrascoNaMemoria(fresco) {
     if (churrascoChecklistAtual?.id === fresco.id && telaAtiva() === 'checklist-section') renderizarChecklist();
 }
 
-async function aplicarNoCalculo(churrascoId, ajustar) {
+let filaCalculo = Promise.resolve();
+let calculosEmAndamento = 0;
+
+// Recálculo apaga e recria o churrasco no servidor: dois ao mesmo tempo dão erro 500 e um convidado salvo no meio dá 404.
+// Por isso recálculos e gravações de convidado/despesa saem um de cada vez.
+function executarNaFila(tarefa) {
+    const feito = filaCalculo.then(tarefa);
+    filaCalculo = feito.catch(() => {});
+    return feito;
+}
+
+function aplicarNoCalculo(churrascoId, ajustar) {
+    calculosEmAndamento++;
+    return executarNaFila(() => executarAplicarNoCalculo(churrascoId, ajustar)).finally(() => { calculosEmAndamento--; });
+}
+
+async function executarAplicarNoCalculo(churrascoId, ajustar) {
     const atual = await chamarApiChurrasco(`/${churrascoId}`);
     if (!atual) return null;
 
@@ -2747,18 +2775,19 @@ async function aplicarNoCalculo(churrascoId, ajustar) {
             margemExtra: c.margemExtra || 0
         }
     };
-    if (!(await chamarApiChurrasco(`/${churrascoId}`, 'PUT', corpo))) return null;
+    const salvo = await chamarApiChurrasco(`/${churrascoId}`, 'PUT', corpo);
+    if (!salvo) return null;
 
-    const fresco = await chamarApiChurrasco(`/${churrascoId}`);
+    const fresco = Array.isArray(salvo.listaDeCompras) ? salvo : await chamarApiChurrasco(`/${churrascoId}`);
     if (!fresco) return null;
     atualizarChurrascoNaMemoria(fresco);
-    carregarHistorico();
+    agendarRecarregarHistorico();
     return { fresco, antes };
 }
 
 async function desfazerCalculo(churrascoId, antes, desfazerAcao) {
     try {
-        if (desfazerAcao) await desfazerAcao();
+        if (desfazerAcao) await executarNaFila(desfazerAcao);
         if (!(await aplicarNoCalculo(churrascoId, convidados => Object.assign(convidados, antes)))) return;
         restricoesLocais = null;
         if (churrascoId === churrascoConvidadosAtual?.id) await carregarConvidados();
@@ -2819,7 +2848,7 @@ async function ajustarCalculoPelaLista(excessos, desfazerAcao, reducoes = [], se
         });
         if (!feito) return;
         restricoesLocais = null;
-        await carregarConvidados();
+        renderizarConvidados();
         const mudancas = [...excessos.map(e => `${e.rotulo}: de ${e.noCalculo} para ${e.naLista}`), ...reducoes.map(r => `${r.rotulo}: de ${r.de} para ${r.para}`)].join('; ');
         if (semDesfazer) showToast(`Cálculo atualizado. ${mudancas}.`);
         else avisarCalculoRefeito(`Cálculo atualizado. ${mudancas}.`, churrascoId, feito.antes, desfazerAcao);
@@ -3083,6 +3112,7 @@ function renderizarConvidados() {
     const visiveis = convidadosVisiveis();
     if (visiveis.length === 0) lista.innerHTML = `<div class="empty-state">${textoListaVazia()}</div>`;
     else lista.innerHTML = htmlListaOrdenada(visiveis);
+    if (convidadosListaPronta && churrascoConvidadosAtual) cacheConvidados.set(churrascoConvidadosAtual.id, convidadosLista);
     atualizarResumoConvidados();
 }
 
@@ -3107,7 +3137,7 @@ function salvarConvidado(c, campoParaReverter) {
     const anterior = filaSalvarConvidado.get(c.id) || Promise.resolve();
     const atual = anterior.then(async () => {
         try {
-            await chamarConvidados(churrascoId, `/${c.id}`, 'PUT', dadosDoConvidado(c));
+            await executarNaFila(() => chamarConvidados(churrascoId, `/${c.id}`, 'PUT', dadosDoConvidado(c)));
         } catch (e) {
             if (campoParaReverter && convidadosLista.includes(c)) {
                 c[campoParaReverter] = !c[campoParaReverter];
@@ -3185,7 +3215,7 @@ async function adicionarConvidado() {
         const marcas = marcasNovoConvidado(tipo);
         const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
 
-        const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas });
+        const novo = await executarNaFila(() => chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas }));
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
             fecharAdicionarConvidado();
@@ -3236,7 +3266,7 @@ async function adicionarConvidadosEmLote() {
         const marcas = marcasNovoConvidado(tipo);
         const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
 
-        const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas });
+        const novos = await executarNaFila(() => chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas }));
         if (novos && churras === churrascoConvidadosAtual) {
             convidadosLista.push(...novos);
             fecharAdicionarConvidado();
@@ -3368,7 +3398,7 @@ async function salvarEdicaoConvidado() {
         const reducoes = reducoesPropostas.length && await perguntarBaixarCalculo(reducoesPropostas) ? reducoesPropostas : [];
         const dadosAntes = dadosDoConvidado(c);
 
-        const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
+        const salvo = await executarNaFila(() => chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados));
         if (salvo && convidadosLista.includes(c)) {
             Object.assign(c, salvo);
             renderizarConvidados();
@@ -3399,7 +3429,7 @@ function removerConvidado(id) {
 
     showUndoToast(c.nome, 'removido.', devolver, async () => {
         try {
-            await chamarConvidados(churras.id, `/${c.id}`, 'DELETE');
+            await executarNaFila(() => chamarConvidados(churras.id, `/${c.id}`, 'DELETE'));
             convidadosRemovendo.delete(c.id);
         } catch (e) {
             showToast(e.message, 'error');
@@ -3439,7 +3469,7 @@ function confirmarLimparConvidados() {
 
     showUndoToast('Lista de convidados', 'limpa.', devolver, async () => {
         try {
-            await chamarConvidados(churras.id, '', 'DELETE');
+            await executarNaFila(() => chamarConvidados(churras.id, '', 'DELETE'));
             anteriores.forEach(c => convidadosRemovendo.delete(c.id));
             limpezaPendenteId = null;
         } catch (e) {
@@ -3923,8 +3953,9 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     telaVoltarDivisao = voltarPara;
     churrascoDivisaoAtual = churras;
     churrascoConvidadosAtual = churras;
-    convidadosLista = [];
-    convidadosListaPronta = false;
+    const emCache = convidadosEmCache(churras.id);
+    convidadosLista = emCache || [];
+    convidadosListaPronta = !!emCache;
     document.getElementById('divisao-titulo').innerText = churras.nomeEvento;
     renderizarDivisao();
     navigate('divisao-section');
@@ -4207,11 +4238,11 @@ async function confirmarDespesaExtra(evento) {
     salvandoDespesaExtra = true;
     botao.disabled = true;
     try {
-        if (!(await chamarApiChurrasco(`/${churras.id}/avulsos`, 'POST', { nome, valor }))) return;
+        if (!(await executarNaFila(() => chamarApiChurrasco(`/${churras.id}/avulsos`, 'POST', { nome, valor })))) return;
         const fresco = await chamarApiChurrasco(`/${churras.id}`);
         if (!fresco) return;
         atualizarChurrascoNaMemoria(fresco);
-        carregarHistorico();
+        agendarRecarregarHistorico();
         fecharDespesaExtra();
         renderizarDivisao();
         showToast('Despesa adicionada. A divisão foi atualizada.');
@@ -4238,10 +4269,10 @@ function removerDespesaExtra(id) {
 
     showUndoToast(item.nome, 'removida.', devolver, async () => {
         try {
-            await chamarApiChurrasco(`/item/${id}`, 'DELETE');
+            await executarNaFila(() => chamarApiChurrasco(`/item/${id}`, 'DELETE'));
             const fresco = await chamarApiChurrasco(`/${churras.id}`);
             if (fresco) atualizarChurrascoNaMemoria(fresco);
-            carregarHistorico();
+            agendarRecarregarHistorico();
         } catch (e) {
             devolver();
             showToast(e.message, 'error');
@@ -4683,6 +4714,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     localStorage.removeItem('churras_login_google');
 
     churrascosCarregados = [];
+    cacheConvidados.clear();
     churrascoEditandoId = null;
     meuFeedbackCache = null;
     limparEstadoNotificacoes();

@@ -120,7 +120,6 @@ const FECHAR_MODAL_POR_ID = {
     'feedback-obrigado-modal': () => fecharObrigadoFeedback(),
     'convidado-editar-modal': () => fecharEditarConvidado(),
     'convidados-limpar-modal': () => fecharLimparConvidados(),
-    'convidados-calculo-modal': () => responderAjusteCalculo('cancelar'),
     'convidado-adicionar-modal': () => fecharAdicionarConvidado(),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
@@ -2677,7 +2676,7 @@ function contagemDaLista() {
     return contagemDe(convidadosLista);
 }
 
-// Pergunta quando a mudança de agora faz algum grupo passar do número do cálculo; a pergunta lista todos os grupos que estão acima.
+// Grupos da lista que passam do número do cálculo por causa da mudança de agora.
 function excessosDoCalculo(listaAntes, listaDepois) {
     const antes = contagemDe(listaAntes);
     const depois = contagemDe(listaDepois);
@@ -2685,36 +2684,6 @@ function excessosDoCalculo(listaAntes, listaDepois) {
     const acima = ({ campo }) => depois[campo] > (noCalculo[campo] || 0);
     if (!CAMPOS_CALCULO.some(g => acima(g) && depois[g.campo] > antes[g.campo])) return [];
     return CAMPOS_CALCULO.filter(acima).map(({ campo, rotulo }) => ({ rotulo, naLista: depois[campo], noCalculo: noCalculo[campo] || 0 }));
-}
-
-let resolverAjusteCalculo = null;
-
-function perguntarAjusteCalculo(excessos) {
-    const lista = document.getElementById('convidados-calculo-lista');
-    lista.innerHTML = '';
-    excessos.forEach(excesso => {
-        const item = document.createElement('li');
-        item.innerHTML = '<b></b><span></span>';
-        item.firstChild.textContent = excesso.rotulo;
-        item.lastChild.textContent = `de ${excesso.noCalculo} para ${excesso.naLista}`;
-        lista.appendChild(item);
-    });
-    document.getElementById('convidados-calculo-modal').classList.add('active');
-    return new Promise(resolve => { resolverAjusteCalculo = resolve; });
-}
-
-function responderAjusteCalculo(resposta) {
-    document.getElementById('convidados-calculo-modal').classList.remove('active');
-    const resolver = resolverAjusteCalculo;
-    resolverAjusteCalculo = null;
-    if (resolver) resolver(resposta);
-}
-
-// 'nada' (não passou do número), 'ajustar' ou 'cancelar'
-async function decidirAjusteDoCalculo(listaAntes, listaDepois) {
-    const excessos = excessosDoCalculo(listaAntes, listaDepois);
-    if (excessos.length === 0) return 'nada';
-    return perguntarAjusteCalculo(excessos);
 }
 
 function atualizarChurrascoNaMemoria(fresco) {
@@ -2730,6 +2699,7 @@ async function aplicarNoCalculo(churrascoId, ajustar) {
 
     const convidados = {};
     CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = atual.convidados[campo] || 0; });
+    const antes = { ...convidados };
     ajustar(convidados);
 
     const c = atual.configuracao;
@@ -2762,21 +2732,39 @@ async function aplicarNoCalculo(churrascoId, ajustar) {
     if (!fresco) return null;
     atualizarChurrascoNaMemoria(fresco);
     carregarHistorico();
-    return fresco;
+    return { fresco, antes };
 }
 
-async function ajustarCalculoPelaLista() {
+async function desfazerCalculo(churrascoId, antes, desfazerAcao) {
+    try {
+        if (desfazerAcao) await desfazerAcao();
+        if (!(await aplicarNoCalculo(churrascoId, convidados => Object.assign(convidados, antes)))) return;
+        restricoesLocais = null;
+        if (churrascoId === churrascoConvidadosAtual?.id) await carregarConvidados();
+        showToast('Desfeito. A lista de compras voltou ao que era.');
+    } catch (e) {
+        showToast(`Não consegui desfazer: ${e.message}`, 'error');
+    }
+}
+
+function avisarCalculoRefeito(texto, churrascoId, antes, desfazerAcao) {
+    showAvisoDesfazer(texto, () => desfazerCalculo(churrascoId, antes, desfazerAcao));
+}
+
+async function ajustarCalculoPelaLista(excessos, desfazerAcao) {
+    const churrascoId = churrascoConvidadosAtual.id;
     try {
         const n = contagemDaLista();
-        const fresco = await aplicarNoCalculo(churrascoConvidadosAtual.id, convidados => {
+        const feito = await aplicarNoCalculo(churrascoId, convidados => {
             CAMPOS_CALCULO.forEach(({ campo }) => { convidados[campo] = Math.max(convidados[campo], n[campo]); });
         });
-        if (!fresco) return;
+        if (!feito) return;
         restricoesLocais = null;
         await carregarConvidados();
-        showToast('Cálculo ajustado. A lista de compras foi atualizada.');
+        const mudancas = excessos.map(e => `${e.rotulo}: de ${e.noCalculo} para ${e.naLista}`).join('; ');
+        avisarCalculoRefeito(`Cálculo atualizado. ${mudancas}.`, churrascoId, feito.antes, desfazerAcao);
     } catch (e) {
-        showToast(`O convidado foi salvo, mas não consegui ajustar o cálculo: ${e.message}`, 'error');
+        showToast(`O convidado foi salvo, mas não consegui atualizar o cálculo: ${e.message}`, 'error');
     }
 }
 
@@ -2791,7 +2779,7 @@ function textoRestricoes(g) {
 const RESTRICOES = [
     {
         chave: 'bebe',
-        pergunta: 'Tem alguém que não bebe álcool?',
+        pergunta: 'Tem algum adulto que não bebe álcool?',
         icone: 'no_drinks',
         campos: [
             { campo: 'naoBebemHomens', rotulo: 'Homens', tipo: 'homens' },
@@ -2932,16 +2920,17 @@ async function salvarRestricoes() {
         return;
     }
     salvandoRestricoes = true;
+    const churrascoId = churrascoConvidadosAtual.id;
     try {
-        let salvou = false;
+        let antes = null;
         do {
             restricoesPendentes = false;
             if (!restricoesLocais) break;
             const alvo = { ...restricoesLocais };
-            await aplicarNoCalculo(churrascoConvidadosAtual.id, convidados => Object.assign(convidados, alvo));
-            salvou = true;
+            const feito = await aplicarNoCalculo(churrascoId, convidados => Object.assign(convidados, alvo));
+            if (feito) antes = antes || feito.antes;
         } while (restricoesPendentes);
-        if (salvou) showToast('Cálculo atualizado. A lista de compras foi refeita.');
+        if (antes) avisarCalculoRefeito('Cálculo atualizado. A lista de compras foi refeita.', churrascoId, antes);
     } catch (e) {
         showToast(`Não consegui atualizar o cálculo: ${e.message}`, 'error');
     } finally {
@@ -3070,6 +3059,12 @@ function salvarConvidado(c, campoParaReverter) {
     filaSalvarConvidado.set(c.id, atual);
 }
 
+async function removerConvidadosDoServidor(churrascoId, convidados) {
+    for (let i = 0; i < convidados.length; i += 10) {
+        await Promise.all(convidados.slice(i, i + 10).map(c => chamarConvidados(churrascoId, `/${c.id}`, 'DELETE')));
+    }
+}
+
 function marcarErroConvidado(campo, mensagem, ancora) {
     limparErroConvidado();
     campo.classList.add('input-erro');
@@ -3128,15 +3123,14 @@ async function adicionarConvidado() {
     botao.disabled = true;
     try {
         const marcas = marcasNovoConvidado(tipo);
-        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
-        if (decisao === 'cancelar') return;
+        const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
 
         const novo = await chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas });
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
             fecharAdicionarConvidado();
             renderizarConvidados();
-            if (decisao === 'ajustar') await ajustarCalculoPelaLista();
+            if (excessos.length) await ajustarCalculoPelaLista(excessos, () => chamarConvidados(churras.id, `/${novo.id}`, 'DELETE'));
         }
     } catch (e) {
         showToast(e.message, 'error');
@@ -3180,8 +3174,7 @@ async function adicionarConvidadosEmLote() {
     botao.disabled = true;
     try {
         const marcas = marcasNovoConvidado(tipo);
-        const decisao = await decidirAjusteDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
-        if (decisao === 'cancelar') return;
+        const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
 
         const novos = await chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas });
         if (novos && churras === churrascoConvidadosAtual) {
@@ -3189,7 +3182,7 @@ async function adicionarConvidadosEmLote() {
             fecharAdicionarConvidado();
             renderizarConvidados();
             showToast(`${novos.length} ${novos.length === 1 ? 'convidado adicionado' : 'convidados adicionados'}.`);
-            if (decisao === 'ajustar') await ajustarCalculoPelaLista();
+            if (excessos.length) await ajustarCalculoPelaLista(excessos, () => removerConvidadosDoServidor(churras.id, novos));
         }
     } catch (e) {
         showToast(e.message, 'error');
@@ -3310,8 +3303,8 @@ async function salvarEdicaoConvidado() {
     botao.disabled = true;
     try {
         const listaDepois = convidadosLista.map(x => x === c ? { ...x, naoBebeAlcool: dados.naoBebeAlcool, naoComeCarne: dados.naoComeCarne } : x);
-        const decisao = await decidirAjusteDoCalculo(convidadosLista, listaDepois);
-        if (decisao === 'cancelar') return;
+        const excessos = excessosDoCalculo(convidadosLista, listaDepois);
+        const dadosAntes = dadosDoConvidado(c);
 
         const salvo = await chamarConvidados(churras.id, `/${c.id}`, 'PUT', dados);
         if (salvo && convidadosLista.includes(c)) {
@@ -3319,7 +3312,7 @@ async function salvarEdicaoConvidado() {
             renderizarConvidados();
         }
         fecharEditarConvidado();
-        if (salvo && decisao === 'ajustar') await ajustarCalculoPelaLista();
+        if (salvo && excessos.length) await ajustarCalculoPelaLista(excessos, () => chamarConvidados(churras.id, `/${c.id}`, 'PUT', dadosAntes));
     } catch (e) {
         showToast(e.message, 'error');
     } finally {
@@ -5397,6 +5390,37 @@ function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000) 
         jaResolvido = true;
         clearTimeout(timer);
         fecharToast();
+        aoDesfazer();
+    });
+}
+
+function showAvisoDesfazer(texto, aoDesfazer, duracaoMs = 8000) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-undo toast-aviso';
+    toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
+    toast.innerHTML = `
+        <span class="material-symbols-outlined toast-icon">check_circle</span>
+        <div class="toast-message"><span class="toast-message-nome"></span></div>
+        <button type="button" class="toast-undo-btn">Desfazer</button>
+        <div class="toast-undo-progress"></div>
+    `;
+    toast.querySelector('.toast-message-nome').textContent = texto;
+
+    container.appendChild(toast);
+    toast.offsetHeight;
+    toast.classList.add('show');
+
+    const fechar = () => {
+        toast.classList.remove('show');
+        toast.addEventListener('transitionend', () => toast.remove());
+    };
+    const timer = setTimeout(fechar, duracaoMs);
+    toast.querySelector('.toast-undo-btn').addEventListener('click', () => {
+        clearTimeout(timer);
+        fechar();
         aoDesfazer();
     });
 }

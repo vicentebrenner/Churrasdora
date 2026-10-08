@@ -3400,6 +3400,9 @@ body.light-theme .recent-empty-state {
     flex-shrink: 0;
     white-space: nowrap;
 }
+.toast-aviso .toast-message-nome {
+    white-space: normal;
+}
 .toast-undo-btn {
     margin-left: auto;
     flex-shrink: 0;
@@ -5286,30 +5289,6 @@ body.light-theme .convidado-marca.ativa {
     }
 }
 
-.convidados-calculo-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-    margin: 4px 0 12px;
-    padding: 0;
-    list-style: none;
-}
-
-.convidados-calculo-lista li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 12px;
-    border-radius: 10px;
-    background: var(--md-sys-color-primary-container);
-    font-size: 14px;
-}
-
-.convidados-calculo-lista li b {
-    color: var(--md-sys-color-primary);
-}
-
 .convidados-calculo-footer {
     flex-direction: column;
     align-items: stretch;
@@ -5322,13 +5301,6 @@ body.light-theme .convidado-marca.ativa {
 
 .segmentado.input-erro {
     outline: 1px solid var(--md-sys-color-error);
-}
-
-@media (max-width: 420px) {
-    .convidados-calculo-lista li {
-        flex-direction: column;
-        gap: 2px;
-    }
 }
 
 .convidado-cadeado {

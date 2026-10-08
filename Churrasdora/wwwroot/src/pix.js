@@ -616,21 +616,39 @@ function nomeArquivoQrPix() {
     return `pix-${evento}${categoria ? `-${categoria}` : ''}.png`;
 }
 
-function pngDoQrPix() {
+function blobDoQrPix(tipo = 'image/png', qualidade) {
     return new Promise((resolve, reject) => {
-        document.getElementById('pix-qr-canvas').toBlob(blob => (blob ? resolve(blob) : reject(new Error('Não consegui gerar a imagem.'))), 'image/png');
+        document.getElementById('pix-qr-canvas').toBlob(blob => (blob ? resolve(blob) : reject(new Error('Não consegui gerar a imagem.'))), tipo, qualidade);
     });
+}
+
+function pngDoQrPix() {
+    return blobDoQrPix();
+}
+
+// O plugin Media do Android devolve uma imagem preta quando o data URL passa de ~512 KB (visto no aparelho com os fundos de arte): acima do limite a imagem vai em JPEG.
+const LIMITE_IMAGEM_APP = 400 * 1024;
+
+async function imagemQrParaApp() {
+    let base64 = await blobParaBase64(await blobDoQrPix());
+    if (base64.length <= LIMITE_IMAGEM_APP) return { nome: nomeArquivoQrPix(), mime: 'image/png', base64 };
+    for (const qualidade of [0.95, 0.9, 0.8, 0.7]) {
+        base64 = await blobParaBase64(await blobDoQrPix('image/jpeg', qualidade));
+        if (base64.length <= LIMITE_IMAGEM_APP) break;
+    }
+    return { nome: nomeArquivoQrPix().replace(/\.png$/, '.jpg'), mime: 'image/jpeg', base64 };
 }
 
 async function baixarQrPix() {
     try {
-        const blob = await pngDoQrPix();
         // <a download> não baixa nada na WebView do Android: no app, salva na galeria pelo plugin Media (capacitor-bridge.js).
         if (typeof salvarArquivoNativo === 'function') {
-            await salvarArquivoNativo(nomeArquivoQrPix(), `data:image/png;base64,${await blobParaBase64(blob)}`);
+            const imagem = await imagemQrParaApp();
+            await salvarArquivoNativo(imagem.nome, `data:${imagem.mime};base64,${imagem.base64}`);
             showToast('Imagem do QR Code salva na galeria.');
             return;
         }
+        const blob = await pngDoQrPix();
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -648,13 +666,13 @@ async function baixarQrPix() {
 async function compartilharQrPix() {
     const texto = `Pague com Pix no churrasco "${churrascoDivisaoAtual?.nomeEvento || ''}"`;
     try {
-        const blob = await pngDoQrPix();
         const nativo = pluginsDeCompartilhar();
         if (nativo) {
-            const { uri } = await nativo.Filesystem.writeFile({ path: `shared/${nomeArquivoQrPix()}`, data: await blobParaBase64(blob), directory: 'CACHE', recursive: true });
+            const imagem = await imagemQrParaApp();
+            const { uri } = await nativo.Filesystem.writeFile({ path: `shared/${imagem.nome}`, data: imagem.base64, directory: 'CACHE', recursive: true });
             await nativo.Share.share({ title: 'Pix do churrasco', text: texto, url: uri, dialogTitle: 'Compartilhar QR Code' });
         } else {
-            await navigator.share({ files: [new File([blob], nomeArquivoQrPix(), { type: 'image/png' })], title: 'Pix do churrasco', text: texto });
+            await navigator.share({ files: [new File([await pngDoQrPix()], nomeArquivoQrPix(), { type: 'image/png' })], title: 'Pix do churrasco', text: texto });
         }
     } catch (e) {
         if (e.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) showToast('Não consegui compartilhar. Use "Baixar imagem".', 'error');

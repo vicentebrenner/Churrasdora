@@ -2810,10 +2810,11 @@ async function ajustarCalculoPelaLista() {
 }
 
 
-function htmlEstatisticaConvidados(rotulo, valor, total) {
+function htmlEstatisticaConvidados(rotulo, valor, total, icone) {
     const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
     return `
         <div class="convidados-stat">
+            <span class="convidados-stat-icone${valor > 0 ? ' ativo' : ''}" aria-hidden="true"><span class="material-symbols-outlined">${icone}</span></span>
             <div class="convidados-stat-valor">${valor} <small>de ${total}</small></div>
             <div class="convidados-stat-rotulo">${rotulo}</div>
             <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
@@ -2869,8 +2870,8 @@ function textoListaVazia() {
 function atualizarResumoConvidados() {
     const total = convidadosLista.length;
     document.getElementById('convidados-resumo').innerHTML = total === 0 ? '' :
-        htmlEstatisticaConvidados('Confirmaram', convidadosLista.filter(c => c.confirmouPresenca).length, total) +
-        htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total);
+        htmlEstatisticaConvidados('Confirmaram', convidadosLista.filter(c => c.confirmouPresenca).length, total, 'check_circle') +
+        htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total, 'attach_money');
 
     document.getElementById('btn-limpar-convidados').hidden = total === 0;
 

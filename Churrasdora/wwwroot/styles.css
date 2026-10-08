@@ -4947,6 +4947,7 @@ body.light-theme .input-field input.input-erro {
 }
 
 .convidados-stat {
+    position: relative;
     padding: 14px 16px;
     border-radius: 14px;
     background: var(--md-sys-color-surface);
@@ -5549,4 +5550,37 @@ body.light-theme .convidado-marca.ativa {
     #convidado-editar-modal .modal-footer .primary-btn {
         flex: 1;
     }
+}
+
+.convidados-stat-icone {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--md-sys-color-outline);
+    color: var(--md-sys-color-secondary-text);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.convidados-stat-icone .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.convidados-stat-icone.ativo {
+    background: rgba(76, 175, 80, 0.16);
+    color: #7bd88f;
+}
+
+.convidados-stat-icone.ativo .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+body.light-theme .convidados-stat-icone.ativo {
+    background: rgba(46, 125, 50, 0.12);
+    color: #2e7d32;
 }

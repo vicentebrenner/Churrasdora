@@ -5899,3 +5899,48 @@ body.light-theme .convidado-tag-naopaga {
     font-weight: 800;
     white-space: nowrap;
 }
+
+.divisao-pessoa-lado {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.divisao-pessoa-lado .icon-btn {
+    width: 36px;
+    height: 36px;
+}
+
+.divisao-pessoa-pago {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.divisao-pessoa-pago.ok {
+    color: #4caf50;
+}
+
+.divisao-pessoa-pago.falta {
+    color: var(--md-sys-color-error);
+}
+
+.divisao-pessoa-pago.extra {
+    color: var(--md-sys-color-primary);
+}
+
+body.light-theme .divisao-pessoa-pago.ok {
+    color: #2e7d32;
+}
+
+.divisao-acertar {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}

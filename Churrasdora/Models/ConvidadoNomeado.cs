@@ -16,6 +16,11 @@ namespace Churrasdora.Business.Models
         public bool ConfirmouPresenca { get; set; }
         public bool JaPagou { get; set; }
 
+        // Quanto a pessoa realmente entregou (nulo = não pagou, ou marcou "pagou" antes do valor ser guardado) e quanto
+        // quer pagar a mais para ajudar os outros; a divisão desconta a ajuda do que os demais pagam.
+        public double? ValorPago { get; set; }
+        public double Ajuda { get; set; }
+
         // Itens do churrasco que a pessoa leva, no formato "categoria|nome" (ver ConvidadoNomeadoValidacao.ChaveDoItem).
         public List<string> Leva { get; set; } = new List<string>();
     }

@@ -200,6 +200,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<double>("Ajuda")
+                        .HasColumnType("double precision");
+
                     b.Property<bool>("ConfirmouPresenca")
                         .HasColumnType("boolean");
 
@@ -231,6 +234,9 @@ namespace Churrasdora.Migrations
 
                     b.Property<int>("Tipo")
                         .HasColumnType("integer");
+
+                    b.Property<double?>("ValorPago")
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 

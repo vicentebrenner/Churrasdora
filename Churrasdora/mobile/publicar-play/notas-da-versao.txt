@@ -1,0 +1,9 @@
+VERSÃO 1.0.13 (código 15) — o que fazer no Play Console
+
+1. Arraste o arquivo churrasdora-1.0.13-codigo15.aab na tela "Criar nova versão".
+   O arquivo de mapeamento (desofuscação) já vai dentro do .aab: não precisa subir nada além dele.
+2. Cole o texto abaixo em "Notas da versão" (idioma pt-BR) e salve.
+
+<pt-BR>
+Novo: compartilhe o link de convite do churrasco. Seus convidados confirmam presença, escolhem o que vão levar e veem quanto pagar (com QR Code do Pix, se você ativar) direto pela página do link. Também melhoramos o desempenho e a estabilidade do app.
+</pt-BR>

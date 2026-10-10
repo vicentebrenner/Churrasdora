@@ -98,11 +98,12 @@ function tirarPinoDoMapa() {
 }
 
 function criarMapa() {
-    mapaLeaflet = window.L.map('mapa-leaflet', { center: CENTRO_PADRAO_MAPA, zoom: ZOOM_PADRAO_MAPA, worldCopyJump: true });
+    mapaLeaflet = window.L.map('mapa-leaflet', { center: CENTRO_PADRAO_MAPA, zoom: ZOOM_PADRAO_MAPA, worldCopyJump: true, attributionControl: false });
     window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     }).addTo(mapaLeaflet);
+    window.L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(mapaLeaflet);
     mapaLeaflet.on('click', evento => colocarPinoNoMapa(evento.latlng.lat, evento.latlng.lng, false));
 }
 

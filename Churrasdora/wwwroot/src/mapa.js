@@ -63,8 +63,7 @@ function iconeDoPino() {
     });
 }
 
-function atualizarDicaMapa() {
-    document.getElementById('mapa-dica').hidden = !!rascunhoMapa;
+function atualizarBotoesDoMapa() {
     document.getElementById('btn-mapa-remover').hidden = !rascunhoMapa;
 }
 
@@ -85,7 +84,7 @@ function colocarPinoNoMapa(latitude, longitude, aproximar) {
         });
     }
     if (aproximar) mapaLeaflet.setView(posicao, Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
-    atualizarDicaMapa();
+    atualizarBotoesDoMapa();
 }
 
 function tirarPinoDoMapa() {
@@ -94,7 +93,7 @@ function tirarPinoDoMapa() {
         marcadorMapa.remove();
         marcadorMapa = null;
     }
-    atualizarDicaMapa();
+    atualizarBotoesDoMapa();
 }
 
 function criarMapa() {

@@ -215,6 +215,9 @@ async function buscarLugarNoMapa(evento) {
         return;
     }
     const meuPedido = ++pedidoDeBusca;
+    const avisoDeEspera = setTimeout(() => {
+        if (meuPedido === pedidoDeBusca && !lista.children.length) lista.innerHTML = '<p class="mapa-aviso">Buscando...</p>';
+    }, 500);
     try {
         const lugares = await chamarApiGeocodificar(consulta);
         if (meuPedido !== pedidoDeBusca) return;
@@ -225,6 +228,7 @@ async function buscarLugarNoMapa(evento) {
     } catch (e) {
         if (meuPedido === pedidoDeBusca) lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
     } finally {
+        clearTimeout(avisoDeEspera);
         if (meuPedido === pedidoDeBusca) reajustarMapa();
     }
 }

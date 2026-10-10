@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -100,8 +101,68 @@ namespace Churrasdora.Business.Services
             return string.Join(", ", pedacos.Length > 3 ? pedacos[..3] : pedacos);
         }
 
-        // Nulo = o serviço externo falhou ou demorou; lista vazia = nada encontrado.
+        // Busca enquanto a pessoa digita: o Photon (OpenStreetMap) entende palavras incompletas ("porto" acha Porto Alegre); se ele falhar, cai no Nominatim.
         public async Task<List<LugarEncontrado>?> BuscarAsync(string consulta, CancellationToken cancelamento = default)
+        {
+            var resultado = await BuscarNoPhotonAsync(consulta, cancelamento);
+            return resultado ?? await BuscarNoNominatimAsync(consulta, cancelamento);
+        }
+
+        private async Task<List<LugarEncontrado>?> BuscarNoPhotonAsync(string consulta, CancellationToken cancelamento)
+        {
+            var chave = "ph:" + consulta.Trim().ToLowerInvariant();
+            if (_cache.TryGetValue(chave, out List<LugarEncontrado>? guardado) && guardado != null) return guardado;
+
+            try
+            {
+                using var resposta = await _http.GetAsync($"https://photon.komoot.io/api/?limit=6&lat=-14.2&lon=-51.9&q={Uri.EscapeDataString(consulta)}", cancelamento);
+                if (!resposta.IsSuccessStatusCode) return null;
+
+                using var documento = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(cancelamento), cancellationToken: cancelamento);
+                var lugares = new List<LugarEncontrado>();
+                foreach (var item in documento.RootElement.GetProperty("features").EnumerateArray())
+                {
+                    var coordenadas = item.GetProperty("geometry").GetProperty("coordinates");
+                    var nome = NomeDoLugarPhoton(item.GetProperty("properties"));
+                    if (string.IsNullOrWhiteSpace(nome)) continue;
+                    var longitude = coordenadas[0].GetDouble();
+                    var latitude = coordenadas[1].GetDouble();
+                    if (lugares.Any(l => l.Nome == nome)) continue;
+                    lugares.Add(new LugarEncontrado(nome.Length > 160 ? nome.Substring(0, 160) : nome, latitude, longitude));
+                }
+
+                _cache.Set(chave, lugares, TimeSpan.FromHours(12));
+                return lugares;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
+            {
+                _logger.LogWarning(ex, "Busca de lugar no Photon falhou; usando o Nominatim");
+                return null;
+            }
+        }
+
+        private static string? NomeDoLugarPhoton(JsonElement propriedades)
+        {
+            var nome = Campo(propriedades, "name");
+            var rua = Campo(propriedades, "street");
+            var numero = Campo(propriedades, "housenumber");
+            var partes = new List<string>();
+            void Adicionar(string? parte)
+            {
+                if (!string.IsNullOrWhiteSpace(parte) && !partes.Contains(parte)) partes.Add(parte);
+            }
+
+            Adicionar(nome ?? (rua != null && numero != null ? $"{rua}, {numero}" : rua));
+            if (nome != null && rua != null) Adicionar(numero != null ? $"{rua}, {numero}" : rua);
+            Adicionar(Campo(propriedades, "district"));
+            Adicionar(Campo(propriedades, "city"));
+            Adicionar(Campo(propriedades, "state"));
+            Adicionar(Campo(propriedades, "country"));
+            return partes.Count > 0 ? string.Join(", ", partes) : null;
+        }
+
+        // Nulo = o serviço externo falhou ou demorou; lista vazia = nada encontrado.
+        private async Task<List<LugarEncontrado>?> BuscarNoNominatimAsync(string consulta, CancellationToken cancelamento)
         {
             var chave = "geo:" + consulta.Trim().ToLowerInvariant();
             if (_cache.TryGetValue(chave, out List<LugarEncontrado>? guardado) && guardado != null) return guardado;

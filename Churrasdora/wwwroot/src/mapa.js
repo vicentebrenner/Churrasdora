@@ -187,31 +187,45 @@ function usarMinhaLocalizacao() {
     );
 }
 
-let buscandoLugar = false;
 let lugaresMapa = [];
+let pedidoDeBusca = 0;
+let esperaDaBusca = null;
+
+// Busca sozinha enquanto a pessoa digita (espera ela parar um instante); Enter e a lupa buscam na hora.
+function aoDigitarBuscaMapa() {
+    clearTimeout(esperaDaBusca);
+    const consulta = document.getElementById('mapa-busca').value.trim();
+    if (consulta.length < 3) {
+        pedidoDeBusca++;
+        document.getElementById('mapa-resultados').innerHTML = '';
+        reajustarMapa();
+        return;
+    }
+    esperaDaBusca = setTimeout(() => buscarLugarNoMapa(), 450);
+}
 
 async function buscarLugarNoMapa(evento) {
     evento?.preventDefault();
+    clearTimeout(esperaDaBusca);
     const campo = document.getElementById('mapa-busca');
     const consulta = campo.value.trim();
     const lista = document.getElementById('mapa-resultados');
-    if (consulta.length < 3 || buscandoLugar) {
-        if (consulta.length < 3) lista.innerHTML = '<p class="mapa-aviso">Digite pelo menos 3 letras.</p>';
+    if (consulta.length < 3) {
+        lista.innerHTML = '<p class="mapa-aviso">Digite pelo menos 3 letras.</p>';
         return;
     }
-    buscandoLugar = true;
-    lista.innerHTML = '<p class="mapa-aviso">Buscando...</p>';
+    const meuPedido = ++pedidoDeBusca;
     try {
         const lugares = await chamarApiGeocodificar(consulta);
+        if (meuPedido !== pedidoDeBusca) return;
         lugaresMapa = lugares.filter((l, i) => lugares.findIndex(o => o.nome === l.nome) === i);
         lista.innerHTML = lugaresMapa.length === 0
             ? '<p class="mapa-aviso">Nada encontrado. Tente outro nome ou toque no mapa.</p>'
             : lugaresMapa.map((l, i) => `<button type="button" class="mapa-resultado" onclick="escolherLugarDoMapa(${i})"><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span>${escapeHtml(l.nome)}</span></button>`).join('');
     } catch (e) {
-        lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
+        if (meuPedido === pedidoDeBusca) lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
     } finally {
-        buscandoLugar = false;
-        reajustarMapa();
+        if (meuPedido === pedidoDeBusca) reajustarMapa();
     }
 }
 
@@ -234,6 +248,8 @@ async function chamarApiGeocodificar(consulta) {
 function escolherLugarDoMapa(indice) {
     const lugar = lugaresMapa[indice];
     if (!lugar) return;
+    clearTimeout(esperaDaBusca);
+    pedidoDeBusca++;
     document.getElementById('mapa-resultados').innerHTML = '';
     reajustarMapa();
     colocarPinoNoMapa(lugar.latitude, lugar.longitude, true);

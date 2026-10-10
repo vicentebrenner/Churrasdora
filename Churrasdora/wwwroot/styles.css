@@ -6937,6 +6937,11 @@ body.light-theme .pix-qr-cor {
     margin-right: auto;
 }
 
+.mapa-rodape .primary-btn {
+    min-width: 150px;
+    padding: 0 32px;
+}
+
 .mapa-pino {
     background: none;
     border: 0;

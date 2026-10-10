@@ -32,7 +32,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpGet]
-        [EnableRateLimiting("geocodificar")]
+        [EnableRateLimiting("geocodificarBusca")]
         public async Task<IActionResult> Buscar([FromQuery] string? q)
         {
             var consulta = (q ?? string.Empty).Trim();

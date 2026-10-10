@@ -9,6 +9,10 @@ namespace Churrasdora.Business.Models
     {
         public string NomeEvento { get; set; } = string.Empty;
         public string? LocalEvento { get; set; }
+
+        // Ponto marcado no mapa (opcional; os dois juntos ou nenhum).
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }

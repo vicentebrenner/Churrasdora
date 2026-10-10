@@ -108,7 +108,9 @@ namespace Churrasdora.Controllers
                     dataEvento = evento.DataEvento,
                     horarioEvento = evento.HorarioEvento,
                     duracaoHoras = evento.DuracaoHoras,
-                    localEvento = evento.LocalEvento
+                    localEvento = evento.LocalEvento,
+                    latitude = evento.Latitude,
+                    longitude = evento.Longitude
                 });
             }
             catch (Exception ex)

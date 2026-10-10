@@ -132,6 +132,7 @@ const FECHAR_MODAL_POR_ID = {
     'pix-remover-modal': () => responderRemoverPix(false),
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
     'convite-pix-modal': () => responderPixDoConvite('cancelar'),
+    'mapa-modal': () => fecharMapaLocal(),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
@@ -947,6 +948,8 @@ async function criarChurrasco(e) {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
         localEvento: document.getElementById('localEvento').value || null,
+        latitude: pontoLocal?.latitude ?? null,
+        longitude: pontoLocal?.longitude ?? null,
         horarioEvento: normalizarHora(document.getElementById('horarioEvento').value) || null,
         duracaoHoras: duracaoDoSlider(),
         convidados: {
@@ -1057,6 +1060,7 @@ function editarChurrasco(id) {
     atualizarTituloTela('calculator-section');
     document.getElementById('nomeEvento').value = churras.nomeEvento;
     document.getElementById('localEvento').value = churras.localEvento || '';
+    definirPontoLocal(pontoDoChurrasco(churras));
     const dataEl = document.getElementById('dataEvento');
     if (churras.dataEvento) {
         dataEl.type = 'date';
@@ -1148,6 +1152,7 @@ function cancelarEdicao() {
         horarioInput.value = '';
     }
     document.getElementById('churrasco-form').reset();
+    definirPontoLocal(null);
     limparErrosFormulario();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
@@ -2036,7 +2041,8 @@ function abrirDetalhes(churras) {
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">location_on</span>
-                ${churras.localEvento ? escapeHtml(churras.localEvento) : 'Local não informado'}
+                ${churras.localEvento ? escapeHtml(churras.localEvento) : (pontoDoChurrasco(churras) ? 'Local marcado no mapa' : 'Local não informado')}
+                ${pontoDoChurrasco(churras) ? `<button type="button" class="detalhes-mapa-botao" onclick="window.open(urlDoMapa(pontoDoChurrasco(churrascoExibindoModal)), '_blank', 'noopener')"><span class="material-symbols-outlined" aria-hidden="true">map</span>Ver no mapa</button>` : ''}
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">group</span>
@@ -2916,6 +2922,8 @@ async function executarAplicarNoCalculo(churrascoId, ajustar) {
     const corpo = {
         nomeEvento: atual.nomeEvento,
         localEvento: atual.localEvento,
+        latitude: atual.latitude ?? null,
+        longitude: atual.longitude ?? null,
         dataEvento: atual.dataEvento,
         isNoite: atual.isNoite,
         horarioEvento: atual.horarioEvento,
@@ -6097,7 +6105,9 @@ async function abrirExportacaoWhatsApp() {
     let texto = `🔥 ${c.nomeEvento} 🔥\n\n`;
     texto += `📅 Data: ${dataStr}\n`;
     texto += `⏰ Horário: ${horario}\n`;
-    texto += `📍 Local: ${local}\n\n`;
+    texto += `📍 Local: ${local}\n`;
+    if (pontoDoChurrasco(c)) texto += `🗺️ Mapa: ${urlDoMapa(pontoDoChurrasco(c))}\n`;
+    texto += '\n';
     texto += `👥 Pessoas: ${convidados.join(', ')}${textoRestricoes(c.convidados)}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
     texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;

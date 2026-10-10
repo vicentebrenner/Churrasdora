@@ -271,6 +271,14 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+
+    options.AddPolicy("geocodificar", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
 });
 
 builder.Services.AddHttpContextAccessor();
@@ -313,6 +321,13 @@ builder.Services.AddHttpClient<ScraperSupermercadoService>();
 builder.Services.AddHttpClient<SentryMonitorService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
+});
+
+builder.Services.AddHttpClient<GeocodificadorService>(client =>
+{
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.Timeout = TimeSpan.FromSeconds(6);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
 });
 
 builder.Services.AddHttpClient<GitHubBackupMonitorService>(client =>

@@ -99,6 +99,14 @@ namespace Churrasdora.Controllers
         private static bool DuracaoValida(int? horas) =>
             horas == null || (horas >= CalculadoraService.DuracaoMinimaHoras && horas <= CalculadoraService.DuracaoMaximaHoras);
 
+        private const string LocalizacaoInvalidaMensagem = "O ponto marcado no mapa é inválido.";
+
+        // Os dois juntos ou nenhum; dentro dos limites do planeta.
+        private static bool LocalizacaoValida(double? latitude, double? longitude) =>
+            latitude.HasValue == longitude.HasValue
+            && (!latitude.HasValue || (double.IsFinite(latitude.Value) && latitude.Value >= -90 && latitude.Value <= 90
+                && double.IsFinite(longitude!.Value) && longitude.Value >= -180 && longitude.Value <= 180));
+
         private const string NaoComemCarneInvalidoMensagem = "Quem não come carne não pode passar do total de homens, mulheres e crianças do churrasco.";
         private const string NaoBebemAlcoolInvalidoMensagem = "Quem não bebe álcool não pode passar do total de homens e de mulheres do churrasco.";
 
@@ -141,6 +149,11 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
                 }
 
+                if (!LocalizacaoValida(request.Latitude, request.Longitude))
+                {
+                    return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
+                }
+
                 if (!NaoComemCarneValido(request.Convidados))
                 {
                     return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
@@ -159,6 +172,8 @@ namespace Churrasdora.Controllers
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
                 resultado.LocalEvento = request.LocalEvento;
+                resultado.Latitude = request.Latitude;
+                resultado.Longitude = request.Longitude;
                 resultado.DataEvento = request.DataEvento;
                 resultado.IsNoite = request.IsNoite;
                 resultado.HorarioEvento = request.HorarioEvento;
@@ -240,6 +255,11 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
                 }
 
+                if (!LocalizacaoValida(request.Latitude, request.Longitude))
+                {
+                    return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
+                }
+
                 if (!NaoComemCarneValido(request.Convidados))
                 {
                     return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
@@ -282,6 +302,8 @@ namespace Churrasdora.Controllers
                 novoResultado.Configuracao = request.Configuracao;
                 novoResultado.Convidados = request.Convidados;
                 novoResultado.LocalEvento = request.LocalEvento;
+                novoResultado.Latitude = request.Latitude;
+                novoResultado.Longitude = request.Longitude;
                 novoResultado.DataEvento = request.DataEvento;
                 novoResultado.IsNoite = request.IsNoite;
                 novoResultado.HorarioEvento = request.HorarioEvento;
@@ -575,6 +597,8 @@ namespace Churrasdora.Controllers
     {
         public string NomeEvento { get; set; } = "Churrasco";
         public string? LocalEvento { get; set; }
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
         public string? DataEvento { get; set; }
         public bool IsNoite { get; set; } = false;
         public string? HorarioEvento { get; set; }

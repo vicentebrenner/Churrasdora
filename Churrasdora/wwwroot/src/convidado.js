@@ -104,6 +104,9 @@
             $(id).hidden = !texto;
             $(id).querySelector('.cv-detalhe-texto').textContent = texto;
         });
+        const temPonto = Number.isFinite(dados.latitude) && Number.isFinite(dados.longitude);
+        $('cv-mapa').hidden = !temPonto;
+        if (temPonto) $('cv-mapa-link').href = `https://www.google.com/maps/search/?api=1&query=${dados.latitude},${dados.longitude}`;
         document.title = `${dados.nomeEvento} | Confirme sua presença`;
     }
 

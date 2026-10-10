@@ -5,3 +5,11 @@ qrcode.js
   Origem: https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-2.0.4.tgz
   Repositório: https://github.com/kazuhikoarase/qrcode-generator
   Uso: gera o QR Code da chave Pix (carregado só quando a pessoa abre o QR Code).
+
+
+  Biblioteca: Leaflet 1.9.4 (dist/leaflet.js, leaflet.css e images/layers*.png, sem alterações)
+  Autor: Vladimir Agafonkin e colaboradores
+  Licença: BSD-2-Clause (texto em lib/leaflet/LICENSE)
+  Origem: https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz
+  Repositório: https://github.com/Leaflet/Leaflet
+  Uso: mapa para marcar o local do churrasco (carregado só quando a pessoa abre o mapa); tiles do OpenStreetMap com a atribuição "© OpenStreetMap contributors"

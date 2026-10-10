@@ -717,11 +717,17 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("IsNoite")
                         .HasColumnType("boolean");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("LinkConvidadoToken")
                         .HasColumnType("text");
 
                     b.Property<string>("LocalEvento")
                         .HasColumnType("text");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("NomeEvento")
                         .IsRequired()

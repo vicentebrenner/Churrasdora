@@ -115,21 +115,27 @@ namespace Churrasdora.Business.Services
 
             try
             {
-                using var resposta = await _http.GetAsync($"https://photon.komoot.io/api/?limit=6&lat=-14.2&lon=-51.9&q={Uri.EscapeDataString(consulta)}", cancelamento);
+                using var resposta = await _http.GetAsync($"https://photon.komoot.io/api/?limit=15&lat=-14.2&lon=-51.9&q={Uri.EscapeDataString(consulta)}", cancelamento);
                 if (!resposta.IsSuccessStatusCode) return null;
 
                 using var documento = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(cancelamento), cancellationToken: cancelamento);
-                var lugares = new List<LugarEncontrado>();
+                var doBrasil = new List<LugarEncontrado>();
+                var deFora = new List<LugarEncontrado>();
                 foreach (var item in documento.RootElement.GetProperty("features").EnumerateArray())
                 {
                     var coordenadas = item.GetProperty("geometry").GetProperty("coordinates");
-                    var nome = NomeDoLugarPhoton(item.GetProperty("properties"));
+                    var propriedades = item.GetProperty("properties");
+                    var nome = NomeDoLugarPhoton(propriedades);
                     if (string.IsNullOrWhiteSpace(nome)) continue;
                     var longitude = coordenadas[0].GetDouble();
                     var latitude = coordenadas[1].GetDouble();
-                    if (lugares.Any(l => l.Nome == nome)) continue;
-                    lugares.Add(new LugarEncontrado(nome.Length > 160 ? nome.Substring(0, 160) : nome, latitude, longitude));
+                    var destino = string.Equals(Campo(propriedades, "countrycode"), "BR", StringComparison.OrdinalIgnoreCase) ? doBrasil : deFora;
+                    if (doBrasil.Concat(deFora).Any(l => l.Nome == nome)) continue;
+                    destino.Add(new LugarEncontrado(nome.Length > 160 ? nome.Substring(0, 160) : nome, latitude, longitude));
                 }
+
+                // Resultados do Brasil primeiro (o app é em português); os de fora completam a lista.
+                var lugares = doBrasil.Concat(deFora).Take(6).ToList();
 
                 _cache.Set(chave, lugares, TimeSpan.FromHours(12));
                 return lugares;

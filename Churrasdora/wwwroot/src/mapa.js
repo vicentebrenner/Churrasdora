@@ -64,10 +64,12 @@ function iconeDoPino() {
 }
 
 function atualizarDicaMapa() {
-    document.getElementById('mapa-dica').textContent = rascunhoMapa
-        ? 'Arraste o pino ou toque em outro lugar para mudar.'
-        : 'Toque no mapa para marcar o local do churrasco.';
+    document.getElementById('mapa-dica').hidden = !!rascunhoMapa;
     document.getElementById('btn-mapa-remover').hidden = !rascunhoMapa;
+}
+
+function reajustarMapa() {
+    setTimeout(() => mapaLeaflet?.invalidateSize(), 50);
 }
 
 function colocarPinoNoMapa(latitude, longitude, aproximar) {
@@ -209,6 +211,7 @@ async function buscarLugarNoMapa(evento) {
         lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
     } finally {
         buscandoLugar = false;
+        reajustarMapa();
     }
 }
 
@@ -232,5 +235,6 @@ function escolherLugarDoMapa(indice) {
     const lugar = lugaresMapa[indice];
     if (!lugar) return;
     document.getElementById('mapa-resultados').innerHTML = '';
+    reajustarMapa();
     colocarPinoNoMapa(lugar.latitude, lugar.longitude, true);
 }

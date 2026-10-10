@@ -6862,19 +6862,14 @@ body.light-theme .pix-qr-cor {
 }
 
 .mapa-resultados {
-    position: absolute;
-    top: 58px;
-    right: 16px;
-    left: 16px;
-    z-index: 1200;
     display: flex;
+    flex: 0 0 auto;
     flex-direction: column;
-    max-height: 240px;
+    max-height: 168px;
     overflow-y: auto;
     border: 1px solid var(--md-sys-color-outline);
     border-radius: 14px;
     background: var(--md-sys-color-surface);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .mapa-resultados:empty {
@@ -6914,7 +6909,7 @@ body.light-theme .pix-qr-cor {
 
 .mapa-leaflet {
     flex: 1 1 auto;
-    min-height: 280px;
+    min-height: 200px;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--md-sys-color-outline);

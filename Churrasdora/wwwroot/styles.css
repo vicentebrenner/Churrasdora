@@ -6776,8 +6776,12 @@ body.light-theme .pix-qr-cor {
 }
 
 .btn-mapa-local .material-symbols-outlined {
-    font-size: 26px;
-    font-variation-settings: 'FILL' 1;
+    font-size: 24px;
+    font-variation-settings: 'FILL' 0, 'wght' 500;
+}
+
+.btn-mapa-local.marcado .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 500;
 }
 
 .btn-mapa-local:hover,

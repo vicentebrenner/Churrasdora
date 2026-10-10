@@ -30,6 +30,76 @@ namespace Churrasdora.Business.Services
             _logger = logger;
         }
 
+        // Endereço curto ("Rua X, 123 - Bairro, Cidade") do ponto marcado no mapa; nulo se o serviço falhou ou não há endereço.
+        public async Task<string?> EnderecoDoPontoAsync(double latitude, double longitude, CancellationToken cancelamento = default)
+        {
+            var lat = latitude.ToString("0.00000", CultureInfo.InvariantCulture);
+            var lon = longitude.ToString("0.00000", CultureInfo.InvariantCulture);
+            var chave = $"rev:{lat}:{lon}";
+            if (_cache.TryGetValue(chave, out string? guardado) && guardado != null) return guardado;
+
+            if (!await Fila.WaitAsync(TimeSpan.FromSeconds(8), cancelamento)) return null;
+            try
+            {
+                if (_cache.TryGetValue(chave, out guardado) && guardado != null) return guardado;
+
+                var espera = TimeSpan.FromMilliseconds(1100) - (DateTime.UtcNow - _ultimaConsulta);
+                if (espera > TimeSpan.Zero) await Task.Delay(espera, cancelamento);
+                _ultimaConsulta = DateTime.UtcNow;
+
+                using var resposta = await _http.GetAsync($"reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=pt-BR&lat={lat}&lon={lon}", cancelamento);
+                if (!resposta.IsSuccessStatusCode) return null;
+
+                using var documento = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(cancelamento), cancellationToken: cancelamento);
+                var endereco = MontarEnderecoCurto(documento.RootElement);
+                if (endereco != null) _cache.Set(chave, endereco, TimeSpan.FromHours(12));
+                return endereco;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
+            {
+                _logger.LogWarning(ex, "Busca reversa de endereço falhou");
+                return null;
+            }
+            finally
+            {
+                Fila.Release();
+            }
+        }
+
+        private static string? Campo(JsonElement objeto, params string[] nomes)
+        {
+            foreach (var nome in nomes)
+            {
+                if (objeto.TryGetProperty(nome, out var valor) && valor.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(valor.GetString()))
+                    return valor.GetString();
+            }
+            return null;
+        }
+
+        private static string? MontarEnderecoCurto(JsonElement raiz)
+        {
+            if (raiz.TryGetProperty("address", out var endereco) && endereco.ValueKind == JsonValueKind.Object)
+            {
+                var rua = Campo(endereco, "road", "pedestrian", "footway", "path", "cycleway");
+                var numero = Campo(endereco, "house_number");
+                var bairro = Campo(endereco, "suburb", "neighbourhood", "quarter", "city_district");
+                var cidade = Campo(endereco, "city", "town", "village", "municipality", "county");
+                var nome = Campo(raiz, "name");
+
+                var principal = rua != null ? (numero != null ? $"{rua}, {numero}" : rua) : nome;
+                var partes = new List<string>();
+                if (principal != null) partes.Add(bairro != null ? $"{principal} - {bairro}" : principal);
+                else if (bairro != null) partes.Add(bairro);
+                if (cidade != null) partes.Add(cidade);
+                if (partes.Count > 0) return string.Join(", ", partes);
+            }
+
+            var completo = Campo(raiz, "display_name");
+            if (completo == null) return null;
+            var pedacos = completo.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            return string.Join(", ", pedacos.Length > 3 ? pedacos[..3] : pedacos);
+        }
+
         // Nulo = o serviço externo falhou ou demorou; lista vazia = nada encontrado.
         public async Task<List<LugarEncontrado>?> BuscarAsync(string consulta, CancellationToken cancelamento = default)
         {

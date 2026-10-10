@@ -130,9 +130,30 @@ function fecharMapaLocal() {
     document.getElementById('mapa-modal').classList.remove('active');
 }
 
-function salvarPontoMapa() {
-    definirPontoLocal(rascunhoMapa);
+let enderecoAutomatico = null;
+
+// Escreve o endereço do ponto no campo do local, mas só se estiver vazio ou ainda com o último endereço escrito por aqui (nunca por cima do que a pessoa digitou).
+async function preencherEnderecoDoPonto(ponto) {
+    const campo = document.getElementById('localEvento');
+    const atual = campo.value.trim();
+    if (atual && atual !== enderecoAutomatico) return;
+    try {
+        const resposta = await fetch(`${API_URL}/geocodificar/reverso?lat=${ponto.latitude}&lng=${ponto.longitude}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (!resposta.ok) return;
+        const { endereco } = await resposta.json();
+        const aindaVazio = !campo.value.trim() || campo.value.trim() === enderecoAutomatico;
+        if (!endereco || !aindaVazio || pontoLocal?.latitude !== ponto.latitude) return;
+        campo.value = endereco;
+        enderecoAutomatico = endereco;
+        showToast('Endereço preenchido pelo mapa.');
+    } catch (e) { /* sem endereço: o ponto vale do mesmo jeito */ }
+}
+
+async function salvarPontoMapa() {
+    const ponto = rascunhoMapa;
+    definirPontoLocal(ponto);
     fecharMapaLocal();
+    if (ponto) await preencherEnderecoDoPonto(ponto);
 }
 
 function removerPontoMapa() {
@@ -180,10 +201,10 @@ async function buscarLugarNoMapa(evento) {
     lista.innerHTML = '<p class="mapa-aviso">Buscando...</p>';
     try {
         const lugares = await chamarApiGeocodificar(consulta);
-        lugaresMapa = lugares;
-        lista.innerHTML = lugares.length === 0
+        lugaresMapa = lugares.filter((l, i) => lugares.findIndex(o => o.nome === l.nome) === i);
+        lista.innerHTML = lugaresMapa.length === 0
             ? '<p class="mapa-aviso">Nada encontrado. Tente outro nome ou toque no mapa.</p>'
-            : lugares.map((l, i) => `<button type="button" class="mapa-resultado" onclick="escolherLugarDoMapa(${i})"><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span>${escapeHtml(l.nome)}</span></button>`).join('');
+            : lugaresMapa.map((l, i) => `<button type="button" class="mapa-resultado" onclick="escolherLugarDoMapa(${i})"><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span>${escapeHtml(l.nome)}</span></button>`).join('');
     } catch (e) {
         lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
     } finally {

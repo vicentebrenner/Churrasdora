@@ -20,6 +20,17 @@ namespace Churrasdora.Controllers
             _geocodificador = geocodificador;
         }
 
+        [HttpGet("reverso")]
+        [EnableRateLimiting("geocodificar")]
+        public async Task<IActionResult> Reverso([FromQuery] double lat, [FromQuery] double lng)
+        {
+            if (!double.IsFinite(lat) || !double.IsFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180)
+                return BadRequest(new { mensagem = "Ponto inválido." });
+
+            var endereco = await _geocodificador.EnderecoDoPontoAsync(lat, lng, HttpContext.RequestAborted);
+            return Ok(new { endereco });
+        }
+
         [HttpGet]
         [EnableRateLimiting("geocodificar")]
         public async Task<IActionResult> Buscar([FromQuery] string? q)

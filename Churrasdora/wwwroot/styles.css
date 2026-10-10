@@ -6775,6 +6775,11 @@ body.light-theme .pix-qr-cor {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.btn-mapa-local .material-symbols-outlined {
+    font-size: 26px;
+    font-variation-settings: 'FILL' 1;
+}
+
 .btn-mapa-local:hover,
 .btn-mapa-local:focus-visible {
     background: var(--md-sys-color-primary-container);

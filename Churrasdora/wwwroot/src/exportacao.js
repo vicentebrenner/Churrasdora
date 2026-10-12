@@ -74,6 +74,13 @@ async function prepararEdicaoDaExportacao(churras, textoGerado) {
     return e.salvo || textoGerado;
 }
 
+// Com a mensagem editada (salva ou em edição), a agenda leva o texto que a pessoa vê, em vez do resumo padrão.
+function textoEditadoDaExportacao(churras) {
+    const e = exportacaoEdicao;
+    if (!e.ativo || e.churrascoId !== churras?.id || !(e.salvo || e.editando)) return null;
+    return normalizarTextoDaExportacao(document.getElementById('export-textarea').value) || null;
+}
+
 function colocarTextoNaExportacao(texto) {
     document.getElementById('export-textarea').value = texto;
     const caixa = document.getElementById('export-incluir-link');

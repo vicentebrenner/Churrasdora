@@ -6216,7 +6216,7 @@ function dadosDaAgenda(c) {
         fim: formatarDataAgenda(fim, !diaInteiro),
         titulo: c.nomeEvento || 'Churrasco',
         local: c.localEvento || '',
-        descricao: descricaoDaAgenda(c)
+        descricao: textoEditadoDaExportacao(c) || descricaoDaAgenda(c)
     };
 }
 
@@ -6294,7 +6294,8 @@ function abrirGoogleAgenda() {
         showToast('Esse churrasco não tem data. Edite o churrasco e escolha a data para adicionar à agenda.', 'error');
         return;
     }
-    const params = new URLSearchParams({ action: 'TEMPLATE', text: d.titulo, dates: `${d.inicio}/${d.fim}`, details: d.descricao });
+    const detalhes = d.descricao.length > 1800 ? `${d.descricao.slice(0, 1800)}…` : d.descricao;
+    const params = new URLSearchParams({ action: 'TEMPLATE', text: d.titulo, dates: `${d.inicio}/${d.fim}`, details: detalhes });
     if (d.local) params.set('location', d.local);
     window.open(`https://calendar.google.com/calendar/render?${params}`, '_blank', 'noopener');
 }

@@ -24,12 +24,13 @@ function chamarApiTextoEvento(churrascoId, metodo, corpo) {
 function atualizarEdicaoDaExportacao() {
     const e = exportacaoEdicao;
     const area = document.getElementById('export-textarea');
-    document.getElementById('export-edicao').hidden = !e.ativo;
+    const botao = document.getElementById('btn-export-editar');
+    botao.hidden = !e.ativo;
+    document.getElementById('export-edicao').hidden = !(e.ativo && (e.salvo || e.editando));
     document.getElementById('export-desatualizada').hidden = !(e.ativo && e.desatualizada && !e.editando);
     area.readOnly = e.ativo && !e.editando;
     if (!e.ativo) return;
 
-    const botao = document.getElementById('btn-export-editar');
     botao.innerHTML = e.editando
         ? '<span class="material-symbols-outlined" aria-hidden="true">check</span>Concluir'
         : '<span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar';

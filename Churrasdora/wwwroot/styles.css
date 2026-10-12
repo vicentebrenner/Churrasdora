@@ -6605,6 +6605,19 @@ body.light-theme .pix-qr-cor {
     padding: 0 16px;
 }
 
+.export-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.export-topo p {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .export-edicao {
     display: flex;
     flex-wrap: wrap;
@@ -6633,10 +6646,15 @@ body.light-theme .pix-qr-cor {
 }
 
 .export-edicao-botao {
-    margin-left: auto;
+    flex-shrink: 0;
 }
 
-.export-edicao .btn {
+.export-edicao-botao[hidden] {
+    display: none;
+}
+
+.export-edicao .btn,
+.export-topo .btn {
     width: auto;
     height: 40px;
     min-height: 40px;
@@ -6644,7 +6662,8 @@ body.light-theme .pix-qr-cor {
     gap: 6px;
 }
 
-.export-edicao .material-symbols-outlined {
+.export-edicao .material-symbols-outlined,
+.export-topo .material-symbols-outlined {
     font-size: 20px;
 }
 

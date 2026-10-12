@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_bag,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.218">
+    <link rel="stylesheet" href="styles.css?v=1.1.219">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -1010,13 +1010,15 @@
                 </button>
             </div>
             <div class="modal-body">
-                <p id="export-modal-descricao" style="font-size: 14px; margin-bottom: 12px; color: var(--md-sys-color-secondary-text);">
-                    Copie o texto abaixo para enviar aos seus convidados:
-                </p>
+                <div class="export-topo">
+                    <p id="export-modal-descricao" style="font-size: 14px; margin: 0; color: var(--md-sys-color-secondary-text);">
+                        Copie o texto abaixo para enviar aos seus convidados:
+                    </p>
+                    <button type="button" class="btn secondary-btn export-edicao-botao" id="btn-export-editar" onclick="alternarEdicaoDaExportacao()" hidden></button>
+                </div>
                 <div class="export-edicao" id="export-edicao" hidden>
                     <span class="export-edicao-estado" id="export-edicao-estado"></span>
                     <button type="button" class="btn text-btn export-edicao-original" id="btn-export-original" onclick="voltarAoOriginalDaExportacao()" hidden>Voltar ao original</button>
-                    <button type="button" class="btn secondary-btn export-edicao-botao" id="btn-export-editar" onclick="alternarEdicaoDaExportacao()"></button>
                 </div>
                 <div class="export-desatualizada" id="export-desatualizada" hidden>
                     <p>O churrasco mudou depois que você editou esta mensagem. Quer usar o texto novo ou continuar com o seu?</p>
@@ -1981,7 +1983,7 @@
     <script src="pix.js?v=1.0.6"></script>
     <script src="mapa.js?v=1.0.11"></script>
     <script src="clima.js?v=1.0.1"></script>
-    <script src="exportacao.js?v=1.0.2"></script>
+    <script src="exportacao.js?v=1.0.3"></script>
     <script src="convite.js?v=1.0.9"></script>
     <script src="app.js?v=1.1.246"></script>
     <script src="capacitor-bridge.js?v=10"></script>

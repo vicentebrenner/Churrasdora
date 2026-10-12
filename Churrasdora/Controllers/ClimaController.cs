@@ -30,7 +30,7 @@ namespace Churrasdora.Controllers
             var (previsao, _) = await _clima.ObterAsync(lat.Value, lng.Value, data, hora, duracao, HttpContext.RequestAborted);
             return previsao == null
                 ? Ok(new { disponivel = false })
-                : Ok(new { disponivel = true, temperatura = previsao.Temperatura, chuva = previsao.ChanceDeChuva });
+                : Ok(new { disponivel = true, temperatura = previsao.Temperatura, minima = previsao.Minima, maxima = previsao.Maxima, chuva = previsao.ChanceDeChuva });
         }
     }
 }

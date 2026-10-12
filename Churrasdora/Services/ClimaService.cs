@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Churrasdora.Business.Services
 {
-    public record PrevisaoClima(int Temperatura, int ChanceDeChuva);
+    public record PrevisaoClima(int Temperatura, int Minima, int Maxima, int ChanceDeChuva);
 
     // Previsão do tempo do local e do horário do churrasco, no Open-Meteo (gratuito, uso não comercial). Chamada pelo servidor,
     // com cache. Nunca bloqueia o app: quem chama trata falha como "sem previsão".
@@ -97,6 +97,8 @@ namespace Churrasdora.Business.Services
 
                 var previsao = new PrevisaoClima(
                     (int)Math.Round(temperaturasNaJanela.Average(), MidpointRounding.AwayFromZero),
+                    (int)Math.Round(temperaturasNaJanela.Min(), MidpointRounding.AwayFromZero),
+                    (int)Math.Round(temperaturasNaJanela.Max(), MidpointRounding.AwayFromZero),
                     chuvasNaJanela.Count > 0 ? chuvasNaJanela.Max() : 0);
                 _cache.Set(chave, previsao, TimeSpan.FromHours(3));
                 return (previsao, false);

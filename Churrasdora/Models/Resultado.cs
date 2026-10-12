@@ -22,6 +22,14 @@ namespace Churrasdora.Business.Models
         public int AjusteCalorPercentual { get; set; }
         public int? TemperaturaNoCalculo { get; set; }
 
+        // Mensagem de exportação do evento editada pelo dono e o texto original gerado quando ele editou (para avisar se o churrasco mudou depois).
+        // Ficam fora do JSON: só o endpoint texto-evento devolve.
+        [JsonIgnore]
+        public string? TextoEventoEditado { get; set; }
+
+        [JsonIgnore]
+        public string? TextoEventoBase { get; set; }
+
         // O dono liberou o QR Code do Pix na página pública do convidado.
         public bool PixPublico { get; set; }
 

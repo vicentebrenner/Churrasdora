@@ -742,6 +742,12 @@ namespace Churrasdora.Migrations
                     b.Property<int?>("TemperaturaNoCalculo")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TextoEventoBase")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TextoEventoEditado")
+                        .HasColumnType("text");
+
                     b.Property<double>("TotalCarneKg")
                         .HasColumnType("double precision")
                         .HasDefaultValue(0.0);

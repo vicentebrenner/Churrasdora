@@ -95,6 +95,26 @@ namespace Churrasdora.Business.Repositorio
             return linhas > 0;
         }
 
+        public async Task<(bool Existe, string? Texto, string? Base)> ObterTextoEventoAsync(Guid id, string userId)
+        {
+            var r = await _context.Resultados
+                .AsNoTracking()
+                .Where(x => x.Id == id && x.UsuarioId == userId)
+                .Select(x => new { x.TextoEventoEditado, x.TextoEventoBase })
+                .FirstOrDefaultAsync();
+            return r == null ? (false, null, null) : (true, r.TextoEventoEditado, r.TextoEventoBase);
+        }
+
+        public async Task<bool> AtualizarTextoEventoAsync(Guid id, string userId, string? texto, string? textoBase)
+        {
+            var linhas = await _context.Resultados
+                .Where(r => r.Id == id && r.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.TextoEventoEditado, texto)
+                    .SetProperty(r => r.TextoEventoBase, textoBase));
+            return linhas > 0;
+        }
+
         public async Task<(List<Resultado> Itens, int TotalCount)> ObterResultadosPaginadosAsync(int pagina, int tamanhoPagina, string? usuarioId, string? status)
         {
             var query = _context.Resultados.AsQueryable();

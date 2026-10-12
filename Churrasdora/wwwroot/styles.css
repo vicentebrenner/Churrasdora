@@ -6592,6 +6592,67 @@ body.light-theme .pix-qr-cor {
     padding: 0 16px;
 }
 
+.export-edicao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.export-edicao[hidden],
+.export-desatualizada[hidden] {
+    display: none;
+}
+
+.export-edicao-estado {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.export-edicao .btn {
+    width: auto;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    gap: 6px;
+}
+
+.export-edicao .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.export-desatualizada {
+    margin-bottom: 8px;
+    padding: 12px;
+    border: 1px solid var(--md-sys-color-primary);
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.export-desatualizada p {
+    margin: 0 0 10px;
+}
+
+.export-desatualizada-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.export-desatualizada-botoes .btn {
+    width: auto;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 16px;
+}
+
+#export-textarea[readonly] {
+    cursor: default;
+}
+
 .export-convite {
     display: flex;
     align-items: center;

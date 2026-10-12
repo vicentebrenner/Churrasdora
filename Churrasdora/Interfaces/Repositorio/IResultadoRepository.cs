@@ -60,6 +60,12 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task<bool> AtualizarPixPublicoAsync(Guid id, string userId, bool ativo);
 
+        /// <summary>Mensagem de exportação editada pelo dono (e o texto original de quando ele editou). Existe = false se o churrasco não é do usuário.</summary>
+        Task<(bool Existe, string? Texto, string? Base)> ObterTextoEventoAsync(Guid id, string userId);
+
+        /// <summary>Guarda (ou apaga, com nulos) a mensagem editada. False = churrasco não encontrado ou de outro usuário.</summary>
+        Task<bool> AtualizarTextoEventoAsync(Guid id, string userId, string? texto, string? textoBase);
+
         /// <summary>Remove definitivamente um item da lista de compras (checklist, card #25).</summary>
         Task<bool> RemoverItemCompraAsync(Guid itemId, string userId);
 

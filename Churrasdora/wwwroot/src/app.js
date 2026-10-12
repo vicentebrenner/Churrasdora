@@ -3992,6 +3992,7 @@ function abrirExportacaoChecklist() {
     document.getElementById('export-modal-titulo').textContent = 'Exportar lista de compras';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
     atualizarBotoesAgenda(false);
+    desativarEdicaoDaExportacao();
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
     prepararLinkNaExportacao(churras);
@@ -6137,12 +6138,13 @@ async function abrirExportacaoWhatsApp() {
     document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para enviar aos seus convidados:';
     atualizarBotoesAgenda(true);
-    document.getElementById('export-textarea').value = texto;
+    document.getElementById('export-textarea').value = await prepararEdicaoDaExportacao(c, texto);
     document.getElementById('export-modal').classList.add('active');
     prepararLinkNaExportacao(c);
 }
 
 function fecharExportacao() {
+    aoFecharExportacao();
     document.getElementById('export-modal').classList.remove('active');
     const btn = document.getElementById('btn-copiar-exportacao');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">content_copy</span> Copiar';

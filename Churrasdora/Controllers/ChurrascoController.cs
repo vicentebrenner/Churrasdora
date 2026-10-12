@@ -332,6 +332,8 @@ namespace Churrasdora.Controllers
                 novoResultado.DividirConta = churrascoExistente.DividirConta;
                 novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
                 novoResultado.ChavePix = churrascoExistente.ChavePix;
+                novoResultado.TextoEventoEditado = churrascoExistente.TextoEventoEditado;
+                novoResultado.TextoEventoBase = churrascoExistente.TextoEventoBase;
                 novoResultado.PixPublico = churrascoExistente.PixPublico;
                 novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
 

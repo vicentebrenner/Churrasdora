@@ -151,20 +151,25 @@ namespace Churrasdora.Business.Services
                 : 1 + CrescimentoPorDobroDeDuracao * Math.Log2(horas / DuracaoBaselineHoras);
         }
 
-        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null)
+        // Bebidas a mais no calor: de 30 °C até 34 °C = +10%; a partir de 35 °C = +20%.
+        public static int AjusteBebidaPorCalor(int? temperatura) =>
+            temperatura >= 35 ? 20 : temperatura >= 30 ? 10 : 0;
+
+        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0)
         {
             await CarregarPrecosAsync();
 
             var resultado = new Resultado
             {
-                NomeEvento = nomeEvento
+                NomeEvento = nomeEvento,
+                AjusteCalorPercentual = ajusteCalorPercentual
             };
 
             double redutorPetisco = config.Petiscos.Count > 3 ? RedutorPetisco : 1.0;
 
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
             double fatorDuracao = FatorDuracao(duracaoHoras);
-            double fatorBebida = fatorMargem * fatorDuracao;
+            double fatorBebida = fatorMargem * fatorDuracao * (1 + ajusteCalorPercentual / 100.0);
 
             // pesoTotalCarne é o orçamento teórico baseado em convidados; o carvão mais abaixo usa
             // resultado.TotalCarneKg (carne realmente selecionada), não este valor.

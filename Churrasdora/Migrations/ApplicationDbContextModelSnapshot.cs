@@ -687,6 +687,9 @@ namespace Churrasdora.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AjusteCalorPercentual")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ChavePix")
                         .HasColumnType("text");
 
@@ -735,6 +738,9 @@ namespace Churrasdora.Migrations
 
                     b.Property<bool>("PixPublico")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("TemperaturaNoCalculo")
+                        .HasColumnType("integer");
 
                     b.Property<double>("TotalCarneKg")
                         .HasColumnType("double precision")

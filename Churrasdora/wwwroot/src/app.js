@@ -134,6 +134,7 @@ const FECHAR_MODAL_POR_ID = {
     'convite-pix-modal': () => responderPixDoConvite('cancelar'),
     'mapa-modal': () => fecharMapaLocal(),
     'mapa-endereco-modal': () => responderTrocaDeEndereco(false),
+    'mapa-lugar-modal': () => responderLugarEncontrado('cancelar'),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
@@ -996,6 +997,10 @@ async function criarChurrasco(e) {
     const url = isEditing ? `${API_URL}/churrasco/${churrascoEditandoId}` : `${API_URL}/churrasco`;
 
     try {
+        if (!(await procurarPontoDoEndereco())) return;
+        payload.latitude = pontoLocal?.latitude ?? null;
+        payload.longitude = pontoLocal?.longitude ?? null;
+
         const res = await fetch(url, {
             method: method,
             headers: { 
@@ -1019,7 +1024,7 @@ async function criarChurrasco(e) {
             }
             cancelarEdicao();
             carregarHistorico();
-            abrirDetalhes(churras);
+            abrirDetalhes(churras, true);
             if (!isEditing) {
                 considerarPopupAvaliacao(totalAntesDeCriar);
             }
@@ -1154,6 +1159,7 @@ function cancelarEdicao() {
     }
     document.getElementById('churrasco-form').reset();
     definirPontoLocal(null);
+    esquecerEnderecoRecusado();
     limparErrosFormulario();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
@@ -2022,7 +2028,7 @@ function confirmarDeletar() {
     );
 }
 
-function abrirDetalhes(churras) {
+function abrirDetalhes(churras, avisarClima = false) {
     telaVoltarDetalhes = telaAtiva();
     churrascoExibindoModal = churras;
     
@@ -2055,6 +2061,8 @@ function abrirDetalhes(churras) {
             </div>
         </div>
 
+        <div id="detalhes-clima"></div>
+
         <div id="detalhes-resumo-carnes"></div>
 
         <div class="material-card section-card">
@@ -2085,6 +2093,7 @@ function abrirDetalhes(churras) {
     renderizarListaComprasDetalhes();
     atualizarBotaoSalvarCombo();
     if (!combosCache) carregarCombos();
+    carregarClimaNosDetalhes(churras, avisarClima);
 }
 
 // Mesmos pesos médios de Resultado.PesoUnidadeKg (C#) -- itens vendidos em "unidade".
@@ -5967,14 +5976,14 @@ function limparEstadoNotificacoes() {
     atualizarBadgeNotificacoes();
 }
 
-function showToast(message, type = 'success') {
+function showToast(message, type = 'success', duracaoMs = 4000, icone = null) {
     const container = document.getElementById('toast-container');
     if (!container) return;
 
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     
-    const icon = type === 'success' ? 'check_circle' : 'error';
+    const icon = icone || (type === 'success' ? 'check_circle' : 'error');
     
     toast.innerHTML = `
         <span class="material-symbols-outlined toast-icon">${icon}</span>
@@ -5993,7 +6002,7 @@ function showToast(message, type = 'success') {
         toast.addEventListener('transitionend', () => {
             toast.remove();
         });
-    }, 4000);
+    }, duracaoMs);
 }
 
 // Ação some da tela na hora, mas só é confirmada no servidor (aoConfirmar) se a pessoa deixar
@@ -6108,6 +6117,7 @@ async function abrirExportacaoWhatsApp() {
     texto += `⏰ Horário: ${horario}\n`;
     texto += `📍 Local: ${local}\n`;
     if (pontoDoChurrasco(c)) texto += `🗺️ Mapa: ${urlDoMapa(pontoDoChurrasco(c))}\n`;
+    texto += await linhaDeClimaParaTexto(c);
     texto += '\n';
     texto += `👥 Pessoas: ${convidados.join(', ')}${textoRestricoes(c.convidados)}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;

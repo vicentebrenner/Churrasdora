@@ -46,5 +46,5 @@ namespace Churrasdora.Interfaces.Repositorio
 
     public record AlcanceNovidade(int Lidas, int Removidas);
 
-    public record ChurrascoParaLembrete(Guid Id, string NomeEvento, string? DataEvento, string? HorarioEvento);
+    public record ChurrascoParaLembrete(Guid Id, string NomeEvento, string? DataEvento, string? HorarioEvento, double? Latitude, double? Longitude, int? DuracaoHoras);
 }

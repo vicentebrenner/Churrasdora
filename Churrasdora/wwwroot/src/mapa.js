@@ -199,6 +199,71 @@ async function preencherEnderecoDoPonto(ponto) {
     } catch (e) { /* sem endereço: o ponto vale do mesmo jeito */ }
 }
 
+let enderecoRecusado = null;
+let resolverLugarEncontrado = null;
+
+function perguntarLugarEncontrado(nome) {
+    document.getElementById('mapa-lugar-nome').textContent = nome;
+    document.getElementById('mapa-lugar-modal').classList.add('active');
+    return new Promise(resolve => { resolverLugarEncontrado = resolve; });
+}
+
+// resposta: 'sim', 'mapa' ou 'cancelar'
+function responderLugarEncontrado(resposta) {
+    document.getElementById('mapa-lugar-modal').classList.remove('active');
+    const resolver = resolverLugarEncontrado;
+    resolverLugarEncontrado = null;
+    if (resolver) resolver(resposta);
+}
+
+function esquecerEnderecoRecusado() {
+    enderecoRecusado = null;
+}
+
+const buscasDeEndereco = new Map();
+
+function buscarLugaresDoEndereco(texto) {
+    if (!buscasDeEndereco.has(texto)) {
+        const busca = chamarApiGeocodificar(texto);
+        buscasDeEndereco.set(texto, busca);
+        busca.catch(() => buscasDeEndereco.delete(texto));
+        if (buscasDeEndereco.size > 10) buscasDeEndereco.delete(buscasDeEndereco.keys().next().value);
+    }
+    return buscasDeEndereco.get(texto);
+}
+
+// Ao sair do campo do local, já procura o endereço digitado, para o "É esse o lugar?" aparecer na hora ao salvar.
+document.getElementById('localEvento')?.addEventListener('blur', () => {
+    const texto = document.getElementById('localEvento').value.trim();
+    if (pontoLocal || texto.length < 8 || texto === enderecoRecusado) return;
+    buscarLugaresDoEndereco(texto).catch(() => {});
+});
+
+// Sem ponto no mapa, tenta achar o lugar pelo endereço digitado e pergunta se é esse. Devolve false quando o salvamento não deve seguir
+// (a pessoa cancelou ou foi marcar no mapa); nunca aceita o primeiro resultado sem confirmação.
+async function procurarPontoDoEndereco() {
+    if (pontoLocal) return true;
+    const texto = document.getElementById('localEvento').value.trim();
+    if (texto.length < 8 || texto === enderecoRecusado) return true;
+    let lugares;
+    try {
+        lugares = await buscarLugaresDoEndereco(texto);
+    } catch (e) {
+        return true;
+    }
+    const lugar = lugares?.[0];
+    if (!lugar) return true;
+    const resposta = await perguntarLugarEncontrado(lugar.nome);
+    if (resposta === 'cancelar') return false;
+    if (resposta === 'sim') {
+        definirPontoLocal({ latitude: arredondarCoordenada(lugar.latitude), longitude: arredondarCoordenada(lugar.longitude) });
+        return true;
+    }
+    enderecoRecusado = texto;
+    abrirMapaLocal();
+    return false;
+}
+
 async function salvarPontoMapa() {
     const ponto = rascunhoMapa;
     definirPontoLocal(ponto);

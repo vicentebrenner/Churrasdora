@@ -280,6 +280,14 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    options.AddPolicy("clima", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 40,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
     options.AddPolicy("geocodificar", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -335,6 +343,12 @@ builder.Services.AddHttpClient<GeocodificadorService>(client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     client.Timeout = TimeSpan.FromSeconds(6);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
+});
+
+builder.Services.AddHttpClient<ClimaService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(4);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
 });
 

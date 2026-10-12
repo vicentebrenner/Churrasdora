@@ -110,7 +110,7 @@ namespace Churrasdora.Business.Repositorio
                     && r.DataEvento != null
                     && r.DataEvento.CompareTo(dataInicial) >= 0
                     && r.DataEvento.CompareTo(dataFinal) <= 0)
-                .Select(r => new ChurrascoParaLembrete(r.Id, r.NomeEvento, r.DataEvento, r.HorarioEvento))
+                .Select(r => new ChurrascoParaLembrete(r.Id, r.NomeEvento, r.DataEvento, r.HorarioEvento, r.Latitude, r.Longitude, r.DuracaoHoras))
                 .ToListAsync();
         }
 

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Churrasdora.Interfaces.Repositorio;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,12 +17,18 @@ namespace Churrasdora.Controllers
     {
         private const string MensagemSuperAdmin = "O Super Admin não usa as notificações do app.";
 
+        private const int ChanceDeChuvaParaAvisar = 40;
+        private const int DiasDeAntecedenciaDaChuva = 3;
+        private const int MaximoDeChurrascosPorConsultaDeChuva = 5;
+
         private readonly INotificacaoRepository _notificacaoRepository;
+        private readonly ClimaService _clima;
         private readonly ILogger<NotificacoesController> _logger;
 
-        public NotificacoesController(INotificacaoRepository notificacaoRepository, ILogger<NotificacoesController> logger)
+        public NotificacoesController(INotificacaoRepository notificacaoRepository, ClimaService clima, ILogger<NotificacoesController> logger)
         {
             _notificacaoRepository = notificacaoRepository;
+            _clima = clima;
             _logger = logger;
         }
 
@@ -39,6 +46,7 @@ namespace Churrasdora.Controllers
                     return Ok(new { itens = Array.Empty<object>(), naoLidas = 0 });
 
                 await GerarLembretes(usuarioId);
+                await GerarAvisosDeChuva(usuarioId);
 
                 var itens = await _notificacaoRepository.ListarDoUsuario(usuarioId);
                 return Ok(new
@@ -129,6 +137,58 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao limpar notificações");
                 return StatusCode(500, new { mensagem = "Erro ao limpar as notificações." });
+            }
+        }
+
+        // Churrasco com ponto no mapa nos próximos dias e chance de chuva alta: um aviso por churrasco e por dia (a Chave impede repetir).
+        private async Task GerarAvisosDeChuva(string usuarioId)
+        {
+            try
+            {
+                var agoraBr = DateTime.UtcNow.AddHours(-3);
+                var hoje = agoraBr.ToString("yyyy-MM-dd");
+                var amanha = agoraBr.AddDays(1).ToString("yyyy-MM-dd");
+                var limite = agoraBr.AddDays(DiasDeAntecedenciaDaChuva).ToString("yyyy-MM-dd");
+
+                var churrascos = (await _notificacaoRepository.ChurrascosEntre(usuarioId, hoje, limite))
+                    .Where(c => c.Latitude.HasValue && c.Longitude.HasValue)
+                    .Where(c => !(c.DataEvento == hoje && TimeSpan.TryParse(c.HorarioEvento, out var inicio)
+                        && agoraBr.TimeOfDay > inicio + TimeSpan.FromHours(c.DuracaoHoras ?? ClimaService.DuracaoPadraoHoras)))
+                    .OrderBy(c => c.DataEvento)
+                    .Take(MaximoDeChurrascosPorConsultaDeChuva)
+                    .ToList();
+
+                var previsoes = await Task.WhenAll(churrascos.Select(c =>
+                    _clima.ObterAsync(c.Latitude!.Value, c.Longitude!.Value, c.DataEvento, c.HorarioEvento, c.DuracaoHoras, HttpContext.RequestAborted)));
+
+                var criouAlgum = false;
+                for (var i = 0; i < churrascos.Count; i++)
+                {
+                    var c = churrascos[i];
+                    var previsao = previsoes[i].Item1;
+                    if (previsao == null || previsao.ChanceDeChuva < ChanceDeChuvaParaAvisar) continue;
+
+                    var ehHoje = c.DataEvento == hoje;
+                    var temHorario = TimeSpan.TryParse(c.HorarioEvento, out var horario);
+
+                    var quando = ehHoje ? "hoje" : c.DataEvento == amanha ? "amanhã" : DateTime.ParseExact(c.DataEvento!, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).ToString("dd/MM");
+                    var criou = await _notificacaoRepository.AdicionarSeNaoExiste(new Notificacao
+                    {
+                        UsuarioId = usuarioId,
+                        Tipo = TipoNotificacao.Lembrete,
+                        Titulo = "Pode chover no seu churrasco",
+                        Texto = $"{NotificacaoValidacao.TextoDoChurrasco(c.NomeEvento, temHorario ? c.HorarioEvento : null)} · {previsao.ChanceDeChuva}% de chuva {quando}",
+                        Destino = $"churrasco:{c.Id}",
+                        Chave = $"chuva:{c.Id}:{hoje}"
+                    });
+                    criouAlgum |= criou;
+                }
+
+                if (criouAlgum) await _notificacaoRepository.LimparExcedentes(usuarioId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Não foi possível gerar os avisos de chuva");
             }
         }
 

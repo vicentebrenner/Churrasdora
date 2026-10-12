@@ -23,6 +23,7 @@ namespace Churrasdora.Controllers
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
+        private readonly ClimaService _clima;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IConvidadoNomeadoRepository _convidadoRepository;
         private readonly IConviteRepository _conviteRepository;
@@ -31,9 +32,10 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IConviteRepository conviteRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, ClimaService clima, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IConviteRepository conviteRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
         {
             _calculadora = calculadora;
+            _clima = clima;
             _resultadoRepository = resultadoRepository;
             _convidadoRepository = convidadoRepository;
             _conviteRepository = conviteRepository;
@@ -107,6 +109,14 @@ namespace Churrasdora.Controllers
             && (!latitude.HasValue || (double.IsFinite(latitude.Value) && latitude.Value >= -90 && latitude.Value <= 90
                 && double.IsFinite(longitude!.Value) && longitude.Value >= -180 && longitude.Value <= 180));
 
+        // Temperatura prevista para o dia e o horário do churrasco (só com ponto no mapa e data). Falhou = o serviço de clima não respondeu.
+        private async Task<(int? Temperatura, bool Falhou)> TemperaturaPrevista(RequisicaoChurrasco request)
+        {
+            if (!request.Latitude.HasValue || !request.Longitude.HasValue) return (null, false);
+            var (previsao, falhou) = await _clima.ObterAsync(request.Latitude.Value, request.Longitude.Value, request.DataEvento, request.HorarioEvento, request.DuracaoHoras, HttpContext.RequestAborted);
+            return (previsao?.Temperatura, falhou);
+        }
+
         private const string NaoComemCarneInvalidoMensagem = "Quem não come carne não pode passar do total de homens, mulheres e crianças do churrasco.";
         private const string NaoBebemAlcoolInvalidoMensagem = "Quem não bebe álcool não pode passar do total de homens e de mulheres do churrasco.";
 
@@ -166,8 +176,10 @@ namespace Churrasdora.Controllers
 
                 request.Convidados?.SincronizarTotais();
 
-                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
+                var (temperatura, _) = await TemperaturaPrevista(request);
+                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, CalculadoraService.AjusteBebidaPorCalor(temperatura));
 
+                resultado.TemperaturaNoCalculo = temperatura;
                 resultado.UsuarioId = userId;
                 resultado.Configuracao = request.Configuracao;
                 resultado.Convidados = request.Convidados;
@@ -281,6 +293,14 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
+                var (temperatura, climaFalhou) = await TemperaturaPrevista(request);
+                var ajusteCalor = CalculadoraService.AjusteBebidaPorCalor(temperatura);
+                if (climaFalhou && churrascoExistente.TemperaturaNoCalculo.HasValue)
+                {
+                    temperatura = churrascoExistente.TemperaturaNoCalculo;
+                    ajusteCalor = churrascoExistente.AjusteCalorPercentual;
+                }
+
                 var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
                 var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
                 var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
@@ -290,7 +310,8 @@ namespace Churrasdora.Controllers
                 // entidades filhas (Configuracao/Convidados/ListaDeCompras).
                 await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras);
+                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor);
+                novoResultado.TemperaturaNoCalculo = temperatura;
                 ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
                 foreach (var avulso in avulsos)
                 {

@@ -18,6 +18,10 @@ namespace Churrasdora.Business.Models
         public string? HorarioEvento { get; set; }
         public int? DuracaoHoras { get; set; }
 
+        // Acréscimo (em %) nas bebidas por causa do calor previsto quando o churrasco foi calculado; 0 = nenhum.
+        public int AjusteCalorPercentual { get; set; }
+        public int? TemperaturaNoCalculo { get; set; }
+
         // O dono liberou o QR Code do Pix na página pública do convidado.
         public bool PixPublico { get; set; }
 

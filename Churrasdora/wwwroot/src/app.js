@@ -131,7 +131,6 @@ const FECHAR_MODAL_POR_ID = {
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
-    'convite-pix-modal': () => responderPixDoConvite('cancelar'),
     'mapa-modal': () => fecharMapaLocal(),
     'mapa-endereco-modal': () => responderTrocaDeEndereco(false),
     'mapa-lugar-modal': () => responderLugarEncontrado('cancelar'),
@@ -3362,7 +3361,7 @@ function marcarErroConvidado(campo, mensagem, ancora) {
 
 function limparErroConvidado() {
     document.getElementById('erro-convidado')?.remove();
-    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro, #despesa-extra-modal .input-erro, #convidado-valores-modal .input-erro, #pix-modal .input-erro, #convite-pix-modal .input-erro').forEach(el => {
+    document.querySelectorAll('#convidados-section .input-erro, #convidado-editar-modal .input-erro, #convidado-adicionar-modal .input-erro, #despesa-extra-modal .input-erro, #convidado-valores-modal .input-erro, #pix-modal .input-erro').forEach(el => {
         el.classList.remove('input-erro');
         el.removeAttribute('aria-invalid');
         el.removeAttribute('aria-describedby');

@@ -26,19 +26,16 @@ function atualizarEdicaoDaExportacao() {
     const area = document.getElementById('export-textarea');
     const botao = document.getElementById('btn-export-editar');
     botao.hidden = !e.ativo;
-    document.getElementById('export-edicao').hidden = !(e.ativo && (e.salvo || e.editando));
     document.getElementById('export-desatualizada').hidden = !(e.ativo && e.desatualizada && !e.editando);
     area.readOnly = e.ativo && !e.editando;
+    document.getElementById('btn-export-original').hidden = !(e.ativo && (e.salvo || e.editando));
+    document.getElementById('export-edicao-estado').textContent = !e.ativo ? '' : (e.editando ? 'Editando' : (e.salvo ? 'Editada por você' : ''));
     if (!e.ativo) return;
 
     botao.innerHTML = e.editando
         ? '<span class="material-symbols-outlined" aria-hidden="true">check</span>Concluir'
         : '<span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar';
     botao.setAttribute('aria-label', e.editando ? 'Concluir a edição da mensagem' : 'Editar a mensagem');
-    document.getElementById('export-edicao-estado').textContent = e.editando
-        ? 'Editando a mensagem'
-        : (e.salvo ? 'Mensagem editada por você' : '');
-    document.getElementById('btn-export-original').hidden = !(e.salvo || e.editando);
 }
 
 function desativarEdicaoDaExportacao() {

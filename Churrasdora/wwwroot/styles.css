@@ -6980,6 +6980,14 @@ body.light-theme .pix-qr-cor {
     font-size: 18px;
 }
 
+@media (max-width: 600px) {
+    .detalhes-mapa-botao {
+        display: flex;
+        width: fit-content;
+        margin: 10px 0 2px;
+    }
+}
+
 @media (max-width: 480px) {
     .mapa-card {
         width: 100vw;

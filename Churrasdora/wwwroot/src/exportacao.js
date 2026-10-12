@@ -154,7 +154,7 @@ function voltarAoOriginalDaExportacao() {
     e.desatualizada = false;
     colocarTextoNaExportacao(e.gerado);
     atualizarEdicaoDaExportacao();
-    showUndoToast('Sua mensagem', 'voltou ao texto original.', () => {
+    showUndoToast('Sua mensagem', 'voltou ao original.', () => {
         e.salvo = salvoAnterior;
         e.versao++;
         area.value = anterior;

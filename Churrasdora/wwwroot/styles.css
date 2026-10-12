@@ -3403,21 +3403,24 @@ body.light-theme .recent-empty-state {
    palavra do sufixo, ex: "festa do vicente remov..." em vez de "festa do vi... removido!"). */
 .toast-undo .toast-message {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px;
+    gap: 2px 4px;
     flex: 1 1 auto;
     min-width: 0;
 }
 .toast-undo .toast-message-nome {
     flex-shrink: 1;
     min-width: 0;
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .toast-undo .toast-message-sufixo {
     flex-shrink: 0;
-    white-space: nowrap;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 .toast-aviso .toast-message-nome {
     white-space: normal;
@@ -3438,6 +3441,16 @@ body.light-theme .recent-empty-state {
 }
 .toast-undo-btn:hover {
     background: rgba(255, 78, 0, 0.12);
+}
+@media (max-width: 480px) {
+    .toast-undo {
+        padding: 14px 14px 20px;
+        gap: 10px;
+    }
+    .toast-undo-btn {
+        padding: 6px 8px;
+        font-size: 13px;
+    }
 }
 .toast-undo-progress {
     position: absolute;
@@ -6606,17 +6619,28 @@ body.light-theme .pix-qr-cor {
 }
 
 .export-edicao-estado {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 0 100%;
     font-size: 13px;
     color: var(--md-sys-color-secondary-text);
+}
+
+.export-edicao-estado:empty {
+    display: none;
+}
+
+.export-edicao-original {
+    margin-right: auto;
+}
+
+.export-edicao-botao {
+    margin-left: auto;
 }
 
 .export-edicao .btn {
     width: auto;
     height: 40px;
     min-height: 40px;
-    padding: 0 14px;
+    padding: 0 12px;
     gap: 6px;
 }
 

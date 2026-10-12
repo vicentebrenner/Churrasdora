@@ -6989,7 +6989,14 @@ body.light-theme .pix-qr-cor {
     }
 
     .mapa-rodape .primary-btn {
-        flex: 1 1 0;
+        flex: 1 1 100%;
+        order: 2;
+    }
+
+    .mapa-rodape .text-btn {
+        flex: 1 1 100%;
+        order: 3;
+        justify-content: center;
     }
 }
 

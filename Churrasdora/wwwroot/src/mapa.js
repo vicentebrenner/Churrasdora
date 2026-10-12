@@ -171,19 +171,25 @@ function usarMinhaLocalizacao() {
         return;
     }
     const botao = document.getElementById('btn-mapa-gps');
+    const texto = document.getElementById('btn-mapa-gps-texto');
     botao.disabled = true;
+    texto.textContent = 'Buscando...';
+    const terminar = () => {
+        botao.disabled = false;
+        texto.textContent = 'Minha localização';
+    };
     navigator.geolocation.getCurrentPosition(
         posicao => {
-            botao.disabled = false;
+            terminar();
             colocarPinoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true);
         },
         erro => {
-            botao.disabled = false;
+            terminar();
             showToast(erro.code === 1
                 ? 'Sem permissão de localização. Toque no mapa para marcar o local.'
                 : 'Não consegui pegar a sua localização. Toque no mapa para marcar o local.', 'error');
         },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
 }
 

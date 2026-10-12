@@ -31,13 +31,54 @@ namespace Churrasdora.Business.Services
             _logger = logger;
         }
 
-        // Endereço curto ("Rua X, 123 - Bairro, Cidade") do ponto marcado no mapa; nulo se o serviço falhou ou não há endereço.
+        // Endereço curto ("Rua X, 123 - Bairro, Cidade") do ponto marcado no mapa; nulo se os serviços falharam ou não há endereço.
+        // O Photon vai primeiro porque o Nominatim costuma recusar IPs de hospedagem compartilhada.
         public async Task<string?> EnderecoDoPontoAsync(double latitude, double longitude, CancellationToken cancelamento = default)
         {
             var lat = latitude.ToString("0.00000", CultureInfo.InvariantCulture);
             var lon = longitude.ToString("0.00000", CultureInfo.InvariantCulture);
             var chave = $"rev:{lat}:{lon}";
             if (_cache.TryGetValue(chave, out string? guardado) && guardado != null) return guardado;
+
+            var endereco = await EnderecoNoPhotonAsync(lat, lon, cancelamento) ?? await EnderecoNoNominatimAsync(lat, lon, cancelamento);
+            if (endereco != null) _cache.Set(chave, endereco, TimeSpan.FromHours(12));
+            return endereco;
+        }
+
+        private async Task<string?> EnderecoNoPhotonAsync(string lat, string lon, CancellationToken cancelamento)
+        {
+            try
+            {
+                using var resposta = await _http.GetAsync($"https://photon.komoot.io/reverse?lat={lat}&lon={lon}", cancelamento);
+                if (!resposta.IsSuccessStatusCode) return null;
+
+                using var documento = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(cancelamento), cancellationToken: cancelamento);
+                var lugares = documento.RootElement.GetProperty("features");
+                if (lugares.GetArrayLength() == 0) return null;
+                var propriedades = lugares[0].GetProperty("properties");
+
+                var rua = Campo(propriedades, "street") ?? Campo(propriedades, "name");
+                var numero = Campo(propriedades, "housenumber");
+                var bairro = Campo(propriedades, "district", "locality");
+                var cidade = Campo(propriedades, "city", "county");
+                var principal = rua != null && numero != null ? $"{rua}, {numero}" : rua;
+                var partes = new List<string>();
+                if (principal != null) partes.Add(bairro != null && bairro != principal ? $"{principal} - {bairro}" : principal);
+                else if (bairro != null) partes.Add(bairro);
+                if (cidade != null && !partes.Contains(cidade)) partes.Add(cidade);
+                return partes.Count > 0 ? string.Join(", ", partes) : null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
+            {
+                _logger.LogWarning(ex, "Busca reversa de endereço no Photon falhou; usando o Nominatim");
+                return null;
+            }
+        }
+
+        private async Task<string?> EnderecoNoNominatimAsync(string lat, string lon, CancellationToken cancelamento)
+        {
+            var chave = $"rev:{lat}:{lon}";
+            string? guardado;
 
             if (!await Fila.WaitAsync(TimeSpan.FromSeconds(8), cancelamento)) return null;
             try
@@ -49,12 +90,14 @@ namespace Churrasdora.Business.Services
                 _ultimaConsulta = DateTime.UtcNow;
 
                 using var resposta = await _http.GetAsync($"reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=pt-BR&lat={lat}&lon={lon}", cancelamento);
-                if (!resposta.IsSuccessStatusCode) return null;
+                if (!resposta.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("Nominatim reverso respondeu {Status}", (int)resposta.StatusCode);
+                    return null;
+                }
 
                 using var documento = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(cancelamento), cancellationToken: cancelamento);
-                var endereco = MontarEnderecoCurto(documento.RootElement);
-                if (endereco != null) _cache.Set(chave, endereco, TimeSpan.FromHours(12));
-                return endereco;
+                return MontarEnderecoCurto(documento.RootElement);
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
             {

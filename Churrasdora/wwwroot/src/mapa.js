@@ -63,6 +63,33 @@ function iconeDoPino() {
     });
 }
 
+const enderecosBuscados = new Map();
+let esperaDoEndereco = null;
+
+// Começa a buscar o endereço assim que o pino é colocado, para já estar pronto quando a pessoa tocar em Salvar.
+function adiantarEnderecoDoPonto() {
+    clearTimeout(esperaDoEndereco);
+    if (!rascunhoMapa) return;
+    const ponto = rascunhoMapa;
+    esperaDoEndereco = setTimeout(() => buscarEnderecoDoPonto(ponto), 500);
+}
+
+function buscarEnderecoDoPonto(ponto) {
+    const chave = `${ponto.latitude},${ponto.longitude}`;
+    if (!enderecosBuscados.has(chave)) {
+        const busca = fetch(`${API_URL}/geocodificar/reverso?lat=${ponto.latitude}&lng=${ponto.longitude}`, { headers: { 'Authorization': `Bearer ${currentToken}` } })
+            .then(resposta => resposta.ok ? resposta.json() : null)
+            .then(corpo => corpo?.endereco || null)
+            .catch(() => null);
+        enderecosBuscados.set(chave, busca);
+        busca.then(endereco => {
+            if (!endereco) enderecosBuscados.delete(chave);
+        });
+        if (enderecosBuscados.size > 20) enderecosBuscados.delete(enderecosBuscados.keys().next().value);
+    }
+    return enderecosBuscados.get(chave);
+}
+
 function atualizarBotoesDoMapa() {
     document.getElementById('btn-mapa-remover').hidden = !rascunhoMapa;
 }
@@ -81,13 +108,16 @@ function colocarPinoNoMapa(latitude, longitude, aproximar) {
         marcadorMapa.on('dragend', () => {
             const { lat, lng } = marcadorMapa.getLatLng();
             rascunhoMapa = { latitude: arredondarCoordenada(lat), longitude: arredondarCoordenada(lng) };
+            adiantarEnderecoDoPonto();
         });
     }
     if (aproximar) mapaLeaflet.setView(posicao, Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
     atualizarBotoesDoMapa();
+    adiantarEnderecoDoPonto();
 }
 
 function tirarPinoDoMapa() {
+    clearTimeout(esperaDoEndereco);
     rascunhoMapa = null;
     if (marcadorMapa) {
         marcadorMapa.remove();
@@ -154,9 +184,7 @@ function responderTrocaDeEndereco(sim) {
 async function preencherEnderecoDoPonto(ponto) {
     const campo = document.getElementById('localEvento');
     try {
-        const resposta = await fetch(`${API_URL}/geocodificar/reverso?lat=${ponto.latitude}&lng=${ponto.longitude}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
-        if (!resposta.ok) return;
-        const { endereco } = await resposta.json();
+        const endereco = await buscarEnderecoDoPonto(ponto);
         const mesmoPonto = () => pontoLocal?.latitude === ponto.latitude && pontoLocal?.longitude === ponto.longitude;
         if (!endereco || !mesmoPonto()) return;
         const atual = campo.value.trim();

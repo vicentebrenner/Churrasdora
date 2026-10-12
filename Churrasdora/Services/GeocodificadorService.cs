@@ -132,9 +132,9 @@ namespace Churrasdora.Business.Services
 
                 var principal = rua != null ? (numero != null ? $"{rua}, {numero}" : rua) : nome;
                 var partes = new List<string>();
-                if (principal != null) partes.Add(bairro != null ? $"{principal} - {bairro}" : principal);
+                if (principal != null) partes.Add(bairro != null && bairro != principal ? $"{principal} - {bairro}" : principal);
                 else if (bairro != null) partes.Add(bairro);
-                if (cidade != null) partes.Add(cidade);
+                if (cidade != null && !partes.Contains(cidade)) partes.Add(cidade);
                 if (partes.Count > 0) return string.Join(", ", partes);
             }
 

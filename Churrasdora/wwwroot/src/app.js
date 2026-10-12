@@ -133,6 +133,7 @@ const FECHAR_MODAL_POR_ID = {
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
     'convite-pix-modal': () => responderPixDoConvite('cancelar'),
     'mapa-modal': () => fecharMapaLocal(),
+    'mapa-endereco-modal': () => responderTrocaDeEndereco(false),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)

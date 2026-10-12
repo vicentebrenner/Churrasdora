@@ -134,17 +134,37 @@ function fecharMapaLocal() {
 
 let enderecoAutomatico = null;
 
-// Escreve o endereço do ponto no campo do local, mas só se estiver vazio ou ainda com o último endereço escrito por aqui (nunca por cima do que a pessoa digitou).
+let resolverTrocaDeEndereco = null;
+
+function perguntarTrocaDeEndereco(escrito, encontrado) {
+    document.getElementById('mapa-endereco-escrito').textContent = escrito;
+    document.getElementById('mapa-endereco-encontrado').textContent = encontrado;
+    document.getElementById('mapa-endereco-modal').classList.add('active');
+    return new Promise(resolve => { resolverTrocaDeEndereco = resolve; });
+}
+
+function responderTrocaDeEndereco(sim) {
+    document.getElementById('mapa-endereco-modal').classList.remove('active');
+    const resolver = resolverTrocaDeEndereco;
+    resolverTrocaDeEndereco = null;
+    if (resolver) resolver(sim);
+}
+
+// Escreve o endereço do ponto no campo do local. Se a pessoa já digitou outro texto, pergunta antes de trocar.
 async function preencherEnderecoDoPonto(ponto) {
     const campo = document.getElementById('localEvento');
-    const atual = campo.value.trim();
-    if (atual && atual !== enderecoAutomatico) return;
     try {
         const resposta = await fetch(`${API_URL}/geocodificar/reverso?lat=${ponto.latitude}&lng=${ponto.longitude}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
         if (!resposta.ok) return;
         const { endereco } = await resposta.json();
-        const aindaVazio = !campo.value.trim() || campo.value.trim() === enderecoAutomatico;
-        if (!endereco || !aindaVazio || pontoLocal?.latitude !== ponto.latitude) return;
+        const mesmoPonto = () => pontoLocal?.latitude === ponto.latitude && pontoLocal?.longitude === ponto.longitude;
+        if (!endereco || !mesmoPonto()) return;
+        const atual = campo.value.trim();
+        if (atual && atual !== enderecoAutomatico) {
+            if (atual.toLowerCase() === endereco.toLowerCase()) return;
+            const trocar = await perguntarTrocaDeEndereco(atual, endereco);
+            if (!trocar || !mesmoPonto()) return;
+        }
         campo.value = endereco;
         enderecoAutomatico = endereco;
         showToast('Endereço preenchido pelo mapa.');

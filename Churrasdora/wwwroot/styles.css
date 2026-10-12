@@ -6942,6 +6942,11 @@ body.light-theme .pix-qr-cor {
     padding: 0 32px;
 }
 
+.mapa-endereco-texto {
+    overflow-wrap: anywhere;
+    color: var(--md-sys-color-primary);
+}
+
 .mapa-pino {
     background: none;
     border: 0;

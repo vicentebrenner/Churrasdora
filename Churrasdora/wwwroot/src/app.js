@@ -542,8 +542,28 @@ document.addEventListener('focusout', e => {
 });
 
 const LIMITE_HISTORICO_SEM_FILTRO = 6;
+const CHAVE_QUANDO_HISTORICO = 'churras_historico_quando';
+
+function lerQuandoGuardadoDoHistorico() {
+    try {
+        return quandoValidoDoHistorico(localStorage.getItem(CHAVE_QUANDO_HISTORICO));
+    } catch (e) {
+        return 'todos';
+    }
+}
+
+function guardarQuandoDoHistorico() {
+    try {
+        if (historicoQuando === 'todos') localStorage.removeItem(CHAVE_QUANDO_HISTORICO);
+        else localStorage.setItem(CHAVE_QUANDO_HISTORICO, historicoQuando);
+    } catch (e) {
+        // sem armazenamento (janela privada): o atalho vale só até recarregar
+    }
+}
+
 let historicoBusca = '';
-let historicoQuando = 'todos';
+let historicoQuando = lerQuandoGuardadoDoHistorico();
+document.querySelector(`input[name="historico-quando"][value="${historicoQuando}"]`).checked = true;
 
 function htmlCartaoHistorico(churras) {
     const diaEvento = formatarDataEvento(churras.dataEvento);
@@ -644,7 +664,16 @@ function renderizarHistorico() {
 function aplicarFiltroHistorico() {
     historicoBusca = document.getElementById('historico-busca').value;
     historicoQuando = document.querySelector('input[name="historico-quando"]:checked').value;
+    guardarQuandoDoHistorico();
     renderizarHistorico();
+}
+
+function reiniciarFiltroHistorico() {
+    historicoBusca = '';
+    historicoQuando = 'todos';
+    document.getElementById('historico-busca').value = '';
+    document.querySelector('input[name="historico-quando"][value="todos"]').checked = true;
+    guardarQuandoDoHistorico();
 }
 
 function limparBuscaHistorico() {
@@ -1107,6 +1136,7 @@ async function criarChurrasco(e) {
                 registrarUsoCombo(comboBaseId);
             }
             cancelarEdicao();
+            if (!isEditing) reiniciarFiltroHistorico();
             carregarHistorico();
             abrirDetalhes(churras, true);
             if (!isEditing) {
@@ -5314,10 +5344,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     limparPersonalizacoesQr();
 
     churrascosCarregados = [];
-    historicoBusca = '';
-    historicoQuando = 'todos';
-    document.getElementById('historico-busca').value = '';
-    document.querySelector('input[name="historico-quando"][value="todos"]').checked = true;
+    reiniciarFiltroHistorico();
     cacheConvidados.clear();
     pixPadrao = null;
     convites.clear();

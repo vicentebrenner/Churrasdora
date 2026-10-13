@@ -48,6 +48,13 @@ function ordenarChurrascos(lista, hojeIso) {
     });
 }
 
+const ATALHOS_DO_HISTORICO = ['todos', 'proximos', 'realizados'];
+
+// Valor lido do armazenamento do aparelho: qualquer coisa que não seja um atalho conhecido vira 'todos'.
+function quandoValidoDoHistorico(valor) {
+    return ATALHOS_DO_HISTORICO.includes(valor) ? valor : 'todos';
+}
+
 function textoContadorHistorico(mostrados, total) {
     return `${mostrados} de ${total} ${total === 1 ? 'churrasco' : 'churrascos'}`;
 }

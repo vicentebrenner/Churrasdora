@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'historico-filtro.js'), 'utf8'), contexto);
-const { filtrarChurrascos, ordenarChurrascos, textoContadorHistorico, textoNenhumChurrasco } =
-    vm.runInContext('({ filtrarChurrascos, ordenarChurrascos, textoContadorHistorico, textoNenhumChurrasco })', contexto);
+const { filtrarChurrascos, ordenarChurrascos, quandoValidoDoHistorico, textoContadorHistorico, textoNenhumChurrasco } =
+    vm.runInContext('({ filtrarChurrascos, ordenarChurrascos, quandoValidoDoHistorico, textoContadorHistorico, textoNenhumChurrasco })', contexto);
 
 const HOJE = '2026-10-13';
 const lista = [
@@ -146,4 +146,34 @@ test('ordenar: não altera a lista original e devolve nova lista', () => {
     const saida = ordenarChurrascos(entrada, HOJE);
     assert.equal(JSON.stringify(entrada), copia);
     assert.notEqual(saida, entrada);
+});
+
+test('atalho guardado: os três valores válidos passam como estão', () => {
+    assert.equal(quandoValidoDoHistorico('todos'), 'todos');
+    assert.equal(quandoValidoDoHistorico('proximos'), 'proximos');
+    assert.equal(quandoValidoDoHistorico('realizados'), 'realizados');
+});
+
+test('atalho guardado: nulo, indefinido e vazio voltam para todos', () => {
+    assert.equal(quandoValidoDoHistorico(null), 'todos');
+    assert.equal(quandoValidoDoHistorico(undefined), 'todos');
+    assert.equal(quandoValidoDoHistorico(''), 'todos');
+});
+
+test('atalho guardado: valor desconhecido, com outra caixa ou com espaço volta para todos', () => {
+    assert.equal(quandoValidoDoHistorico('futuros'), 'todos');
+    assert.equal(quandoValidoDoHistorico('Realizados'), 'todos');
+    assert.equal(quandoValidoDoHistorico(' proximos'), 'todos');
+});
+
+test('atalho guardado: nomes herdados de Object não passam (constructor, __proto__)', () => {
+    assert.equal(quandoValidoDoHistorico('constructor'), 'todos');
+    assert.equal(quandoValidoDoHistorico('__proto__'), 'todos');
+    assert.equal(quandoValidoDoHistorico('toString'), 'todos');
+});
+
+test('atalho guardado: tipo que não é texto volta para todos', () => {
+    assert.equal(quandoValidoDoHistorico(1), 'todos');
+    assert.equal(quandoValidoDoHistorico({}), 'todos');
+    assert.equal(quandoValidoDoHistorico(['proximos']), 'todos');
 });

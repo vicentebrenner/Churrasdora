@@ -1410,9 +1410,15 @@ function renderizarChipsCombos() {
     const pessoais = ordenarPessoais(combosCache ? combosCache.pessoais.filter(visivel) : []);
     const grupo = (titulo, cartoes) => cartoes.length === 0 ? '' : `<p class="combo-bar-titulo">${titulo}</p><div class="combo-grade">${cartoes.join('')}</div>`;
 
+    const semCombosPessoais = combosCache && combosCache.pessoais.length === 0;
     el.innerHTML = htmlCartaoPersonalizado(comboSelecionadoId === '')
         + grupo('Combos do app', gerais.map(c => cartaoDeCombo(c.id, c.nome, iconeDoCombo(c, false), '')))
-        + grupo('Seus combos', pessoais.map(c => cartaoDeCombo(c.id, c.nome, iconeDoCombo(c, true), c.favorito ? ' combo-cartao-favorito' : '')));
+        + grupo('Seus combos', pessoais.map(c => cartaoDeCombo(c.id, c.nome, iconeDoCombo(c, true), c.favorito ? ' combo-cartao-favorito' : '')))
+        + (semCombosPessoais ? htmlAvisoSemCombosPessoais() : '');
+}
+
+function htmlAvisoSemCombosPessoais() {
+    return `<p class="combo-bar-titulo">Seus combos</p><div class="combo-vazio-aviso"><p>Você ainda não tem combos seus. Dá para criar e gerenciar em Meus combos.</p><button type="button" class="combo-vazio-botao" onclick="navigate('combos-section')">Meus combos<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button></div>`;
 }
 
 function htmlCartaoPersonalizado(ativo) {

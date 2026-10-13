@@ -17,7 +17,6 @@ const CENTRO_PADRAO_MAPA = [-14.235, -51.925];
 const ZOOM_PADRAO_MAPA = 4;
 const ZOOM_PONTO_MAPA = 16;
 const ESPERA_DA_BUSCA_MS = 450;
-const DICA_SEM_PINO = 'Digite o endereço ou o nome do lugar, ou toque no mapa para marcar o pino.';
 const DICA_COM_PINO = 'Pino marcado. Arraste para ajustar ou toque em outro ponto do mapa.';
 
 const arredondarCoordenada = valor => Math.round(valor * 1e6) / 1e6;
@@ -47,7 +46,10 @@ function atualizarControlesDoMapa() {
     const remover = document.getElementById('btn-mapa-remover');
     if (remover) remover.hidden = !pontoLocal;
     const dica = document.getElementById('mapa-dica');
-    if (dica) dica.textContent = pontoLocal ? DICA_COM_PINO : DICA_SEM_PINO;
+    if (dica) {
+        dica.textContent = DICA_COM_PINO;
+        dica.hidden = !pontoLocal;
+    }
 }
 
 function carregarLeaflet() {
@@ -152,7 +154,9 @@ async function iniciarMapaInline() {
     try {
         await carregarLeaflet();
     } catch (e) {
-        document.getElementById('mapa-dica').textContent = e.message;
+        const dica = document.getElementById('mapa-dica');
+        dica.textContent = e.message;
+        dica.hidden = false;
         return;
     }
     if (!mapaLeaflet) criarMapa();
@@ -196,12 +200,11 @@ function usarMinhaLocalizacao() {
         return;
     }
     const botao = document.getElementById('btn-mapa-gps');
-    const texto = document.getElementById('btn-mapa-gps-texto');
     botao.disabled = true;
-    texto.textContent = 'Buscando...';
+    botao.setAttribute('aria-busy', 'true');
     const terminar = () => {
         botao.disabled = false;
-        texto.textContent = 'Minha localização';
+        botao.removeAttribute('aria-busy');
     };
     navigator.geolocation.getCurrentPosition(
         posicao => {

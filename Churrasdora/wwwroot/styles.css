@@ -7884,40 +7884,60 @@ body.light-theme .pix-qr-cor {
     }
 }
 
-.mapa-acoes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.mapa-quadro {
+    position: relative;
     margin-top: 10px;
 }
 
-.mapa-acao {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 14px;
+.mapa-quadro .mapa-leaflet {
+    margin-top: 0;
+}
+
+.mapa-flutuantes {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mapa-redondo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 1px solid var(--md-sys-color-outline);
-    border-radius: 999px;
+    border-radius: 50%;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-primary);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     cursor: pointer;
 }
 
-.mapa-acao[hidden] {
+.mapa-redondo[hidden] {
     display: none;
 }
 
-.mapa-acao:disabled {
+.mapa-redondo:disabled {
     opacity: 0.6;
     cursor: default;
 }
 
-.mapa-acao .material-symbols-outlined {
-    font-size: 18px;
+.mapa-redondo .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.mapa-dica[hidden] {
+    display: none;
+}
+
+@media (max-width: 699px) {
+    .mapa-leaflet .leaflet-control-zoom {
+        display: none;
+    }
 }
 
 .mapa-dica {
@@ -7925,4 +7945,42 @@ body.light-theme .pix-qr-cor {
     font-size: 12px;
     line-height: 1.4;
     color: var(--md-sys-color-secondary-text);
+}
+
+.combo-vazio-aviso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: 14px;
+}
+
+.combo-vazio-aviso p {
+    flex: 1 1 200px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.combo-vazio-botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 6px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    cursor: pointer;
+}
+
+.combo-vazio-botao .material-symbols-outlined {
+    font-size: 18px;
 }

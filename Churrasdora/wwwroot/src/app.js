@@ -620,7 +620,7 @@ async function carregarHistorico() {
                             <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
                         </button>
                         <button type="button" class="icon-btn divisao-btn" onclick='abrirDivisao(${escapeHtml(JSON.stringify(churras))})' title="Divisão">
-                            <span class="material-symbols-outlined">money_bag</span><span class="history-btn-texto">Divisão</span>
+                            <span class="material-symbols-outlined">payments</span><span class="history-btn-texto">Divisão</span>
                         </button>
                         <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
                             <span class="material-symbols-outlined">edit</span><span class="history-btn-texto">Editar</span>
@@ -1454,15 +1454,15 @@ function atualizarBotaoSalvarCombo() {
     btn.classList.toggle('btn-combo-salvo', !!salvo);
     btn.classList.toggle('btn-combo-atualizar', !!base);
     let icone = 'bookmark_add';
-    let texto = 'Salvar como combo';
+    let texto = 'Salvar cardápio';
     let dica = '';
     if (salvo) {
         icone = 'check_circle';
-        texto = 'Combo salvo';
+        texto = 'Cardápio salvo';
         dica = `Salvo como "${salvo.nome}"`;
     } else if (base) {
         icone = 'update';
-        texto = 'Atualizar combo';
+        texto = 'Atualizar cardápio';
         dica = `Atualizar "${base.nome}"`;
     }
     btn.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px;">${icone}</span> ${texto}`;
@@ -2070,6 +2070,7 @@ function abrirDetalhes(churras, avisarClima = false) {
                 <span class="material-symbols-outlined">shopping_bag</span>
                 Lista de compras
             </h3>
+            <p class="legenda-acoes-item"><span class="material-symbols-outlined" aria-hidden="true">edit</span> Quantidade <span class="material-symbols-outlined" aria-hidden="true">sell</span> Valor</p>
             <div id="modal-itens-lista"></div>
             <div class="detalhes-totais">
                 <div class="total-row">
@@ -2285,7 +2286,7 @@ function htmlBotoesAjusteItem(item, comIds = false) {
             title="${valorAjustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
             aria-label="Ajustar valor de ${nome}"
             onclick="abrirAjustarPreco('${item.id}', '${nome}', ${item.valorAproximado})">
-            <span class="material-symbols-outlined">money_bag</span>
+            <span class="material-symbols-outlined">sell</span>
         </button>`;
 }
 

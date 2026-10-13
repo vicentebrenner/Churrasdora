@@ -7527,8 +7527,7 @@ body.light-theme .pix-qr-cor {
 .wizard-etapas {
     display: flex;
     gap: 4px;
-    width: fit-content;
-    max-width: 100%;
+    width: 100%;
     margin: 6px 0 0;
     padding: 5px;
     list-style: none;
@@ -7536,11 +7535,18 @@ body.light-theme .pix-qr-cor {
     background: var(--md-sys-color-outline);
 }
 
+.wizard-etapas li {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+}
+
 .wizard-etapa {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -7551,7 +7557,22 @@ body.light-theme .pix-qr-cor {
 }
 
 .wizard-etapa .material-symbols-outlined {
-    font-size: 19px;
+    font-size: 20px;
+}
+
+@media (min-width: 700px) {
+    .wizard-etapas {
+        padding: 6px;
+    }
+
+    .wizard-etapa {
+        width: 48px;
+        height: 48px;
+    }
+
+    .wizard-etapa .material-symbols-outlined {
+        font-size: 24px;
+    }
 }
 
 .wizard-etapa:disabled {

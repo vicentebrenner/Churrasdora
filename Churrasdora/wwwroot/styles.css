@@ -5091,6 +5091,14 @@ body.light-theme .input-field input.input-erro {
     height: 26px;
 }
 
+.reserva-erro > .campo-erro {
+    box-sizing: border-box;
+    min-height: 26px;
+    margin: 0;
+    padding-top: 8px;
+    line-height: 18px;
+}
+
 .convidados-lote-aviso {
     margin: 0 0 12px;
     font-size: 13px;

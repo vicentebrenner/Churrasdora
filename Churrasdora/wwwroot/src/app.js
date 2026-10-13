@@ -4357,7 +4357,7 @@ function htmlNotaLeva(d) {
     const notas = [];
     if (d.itensRemovidos.length > 0) {
         const dono = chave => convidadosLista.filter(g => (g.levaDetalhes || []).some(x => x.chave === chave && x.modo === MODO_LEVA.POR_CONTA_DELE)).map(g => g.nome);
-        notas.push(`De presente de quem leva, fora da conta:${d.itensRemovidos.map(i => `${i.nome} (${reais(i.valorAproximado)}, ${dono(chaveDoItemLista(i)).join(' e ')})`).join('; ')}.`);
+        notas.push(`De presente de quem leva, fora da conta: ${d.itensRemovidos.map(i => `${i.nome} (${reais(i.valorAproximado)}, ${dono(chaveDoItemLista(i)).join(' e ')})`).join('; ')}.`);
     }
     if (d.ajudaAbsorvida > 0.004) notas.push(`O que passou da parte de quem levou sem troco (${reais(d.ajudaAbsorvida)}) abateu a parte dos outros.`);
     return notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('');

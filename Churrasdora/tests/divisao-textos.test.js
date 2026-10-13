@@ -55,6 +55,11 @@ test('frase do que leva: dois itens separados por ponto e vírgula, e item fora 
     assert.equal(fraseLevaDivisao(g, [PICANHA, CERVEJA], reais), 'Levou Picanha de presente (sai do total); Cerveja');
 });
 
+test('frase do que leva: itens sem acerto ficam separados por vírgula', () => {
+    const g = convidado('Ana', { leva: [chave(PICANHA), chave(CERVEJA)] });
+    assert.equal(fraseLevaDivisao(g, [PICANHA, CERVEJA], reais), 'Levou Picanha, Cerveja');
+});
+
 test('frase do que leva: vazia quando não leva nada da lista', () => {
     assert.equal(fraseLevaDivisao(convidado('Ana'), [PICANHA], reais), '');
     assert.equal(fraseLevaDivisao(convidado('Ana', { leva: ['9|Sumiu'] }), [PICANHA], reais), '');

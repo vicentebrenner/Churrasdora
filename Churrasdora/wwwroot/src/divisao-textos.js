@@ -11,7 +11,8 @@ function fraseLevaDivisao(convidado, itensLista, reais) {
         if (detalhe.modo === MODO_LEVA.SEM_TROCO) return `${nome} (${reais(detalhe.custo)}), descontado da parte de ${convidado.nome}`;
         return `${nome} (${reais(detalhe.custo)}) e recebe de volta`;
     });
-    return partes.length === 0 ? '' : `Levou ${partes.join('; ')}`;
+    const separador = partes.some(p => p.includes('(')) ? '; ' : ', ';
+    return partes.length === 0 ? '' : `Levou ${partes.join(separador)}`;
 }
 
 function textoFaltamNomes(semNome, valorSemNome, reais) {

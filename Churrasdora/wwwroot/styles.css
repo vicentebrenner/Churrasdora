@@ -6843,6 +6843,10 @@ body.light-theme .pix-qr-cor {
     cursor: pointer;
 }
 
+.export-convite[hidden] {
+    display: none;
+}
+
 .export-convite input {
     width: 18px;
     height: 18px;

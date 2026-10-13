@@ -2075,8 +2075,8 @@ function abrirDetalhes(churras, avisarClima = false) {
         <div class="material-card section-card detalhes-info-card">
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">event</span>
-                ${dataEventoObj ? dataEventoObj.toLocaleDateString('pt-BR') : 'Data não informada'}
-                -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário não informado'}
+                ${dataEventoObj ? dataEventoObj.toLocaleDateString('pt-BR') : 'Data a definir'}
+                -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário a definir'}
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">hourglass_top</span>
@@ -2084,7 +2084,7 @@ function abrirDetalhes(churras, avisarClima = false) {
             </div>
             <div class="detalhes-info-linha">
                 <span class="material-symbols-outlined">location_on</span>
-                ${churras.localEvento ? escapeHtml(churras.localEvento) : (pontoDoChurrasco(churras) ? 'Local marcado no mapa' : 'Local não informado')}
+                ${churras.localEvento ? escapeHtml(churras.localEvento) : (pontoDoChurrasco(churras) ? 'Local marcado no mapa' : 'Local a definir')}
                 ${pontoDoChurrasco(churras) ? `<button type="button" class="detalhes-mapa-botao" onclick="window.open(urlDoMapa(pontoDoChurrasco(churrascoExibindoModal)), '_blank', 'noopener')"><span class="material-symbols-outlined" aria-hidden="true">map</span>Ver no mapa</button>` : ''}
             </div>
             <div class="detalhes-info-linha">
@@ -4065,7 +4065,7 @@ function abrirExportacaoChecklist() {
     desativarEdicaoDaExportacao();
     document.getElementById('export-textarea').value = texto;
     document.getElementById('export-modal').classList.add('active');
-    prepararLinkNaExportacao(churras);
+    ocultarLinkNaExportacao();
 }
 
 async function alternarGrupoInteiro(categoriaClasse, marcar) {
@@ -6214,7 +6214,7 @@ async function abrirExportacaoWhatsApp() {
     ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
         const quantidade = item.avulso ? '' : ` (${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${uni})`;
-        itensStr += `- ${item.nome}${quantidade} : R$ ${formatarMoeda(item.valorAproximado)}\n`;
+        itensStr += `- ${item.nome}${quantidade}\n`;
     });
     
     const divisao = calcularDivisao(c, await convidadosParaDivisao(c.id));

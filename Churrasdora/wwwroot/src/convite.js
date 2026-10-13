@@ -349,8 +349,14 @@ async function alternarLinkNaExportacao(marcado) {
 }
 
 // Ao abrir a exportação: se o link já existe, a linha vem incluída; senão a caixa começa desmarcada.
+function ocultarLinkNaExportacao() {
+    churrascoDaExportacao = null;
+    document.querySelector('.export-convite').hidden = true;
+}
+
 async function prepararLinkNaExportacao(churras) {
     const caixa = document.getElementById('export-incluir-link');
+    document.querySelector('.export-convite').hidden = false;
     churrascoDaExportacao = churras;
     caixa.checked = false;
     try {

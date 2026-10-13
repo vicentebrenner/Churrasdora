@@ -74,12 +74,19 @@ function carregarLeaflet() {
     return carregandoLeaflet;
 }
 
+// Pino do Churrasdora (gota laranja com chama): desenho próprio em SVG, sem imagem para baixar. A ponta da gota fica em (22, 51) dos 44 x 53 px.
+const SVG_DO_PINO = '<svg viewBox="0 0 48 58" width="44" height="53" aria-hidden="true">'
+    + '<path fill="#FF4E00" d="M24 2C13.5 2 5 10.3 5 20.6c0 13.3 19 35.4 19 35.4s19-22.1 19-35.4C43 10.3 34.5 2 24 2z"/>'
+    + '<path fill="#fff" d="M24 6C26 11 31 14 31 20.5C31 24.8 28 27.5 24 27.5C20 27.5 17 24.8 17 20.5C17 17.5 18.5 15.8 20 13.8C20.5 16.5 21.5 17.5 22.8 17.5C22 13.5 22.5 10 24 6z"/>'
+    + '<path fill="#FFC24A" d="M24 16C25.2 18.8 27.2 19.8 27.2 22.8C27.2 24.8 25.8 25.8 24 25.8C22.2 25.8 20.8 24.8 20.8 22.8C20.8 20.8 22.6 19.6 24 16z"/>'
+    + '</svg>';
+
 function iconeDoPino() {
     return window.L.divIcon({
         className: 'mapa-pino',
-        html: '<span class="material-symbols-outlined" aria-hidden="true">location_on</span>',
-        iconSize: [44, 44],
-        iconAnchor: [22, 42]
+        html: SVG_DO_PINO,
+        iconSize: [44, 53],
+        iconAnchor: [22, 51]
     });
 }
 

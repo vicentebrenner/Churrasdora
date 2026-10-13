@@ -587,7 +587,8 @@ async function carregarHistorico() {
         }
 
         listEl.innerHTML = data.map(churras => {
-            const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data não informada';
+            const diaEvento = formatarDataEvento(churras.dataEvento);
+            const dataEvento = diaEvento ? diaEvento.toLocaleDateString('pt-BR') : 'Data a definir';
             return `
                 <div class="history-item" data-churrasco-id="${churras.id}">
                     <div class="history-left">
@@ -598,7 +599,7 @@ async function carregarHistorico() {
                             <h4>${escapeHtml(churras.nomeEvento)}</h4>
                             <div class="history-meta">
                                 <span class="meta-item">
-                                    <span class="material-symbols-outlined">calendar_month</span> ${dataCriacao}
+                                    <span class="material-symbols-outlined">calendar_month</span> ${dataEvento}
                                 </span>
                                 <span class="meta-item">
                                     <span class="material-symbols-outlined">kebab_dining</span> ${textoKg(churras.totalCarneKg)}

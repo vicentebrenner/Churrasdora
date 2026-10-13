@@ -7526,101 +7526,52 @@ body.light-theme .pix-qr-cor {
 
 .wizard-etapas {
     display: flex;
-    align-items: center;
-    margin: 4px 0 0;
-    padding: 0;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 6px 0 0;
+    padding: 5px;
     list-style: none;
-}
-
-.wizard-etapas li {
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.wizard-etapas li:last-child {
-    flex: 0 0 auto;
-}
-
-.wizard-etapas li:not(:last-child)::after {
-    content: '';
-    flex: 1;
-    min-width: 2px;
-    height: 2px;
-    margin: 0 2px;
+    border-radius: 999px;
     background: var(--md-sys-color-outline);
 }
 
-.wizard-etapas li.feita:not(:last-child)::after {
-    background: var(--md-sys-color-primary);
-}
-
 .wizard-etapa {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 36px;
-    min-height: 44px;
-    padding: 0 4px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
     border: none;
-    background: none;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
+    border-radius: 50%;
+    background: var(--md-sys-color-surface);
     color: var(--md-sys-color-secondary-text);
     cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.wizard-etapa .material-symbols-outlined {
+    font-size: 19px;
 }
 
 .wizard-etapa:disabled {
-    opacity: 0.45;
+    opacity: 0.55;
     cursor: default;
 }
 
 .wizard-etapa:focus-visible {
     outline: 2px solid var(--md-sys-color-primary);
     outline-offset: 1px;
-    border-radius: 8px;
 }
 
-.wizard-etapa-num {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid var(--md-sys-color-outline);
-    font-size: 13px;
-}
-
-.wizard-etapas li.feita .wizard-etapa-num {
-    border-color: var(--md-sys-color-primary);
+.wizard-etapas li.feita .wizard-etapa {
+    background: rgba(255, 78, 0, 0.2);
     color: var(--md-sys-color-primary);
 }
 
-.wizard-etapas li.atual .wizard-etapa-num {
-    border-color: var(--md-sys-color-primary);
+.wizard-etapas li.atual .wizard-etapa {
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
-}
-
-.wizard-etapas li.atual .wizard-etapa {
-    color: var(--md-sys-color-on-surface);
-}
-
-.wizard-etapa-rotulo {
-    display: none;
-}
-
-@media (min-width: 900px) {
-    .wizard-etapa-rotulo {
-        display: inline;
-    }
-
-    .wizard-etapas li:not(:last-child)::after {
-        margin: 0 10px;
-    }
 }
 
 .wizard-passo-titulo {

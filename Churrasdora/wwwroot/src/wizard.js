@@ -1,12 +1,12 @@
 // Regras do wizard do Novo Churrasco: puras (sem DOM), testadas em tests/wizard.test.js. Carrega antes de app.js.
 
 const PASSOS_DO_WIZARD = [
-    { numero: 1, rotulo: 'Início', titulo: 'Como quer começar?' },
-    { numero: 2, rotulo: 'Evento', titulo: 'Sobre o evento' },
-    { numero: 3, rotulo: 'Convidados', titulo: 'Quem vai?' },
-    { numero: 4, rotulo: 'Carnes', titulo: 'Carnes' },
-    { numero: 5, rotulo: 'Extras', titulo: 'Acompanhamentos, bebidas e extras' },
-    { numero: 6, rotulo: 'Resumo', titulo: 'Confira antes de calcular' }
+    { numero: 1, rotulo: 'Início', titulo: 'Como quer começar?', icone: 'menu_book' },
+    { numero: 2, rotulo: 'Evento', titulo: 'Sobre o evento', icone: 'event' },
+    { numero: 3, rotulo: 'Convidados', titulo: 'Quem vai?', icone: 'group' },
+    { numero: 4, rotulo: 'Carnes', titulo: 'Carnes', icone: 'kebab_dining' },
+    { numero: 5, rotulo: 'Extras', titulo: 'Acompanhamentos, bebidas e extras', icone: 'local_bar' },
+    { numero: 6, rotulo: 'Resumo', titulo: 'Confira antes de calcular', icone: 'fact_check' }
 ];
 
 const LIMITE_CONVIDADOS_WIZARD = 1000;

@@ -25,6 +25,10 @@ test('são 6 passos, na ordem combinada', () => {
     assert.deepEqual(puro(PASSOS_DO_WIZARD).map(p => p.rotulo), ['Início', 'Evento', 'Convidados', 'Carnes', 'Extras', 'Resumo']);
 });
 
+test('cada passo tem o ícone da faixa de etapas', () => {
+    assert.deepEqual(puro(PASSOS_DO_WIZARD).map(p => p.icone), ['menu_book', 'event', 'group', 'kebab_dining', 'local_bar', 'fact_check']);
+});
+
 test('texto do passo: posição, total e nome', () => {
     assert.equal(textoDoPasso(1), 'Passo 1 de 6 · Início');
     assert.equal(textoDoPasso(3), 'Passo 3 de 6 · Convidados');

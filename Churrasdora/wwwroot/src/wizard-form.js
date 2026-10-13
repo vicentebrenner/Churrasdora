@@ -82,13 +82,11 @@ function criarEtapaDoWizard(passo, primeiro) {
     botao.setAttribute('aria-label', textoDoPasso(passo.numero, primeiro));
     if (passo.numero === passoAtual) botao.setAttribute('aria-current', 'step');
     botao.disabled = !churrascoEditandoId && passo.numero > passoMaisAlto;
-    const numero = document.createElement('span');
-    numero.className = 'wizard-etapa-num';
-    numero.textContent = passo.numero - primeiro + 1;
-    const rotulo = document.createElement('span');
-    rotulo.className = 'wizard-etapa-rotulo';
-    rotulo.textContent = passo.rotulo;
-    botao.append(numero, rotulo);
+    const icone = document.createElement('span');
+    icone.className = 'material-symbols-outlined';
+    icone.setAttribute('aria-hidden', 'true');
+    icone.textContent = li.className === 'feita' ? 'check' : passo.icone;
+    botao.appendChild(icone);
     li.appendChild(botao);
     return li;
 }

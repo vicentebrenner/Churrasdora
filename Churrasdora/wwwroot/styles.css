@@ -7495,3 +7495,69 @@ body.light-theme .pix-qr-cor {
         z-index: auto;
     }
 }
+
+.historico-filtro {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.historico-filtro[hidden],
+.historico-busca .icon-btn[hidden] {
+    display: none;
+}
+
+.historico-busca {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.historico-busca > .material-symbols-outlined {
+    position: absolute;
+    left: 14px;
+    font-size: 22px;
+    color: var(--md-sys-color-secondary-text);
+    pointer-events: none;
+}
+
+.historico-busca input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 48px 0 46px;
+    border-radius: 12px;
+    border: 1px solid var(--md-sys-color-outline);
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+}
+
+.historico-busca input:focus {
+    border-color: var(--md-sys-color-primary);
+}
+
+.historico-busca input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.historico-busca .icon-btn {
+    position: absolute;
+    right: 2px;
+    width: 44px;
+    height: 44px;
+    border-color: transparent;
+    background: transparent;
+}
+
+.historico-contador {
+    margin: 0;
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.historico-contador:empty {
+    display: none;
+}

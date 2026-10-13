@@ -130,7 +130,18 @@ function listaEmTexto(itens) {
 
 function dataDoWizardEmTexto(dataIso) {
     const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(dataIso || '');
-    return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : null;
+    if (!partes) return null;
+    const [ano, mes, dia] = [Number(partes[1]), Number(partes[2]), Number(partes[3])];
+    const data = new Date(Date.UTC(ano, mes - 1, dia));
+    const existe = data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
+    return existe ? `${partes[3]}/${partes[2]}/${partes[1]}` : null;
+}
+
+// Qual passo mostrar ao voltar a uma entrada do histórico do navegador: só vale o passo guardado se o formulário não foi reiniciado depois.
+function passoParaEntrada(estado, geracaoAtual, primeiro) {
+    if (!estado || typeof estado.passo !== 'number') return null;
+    if (estado.geracao !== geracaoAtual) return primeiro;
+    return Math.min(PASSOS_DO_WIZARD.length, Math.max(primeiro, estado.passo));
 }
 
 function pessoasEmTexto(quantidades) {
@@ -163,7 +174,8 @@ function resumoDoWizard(dados) {
         { rotulo: 'Nome', valor: String(dados.nome || '').trim() },
         { rotulo: 'Quando', valor: dados.horario ? `${dia} às ${dados.horario}` : dia },
         { rotulo: 'Duração', valor: dados.duracao },
-        { rotulo: 'Local', valor: String(dados.local || '').trim() || 'não informado' }
+        { rotulo: 'Local', valor: String(dados.local || '').trim() || 'não informado' },
+        { rotulo: 'Mapa', valor: dados.temPonto ? 'Ponto marcado' : 'Sem ponto' }
     ];
     if (dados.comboNome) evento.push({ rotulo: 'Cardápio base', valor: dados.comboNome });
 

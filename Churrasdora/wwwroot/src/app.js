@@ -304,7 +304,10 @@ function registrarNoHistorico(secao) {
     try {
         const estado = history.state;
         const novo = { secao, idx: 1, churrascoId: churrascoDaTela(secao)?.id ?? null };
-        if (secao === 'calculator-section') novo.passo = passoAtual;
+        if (secao === 'calculator-section') {
+            novo.passo = passoAtual;
+            novo.geracao = geracaoDoWizard;
+        }
         if (!estado || typeof estado.idx !== 'number') {
             history.replaceState({ secao: '__base', idx: 0 }, '');
             history.pushState(novo, '', hashDaTela(secao));
@@ -439,6 +442,7 @@ function navigate(sectionId) {
     
     atualizarNavegacao(sectionId);
     if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
+    if (sectionId === 'calculator-section' && passoAtual === 2) iniciarMapaInline();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarProdutosGenericos();
 }
@@ -1134,6 +1138,8 @@ function editarChurrasco(id) {
     if (!churras) return;
 
     navigate('calculator-section');
+    reiniciarBuscaDoLocal();
+    limparErrosFormulario();
 
     churrascoEditandoId = churras.id;
     document.getElementById('churrasco-form').classList.add('modo-edicao');
@@ -5281,7 +5287,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     cacheConvidados.clear();
     pixPadrao = null;
     convites.clear();
-    churrascoEditandoId = null;
+    cancelarEdicao();
     meuFeedbackCache = null;
     limparEstadoNotificacoes();
 

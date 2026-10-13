@@ -13,9 +13,17 @@ function podeBuscarLugar(texto, ultimaConsulta = '') {
     return consulta.length >= MINIMO_BUSCA_MAPA && consulta.length <= MAXIMO_BUSCA_MAPA && consulta !== consultaDeLugar(ultimaConsulta);
 }
 
+// O servidor aceita no máximo 120 caracteres na busca, e o nome de uma sugestão escolhida pode ser maior.
+function consultaParaBuscar(texto) {
+    return consultaDeLugar(texto).slice(0, MAXIMO_BUSCA_MAPA);
+}
+
 function lugaresParaSugerir(lugares, limite = LIMITE_SUGESTOES_MAPA) {
-    const validos = (lugares || []).filter(l => l && l.nome && Number.isFinite(l.latitude) && Number.isFinite(l.longitude));
-    return validos.filter((l, i) => validos.findIndex(outro => outro.nome === l.nome) === i).slice(0, limite);
+    const noMundo = l => l && typeof l.nome === 'string' && l.nome
+        && Number.isFinite(l.latitude) && Math.abs(l.latitude) <= 90
+        && Number.isFinite(l.longitude) && Math.abs(l.longitude) <= 180;
+    const validos = (lugares || []).filter(noMundo);
+    return validos.filter((l, i) => validos.findIndex(outro => outro.nome === l.nome) === i).slice(0, Math.max(0, limite));
 }
 
 // O endereço achado pelo mapa só entra no campo se ele está vazio ou ainda tem o endereço que o próprio mapa colocou.

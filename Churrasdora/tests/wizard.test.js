@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard.js'), 'utf8'), contexto);
-const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo } =
-    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo })', contexto);
+const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada } =
+    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const NINGUEM = { sim: false, homens: 0, mulheres: 0 };
@@ -147,7 +147,7 @@ const resumo = extra => puro(resumoDoWizard({
     comboNome: null, nome: 'Churrasco do Zé', data: '2026-12-25', horario: '14:00', duracao: '4 horas', local: 'Casa da Ana',
     homens: 4, mulheres: 4, criancas: 2,
     restricoes: { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 },
-    carvao: true, margem: 0, grupos: grupos(), ...extra
+    carvao: true, margem: 0, temPonto: false, grupos: grupos(), ...extra
 }));
 const bloco = (r, passo) => r.blocos.find(b => b.passo === passo);
 
@@ -158,20 +158,31 @@ test('resumo: 4 blocos, cada um ligado ao passo onde se edita', () => {
 const pares = b => b.linhas.map(l => [l.rotulo, l.valor]);
 
 test('resumo do evento: nome, quando, duração e local', () => {
-    assert.deepEqual(pares(bloco(resumo(), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', '25/12/2026 às 14:00'], ['Duração', '4 horas'], ['Local', 'Casa da Ana']]);
+    assert.deepEqual(pares(bloco(resumo(), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', '25/12/2026 às 14:00'], ['Duração', '4 horas'], ['Local', 'Casa da Ana'], ['Mapa', 'Sem ponto']]);
     assert.equal(bloco(resumo(), 2).titulo, 'Evento');
 });
 
 test('resumo do evento: sem data, sem hora e sem local', () => {
-    assert.deepEqual(pares(bloco(resumo({ data: '', horario: '', local: '' }), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', 'Data a definir'], ['Duração', '4 horas'], ['Local', 'não informado']]);
+    assert.deepEqual(pares(bloco(resumo({ data: '', horario: '', local: '' }), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', 'Data a definir'], ['Duração', '4 horas'], ['Local', 'não informado'], ['Mapa', 'Sem ponto']]);
 });
 
 test('resumo do evento: data sem hora', () => {
     assert.equal(pares(bloco(resumo({ horario: '' }), 2))[1][1], '25/12/2026');
 });
 
+test('resumo do evento: data impossível (mês 13, dia 45, 30 de fevereiro) vira "Data a definir"', () => {
+    ['2026-13-45', '2026-00-10', '2026-02-30', '2026-04-31'].forEach(data => {
+        assert.equal(pares(bloco(resumo({ data, horario: '' }), 2))[1][1], 'Data a definir', data);
+    });
+    assert.equal(pares(bloco(resumo({ data: '2028-02-29', horario: '' }), 2))[1][1], '29/02/2028');
+});
+
 test('resumo do evento: data fora do formato vira "Data a definir"', () => {
     assert.equal(pares(bloco(resumo({ data: 'amanhã', horario: '' }), 2))[1][1], 'Data a definir');
+});
+
+test('resumo do evento: com ponto marcado no mapa a linha Mapa avisa', () => {
+    assert.deepEqual(pares(bloco(resumo({ temPonto: true }), 2))[4], ['Mapa', 'Ponto marcado']);
 });
 
 test('resumo do evento: o nome do cardápio base aparece no fim quando existe', () => {
@@ -283,4 +294,31 @@ test('ícone do combo pessoal: estrela se favorito, marcador se não, seja qual 
 test('ícone do combo: listas ausentes ou nulas contam como vazias', () => {
     assert.equal(iconeDoCombo({ cortesBovinos: null, bebidas: undefined }, false), 'restaurant');
     assert.equal(iconeDoCombo({ cortesBovinos: [0] }, false), 'kebab_dining');
+});
+
+test('passo da entrada do histórico: mesma geração mostra o passo guardado', () => {
+    assert.equal(passoParaEntrada({ passo: 4, geracao: 2 }, 2, 1), 4);
+});
+
+test('passo da entrada do histórico: formulário reiniciado depois (outra geração) volta ao primeiro passo', () => {
+    assert.equal(passoParaEntrada({ passo: 5, geracao: 1 }, 2, 1), 1);
+    assert.equal(passoParaEntrada({ passo: 5, geracao: 1 }, 2, 2), 2);
+});
+
+test('passo da entrada do histórico: nunca fica abaixo do primeiro nem acima do último', () => {
+    assert.equal(passoParaEntrada({ passo: 1, geracao: 3 }, 3, 2), 2);
+    assert.equal(passoParaEntrada({ passo: 9, geracao: 3 }, 3, 1), 6);
+    assert.equal(passoParaEntrada({ passo: 0, geracao: 3 }, 3, 1), 1);
+});
+
+test('passo da entrada do histórico: entrada sem passo ou sem geração não decide nada (nulo) ou volta ao início', () => {
+    assert.equal(passoParaEntrada(null, 1, 1), null);
+    assert.equal(passoParaEntrada({}, 1, 1), null);
+    assert.equal(passoParaEntrada({ passo: 3 }, 1, 1), 1);
+    assert.equal(passoParaEntrada({ passo: '3', geracao: 1 }, 1, 1), null);
+});
+
+test('validação do passo 3 e restrições aguentam respostas ausentes', () => {
+    assert.deepEqual(chaves(3, { nome: 'x', homens: 2, mulheres: 0, criancas: 0 }), []);
+    assert.deepEqual(puro(restricoesNormalizadas({ homens: 2, mulheres: 1, criancas: 1 })), { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 });
 });

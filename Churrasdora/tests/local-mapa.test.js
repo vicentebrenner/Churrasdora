@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'local-mapa.js'), 'utf8'), contexto);
-const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, LIMITE_SUGESTOES_MAPA } =
-    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, LIMITE_SUGESTOES_MAPA })', contexto);
+const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, LIMITE_SUGESTOES_MAPA } =
+    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, LIMITE_SUGESTOES_MAPA })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const lugar = (nome, latitude = -30.1, longitude = -51.2) => ({ nome, latitude, longitude });
@@ -51,6 +51,22 @@ test('sugestões: limita a quantidade mostrada', () => {
     const muitas = Array.from({ length: 12 }, (_, i) => lugar('Lugar ' + i));
     assert.equal(lugaresParaSugerir(muitas).length, LIMITE_SUGESTOES_MAPA);
     assert.equal(lugaresParaSugerir(muitas, 3).length, 3);
+});
+
+test('sugestões: ignora coordenadas fora do mundo (latitude acima de 90, longitude acima de 180)', () => {
+    const r = puro(lugaresParaSugerir([lugar('Alto', 91, 10), lugar('Longe', 10, 181), lugar('Baixo', -91, 0), lugar('Borda', 90, 180), lugar('Origem', 0, 0)]));
+    assert.deepEqual(r.map(l => l.nome), ['Borda', 'Origem']);
+});
+
+test('sugestões: nome que não é texto é ignorado e limite zero ou negativo não devolve nada', () => {
+    assert.deepEqual(puro(lugaresParaSugerir([{ nome: 123, latitude: 1, longitude: 1 }, lugar('Ok')])).map(l => l.nome), ['Ok']);
+    assert.equal(lugaresParaSugerir([lugar('A'), lugar('B')], 0).length, 0);
+    assert.equal(lugaresParaSugerir([lugar('A'), lugar('B')], -1).length, 0);
+});
+
+test('consulta cortada: o nome longo de uma sugestão nunca passa de 120 para o servidor', () => {
+    assert.equal(consultaParaBuscar('a'.repeat(160)).length, 120);
+    assert.equal(consultaParaBuscar('  Rua   A  '), 'Rua A');
 });
 
 test('sugestões: ignora o que não tem nome ou ponto válido', () => {

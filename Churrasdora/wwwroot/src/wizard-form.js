@@ -2,6 +2,7 @@
 
 let passoAtual = 1;
 let passoMaisAlto = 1;
+let geracaoDoWizard = 0;
 const passosPorEntrada = {};
 
 const GRUPOS_ITENS_WIZARD_DOM = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros', 'generico'];
@@ -15,8 +16,9 @@ function primeiroPassoDoWizard() {
     return churrascoEditandoId ? 2 : 1;
 }
 
+// Só os dígitos: este listener roda antes do que limpa o campo, então "a12" ou "1.000" já valem como 12 e 1000.
 function quantidadeDoCampo(grupo) {
-    return parseInt(porIdDoWizard(CAMPOS_DE_QUANTIDADE[grupo]).value, 10) || 0;
+    return parseInt(String(porIdDoWizard(CAMPOS_DE_QUANTIDADE[grupo]).value).replace(/\D/g, ''), 10) || 0;
 }
 
 function respostaSim(prefixo) {
@@ -105,7 +107,7 @@ function gravarPassoNoHistorico(modo) {
     try {
         const estado = history.state;
         if (!estado || typeof estado.idx !== 'number' || estado.secao !== 'calculator-section') return;
-        const novo = { secao: 'calculator-section', idx: estado.idx, churrascoId: null, passo: passoAtual };
+        const novo = { secao: 'calculator-section', idx: estado.idx, churrascoId: null, passo: passoAtual, geracao: geracaoDoWizard };
         if (modo === 'replace') {
             history.replaceState(novo, '', hashDaTela('calculator-section'));
         } else {
@@ -187,7 +189,7 @@ function passoAnterior() {
 }
 
 function restaurarPassoDaEntrada(estado) {
-    mostrarPasso(estado.passo || passoAtual, { historico: false });
+    mostrarPasso(passoParaEntrada(estado, geracaoDoWizard, primeiroPassoDoWizard()) ?? passoAtual, { historico: false });
 }
 
 // Antes de salvar: confere os passos obrigatórios (2 e 3) e leva a pessoa ao primeiro com problema.
@@ -248,6 +250,7 @@ function renderizarResumoDoWizard() {
         horario: normalizarHora(porIdDoWizard('horarioEvento').value) || '',
         duracao: porIdDoWizard('duracaoEventoValor').textContent,
         local: porIdDoWizard('localEvento').value,
+        temPonto: !!pontoLocal,
         homens: dados.homens,
         mulheres: dados.mulheres,
         criancas: dados.criancas,
@@ -283,6 +286,7 @@ function zerarRestricoesDoWizard() {
 }
 
 function reiniciarWizard() {
+    geracaoDoWizard++;
     passoAtual = 1;
     passoMaisAlto = 1;
     zerarRestricoesDoWizard();

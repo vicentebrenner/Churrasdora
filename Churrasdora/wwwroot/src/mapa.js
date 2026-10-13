@@ -11,6 +11,7 @@ let enderecoAutomatico = null;
 let ultimaConsultaDoMapa = '';
 let lugaresMapa = [];
 let pedidoDeBusca = 0;
+let geracaoDoMapa = 0;
 let esperaDaBusca = null;
 
 const CENTRO_PADRAO_MAPA = [-14.235, -51.925];
@@ -132,7 +133,7 @@ function desenharPinoDoPonto() {
 function marcarPontoNoMapa(latitude, longitude, aproximar, preencherEndereco) {
     const ponto = { latitude: arredondarCoordenada(latitude), longitude: arredondarCoordenada(longitude) };
     definirPontoLocal(ponto);
-    if (aproximar) mapaLeaflet.setView([ponto.latitude, ponto.longitude], Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
+    if (aproximar && mapaLeaflet) mapaLeaflet.setView([ponto.latitude, ponto.longitude], Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
     if (preencherEndereco) preencherEnderecoDoPonto(ponto);
 }
 
@@ -175,6 +176,7 @@ function limparSugestoesDoMapa() {
 
 // Zera a busca e o endereço automático ao começar outro churrasco ou sair da conta.
 function reiniciarBuscaDoLocal() {
+    geracaoDoMapa++;
     enderecoAutomatico = null;
     ultimaConsultaDoMapa = '';
     mapaPosicionado = false;
@@ -197,10 +199,7 @@ function usarMinhaLocalizacao() {
         showToast('Este aparelho não informa a localização. Toque no mapa para marcar.', 'error');
         return;
     }
-    if (!mapaLeaflet) {
-        showToast('O mapa ainda está carregando. Tente de novo em instantes.', 'error');
-        return;
-    }
+    const minhaGeracao = geracaoDoMapa;
     const botao = document.getElementById('btn-mapa-acao');
     const texto = document.getElementById('btn-mapa-acao-texto');
     botao.disabled = true;
@@ -214,10 +213,12 @@ function usarMinhaLocalizacao() {
     navigator.geolocation.getCurrentPosition(
         posicao => {
             terminar();
+            if (minhaGeracao !== geracaoDoMapa) return;
             marcarPontoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true, true);
         },
         erro => {
             terminar();
+            if (minhaGeracao !== geracaoDoMapa) return;
             showToast(erro.code === 1
                 ? 'Sem permissão de localização. Toque no mapa para marcar o local.'
                 : 'Não consegui pegar a sua localização. Toque no mapa para marcar o local.', 'error');
@@ -251,7 +252,7 @@ function buscarLocalNoMapa() {
 
 async function buscarLugarNoMapa(forcar) {
     clearTimeout(esperaDaBusca);
-    const consulta = consultaDeLugar(document.getElementById('localEvento').value);
+    const consulta = consultaParaBuscar(document.getElementById('localEvento').value);
     const lista = document.getElementById('mapa-resultados');
     if (!forcar && !podeBuscarLugar(consulta, ultimaConsultaDoMapa)) return;
     ultimaConsultaDoMapa = consulta;
@@ -291,7 +292,7 @@ async function chamarApiGeocodificar(consulta) {
 
 function escolherLugarDoMapa(indice) {
     const lugar = lugaresMapa[indice];
-    if (!lugar || !mapaLeaflet) return;
+    if (!lugar) return;
     const campo = document.getElementById('localEvento');
     campo.value = lugar.nome;
     enderecoAutomatico = lugar.nome;

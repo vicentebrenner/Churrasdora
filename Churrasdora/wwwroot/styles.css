@@ -7049,8 +7049,8 @@ body.light-theme .pix-qr-cor {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: 0;
     border-radius: 50%;
     background: transparent;
@@ -7388,6 +7388,7 @@ body.light-theme .pix-qr-cor {
 }
 
 .wizard-progresso-topo .btn {
+    min-height: 44px;
     padding: 6px 10px;
     font-size: 13px;
     white-space: nowrap;
@@ -7457,8 +7458,8 @@ body.light-theme .pix-qr-cor {
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -7958,4 +7959,8 @@ body.light-theme .pix-qr-cor {
 
 .combo-vazio-botao .material-symbols-outlined {
     font-size: 18px;
+}
+
+body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .material-symbols-outlined {
+    color: #B07A00;
 }

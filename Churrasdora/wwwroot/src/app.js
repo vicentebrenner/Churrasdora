@@ -1398,8 +1398,6 @@ function todosCombos() {
     return combosCache ? [...combosCache.gerais, ...combosCache.pessoais] : [];
 }
 
-let combosChipsExpandido = false;
-
 // Favoritos primeiro; o resto, do usado mais recentemente pro menos (combo nunca usado conta pela data de criação).
 function ordenarPessoais(lista) {
     // A API devolve datas UTC sem o "Z"; sem ele o navegador lê como horário local e a comparação com a data local do uso erra.
@@ -1410,55 +1408,27 @@ function ordenarPessoais(lista) {
     return [...lista].sort((a, b) => (Number(b.favorito) - Number(a.favorito)) || (chave(b) - chave(a)));
 }
 
+function cartaoDeCombo(id, nome, icone, classes) {
+    const ativo = id === comboSelecionadoId;
+    return `<button type="button" class="combo-cartao${classes}${ativo ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${ativo}"><span class="combo-cartao-icone"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span></span><span class="combo-cartao-nome">${escapeHtml(nome)}</span></button>`;
+}
+
 function renderizarChipsCombos() {
     const el = document.getElementById('combo-chips');
     if (!el) return;
     const visivel = c => !c.oculto || c.id === comboSelecionadoId;
     const gerais = combosCache ? combosCache.gerais.filter(visivel) : [];
-    const pessoais = combosCache ? combosCache.pessoais.filter(visivel) : [];
-    const chip = (id, nome, classes, icone) => `<button type="button" class="combo-chip${classes}${id === comboSelecionadoId ? ' ativo' : ''}" data-combo="${escapeHtml(id)}" aria-pressed="${id === comboSelecionadoId}">${icone ? `<span class="material-symbols-outlined">${icone}</span>` : ''}<span class="combo-chip-nome">${escapeHtml(nome)}</span></button>`;
+    const pessoais = ordenarPessoais(combosCache ? combosCache.pessoais.filter(visivel) : []);
+    const grupo = (titulo, cartoes) => cartoes.length === 0 ? '' : `<p class="combo-bar-titulo">${titulo}</p><div class="combo-grade">${cartoes.join('')}</div>`;
 
-    let html = chip('', 'Personalizado', ' combo-chip-zero', 'edit');
-    const pessoaisOrdenados = ordenarPessoais(pessoais);
-    html += pessoaisOrdenados.filter(c => c.favorito).map(c => chip(c.id, c.nome, ' combo-chip-favorito', 'star')).join('');
-    html += gerais.map(c => chip(c.id, c.nome, '', '')).join('');
-    html += pessoaisOrdenados.filter(c => !c.favorito).map(c => chip(c.id, c.nome, ' combo-chip-pessoal', 'bookmarks')).join('');
-    el.innerHTML = html;
-    ajustarRecolhimentoChips();
+    el.innerHTML = htmlCartaoPersonalizado(comboSelecionadoId === '')
+        + grupo('Combos do app', gerais.map(c => cartaoDeCombo(c.id, c.nome, iconeDoCombo(c, false), '')))
+        + grupo('Seus combos', pessoais.map(c => cartaoDeCombo(c.id, c.nome, iconeDoCombo(c, true), c.favorito ? ' combo-cartao-favorito' : '')));
 }
 
-// Mostra no máximo 2 linhas de chips; o que passar disso fica atrás de "Ver mais". Só aparece quando há chips escondidos,
-// e o chip escolhido nunca fica escondido.
-function ajustarRecolhimentoChips() {
-    const el = document.getElementById('combo-chips');
-    const mais = document.getElementById('combo-chips-mais');
-    if (!el || !mais) return;
-
-    el.classList.remove('recolhido');
-    el.style.maxHeight = '';
-    const linhas = [...new Set([...el.children].map(c => c.offsetTop))].sort((a, b) => a - b);
-    if (linhas.length <= 2) {
-        mais.hidden = true;
-        return;
-    }
-
-    const inicioTerceiraLinha = linhas[2];
-    const ativo = el.querySelector('.ativo');
-    if (ativo && ativo.offsetTop >= inicioTerceiraLinha) combosChipsExpandido = true;
-    if (!combosChipsExpandido) {
-        el.classList.add('recolhido');
-        el.style.maxHeight = `${inicioTerceiraLinha - 6}px`;
-    }
-    const escondidos = [...el.children].filter(c => c.offsetTop >= inicioTerceiraLinha).length;
-    mais.hidden = false;
-    mais.textContent = combosChipsExpandido ? 'Ver menos' : `Ver mais (${escondidos})`;
+function htmlCartaoPersonalizado(ativo) {
+    return `<button type="button" class="combo-cartao combo-cartao-zero${ativo ? ' ativo' : ''}" data-combo="" aria-pressed="${ativo}"><span class="combo-cartao-icone"><span class="material-symbols-outlined" aria-hidden="true">edit</span></span><span class="combo-cartao-nome"><strong>Personalizado</strong><small>Você escolhe tudo do zero</small></span><span class="material-symbols-outlined combo-cartao-check" aria-hidden="true">check</span></button>`;
 }
-
-let temporizadorRecolhimentoChips = null;
-window.addEventListener('resize', () => {
-    clearTimeout(temporizadorRecolhimentoChips);
-    temporizadorRecolhimentoChips = setTimeout(ajustarRecolhimentoChips, 150);
-});
 
 function selecionarCombo(id) {
     if (id === comboSelecionadoId) return;
@@ -1994,12 +1964,7 @@ document.addEventListener('click', (event) => {
         renderizarMeusCombos();
         return;
     }
-    if (event.target.closest('#combo-chips-mais')) {
-        combosChipsExpandido = !combosChipsExpandido;
-        ajustarRecolhimentoChips();
-        return;
-    }
-    const chip = event.target.closest('#combo-chips .combo-chip');
+    const chip = event.target.closest('#combo-chips .combo-cartao');
     if (chip) {
         selecionarCombo(chip.dataset.combo || '');
         return;

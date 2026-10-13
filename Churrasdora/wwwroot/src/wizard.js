@@ -104,6 +104,21 @@ function dicaDaRestricao(prefixo, quantidades) {
     return homens + mulheres + criancas > 0 ? '' : 'Informe os convidados acima para escolher quantos não comem carne.';
 }
 
+const CAMPOS_DE_CARNE_DO_COMBO = ['cortesBovinos', 'cortesSuinos', 'cortesFrango', 'cortesCordeiro'];
+const CAMPOS_DE_EXTRA_DO_COMBO = ['petiscos', 'molhos', 'temperos', 'itensExtras', 'produtosGenericos'];
+
+// Ícone do cartão do combo no passo 1: o do app pelo que tem dentro; o pessoal é estrela (favorito) ou marcador.
+function iconeDoCombo(combo, pessoal) {
+    if (pessoal) return combo.favorito ? 'star' : 'bookmark';
+    const tem = campos => campos.some(campo => (combo[campo] || []).length > 0);
+    const carnes = tem(CAMPOS_DE_CARNE_DO_COMBO);
+    const extras = tem(CAMPOS_DE_EXTRA_DO_COMBO);
+    const bebidas = tem(['bebidas']);
+    if (!carnes) return bebidas ? 'local_bar' : 'restaurant';
+    if (bebidas) return extras ? 'outdoor_grill' : 'sports_bar';
+    return extras ? 'restaurant' : 'kebab_dining';
+}
+
 function textoValorRestricao(valor, total) {
     return `${valor} de ${total}`;
 }

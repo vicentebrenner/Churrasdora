@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard.js'), 'utf8'), contexto);
-const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao } =
-    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao })', contexto);
+const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo } =
+    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const NINGUEM = { sim: false, homens: 0, mulheres: 0 };
@@ -232,4 +232,45 @@ test('dica da carne: só quando não há ninguém na lista', () => {
 
 test('dica com quantidades inválidas conta como zero', () => {
     assert.equal(dicaDaRestricao('carne', { homens: NaN, mulheres: undefined, criancas: '' }), 'Informe os convidados acima para escolher quantos não comem carne.');
+});
+
+const combo = extra => ({ cortesBovinos: [], cortesSuinos: [], cortesFrango: [], cortesCordeiro: [], petiscos: [], molhos: [], temperos: [], bebidas: [], itensExtras: [], produtosGenericos: [], favorito: false, ...extra });
+
+test('ícone do combo do app: só carnes é o espeto', () => {
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0, 1], cortesFrango: [0] }), false), 'kebab_dining');
+});
+
+test('ícone do combo do app: carnes e bebidas é a caneca', () => {
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], bebidas: [2] }), false), 'sports_bar');
+});
+
+test('ícone do combo do app: carnes e acompanhamentos, sem bebida, é o prato', () => {
+    assert.equal(iconeDoCombo(combo({ cortesSuinos: [1], petiscos: [0] }), false), 'restaurant');
+    assert.equal(iconeDoCombo(combo({ cortesSuinos: [1], molhos: [0] }), false), 'restaurant');
+});
+
+test('ícone do combo do app: carnes, acompanhamentos e bebidas é a grelha', () => {
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], petiscos: [0], bebidas: [1] }), false), 'outdoor_grill');
+    assert.equal(iconeDoCombo(combo({ cortesCordeiro: [0], temperos: [0], bebidas: [1] }), false), 'outdoor_grill');
+});
+
+test('ícone do combo do app: produtos genéricos e itens extras contam como acompanhamento', () => {
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], produtosGenericos: ['a'] }), false), 'restaurant');
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], itensExtras: [0], bebidas: [0] }), false), 'outdoor_grill');
+});
+
+test('ícone do combo do app: sem carne, só bebida é o copo e o resto é o prato', () => {
+    assert.equal(iconeDoCombo(combo({ bebidas: [0] }), false), 'local_bar');
+    assert.equal(iconeDoCombo(combo({ petiscos: [0] }), false), 'restaurant');
+    assert.equal(iconeDoCombo(combo(), false), 'restaurant');
+});
+
+test('ícone do combo pessoal: estrela se favorito, marcador se não, seja qual for o conteúdo', () => {
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], bebidas: [0], favorito: true }), true), 'star');
+    assert.equal(iconeDoCombo(combo({ cortesBovinos: [0], bebidas: [0] }), true), 'bookmark');
+});
+
+test('ícone do combo: listas ausentes ou nulas contam como vazias', () => {
+    assert.equal(iconeDoCombo({ cortesBovinos: null, bebidas: undefined }, false), 'restaurant');
+    assert.equal(iconeDoCombo({ cortesBovinos: [0] }, false), 'kebab_dining');
 });

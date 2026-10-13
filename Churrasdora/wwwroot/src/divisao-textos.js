@@ -37,3 +37,10 @@ function linhasResumoDivisao(d, reais) {
     if (d.valorRemovido > 0.004) linhas.push(`Fora da conta, de presente: ${reais(d.valorRemovido)}`);
     return linhas;
 }
+
+// Como o valor de quem paga foi montado quando o que ele leva abateu parte da parte dele; vazio se a conta não fecha.
+function textoOrigemDoValor(meu, dinheiro) {
+    if (!(meu.valor > 0) || !(meu.credito > 0.004) || !(meu.devido > 0)) return '';
+    if (Math.abs(meu.valor - meu.credito - meu.devido) > 0.005) return '';
+    return `Sua parte é ${dinheiro(meu.valor)}, menos ${dinheiro(meu.credito)} do que você leva.`;
+}

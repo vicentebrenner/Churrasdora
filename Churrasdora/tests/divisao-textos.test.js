@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -107,4 +107,26 @@ test('resumo: ninguém paga', () => {
     const churras = { ...churrasco(), convidados: { homens: 0, mulheres: 0, criancas: 2, naoBebemAlcool: 0, naoComemCarne: 0 } };
     const d = calcularDivisao(churras, []);
     assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['Ninguém está dividindo a conta', 'Total do churrasco R$ 700,00']);
+});
+
+const dinheiro = v => `R$ ${v.toFixed(2).replace(".", ",")}`;
+
+test('origem do valor: item de receber de volta abate da parte', () => {
+    assert.equal(textoOrigemDoValor({ valor: 68.01, credito: 20, devido: 48.01, aReceber: 0 }, dinheiro), 'Sua parte é R$ 68,01, menos R$ 20,00 do que você leva.');
+});
+
+test('origem do valor: sem crédito não há o que explicar', () => {
+    assert.equal(textoOrigemDoValor({ valor: 68.01, credito: 0, devido: 68.01, aReceber: 0 }, dinheiro), '');
+});
+
+test('origem do valor: fora da conta (valor nulo) não explica', () => {
+    assert.equal(textoOrigemDoValor({ valor: null, credito: 20, devido: 0, aReceber: 20 }, dinheiro), '');
+});
+
+test('origem do valor: crédito maior que a parte (troco) não explica porque devido é zero', () => {
+    assert.equal(textoOrigemDoValor({ valor: 68.01, credito: 100, devido: 0, aReceber: 31.99 }, dinheiro), '');
+});
+
+test('origem do valor: conta que não fecha (ex.: pagar a mais) não mostra texto errado', () => {
+    assert.equal(textoOrigemDoValor({ valor: 68.01, credito: 20, devido: 58.01, aReceber: 0 }, dinheiro), '');
 });

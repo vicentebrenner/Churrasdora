@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -377,4 +377,12 @@ test('limpar lista: sem convidados cai no texto genérico', () => {
     const r = puro(textoLimparConvidados(0));
     assert.equal(r.destaque, 'todos os convidados');
     assert.equal(r.botao, 'Apagar tudo');
+});
+
+test('restrições do pop-up de adicionar: um nome só fica no singular', () => {
+    assert.deepEqual(puro(rotulosRestricaoDoNovo(false)), { naoBebe: 'Não bebe álcool', naoCome: 'Não come carne' });
+});
+
+test('restrições do pop-up de adicionar: vários nomes ficam no plural', () => {
+    assert.deepEqual(puro(rotulosRestricaoDoNovo(true)), { naoBebe: 'Não bebem álcool', naoCome: 'Não comem carne' });
 });

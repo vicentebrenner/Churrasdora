@@ -2817,6 +2817,9 @@ function definirModoLoteConvidado(ativo) {
     const alternar = document.getElementById('btn-lote-convidados');
     alternar.setAttribute('aria-expanded', String(ativo));
     alternar.textContent = ativo ? 'Adicionar um nome só' : 'Colar vários nomes de uma vez';
+    const rotulos = rotulosRestricaoDoNovo(ativo);
+    document.getElementById('convidado-novo-nao-bebe-texto').textContent = rotulos.naoBebe;
+    document.getElementById('convidado-novo-nao-come-texto').textContent = rotulos.naoCome;
 }
 
 function abrirAdicionarConvidado(lote = false) {

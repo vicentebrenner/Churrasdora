@@ -96,3 +96,10 @@ function textoLimparConvidados(quantidade) {
     if (quantidade === 1) return { destaque: 'o convidado', resto: ' da lista deste churrasco, com o que ele leva e se já pagou?' + aviso, botao: 'Apagar 1 convidado' };
     return { destaque: `os ${quantidade} convidados`, resto, botao: `Apagar ${quantidade} convidados` };
 }
+
+// Rótulos das restrições no pop-up de adicionar: no singular para um nome, no plural quando vários nomes entram de uma vez.
+function rotulosRestricaoDoNovo(lote) {
+    return lote
+        ? { naoBebe: 'Não bebem álcool', naoCome: 'Não comem carne' }
+        : { naoBebe: 'Não bebe álcool', naoCome: 'Não come carne' };
+}

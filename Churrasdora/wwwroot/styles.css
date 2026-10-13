@@ -7930,21 +7930,10 @@ body.light-theme .pix-qr-cor {
     font-size: 22px;
 }
 
-.mapa-dica[hidden] {
-    display: none;
-}
-
 @media (max-width: 699px) {
     .mapa-leaflet .leaflet-control-zoom {
         display: none;
     }
-}
-
-.mapa-dica {
-    margin: 8px 2px 0;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--md-sys-color-secondary-text);
 }
 
 .combo-vazio-aviso {

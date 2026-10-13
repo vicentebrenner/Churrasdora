@@ -17,7 +17,6 @@ const CENTRO_PADRAO_MAPA = [-14.235, -51.925];
 const ZOOM_PADRAO_MAPA = 4;
 const ZOOM_PONTO_MAPA = 16;
 const ESPERA_DA_BUSCA_MS = 450;
-const DICA_COM_PINO = 'Pino marcado. Arraste para ajustar ou toque em outro ponto do mapa.';
 
 const arredondarCoordenada = valor => Math.round(valor * 1e6) / 1e6;
 
@@ -45,11 +44,6 @@ function atualizarControlesDoMapa() {
     }
     const remover = document.getElementById('btn-mapa-remover');
     if (remover) remover.hidden = !pontoLocal;
-    const dica = document.getElementById('mapa-dica');
-    if (dica) {
-        dica.textContent = DICA_COM_PINO;
-        dica.hidden = !pontoLocal;
-    }
 }
 
 function carregarLeaflet() {
@@ -154,9 +148,7 @@ async function iniciarMapaInline() {
     try {
         await carregarLeaflet();
     } catch (e) {
-        const dica = document.getElementById('mapa-dica');
-        dica.textContent = e.message;
-        dica.hidden = false;
+        showToast(e.message, 'error');
         return;
     }
     if (!mapaLeaflet) criarMapa();

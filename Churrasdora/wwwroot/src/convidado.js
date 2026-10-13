@@ -173,6 +173,7 @@
 
     let evento = null;
     let itensDaLeva = [];
+    let itensNoServidor = 0;
 
     // Agenda: horário "flutuante" (sem fuso), igual ao app do anfitrião; sem horário vira evento de dia inteiro.
     function dadosDaAgenda() {
@@ -430,6 +431,7 @@
         try {
             const resposta = await chamar(`/itens?convidado=${encodeURIComponent(salvo.id)}`);
             itensDaLeva = resposta.itens || [];
+            itensNoServidor = (resposta.levo || []).length;
             if (itensDaLeva.length === 0) {
                 await abrirPagamento();
                 return;
@@ -619,6 +621,7 @@
         try {
             const resposta = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/leva`, 'PUT', { leva: chaves, levaDetalhes });
             const nomes = (resposta.levo || []).map(nomeDaChave);
+            itensNoServidor = nomes.length;
             gravarSalvo({ ...salvo, leva: nomes });
             await abrirPagamento();
         } catch (e) {
@@ -730,7 +733,7 @@
         });
         $('cv-leva-pular').addEventListener('click', () => {
             const botao = $('cv-leva-pular');
-            if ((salvo?.leva?.length || 0) > 0 && !botao.dataset.confirmar) {
+            if (Math.max(itensNoServidor, salvo?.leva?.length || 0) > 0 && !botao.dataset.confirmar) {
                 botao.dataset.confirmar = '1';
                 botao.textContent = 'Toque de novo para tirar tudo';
                 setTimeout(() => {

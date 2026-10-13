@@ -1428,7 +1428,7 @@ button.profile-item:hover {
     color: var(--md-sys-color-error);
 }
 
-/* Mesmo efeito nos cinco botões (fundo e borda neutros mais claros, leve aumento do .icon-btn); só a cor do ícone muda. */
+/* Mesmo efeito em todos os botões do cartão e do menu: só a cor do ícone muda no hover. */
 .history-actions .view-btn:hover {
     color: #ffd54f;
 }
@@ -3679,7 +3679,6 @@ body.light-theme .recent-empty-state {
     font-size: 14px;
     transition: transform 0.2s ease;
 }
-
 
 #modal-per-person-value.clickable[data-tooltip]::before {
     content: attr(data-tooltip);

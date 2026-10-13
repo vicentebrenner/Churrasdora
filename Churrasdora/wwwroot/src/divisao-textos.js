@@ -59,7 +59,8 @@ function textoPorPessoaDetalhes(churras, d, reais) {
 
 // Único formato de peso do app: vírgula, 1 a 2 casas ("1,6", "2,97").
 function formatarKg(kg) {
-    return kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    const n = Number(kg);
+    return (Number.isFinite(n) && n > 0 ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 }
 
 function textoKg(kg) {
@@ -89,8 +90,9 @@ function textoTipoDoLote(tipo) {
 
 // Confirmação de "Limpar lista" da aba Convidados: quantos saem e o que some junto.
 function textoLimparConvidados(quantidade) {
-    const resto = ' da lista deste churrasco, com o que cada um leva e quem já pagou? Isso não altera as quantidades nem a lista de compras. Você terá alguns segundos para desfazer.';
+    const aviso = ' Isso não altera as quantidades nem a lista de compras. Você terá alguns segundos para desfazer.';
+    const resto = ' da lista deste churrasco, com o que cada um leva e quem já pagou?' + aviso;
     if (quantidade <= 0) return { destaque: 'todos os convidados', resto, botao: 'Apagar tudo' };
-    if (quantidade === 1) return { destaque: 'o convidado', resto, botao: 'Apagar 1 convidado' };
+    if (quantidade === 1) return { destaque: 'o convidado', resto: ' da lista deste churrasco, com o que ele leva e se já pagou?' + aviso, botao: 'Apagar 1 convidado' };
     return { destaque: `os ${quantidade} convidados`, resto, botao: `Apagar ${quantidade} convidados` };
 }

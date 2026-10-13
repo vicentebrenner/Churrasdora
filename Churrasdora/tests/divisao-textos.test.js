@@ -218,6 +218,30 @@ test('por pessoa em Detalhes: arredonda em centavos', () => {
     assert.equal(porPessoa(churras), 'R$ 33,33');
 });
 
+test('por pessoa em Detalhes: divisão marcada como dividir mostra o mesmo valor', () => {
+    assert.equal(porPessoa({ ...churrasco(), dividirConta: true }), 'R$ 100,00');
+});
+
+test('por pessoa em Detalhes: bebida e carne ao mesmo tempo geram faixa do menor ao maior', () => {
+    const churras = churrasco([PICANHA, CERVEJA, OUTROS]);
+    churras.convidados.naoBebemAlcool = 2;
+    churras.convidados.naoComemCarne = 1;
+    const texto = porPessoa({ ...churras, dividirConta: true });
+    const [menor, maior] = texto.replace(/R\$ /g, '').split(' a ').map(v => Number(v.replace(',', '.')));
+    assert.ok(menor < maior, texto);
+});
+
+test('por pessoa em Detalhes: crianças que pagam entram na conta', () => {
+    const churras = { ...churrasco(), cobrarCriancas: true };
+    assert.equal(porPessoa(churras), 'R$ 77,78');
+});
+
+test('por pessoa em Detalhes: valor acima de mil usa o formatador do app (milhar com ponto)', () => {
+    const reaisBr = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const churras = churrasco([{ categoria: 4, nome: 'Outros itens', valorAproximado: 7000 }]);
+    assert.equal(textoPorPessoaDetalhes(churras, calcularDivisao(churras, []), reaisBr), 'R$ 1.000,00');
+});
+
 test('por pessoa em Detalhes: conta por conta do anfitrião não mostra valor', () => {
     assert.equal(porPessoa({ ...churrasco(), dividirConta: false }), 'A conta é sua (sem divisão)');
 });
@@ -243,6 +267,19 @@ test('peso: vírgula, no mínimo 1 casa e no máximo 2', () => {
     assert.equal(formatarKg(1.004), '1,0');
 });
 
+test('peso: valores inválidos viram 0,0 em vez de NaN, infinito ou negativo', () => {
+    assert.equal(formatarKg(NaN), '0,0');
+    assert.equal(formatarKg(undefined), '0,0');
+    assert.equal(formatarKg(null), '0,0');
+    assert.equal(formatarKg(Infinity), '0,0');
+    assert.equal(formatarKg(-0.001), '0,0');
+    assert.equal(formatarKg(-5), '0,0');
+});
+
+test('peso: texto numérico é tratado como número', () => {
+    assert.equal(formatarKg('1.5'), '1,5');
+});
+
 test('peso: milhar com ponto', () => {
     assert.equal(formatarKg(1000), '1.000,0');
 });
@@ -260,6 +297,18 @@ test('petiscos em kg: soma só petisco vendido em kg e ignora o resto', () => {
         { categoria: 0, nome: 'Picanha', unidadeMedida: 'kg', quantidade: 1 }
     ];
     assert.equal(Math.round(petiscosEmKg(lista) * 100) / 100, 1.8);
+});
+
+test('petiscos em kg: item de outra categoria, mesmo minúsculo, não entra na soma', () => {
+    const lista = [
+        { categoria: 4, nome: 'Carvão', unidadeMedida: 'kg', quantidade: 0.004 },
+        { categoria: 3, nome: 'Linguiça', unidadeMedida: 'kg', quantidade: 1.5 }
+    ];
+    assert.equal(petiscosEmKg(lista), 1.5);
+});
+
+test('petiscos em kg: lista vazia dá zero', () => {
+    assert.equal(petiscosEmKg([]), 0);
 });
 
 test('petiscos em kg: sem petisco em kg dá zero', () => {
@@ -310,6 +359,12 @@ test('limpar lista: vários convidados dizem quantos são', () => {
     const r = puro(textoLimparConvidados(12));
     assert.equal(r.destaque, 'os 12 convidados');
     assert.equal(r.botao, 'Apagar 12 convidados');
+});
+
+test('limpar lista: no singular a frase também fala de uma pessoa só', () => {
+    const r = puro(textoLimparConvidados(1));
+    assert.match(r.resto, /o que ele leva e se já pagou/);
+    assert.doesNotMatch(r.resto, /cada um/);
 });
 
 test('limpar lista: o aviso diz o que some junto e que dá para desfazer', () => {

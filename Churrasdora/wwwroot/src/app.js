@@ -792,7 +792,7 @@ function atualizarDashboardHome(data) {
     animarNumero(document.getElementById('stat-total-cost'), totalCost,
         v => `R$\u00A0${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     animarNumero(document.getElementById('stat-total-meat'), totalMeat,
-        textoKg);
+        v => textoKg(v < totalMeat ? Math.round(v * 10) / 10 : v));
 
     atualizarEstatisticasPerfil(data);
     atualizarProximoEvento(data);
@@ -2906,10 +2906,14 @@ function htmlTagsConvidado(c) {
     const restricoes = [
         c.naoBebeAlcool ? { classe: 'alcool', icone: 'no_drinks', texto: 'Não bebe álcool' } : null,
         c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null,
-        c.naoPaga ? { classe: 'naopaga', icone: 'money_off', texto: c.motivoNaoPaga ? `Não paga · ${escapeHtml(c.motivoNaoPaga)}` : 'Não paga' } : null
+        c.naoPaga && c.motivoNaoPaga ? { classe: 'naopaga', icone: 'money_off', texto: `Não paga · ${escapeHtml(c.motivoNaoPaga)}` } : null
     ].filter(Boolean);
     return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + restricoes.map(r =>
         `<span class="convidado-tag convidado-tag-${r.classe}"><span class="material-symbols-outlined" aria-hidden="true">${r.icone}</span>${r.texto}</span>`).join('');
+}
+
+function criancaForaDaConta(c) {
+    return ehCriancaFora(c, churrascoConvidadosAtual);
 }
 
 function htmlMarcaConvidado(c, campo, icone, texto) {
@@ -2940,7 +2944,7 @@ function htmlConvidado(c) {
             <div class="convidado-tags">${htmlTagsConvidado(c)}</div>
             <div class="convidado-marcas">
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou presença')}
-                ${htmlMarcaConvidado(c, 'naoPaga', 'money_off', 'Não paga a divisão')}
+                ${criancaForaDaConta(c) && !c.naoPaga ? '' : htmlMarcaConvidado(c, 'naoPaga', 'money_off', 'Não paga a divisão')}
             </div>
             ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(l => `<span class="convidado-leva-chip">${escapeHtml(l.nome)}${l.extra ? ` <small>${escapeHtml(l.extra)}</small>` : ''}</span>`).join('')}</div>` : ''}
         </div>
@@ -3384,6 +3388,7 @@ function alternarMarcaConvidado(id, campo) {
     if (campo === 'jaPagou') c.valorPago = c.jaPagou ? valorAPagarDe(c) : null;
     const motivoAntes = c.motivoNaoPaga;
     if (campo === 'naoPaga' && !c.naoPaga) c.motivoNaoPaga = null;
+    if (campo === 'naoPaga' && c.naoPaga && c.jaPagou) showToast(`${c.nome} estava marcado como pagou. Confira na aba Divisão.`);
     atualizarCardConvidado(c);
     salvarConvidado(c, campo, () => { c.motivoNaoPaga = motivoAntes; });
 }

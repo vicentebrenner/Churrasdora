@@ -2858,9 +2858,14 @@ function sincronizarAlcoolConvidado(qual, reiniciar = false) {
     marca.closest('.convidado-opcao').classList.toggle('convidado-opcao-travada', crianca);
 }
 
+function naoBebeEscolhidoNoNovo() {
+    const caixa = document.getElementById('convidado-novo-nao-bebe');
+    return caixa.disabled ? caixa.dataset.antes === '1' : caixa.checked;
+}
+
 function marcasNovoConvidado(tipo) {
     return {
-        naoBebeAlcool: tipo === 2 || document.getElementById('convidado-novo-nao-bebe').checked,
+        naoBebeAlcool: tipo === 2 || naoBebeEscolhidoNoNovo(),
         naoComeCarne: document.getElementById('convidado-novo-nao-come-carne').checked
     };
 }
@@ -2876,6 +2881,8 @@ function definirModoLoteConvidado(ativo) {
     const alternar = document.getElementById('btn-lote-convidados');
     alternar.setAttribute('aria-expanded', String(ativo));
     alternar.textContent = ativo ? 'Adicionar um nome só' : 'Colar vários nomes de uma vez';
+    document.getElementById('convidado-novo-tipo-rotulo').textContent = rotuloTipoDoNovo(ativo);
+    atualizarAvisoTipoLote();
     const rotulos = rotulosRestricaoDoNovo(ativo);
     document.getElementById('convidado-novo-nao-bebe-texto').textContent = rotulos.naoBebe;
     document.getElementById('convidado-novo-nao-come-texto').textContent = rotulos.naoCome;
@@ -2917,11 +2924,11 @@ function confirmarAdicionarConvidado(event) {
 }
 
 // Devolve null (e marca o erro) se nenhum tipo foi escolhido.
-function tipoNovoConvidado() {
+function tipoNovoConvidado(lote = false) {
     const escolhido = document.querySelector('input[name="convidado-novo-tipo"]:checked');
     if (escolhido) return Number(escolhido.value);
     const grupo = document.getElementById('convidado-novo-tipo-grupo');
-    marcarErroConvidado(grupo, 'Escolha se é homem, mulher ou criança.', grupo.parentElement);
+    marcarErroConvidado(grupo, textoErroTipoDoNovo(lote), grupo.parentElement);
     return null;
 }
 
@@ -3566,43 +3573,47 @@ async function adicionarConvidado() {
     }
 }
 
-function nomesDoLote(texto) {
-    return texto.split(/[\r\n;,]+/)
-        .map(linha => linha.replace(/^\s*(?:[-*•–]|\d+\s*[.)–-])\s*/, '').replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
-}
-
 async function adicionarConvidadosEmLote() {
     if (adicionandoConvidado) return;
     const churras = churrascoConvidadosAtual;
     const campo = document.getElementById('convidado-lote-nomes');
-    const nomes = nomesDoLote(campo.value);
-    if (nomes.length === 0) {
+    const lote = lerLoteConvidados(campo.value);
+    if (lote.erro) {
+        marcarErroConvidado(campo, lote.erro, campo.parentElement);
+        campo.focus();
+        return;
+    }
+    const itens = lote.itens;
+    if (itens.length === 0) {
         marcarErroConvidado(campo, 'Cole pelo menos um nome.', campo.parentElement);
         campo.focus();
         return;
     }
-    const comNomeGrande = nomes.find(n => n.length > LIMITE_NOME_CONVIDADO);
+    const comNomeGrande = itens.find(item => item.nome.length > LIMITE_NOME_CONVIDADO);
     if (comNomeGrande) {
-        marcarErroConvidado(campo, `"${comNomeGrande.slice(0, 20)}..." passa de ${LIMITE_NOME_CONVIDADO} caracteres.`, campo.parentElement);
+        marcarErroConvidado(campo, `"${comNomeGrande.nome.slice(0, 20)}..." passa de ${LIMITE_NOME_CONVIDADO} caracteres.`, campo.parentElement);
         return;
     }
     const cabem = LIMITE_CONVIDADOS - convidadosLista.length;
-    if (nomes.length > cabem) {
+    if (itens.length > cabem) {
         marcarErroConvidado(campo, `A lista aceita no máximo ${LIMITE_CONVIDADOS} convidados (cabem mais ${Math.max(0, cabem)}).`, campo.parentElement);
         return;
     }
-    const tipo = tipoNovoConvidado();
-    if (tipo === null) return;
+    let tipoPadrao = null;
+    if (itens.some(item => item.tipo === null)) {
+        tipoPadrao = tipoNovoConvidado(true);
+        if (tipoPadrao === null) return;
+    }
+    const tipos = itens.map(item => item.tipo ?? tipoPadrao);
 
     const botao = document.getElementById('btn-adicionar-convidado');
     adicionandoConvidado = true;
     botao.disabled = true;
     try {
-        const marcas = marcasNovoConvidado(tipo);
-        const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, ...nomes.map(() => ({ tipo, ...marcas }))]);
+        const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, ...tipos.map(tipo => ({ tipo, ...marcasNovoConvidado(tipo) }))]);
+        const envio = { nomes: itens.map(item => item.nome), tipo: tipos[0], tipos, naoBebeAlcool: naoBebeEscolhidoNoNovo(), naoComeCarne: marcasNovoConvidado(tipos[0]).naoComeCarne };
 
-        const novos = await executarNaFila(() => chamarConvidados(churras.id, '/lote', 'POST', { nomes, tipo, ...marcas }));
+        const novos = await executarNaFila(() => chamarConvidados(churras.id, '/lote', 'POST', envio));
         if (novos && churras === churrascoConvidadosAtual) {
             convidadosLista.push(...novos);
             fecharAdicionarConvidado();

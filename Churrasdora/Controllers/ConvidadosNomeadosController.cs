@@ -116,13 +116,20 @@ namespace Churrasdora.Controllers
                 if (dados.Nomes == null || dados.Nomes.Count > ConvidadoNomeadoValidacao.LimiteConvidados)
                     return BadRequest(new { mensagem = $"Envie de 1 a {ConvidadoNomeadoValidacao.LimiteConvidados} nomes por vez." });
 
-                var nomes = new List<string>();
-                foreach (var bruto in dados.Nomes)
+                if (dados.Tipos != null && dados.Tipos.Count != dados.Nomes.Count)
+                    return BadRequest(new { mensagem = "Envie um tipo para cada nome." });
+
+                var nomes = new List<(string Nome, TipoConvidado Tipo)>();
+                for (var i = 0; i < dados.Nomes.Count; i++)
                 {
+                    var bruto = dados.Nomes[i];
                     if (ConvidadoNomeadoValidacao.NormalizarNome(bruto) == null) continue;
                     var erro = ConvidadoNomeadoValidacao.ValidarNome(bruto, out var nome);
                     if (erro != null) return BadRequest(new { mensagem = erro });
-                    nomes.Add(nome);
+                    var tipo = dados.Tipos?[i] ?? dados.Tipo;
+                    var erroTipoNome = ConvidadoNomeadoValidacao.ValidarTipo(tipo);
+                    if (erroTipoNome != null) return BadRequest(new { mensagem = erroTipoNome });
+                    nomes.Add((nome, tipo));
                 }
                 if (nomes.Count == 0) return BadRequest(new { mensagem = "Informe pelo menos um nome." });
 
@@ -134,12 +141,12 @@ namespace Churrasdora.Controllers
                 }
 
                 var agora = DateTime.UtcNow;
-                var novos = nomes.Select((nome, i) => new ConvidadoNomeado
+                var novos = nomes.Select((item, i) => new ConvidadoNomeado
                 {
                     ResultadoId = churrascoId,
-                    Nome = nome,
-                    Tipo = dados.Tipo,
-                    NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool),
+                    Nome = item.Nome,
+                    Tipo = item.Tipo,
+                    NaoBebeAlcool = NaoBebe(item.Tipo, dados.NaoBebeAlcool),
                     NaoComeCarne = dados.NaoComeCarne,
                     DataCriacao = agora.AddMilliseconds(i)
                 }).ToList();

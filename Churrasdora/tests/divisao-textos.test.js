@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -336,17 +336,17 @@ test('resumo da restrição: estado impossível no app (marcados acima do contad
 });
 
 test('aviso do lote: sem tipo escolhido pede para escolher', () => {
-    assert.equal(textoTipoDoLote(null), 'Escolha o tipo abaixo: ele vale para todos os nomes.');
+    assert.equal(textoTipoDoLote(null), 'Escreva o tipo entre parênteses, ex.: Ana (mulher), ou escolha um tipo abaixo.');
 });
 
 test('aviso do lote: tipo indefinido também pede para escolher (nunca "undefined")', () => {
-    assert.equal(textoTipoDoLote(undefined), 'Escolha o tipo abaixo: ele vale para todos os nomes.');
+    assert.equal(textoTipoDoLote(undefined), 'Escreva o tipo entre parênteses, ex.: Ana (mulher), ou escolha um tipo abaixo.');
 });
 
 test('aviso do lote: diz o tipo escolhido para cada um dos três tipos', () => {
-    assert.equal(textoTipoDoLote(0), 'Todos os nomes entram como Homem.');
-    assert.equal(textoTipoDoLote(1), 'Todos os nomes entram como Mulher.');
-    assert.equal(textoTipoDoLote(2), 'Todos os nomes entram como Criança.');
+    assert.equal(textoTipoDoLote(0), 'Dica: escreva o tipo entre parênteses, ex.: Ana (mulher). Nomes sem parênteses entram como Homem.');
+    assert.equal(textoTipoDoLote(1), 'Dica: escreva o tipo entre parênteses, ex.: Ana (mulher). Nomes sem parênteses entram como Mulher.');
+    assert.equal(textoTipoDoLote(2), 'Dica: escreva o tipo entre parênteses, ex.: Ana (mulher). Nomes sem parênteses entram como Criança.');
 });
 
 test('limpar lista: um convidado fala no singular', () => {
@@ -385,4 +385,14 @@ test('restrições do pop-up de adicionar: um nome só fica no singular', () => 
 
 test('restrições do pop-up de adicionar: vários nomes ficam no plural', () => {
     assert.deepEqual(puro(rotulosRestricaoDoNovo(true)), { naoBebe: 'Não bebem álcool', naoCome: 'Não comem carne' });
+});
+
+test('rótulo do tipo no pop-up: um nome só é "Tipo"; no lote fala dos nomes sem parênteses', () => {
+    assert.equal(rotuloTipoDoNovo(false), 'Tipo');
+    assert.equal(rotuloTipoDoNovo(true), 'Tipo dos nomes sem parênteses');
+});
+
+test('erro de tipo não escolhido: um nome só pergunta o tipo; no lote explica as duas saídas', () => {
+    assert.equal(textoErroTipoDoNovo(false), 'Escolha se é homem, mulher ou criança.');
+    assert.equal(textoErroTipoDoNovo(true), 'Escolha o tipo dos nomes sem parênteses (ou escreva (homem), (mulher) ou (criança) em cada linha).');
 });

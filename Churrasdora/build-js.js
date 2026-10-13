@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { minify } = require('terser');
 
-const ARQUIVOS = ['escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'pix.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite.js', 'historico-filtro.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
+const ARQUIVOS = ['escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'pix.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
 
 const opcoesTerser = {
     mangle: { toplevel: false },

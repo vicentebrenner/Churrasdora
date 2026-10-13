@@ -82,10 +82,20 @@ function textoRestricaoSub(marcados, valor) {
     return `${marcados} com nome na lista · ${valor - marcados} sem nome`;
 }
 
-// Aviso do pop-up de adicionar convidados em lote: o tipo escolhido vale para todos os nomes colados.
+// Aviso do pop-up de adicionar convidados em lote: o tipo pode vir entre parênteses em cada linha; o escolhido vale para as linhas sem parênteses.
 function textoTipoDoLote(tipo) {
-    if (tipo == null) return 'Escolha o tipo abaixo: ele vale para todos os nomes.';
-    return `Todos os nomes entram como ${['Homem', 'Mulher', 'Criança'][tipo]}.`;
+    if (tipo == null) return 'Escreva o tipo entre parênteses, ex.: Ana (mulher), ou escolha um tipo abaixo.';
+    return `Dica: escreva o tipo entre parênteses, ex.: Ana (mulher). Nomes sem parênteses entram como ${['Homem', 'Mulher', 'Criança'][tipo]}.`;
+}
+
+function rotuloTipoDoNovo(lote) {
+    return lote ? 'Tipo dos nomes sem parênteses' : 'Tipo';
+}
+
+function textoErroTipoDoNovo(lote) {
+    return lote
+        ? 'Escolha o tipo dos nomes sem parênteses (ou escreva (homem), (mulher) ou (criança) em cada linha).'
+        : 'Escolha se é homem, mulher ou criança.';
 }
 
 // Confirmação de "Limpar lista" da aba Convidados: quantos saem e o que some junto.

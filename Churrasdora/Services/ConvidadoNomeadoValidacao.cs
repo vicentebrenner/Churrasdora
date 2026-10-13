@@ -27,6 +27,8 @@ namespace Churrasdora.Business.Services
     {
         public List<string>? Nomes { get; set; }
         public TipoConvidado Tipo { get; set; }
+        // Um tipo por nome, na mesma ordem de Nomes; item nulo usa o Tipo geral.
+        public List<TipoConvidado?>? Tipos { get; set; }
         public bool NaoBebeAlcool { get; set; }
         public bool NaoComeCarne { get; set; }
     }

@@ -42,8 +42,12 @@ function atualizarControlesDoMapa() {
         botao.title = texto;
         botao.setAttribute('aria-label', texto);
     }
-    const remover = document.getElementById('btn-mapa-remover');
-    if (remover) remover.hidden = !pontoLocal;
+    const botaoDoMapa = document.getElementById('btn-mapa-acao');
+    if (botaoDoMapa && !botaoDoMapa.disabled) {
+        const { icone, texto } = acaoDoBotaoDoMapa(!!pontoLocal);
+        botaoDoMapa.firstElementChild.textContent = icone;
+        document.getElementById('btn-mapa-acao-texto').textContent = texto;
+    }
 }
 
 function carregarLeaflet() {
@@ -182,6 +186,12 @@ function removerPontoMapa() {
     showToast('Pino do mapa removido.');
 }
 
+// Botão único abaixo do mapa: tira o pino quando existe, e sem pino usa a localização do aparelho.
+function acaoDoMapa() {
+    if (acaoDoBotaoDoMapa(!!pontoLocal).acao === 'tirar') removerPontoMapa();
+    else usarMinhaLocalizacao();
+}
+
 function usarMinhaLocalizacao() {
     if (!navigator.geolocation) {
         showToast('Este aparelho não informa a localização. Toque no mapa para marcar.', 'error');
@@ -191,12 +201,15 @@ function usarMinhaLocalizacao() {
         showToast('O mapa ainda está carregando. Tente de novo em instantes.', 'error');
         return;
     }
-    const botao = document.getElementById('btn-mapa-gps');
+    const botao = document.getElementById('btn-mapa-acao');
+    const texto = document.getElementById('btn-mapa-acao-texto');
     botao.disabled = true;
     botao.setAttribute('aria-busy', 'true');
+    texto.textContent = 'Buscando...';
     const terminar = () => {
         botao.disabled = false;
         botao.removeAttribute('aria-busy');
+        atualizarControlesDoMapa();
     };
     navigator.geolocation.getCurrentPosition(
         posicao => {

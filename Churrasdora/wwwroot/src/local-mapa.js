@@ -23,3 +23,10 @@ function campoAceitaEndereco(textoDoCampo, enderecoAutomatico) {
     const atual = String(textoDoCampo ?? '').trim();
     return !atual || (enderecoAutomatico != null && atual === String(enderecoAutomatico).trim());
 }
+
+// O botão único abaixo do mapa: sem pino pede a localização; com pino tira o pino.
+function acaoDoBotaoDoMapa(temPino) {
+    return temPino
+        ? { acao: 'tirar', icone: 'location_off', texto: 'Tirar pino' }
+        : { acao: 'localizar', icone: 'my_location', texto: 'Usar minha localização' };
+}

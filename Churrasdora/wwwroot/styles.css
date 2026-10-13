@@ -7884,50 +7884,36 @@ body.light-theme .pix-qr-cor {
     }
 }
 
-.mapa-quadro {
-    position: relative;
-    margin-top: 10px;
-}
-
-.mapa-quadro .mapa-leaflet {
-    margin-top: 0;
-}
-
-.mapa-flutuantes {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 1000;
+.mapa-acao-unica {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
-}
-
-.mapa-redondo {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 0 14px;
     border: 1px solid var(--md-sys-color-outline);
-    border-radius: 50%;
+    border-radius: 12px;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-primary);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
 }
 
-.mapa-redondo[hidden] {
-    display: none;
+.mapa-acao-unica:hover {
+    border-color: var(--md-sys-color-primary);
 }
 
-.mapa-redondo:disabled {
-    opacity: 0.6;
+.mapa-acao-unica:disabled {
+    opacity: 0.7;
     cursor: default;
 }
 
-.mapa-redondo .material-symbols-outlined {
-    font-size: 22px;
+.mapa-acao-unica .material-symbols-outlined {
+    font-size: 20px;
 }
 
 @media (max-width: 699px) {

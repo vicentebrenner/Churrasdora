@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'local-mapa.js'), 'utf8'), contexto);
-const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, LIMITE_SUGESTOES_MAPA } =
-    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, LIMITE_SUGESTOES_MAPA })', contexto);
+const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, LIMITE_SUGESTOES_MAPA } =
+    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, LIMITE_SUGESTOES_MAPA })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const lugar = (nome, latitude = -30.1, longitude = -51.2) => ({ nome, latitude, longitude });
@@ -78,4 +78,17 @@ test('endereço do mapa: nunca troca o que a pessoa escreveu', () => {
     assert.equal(campoAceitaEndereco('Casa do Zé', null), false);
     assert.equal(campoAceitaEndereco('Casa do Zé', 'Rua A, 10'), false);
     assert.equal(campoAceitaEndereco('Rua A, 10 apto 3', 'Rua A, 10'), false);
+});
+
+test('botão do mapa sem pino: usar minha localização', () => {
+    assert.deepEqual(puro(acaoDoBotaoDoMapa(false)), { acao: 'localizar', icone: 'my_location', texto: 'Usar minha localização' });
+});
+
+test('botão do mapa com pino: tirar o pino', () => {
+    assert.deepEqual(puro(acaoDoBotaoDoMapa(true)), { acao: 'tirar', icone: 'location_off', texto: 'Tirar pino' });
+});
+
+test('botão do mapa: valor nulo ou indefinido conta como sem pino', () => {
+    assert.equal(acaoDoBotaoDoMapa(null).acao, 'localizar');
+    assert.equal(acaoDoBotaoDoMapa(undefined).acao, 'localizar');
 });

@@ -3612,6 +3612,8 @@ body.light-theme .recent-empty-state {
 
 .per-person-row {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
     justify-content: space-between;
     align-items: center;
     padding: 16px 0 8px 0;
@@ -3624,8 +3626,15 @@ body.light-theme .recent-empty-state {
 
 .per-person-left {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+.por-pessoa-valor {
+    font-size: 18px;
+    color: var(--md-sys-color-on-surface);
 }
 
 /* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, o valor
@@ -3661,13 +3670,9 @@ body.light-theme .recent-empty-state {
 
 .per-person-chevron {
     font-size: 14px;
-    transform: rotate(90deg);
     transition: transform 0.2s ease;
 }
 
-#modal-per-person-value.active .per-person-chevron {
-    transform: rotate(-90deg);
-}
 
 #modal-per-person-value.clickable[data-tooltip]::before {
     content: attr(data-tooltip);

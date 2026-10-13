@@ -46,3 +46,13 @@ function textoOrigemDoValor(meu, dinheiro) {
     if (parte - abatido !== emCentavos(meu.devido)) return '';
     return `Sua parte é ${dinheiro(emReais(parte))}, menos ${dinheiro(emReais(abatido))} do que você leva.`;
 }
+
+// Valor por pessoa mostrado em Detalhes: um valor, ou a faixa quando há perfis (bebe / não come carne) com partes diferentes.
+function textoPorPessoaDetalhes(churras, d, reais) {
+    if (churras.dividirConta === false) return 'A conta é sua (sem divisão)';
+    if (d.pagantes === 0) return 'Sem pagantes';
+    const centavos = perfisDaDivisao(d).map(p => emCentavos(p.valor));
+    const menor = Math.min(...centavos);
+    const maior = Math.max(...centavos);
+    return menor === maior ? reais(emReais(menor)) : `${reais(emReais(menor))} a ${reais(emReais(maior))}`;
+}

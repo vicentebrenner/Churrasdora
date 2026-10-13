@@ -432,6 +432,7 @@ function navigate(sectionId) {
         return;
     }
     
+    if (sectionId === 'detalhes-section' && !detalhesDesatualizados) atualizarPorPessoaDetalhes();
     if (sectionId === 'detalhes-section' && detalhesDesatualizados && churrascoExibindoModal) {
         detalhesDesatualizados = false;
         const voltar = telaVoltarDetalhes;
@@ -2115,7 +2116,8 @@ function abrirDetalhes(churras, avisarClima = false) {
                 </div>
                 <div class="per-person-row">
                     <div class="per-person-left">
-                        <span>Por Pessoa</span>
+                        <span>Por pessoa</span>
+                        <strong id="modal-por-pessoa-valor" class="por-pessoa-valor"></strong>
                     </div>
                     <button type="button" id="modal-per-person-value" class="clickable" onclick="abrirDivisao(churrascoExibindoModal)">Ver divisão <span class="material-symbols-outlined per-person-chevron">chevron_right</span></button>
                 </div>
@@ -2131,6 +2133,7 @@ function abrirDetalhes(churras, avisarClima = false) {
 
     renderizarResumoCarnes('detalhes-resumo-carnes', churras);
     renderizarListaComprasDetalhes();
+    carregarNomeadosDetalhes(churras);
     atualizarBotaoSalvarCombo();
     if (!combosCache) carregarCombos();
     carregarClimaNosDetalhes(churras, avisarClima);
@@ -2271,6 +2274,25 @@ async function confirmarAjustarPeso() {
     }
 }
 
+let nomeadosDetalhes = null;
+
+function atualizarPorPessoaDetalhes() {
+    const churras = churrascoExibindoModal;
+    const el = document.getElementById('modal-por-pessoa-valor');
+    if (!churras || !el) return;
+    const lista = convidadosEmCache(churras.id) || (nomeadosDetalhes?.id === churras.id ? nomeadosDetalhes.lista : []);
+    el.textContent = textoPorPessoaDetalhes(churras, calcularDivisao(churras, lista), reais);
+}
+
+async function carregarNomeadosDetalhes(churras) {
+    nomeadosDetalhes = null;
+    if (churras.dividirConta === false || convidadosEmCache(churras.id)) return;
+    const lista = await convidadosParaDivisao(churras.id);
+    if (churrascoExibindoModal?.id !== churras.id) return;
+    nomeadosDetalhes = { id: churras.id, lista };
+    atualizarPorPessoaDetalhes();
+}
+
 function renderizarListaComprasDetalhes() {
     const churras = churrascoExibindoModal;
     if (!churras) return;
@@ -2289,6 +2311,7 @@ function renderizarListaComprasDetalhes() {
     churras.valorTotal = churras.listaDeCompras.reduce((soma, item) => soma + item.valorAproximado, 0);
     const totalEl = document.getElementById('modal-total-estimado');
     if (totalEl) totalEl.textContent = `R$\u00A0${formatarMoeda(churras.valorTotal)}`;
+    atualizarPorPessoaDetalhes();
 }
 
 // Lápis = quantidade, saco de dinheiro = valor; coloridos quando o item já foi ajustado nesse churrasco.

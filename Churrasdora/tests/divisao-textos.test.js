@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -194,4 +194,42 @@ test('quem falta na lista: quem paga a mais entra no que já está coberto', () 
     const r = faltaGenteNaLista(d, nomeados, churras);
     assert.equal(r.semNome, 6);
     assert.equal(arredonda(r.valorSemNome), 574.29);
+});
+
+const porPessoa = (churras, nomeados = []) => textoPorPessoaDetalhes(churras, calcularDivisao(churras, nomeados), reais);
+
+test('por pessoa em Detalhes: um perfil só mostra o valor único', () => {
+    assert.equal(porPessoa(churrasco()), 'R$ 100,00');
+});
+
+test('por pessoa em Detalhes: divisão ainda não escolhida mostra o valor estimado', () => {
+    assert.equal(porPessoa({ ...churrasco(), dividirConta: null }), 'R$ 100,00');
+});
+
+test('por pessoa em Detalhes: quem não bebe paga menos, então mostra a faixa', () => {
+    const churras = churrasco([CERVEJA, OUTROS]);
+    churras.convidados.naoBebemAlcool = 2;
+    assert.equal(porPessoa(churras), 'R$ 100,00 a R$ 108,00');
+});
+
+test('por pessoa em Detalhes: arredonda em centavos', () => {
+    const churras = churrasco([{ categoria: 4, nome: 'Outros itens', valorAproximado: 100 }]);
+    churras.convidados = { homens: 3, mulheres: 0, criancas: 0, naoBebemAlcool: 0, naoComemCarne: 0 };
+    assert.equal(porPessoa(churras), 'R$ 33,33');
+});
+
+test('por pessoa em Detalhes: conta por conta do anfitrião não mostra valor', () => {
+    assert.equal(porPessoa({ ...churrasco(), dividirConta: false }), 'A conta é sua (sem divisão)');
+});
+
+test('por pessoa em Detalhes: sem ninguém pagando avisa em vez de mostrar zero', () => {
+    const churras = churrasco();
+    churras.convidados = { homens: 0, mulheres: 0, criancas: 0, naoBebemAlcool: 0, naoComemCarne: 0 };
+    assert.equal(porPessoa(churras), 'Sem pagantes');
+});
+
+test('por pessoa em Detalhes: usa os convidados nomeados (quem não paga sai da conta)', () => {
+    const churras = churrasco();
+    const nomeados = [convidado('Ana', { naoPaga: true })];
+    assert.equal(porPessoa(churras, nomeados), 'R$ 116,67');
 });

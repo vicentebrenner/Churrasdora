@@ -363,7 +363,8 @@ function mostrarEntradaDoHistorico(estado) {
     let secao = estado.secao;
     if (TELAS_DE_CHURRASCO.includes(secao)) {
         const atual = churrascoDaTela(secao);
-        if (!atual || atual.id !== estado.churrascoId) {
+        const listaDeOutroChurrasco = secao === 'divisao-section' && churrascoConvidadosAtual?.id !== estado.churrascoId;
+        if (!atual || atual.id !== estado.churrascoId || listaDeOutroChurrasco) {
             const churras = churrascosCarregados.find(c => c.id === estado.churrascoId);
             if (!churras) {
                 secao = 'history-section';
@@ -2672,6 +2673,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     const emCache = convidadosEmCache(churras.id);
     convidadosLista = emCache || [];
     convidadosListaPronta = !!emCache;
+    erroDosConvidados = null;
     restricoesLocais = null;
     restricoesAbertas = {};
     document.getElementById('convidados-restricoes').hidden = true;
@@ -2813,11 +2815,14 @@ async function carregarConvidados() {
         if (lista === null || churras !== churrascoConvidadosAtual) return;
         convidadosLista = lista.filter(c => !convidadosRemovendo.has(c.id));
         convidadosListaPronta = true;
+        erroDosConvidados = null;
         renderizarConvidados();
         await repararRestricoesDoCalculo();
     } catch (e) {
         if (churras !== churrascoConvidadosAtual) return;
         convidadosListaPronta = true;
+        erroDosConvidados = e.message;
+        if (telaAtiva() === 'divisao-section') renderizarDivisao();
         document.getElementById('convidados-cabecalho').hidden = true;
         document.getElementById('convidados-filtro').hidden = true;
         document.getElementById('convidados-lista').innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
@@ -3518,7 +3523,7 @@ async function aoMudarItemLeva(evento) {
     const outros = convidadosLista.filter(c => c.id !== convidadoEditandoId && c.leva.includes(caixa.value));
     if (outros.length > 0) {
         const editando = convidadosLista.find(c => c.id === convidadoEditandoId);
-        const quer = await perguntarLevaRepetida(caixa.nextElementSibling.textContent, outros.map(c => c.nome), editando?.nome || 'essa pessoa');
+        const quer = await perguntarLevaRepetida(caixa.nextElementSibling.textContent, outros.map(c => c.nome), document.getElementById('convidado-editar-nome').value.trim() || editando?.nome || 'essa pessoa');
         if (!quer) {
             caixa.checked = false;
             atualizarContagemLeva();
@@ -3558,6 +3563,17 @@ function htmlDetalheLeva(chave, nome, indice, quem) {
                 <input type="text" id="leva-custo-${indice}" inputmode="decimal" autocomplete="off" maxlength="12" value="${escapeHtml(estado.custo)}" oninput="digitarCustoLeva(${indice}, this.value)">
             </div>` : ''}
         </div>`;
+}
+
+function atualizarNomeNasOpcoes() {
+    const quem = document.getElementById('convidado-editar-nome').value.trim() || convidadosLista.find(c => c.id === convidadoEditandoId)?.nome || 'convidado';
+    const opcoes = opcoesModoLeva(quem);
+    document.querySelectorAll('#convidado-editar-leva-detalhes .leva-opcoes').forEach(grupo => {
+        grupo.querySelectorAll('.leva-opcao-texto').forEach((texto, i) => {
+            texto.querySelector('strong').innerHTML = opcoes[i].titulo;
+            texto.querySelector('small').innerHTML = opcoes[i].dica;
+        });
+    });
 }
 
 function renderizarDetalhesLeva() {
@@ -4140,6 +4156,7 @@ function atualizarChecklistResumo() {
 let churrascoDivisaoAtual = null;
 let telaVoltarDivisao = 'history-section';
 let convidadosListaPronta = false;
+let erroDosConvidados = null;
 
 const reais = valor => `R$ ${formatarMoeda(valor)}`;
 
@@ -4162,7 +4179,7 @@ function valorAPagarDe(g) {
 
 // Convidado marcado como pago antes do valor ser guardado: guarda o que ele devia na primeira vez que a Divisão abre.
 function congelarPagosAntigos(churras, d) {
-    if (!convidadosListaPronta) return;
+    if (!convidadosListaPronta || churrascoConvidadosAtual?.id !== churras.id) return;
     convidadosLista.forEach(g => {
         if (!g.jaPagou || g.valorPago != null) return;
         const { devido } = valorDoConvidado(d, g, churras);
@@ -4188,6 +4205,7 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     const emCache = convidadosEmCache(churras.id);
     convidadosLista = emCache || [];
     convidadosListaPronta = !!emCache;
+    erroDosConvidados = null;
     document.getElementById('divisao-titulo').innerText = churras.nomeEvento;
     renderizarDivisao();
     navigate('divisao-section');
@@ -4369,6 +4387,7 @@ function htmlNotaLeva(d) {
 }
 
 function htmlQuemJaPagou(churras, d, faltam) {
+    if (erroDosConvidados && convidadosLista.length === 0) return `<div class="empty-state">${escapeHtml(erroDosConvidados)}</div>`;
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
     const avisos = htmlPagamentosConvite(churras.id);
     if (convidadosLista.length === 0) {
@@ -4442,6 +4461,10 @@ function renderizarDivisao() {
     const churras = churrascoDivisaoAtual;
     const conteudo = document.getElementById('divisao-conteudo');
     if (!churras || !conteudo) return;
+    if (churrascoConvidadosAtual?.id !== churras.id) {
+        conteudo.innerHTML = '<div class="empty-state">Carregando convidados...</div>';
+        return;
+    }
 
     if (churras.dividirConta === null || churras.dividirConta === undefined) {
         conteudo.innerHTML = htmlPerguntaDivisao(churras);
@@ -4466,7 +4489,9 @@ function renderizarDivisao() {
     congelarPagosAntigos(churras, d);
     const faltam = convidadosListaPronta ? faltaGenteNaLista(d, convidadosLista, churras) : { semNome: 0, valorSemNome: 0 };
     const pix = htmlPixDivisao(churras);
-    const dicaPix = chaveEfetivaDoChurrasco(churras) ? 'Mostre a chave para os convidados pagarem.' : 'Adicione uma chave Pix para os convidados pagarem por ela.';
+    const dicaPix = chaveEfetivaDoChurrasco(churras) ? 'Mostre a chave para os convidados pagarem.'
+        : pixPadrao?.chave ? 'Confirme a chave Pix que os convidados vão usar para pagar.'
+        : 'Adicione uma chave Pix para os convidados pagarem por ela.';
     conteudo.innerHTML = `
         ${htmlPassoDivisao(1, 'Quanto cada um paga', `
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}

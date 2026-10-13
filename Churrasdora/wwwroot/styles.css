@@ -6634,7 +6634,8 @@ body.light-theme .pix-qr-cor {
     padding: 0 16px;
 }
 
-.divisao-passo .convite-pendente {
+.divisao-passo .convite-pendente,
+#divisao-conteudo > .convite-pendente {
     margin-bottom: 8px;
 }
 

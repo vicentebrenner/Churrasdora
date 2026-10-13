@@ -174,6 +174,7 @@
     let evento = null;
     let itensDaLeva = [];
     let itensNoServidor = 0;
+    let desarmarPular = null;
 
     // Agenda: horário "flutuante" (sem fuso), igual ao app do anfitrião; sem horário vira evento de dia inteiro.
     function dadosDaAgenda() {
@@ -313,8 +314,7 @@
                     $('cv-leva-erro').hidden = true;
                     detalhesLeva.set(chave, { custo: '', ...detalhesLeva.get(chave), modo });
                     desenharDetalhesLeva();
-                    const campo = $(`cv-custo-${indice}`);
-                    if (campo) campo.focus({ preventScroll: true });
+                    (document.getElementById(`cv-custo-${indice}`) || document.querySelector(`input[name="cv-modo-${indice}"]:checked`))?.focus({ preventScroll: true });
                 });
                 const texto = document.createElement('span');
                 const forte = document.createElement('strong');
@@ -367,7 +367,8 @@
                 grupo.setAttribute('aria-invalid', 'true');
                 $('cv-leva-erro').textContent = `Escolha como acertar o gasto com ${nomeDaChave(chave)}.`;
                 $('cv-leva-erro').hidden = false;
-                $('cv-leva-erro').scrollIntoView({ block: 'center', behavior: 'smooth' });
+                grupo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                grupo.querySelector('input')?.focus({ preventScroll: true });
                 return null;
             }
             if (estado.modo === 1) {
@@ -519,7 +520,7 @@
             const aPagar = meu && emCentavosPag(meu.devido) > 0;
             const aReceber = meu && emCentavosPag(meu.aReceber) > 0;
             if (!aPagar && !aReceber) {
-                await consultarAndamento(false);
+                await consultarAndamento(false, await pedidoAndamento);
                 return;
             }
             const andamento = await pedidoAndamento;
@@ -632,10 +633,10 @@
         }
     }
 
-    async function consultarAndamento(silencioso) {
+    async function consultarAndamento(silencioso, andamentoPronto = null) {
         if (!salvo) return;
         try {
-            const andamento = await chamar(`/convidados/${encodeURIComponent(salvo.id)}`);
+            const andamento = andamentoPronto || await chamar(`/convidados/${encodeURIComponent(salvo.id)}`);
             mostrarStatus(andamento.status, andamento.nome, andamento);
             if (andamento.dividir && andamento.status !== 'recusado' && andamento.pagamento !== 'informado' && andamento.pagamento !== 'confirmado') mostrarBotaoPagamento();
         } catch (e) {
@@ -733,10 +734,11 @@
         });
         $('cv-leva-pular').addEventListener('click', () => {
             const botao = $('cv-leva-pular');
+            clearTimeout(desarmarPular);
             if (Math.max(itensNoServidor, salvo?.leva?.length || 0) > 0 && !botao.dataset.confirmar) {
                 botao.dataset.confirmar = '1';
                 botao.textContent = 'Toque de novo para tirar tudo';
-                setTimeout(() => {
+                desarmarPular = setTimeout(() => {
                     delete botao.dataset.confirmar;
                     botao.textContent = 'Não vou levar nada';
                 }, 4000);

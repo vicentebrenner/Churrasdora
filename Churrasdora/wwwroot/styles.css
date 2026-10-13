@@ -7686,13 +7686,14 @@ body.light-theme .pix-qr-cor {
     align-items: flex-start;
     gap: 8px;
     margin: 0 0 16px;
-    padding: 12px 14px;
+    padding: 12px;
     border-radius: 12px;
     border: 1px solid rgba(255, 78, 0, 0.45);
     background: rgba(255, 78, 0, 0.09);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
+    text-wrap: pretty;
     color: var(--md-sys-color-on-surface);
 }
 

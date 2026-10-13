@@ -5211,13 +5211,6 @@ body.light-theme .input-field input.input-erro {
     overflow-wrap: anywhere;
 }
 
-.convidados-colar {
-    margin: -8px 0 16px;
-    padding-left: 0;
-    padding-right: 0;
-    font-size: 13px;
-}
-
 .convidados-proximo {
     width: 100%;
     margin-top: 8px;

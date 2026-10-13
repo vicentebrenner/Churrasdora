@@ -2024,6 +2024,13 @@ html.fonts-ready .item-reset-btn.oculto .material-symbols-outlined {
     margin-top: 16px;
 }
 
+.resumo-carnes-petiscos {
+    border-bottom: none;
+    padding-bottom: 0;
+    color: var(--md-sys-color-secondary-text);
+    font-size: 13px;
+}
+
 .resumo-carnes-total {
     border-bottom: none;
     border-top: 1px solid rgba(255, 78, 0, 0.2);

@@ -234,8 +234,7 @@ function formatarDataEvento(dataEvento) {
 }
 
 function formatarQuantidade(quantidade, unidadeMedida) {
-    const casasDecimais = unidadeMedida === 'kg' ? 1 : 0;
-    return quantidade.toFixed(casasDecimais);
+    return unidadeMedida === 'kg' ? formatarKg(quantidade) : quantidade.toFixed(0);
 }
 
 // Normaliza pro singular antes de pluralizar -- churrascos salvos antes desse fix guardaram a
@@ -602,7 +601,7 @@ async function carregarHistorico() {
                                     <span class="material-symbols-outlined">calendar_month</span> ${dataCriacao}
                                 </span>
                                 <span class="meta-item">
-                                    <span class="material-symbols-outlined">kebab_dining</span> ${churras.totalCarneKg.toFixed(1)}kg
+                                    <span class="material-symbols-outlined">kebab_dining</span> ${textoKg(churras.totalCarneKg)}
                                 </span>
                                 <span class="meta-item cost">
                                     <span class="material-symbols-outlined">payments</span> R$\u00A0${formatarMoeda(churras.valorTotal)}
@@ -791,7 +790,7 @@ function atualizarEstatisticasPerfil(data) {
         if (el) el.textContent = texto;
     };
     definir('profile-stat-churras', data.length.toLocaleString('pt-BR'));
-    definir('profile-stat-carne', `${carneKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`);
+    definir('profile-stat-carne', textoKg(carneKg));
     definir('profile-stat-convidados', convidados.toLocaleString('pt-BR'));
 }
 
@@ -804,7 +803,7 @@ function atualizarDashboardHome(data) {
     animarNumero(document.getElementById('stat-total-cost'), totalCost,
         v => `R$\u00A0${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     animarNumero(document.getElementById('stat-total-meat'), totalMeat,
-        v => `${v.toFixed(1).replace('.', ',')} kg`);
+        textoKg);
 
     atualizarEstatisticasPerfil(data);
     atualizarProximoEvento(data);
@@ -2142,10 +2141,6 @@ function abrirDetalhes(churras, avisarClima = false) {
 // Mesmos pesos médios de Resultado.PesoUnidadeKg (C#) -- itens vendidos em "unidade".
 const PESO_UNIDADE_KG = { 'Frango Inteiro': 1.8, 'Leitão': 7.0 };
 
-function formatarKg(kg) {
-    return kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-}
-
 function calcularResumoCarnes(listaDeCompras) {
     return CATEGORIAS_CARNE.map(categoria => {
         const itens = listaDeCompras.filter(i => i.categoria === categoria);
@@ -2167,6 +2162,7 @@ function renderizarResumoCarnes(containerId, churras) {
     }
 
     const totalKg = resumo.reduce((soma, r) => soma + r.kg, 0);
+    const petiscosKg = petiscosEmKg(churras.listaDeCompras || []);
     container.innerHTML = `
         <div class="material-card section-card resumo-carnes">
             <h3 class="card-title">
@@ -2176,7 +2172,7 @@ function renderizarResumoCarnes(containerId, churras) {
             ${resumo.map(r => `
                 <div class="item-row">
                     <span class="item-row-nome">${r.label}</span>
-                    <b>${formatarKg(r.kg)} kg</b>
+                    <b>${textoKg(r.kg)}</b>
                     <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeAttr(r.label)}"
                         onclick="abrirAjustarPeso(${r.categoria})">
                         <span class="material-symbols-outlined">edit</span>
@@ -2184,9 +2180,14 @@ function renderizarResumoCarnes(containerId, churras) {
                 </div>
             `).join('')}
             <div class="item-row resumo-carnes-total">
-                <span class="item-row-nome">Total de carne</span>
-                <b>${formatarKg(totalKg)} kg</b>
+                <span class="item-row-nome">Total dos cortes de carne</span>
+                <b>${textoKg(totalKg)}</b>
             </div>
+            ${petiscosKg > 0 ? `
+            <div class="item-row resumo-carnes-petiscos">
+                <span class="item-row-nome">Petiscos em kg (fora do total)</span>
+                <b>${textoKg(petiscosKg)}</b>
+            </div>` : ''}
         </div>
     `;
 }
@@ -3881,7 +3882,7 @@ function definirCompradoLocal(item, comprado) {
 // Embalagem trocada na edição (500ml -> 2L) pode deixar uma fração pendente; kg já mostra casas decimais.
 function numeroQuantidadeItem(item, quantidade) {
     if (item.unidadeMedida === 'kg' || Number.isInteger(quantidade)) return formatarQuantidade(quantidade, item.unidadeMedida);
-    return String(Math.round(quantidade * 100) / 100);
+    return String(Math.round(quantidade * 100) / 100).replace('.', ',');
 }
 
 function textoQuantidadeItem(item, quantidade) {
@@ -4027,12 +4028,12 @@ function abrirExportacaoChecklist() {
 
     const formatarLinhaItem = (item, quantidade = item.quantidade, valor = item.valorAproximado) => {
         const uni = formatarUnidade(quantidade, item.unidadeMedida);
-        const qtd = numeroQuantidadeItem(item, quantidade).replace('.', ',');
-        return `- ${item.nome} (${qtd}${uni === 'kg' ? 'kg' : ' ' + uni}) : R$ ${formatarMoeda(valor)}`;
+        const qtd = numeroQuantidadeItem(item, quantidade);
+        return `- ${item.nome} (${qtd} ${uni}) : R$ ${formatarMoeda(valor)}`;
     };
     const formatarLinhaFalta = item => {
         const pendente = pendenteDoItem(item);
-        const jaComprado = ehItemParcial(item) ? ` (já comprou ${textoQuantidadeItem(item, item.quantidadeComprada).replace('.', ',')})` : '';
+        const jaComprado = ehItemParcial(item) ? ` (já comprou ${textoQuantidadeItem(item, item.quantidadeComprada)})` : '';
         return formatarLinhaItem(item, pendente.quantidade, pendente.valor) + jaComprado;
     };
 
@@ -6212,7 +6213,7 @@ async function abrirExportacaoWhatsApp() {
     let itensStr = '';
     ordenarItensPorCategoria(c.listaDeCompras).forEach(item => {
         const uni = formatarUnidade(item.quantidade, item.unidadeMedida);
-        const quantidade = item.avulso ? '' : ` (${formatarQuantidade(item.quantidade, item.unidadeMedida).replace('.',',')}${uni === 'kg' ? 'kg' : ' ' + uni})`;
+        const quantidade = item.avulso ? '' : ` (${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${uni})`;
         itensStr += `- ${item.nome}${quantidade} : R$ ${formatarMoeda(item.valorAproximado)}\n`;
     });
     
@@ -6300,7 +6301,7 @@ function descricaoDaAgenda(c) {
     const carnes = calcularResumoCarnes(c.listaDeCompras || []);
     if (carnes.length > 0) {
         const totalKg = carnes.reduce((soma, r) => soma + r.kg, 0);
-        linhas.push(`🍖 Carnes: ${formatarKg(totalKg)} kg (${carnes.map(r => `${r.label} ${formatarKg(r.kg)} kg`).join(', ')})`);
+        linhas.push(`🍖 Carnes: ${textoKg(totalKg)} (${carnes.map(r => `${r.label} ${textoKg(r.kg)}`).join(', ')})`);
     }
     if (c.valorTotal > 0) linhas.push(`💰 Total estimado: R$ ${formatarMoeda(c.valorTotal)}`);
     return linhas.join('\n');

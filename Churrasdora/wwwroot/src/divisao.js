@@ -2,6 +2,7 @@
 
 // Ordem de exibição; os números são o ordinal de CategoriaItem (C#): bovina, suína, frango, cordeiro.
 const CATEGORIAS_CARNE = [0, 2, 1, 8];
+const CATEGORIA_PETISCO = 3;
 
 // Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de propósito.
 const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];

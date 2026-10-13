@@ -1,4 +1,4 @@
-// Textos da Divisão e da página do convidado que dependem só dos números: puros (sem DOM), testados em tests/divisao-textos.test.js. Carrega depois de divisao.js.
+// Textos e formatos da Divisão, da lista de compras e da página do convidado que dependem só dos números: puros (sem DOM), testados em tests/divisao-textos.test.js. Carrega depois de divisao.js.
 
 function fraseLevaDivisao(convidado, itensLista, reais) {
     const itemPorChave = new Map(itensLista.map(i => [chaveDoItemLista(i), i]));
@@ -55,4 +55,20 @@ function textoPorPessoaDetalhes(churras, d, reais) {
     const menor = Math.min(...centavos);
     const maior = Math.max(...centavos);
     return menor === maior ? reais(emReais(menor)) : `${reais(emReais(menor))} a ${reais(emReais(maior))}`;
+}
+
+// Único formato de peso do app: vírgula, 1 a 2 casas ("1,6", "2,97").
+function formatarKg(kg) {
+    return kg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+function textoKg(kg) {
+    return `${formatarKg(kg)} kg`;
+}
+
+// Petiscos vendidos por peso (linguiça etc.): ficam fora do total de carne.
+function petiscosEmKg(listaDeCompras) {
+    return listaDeCompras
+        .filter(i => i.categoria === CATEGORIA_PETISCO && i.unidadeMedida === 'kg')
+        .reduce((soma, i) => soma + i.quantidade, 0);
 }

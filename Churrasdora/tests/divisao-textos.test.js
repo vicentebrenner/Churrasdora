@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -232,4 +232,36 @@ test('por pessoa em Detalhes: usa os convidados nomeados (quem não paga sai da 
     const churras = churrasco();
     const nomeados = [convidado('Ana', { naoPaga: true })];
     assert.equal(porPessoa(churras, nomeados), 'R$ 116,67');
+});
+
+test('peso: vírgula, no mínimo 1 casa e no máximo 2', () => {
+    assert.equal(formatarKg(1), '1,0');
+    assert.equal(formatarKg(1.6), '1,6');
+    assert.equal(formatarKg(2.97), '2,97');
+    assert.equal(formatarKg(0.99), '0,99');
+    assert.equal(formatarKg(3.3), '3,3');
+    assert.equal(formatarKg(1.004), '1,0');
+});
+
+test('peso: milhar com ponto', () => {
+    assert.equal(formatarKg(1000), '1.000,0');
+});
+
+test('peso com unidade: sempre um espaço antes de kg', () => {
+    assert.equal(textoKg(1.6), '1,6 kg');
+    assert.equal(textoKg(2.97), '2,97 kg');
+});
+
+test('petiscos em kg: soma só petisco vendido em kg e ignora o resto', () => {
+    const lista = [
+        { categoria: 3, nome: 'Linguiça Toscana', unidadeMedida: 'kg', quantidade: 1.3 },
+        { categoria: 3, nome: 'Pão de Alho', unidadeMedida: 'pacote', quantidade: 3 },
+        { categoria: 3, nome: 'Torresmo', unidadeMedida: 'kg', quantidade: 0.5 },
+        { categoria: 0, nome: 'Picanha', unidadeMedida: 'kg', quantidade: 1 }
+    ];
+    assert.equal(Math.round(petiscosEmKg(lista) * 100) / 100, 1.8);
+});
+
+test('petiscos em kg: sem petisco em kg dá zero', () => {
+    assert.equal(petiscosEmKg([{ categoria: 0, nome: 'Picanha', unidadeMedida: 'kg', quantidade: 1 }]), 0);
 });

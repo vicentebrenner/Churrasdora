@@ -1,0 +1,213 @@
+// Testes das regras puras do wizard do Novo Churrasco (wwwroot/src/wizard.js). Rodar com `npm test`.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const contexto = { console };
+vm.createContext(contexto);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard.js'), 'utf8'), contexto);
+const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard } =
+    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard })', contexto);
+
+const puro = x => JSON.parse(JSON.stringify(x));
+const NINGUEM = { sim: false, homens: 0, mulheres: 0 };
+const NINGUEM_CARNE = { sim: false, homens: 0, mulheres: 0, criancas: 0 };
+const dados = extra => ({
+    nome: 'Churrasco do Zé', homens: 4, mulheres: 4, criancas: 2,
+    naoBebe: NINGUEM, semCarne: NINGUEM_CARNE, ...extra
+});
+const chaves = (n, d) => puro(validarPasso(n, d)).map(e => e.chave);
+
+test('são 6 passos, na ordem combinada', () => {
+    assert.deepEqual(puro(PASSOS_DO_WIZARD).map(p => p.numero), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(puro(PASSOS_DO_WIZARD).map(p => p.rotulo), ['Início', 'Evento', 'Convidados', 'Carnes', 'Extras', 'Resumo']);
+});
+
+test('texto do passo: posição, total e nome', () => {
+    assert.equal(textoDoPasso(1), 'Passo 1 de 6 · Início');
+    assert.equal(textoDoPasso(3), 'Passo 3 de 6 · Convidados');
+    assert.equal(textoDoPasso(6), 'Passo 6 de 6 · Resumo');
+});
+
+test('texto do passo ao editar: o passo 1 não existe, então a contagem começa no 2', () => {
+    assert.equal(textoDoPasso(2, 2), 'Passo 1 de 5 · Evento');
+    assert.equal(textoDoPasso(6, 2), 'Passo 5 de 5 · Resumo');
+});
+
+test('passo 2: sem nome dá o erro "Faltou o nome", só espaços também', () => {
+    const erros = puro(validarPasso(2, dados({ nome: '' })));
+    assert.deepEqual(erros, [{ chave: 'nome', mensagem: 'Faltou o nome do churrasco.' }]);
+    assert.deepEqual(chaves(2, dados({ nome: '   ' })), ['nome']);
+    assert.deepEqual(chaves(2, dados({ nome: undefined })), ['nome']);
+});
+
+test('passo 2: com nome não tem erro', () => {
+    assert.deepEqual(chaves(2, dados()), []);
+});
+
+test('passo 3: zero convidados dá erro; nenhum campo vira zero', () => {
+    const erros = puro(validarPasso(3, dados({ homens: 0, mulheres: 0, criancas: 0 })));
+    assert.deepEqual(erros, [{ chave: 'convidados', mensagem: 'Faltou informar os convidados. Coloque pelo menos 1 pessoa.' }]);
+    assert.deepEqual(chaves(3, dados({ homens: NaN, mulheres: undefined, criancas: '' })), ['convidados']);
+});
+
+test('passo 3: mais de 1.000 convidados dá erro', () => {
+    const erros = puro(validarPasso(3, dados({ homens: 600, mulheres: 400, criancas: 1 })));
+    assert.deepEqual(erros, [{ chave: 'convidados', mensagem: 'O máximo é 1.000 convidados.' }]);
+    assert.deepEqual(chaves(3, dados({ homens: 600, mulheres: 400, criancas: 0 })), []);
+});
+
+test('passo 3: só crianças é válido (a pergunta do álcool não se aplica)', () => {
+    assert.deepEqual(chaves(3, dados({ homens: 0, mulheres: 0, criancas: 3, naoBebe: { sim: true, homens: 0, mulheres: 0 } })), []);
+});
+
+test('passo 3: "Sim" para álcool sem dizer quantos dá erro', () => {
+    const erros = puro(validarPasso(3, dados({ naoBebe: { sim: true, homens: 0, mulheres: 0 } })));
+    assert.deepEqual(erros, [{ chave: 'alcool', mensagem: 'Faltou dizer quantos não bebem. Mexa no controle ou escolha "Não".' }]);
+});
+
+test('passo 3: "Sim" para álcool com pelo menos um adulto marcado não dá erro', () => {
+    assert.deepEqual(chaves(3, dados({ naoBebe: { sim: true, homens: 0, mulheres: 1 } })), []);
+});
+
+test('passo 3: marca de álcool num grupo que depois foi zerado não conta', () => {
+    assert.deepEqual(chaves(3, dados({ homens: 0, mulheres: 2, naoBebe: { sim: true, homens: 3, mulheres: 0 } })), ['alcool']);
+});
+
+test('passo 3: "Sim" para carne sem dizer quantos dá erro', () => {
+    const erros = puro(validarPasso(3, dados({ semCarne: { sim: true, homens: 0, mulheres: 0, criancas: 0 } })));
+    assert.deepEqual(erros, [{ chave: 'carne', mensagem: 'Faltou dizer quantos não comem carne. Mexa no controle ou escolha "Não".' }]);
+});
+
+test('passo 3: "Sim" para carne contando só crianças vale', () => {
+    assert.deepEqual(chaves(3, dados({ semCarne: { sim: true, homens: 0, mulheres: 0, criancas: 1 } })), []);
+});
+
+test('passo 3: os dois erros de restrição aparecem juntos, na ordem álcool e carne', () => {
+    assert.deepEqual(chaves(3, dados({ naoBebe: { sim: true, homens: 0, mulheres: 0 }, semCarne: { sim: true, homens: 0, mulheres: 0, criancas: 0 } })), ['alcool', 'carne']);
+});
+
+test('passos de itens (1, 4, 5, 6) não têm campo obrigatório', () => {
+    [1, 4, 5].forEach(n => assert.deepEqual(chaves(n, dados({ nome: '', homens: 0, mulheres: 0, criancas: 0 })), []));
+});
+
+test('restrições normalizadas: "Não" zera tudo mesmo com números sobrando nos controles', () => {
+    const r = puro(restricoesNormalizadas(dados({ naoBebe: { sim: false, homens: 2, mulheres: 1 }, semCarne: { sim: false, homens: 1, mulheres: 1, criancas: 1 } })));
+    assert.deepEqual(r, { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 });
+});
+
+test('restrições normalizadas: "Sim" mantém os números e limita ao tamanho do grupo', () => {
+    const r = puro(restricoesNormalizadas(dados({ homens: 3, mulheres: 2, criancas: 1, naoBebe: { sim: true, homens: 2, mulheres: 5 }, semCarne: { sim: true, homens: 9, mulheres: 1, criancas: 1 } })));
+    assert.deepEqual(r, { naoBebemHomens: 2, naoBebemMulheres: 2, naoComemCarneHomens: 3, naoComemCarneMulheres: 1, naoComemCarneCriancas: 1 });
+});
+
+test('restrições normalizadas: valores negativos, quebrados ou inválidos viram inteiros seguros', () => {
+    const r = puro(restricoesNormalizadas(dados({ naoBebe: { sim: true, homens: -3, mulheres: 1.9 }, semCarne: { sim: true, homens: 'x', mulheres: undefined, criancas: 1.2 } })));
+    assert.deepEqual(r, { naoBebemHomens: 0, naoBebemMulheres: 1, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 1 });
+});
+
+test('restrições iniciais ao editar: "Sim" só quando existe alguém, e nunca acima do grupo', () => {
+    const r = puro(restricoesIniciais({ homens: 4, mulheres: 4, criancas: 2, naoBebemHomens: 1, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 }));
+    assert.deepEqual(r, { naoBebe: { sim: true, homens: 1, mulheres: 0 }, semCarne: { sim: false, homens: 0, mulheres: 0, criancas: 0 } });
+    const limitado = puro(restricoesIniciais({ homens: 1, mulheres: 0, criancas: 0, naoBebemHomens: 5, naoComemCarneHomens: 7 }));
+    assert.deepEqual(limitado.naoBebe, { sim: true, homens: 1, mulheres: 0 });
+    assert.deepEqual(limitado.semCarne, { sim: true, homens: 1, mulheres: 0, criancas: 0 });
+});
+
+test('restrições iniciais: churrasco sem esses campos começa em "Não"', () => {
+    const r = puro(restricoesIniciais({ homens: 2, mulheres: 2, criancas: 0 }));
+    assert.deepEqual(r, { naoBebe: NINGUEM, semCarne: NINGUEM_CARNE });
+});
+
+test('valor do controle: "2 de 4"', () => {
+    assert.equal(textoValorRestricao(2, 4), '2 de 4');
+    assert.equal(textoValorRestricao(0, 1), '0 de 1');
+});
+
+test('lista em texto: uma, duas e várias', () => {
+    assert.equal(listaEmTexto(['Picanha']), 'Picanha');
+    assert.equal(listaEmTexto(['Picanha', 'Costela']), 'Picanha e Costela');
+    assert.equal(listaEmTexto(['Picanha', 'Costela', 'Maminha']), 'Picanha, Costela e Maminha');
+    assert.equal(listaEmTexto([]), '');
+});
+
+const grupos = extra => ({ bovino: [], suino: [], frango: [], cordeiro: [], petisco: [], molho: [], tempero: [], bebida: [], outros: [], generico: [], ...extra });
+const resumo = extra => puro(resumoDoWizard({
+    comboNome: null, nome: 'Churrasco do Zé', data: '2026-12-25', horario: '14:00', duracao: '4 horas', local: 'Casa da Ana',
+    homens: 4, mulheres: 4, criancas: 2,
+    restricoes: { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 },
+    carvao: true, margem: 0, grupos: grupos(), ...extra
+}));
+const bloco = (r, passo) => r.blocos.find(b => b.passo === passo);
+
+test('resumo: 4 blocos, cada um ligado ao passo onde se edita', () => {
+    assert.deepEqual(resumo().blocos.map(b => b.passo), [2, 3, 4, 5]);
+});
+
+test('resumo do evento: nome, data e hora, duração e local', () => {
+    const b = bloco(resumo(), 2);
+    assert.equal(b.titulo, 'Evento');
+    assert.deepEqual(b.linhas, ['Churrasco do Zé', '25/12/2026 às 14:00', 'Duração: 4 horas', 'Local: Casa da Ana']);
+});
+
+test('resumo do evento: sem data, sem hora e sem local', () => {
+    const b = bloco(resumo({ data: '', horario: '', local: '' }), 2);
+    assert.deepEqual(b.linhas, ['Churrasco do Zé', 'Data a definir', 'Duração: 4 horas', 'Local: não informado']);
+});
+
+test('resumo do evento: data sem hora', () => {
+    assert.equal(bloco(resumo({ horario: '' }), 2).linhas[1], '25/12/2026');
+});
+
+test('resumo do evento: data fora do formato vira "Data a definir"', () => {
+    assert.equal(bloco(resumo({ data: 'amanhã', horario: '' }), 2).linhas[1], 'Data a definir');
+});
+
+test('resumo do evento: o nome do cardápio base aparece quando existe', () => {
+    const b = bloco(resumo({ comboNome: 'Churrasco clássico' }), 2);
+    assert.equal(b.linhas[b.linhas.length - 1], 'Cardápio base: Churrasco clássico');
+});
+
+test('resumo dos convidados: total e grupos, sem restrições', () => {
+    const b = bloco(resumo(), 3);
+    assert.deepEqual(b.linhas, ['10 pessoas: 4 homens, 4 mulheres e 2 crianças.', 'Todos bebem álcool.', 'Todos comem carne.']);
+});
+
+test('resumo dos convidados: singular e grupos vazios são omitidos', () => {
+    const b = bloco(resumo({ homens: 1, mulheres: 0, criancas: 0 }), 3);
+    assert.equal(b.linhas[0], '1 pessoa: 1 homem.');
+    assert.equal(bloco(resumo({ homens: 0, mulheres: 1, criancas: 1 }), 3).linhas[0], '2 pessoas: 1 mulher e 1 criança.');
+});
+
+test('resumo dos convidados: quem não bebe e quem não come carne, por grupo', () => {
+    const b = bloco(resumo({ restricoes: { naoBebemHomens: 1, naoBebemMulheres: 2, naoComemCarneHomens: 0, naoComemCarneMulheres: 1, naoComemCarneCriancas: 2 } }), 3);
+    assert.equal(b.linhas[1], 'Não bebem álcool: 1 homem e 2 mulheres.');
+    assert.equal(b.linhas[2], 'Não comem carne: 1 mulher e 2 crianças.');
+});
+
+test('resumo das carnes: só os grupos com itens, e o carvão', () => {
+    const b = bloco(resumo({ grupos: grupos({ bovino: ['Picanha', 'Costela'], frango: ['Coxa'] }) }), 4);
+    assert.deepEqual(b.linhas, ['Bovinos: Picanha e Costela', 'Frango: Coxa', 'Carvão: será calculado.']);
+});
+
+test('resumo das carnes: sem carne e sem carvão', () => {
+    const b = bloco(resumo({ carvao: false }), 4);
+    assert.deepEqual(b.linhas, ['Nenhuma carne escolhida.', 'Carvão: não será calculado.']);
+});
+
+test('resumo dos extras: grupos com itens e margem de sobra', () => {
+    const b = bloco(resumo({ margem: 10, grupos: grupos({ petisco: ['Pão de alho'], bebida: ['Cerveja', 'Refrigerante'], generico: ['Guardanapo'] }) }), 5);
+    assert.deepEqual(b.linhas, ['Petiscos: Pão de alho', 'Bebidas: Cerveja e Refrigerante', 'Outros produtos: Guardanapo', 'Margem de sobra: 10%']);
+});
+
+test('resumo dos extras: nada escolhido e sem margem', () => {
+    const b = bloco(resumo(), 5);
+    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Sem margem de sobra.']);
+});
+
+test('resumo: avisa quando nenhum item foi escolhido em lugar nenhum', () => {
+    assert.equal(resumo().semItens, true);
+    assert.equal(resumo({ grupos: grupos({ molho: ['Chimichurri'] }) }).semItens, false);
+});

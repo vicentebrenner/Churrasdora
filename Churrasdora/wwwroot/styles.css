@@ -809,30 +809,6 @@ button.profile-item:hover {
     width: 100%;
 }
 
-.form-actions {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 16px;
-    margin-top: 32px;
-}
-.form-actions .md-checkbox {
-    margin: 0;
-    margin-right: auto;
-}
-@media (max-width: 600px) {
-    .form-actions {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-    .form-actions .md-checkbox {
-        margin-right: 0;
-        justify-content: center;
-        width: 100%;
-    }
-}
 
 .input-field {
     position: relative;
@@ -7605,5 +7581,315 @@ body.light-theme .pix-qr-cor {
 @media (prefers-reduced-motion: reduce) {
     #convidado-editar-leva-detalhes.leva-destaque {
         animation: none;
+    }
+}
+
+/* Wizard do Novo Churrasco */
+.wizard-passo[hidden],
+.wizard-restricao[hidden],
+.wizard-controles[hidden],
+.wizard-controle[hidden],
+.wizard-nav .btn[hidden] {
+    display: none;
+}
+
+.wizard-progresso {
+    margin-bottom: 20px;
+}
+
+.wizard-progresso-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+}
+
+.wizard-progresso-topo .btn {
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.wizard-passo-texto {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.wizard-etapas {
+    display: flex;
+    align-items: center;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wizard-etapas li {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wizard-etapas li:last-child {
+    flex: 0 0 auto;
+}
+
+.wizard-etapas li:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    min-width: 2px;
+    height: 2px;
+    margin: 0 2px;
+    background: var(--md-sys-color-outline);
+}
+
+.wizard-etapas li.feita:not(:last-child)::after {
+    background: var(--md-sys-color-primary);
+}
+
+.wizard-etapa {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 36px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--md-sys-color-secondary-text);
+    cursor: pointer;
+}
+
+.wizard-etapa:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.wizard-etapa:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+    border-radius: 8px;
+}
+
+.wizard-etapa-num {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--md-sys-color-outline);
+    font-size: 13px;
+}
+
+.wizard-etapas li.feita .wizard-etapa-num {
+    border-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+}
+
+.wizard-etapas li.atual .wizard-etapa-num {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.wizard-etapas li.atual .wizard-etapa {
+    color: var(--md-sys-color-on-surface);
+}
+
+.wizard-etapa-rotulo {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .wizard-etapa-rotulo {
+        display: inline;
+    }
+
+    .wizard-etapas li:not(:last-child)::after {
+        margin: 0 10px;
+    }
+}
+
+.wizard-passo-titulo {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--md-sys-color-on-surface);
+}
+
+.wizard-passo-titulo:focus {
+    outline: none;
+}
+
+.wizard-passo-ajuda {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.wizard-passo-titulo + .material-card,
+.wizard-passo-titulo + .combo-bar {
+    margin-top: 14px;
+}
+
+.wizard-pergunta {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.wizard-controles {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 18px;
+}
+
+.wizard-controle {
+    margin-bottom: 8px;
+}
+
+.wizard-controle label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wizard-controle output {
+    flex: 0 0 auto;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--md-sys-color-primary);
+}
+
+.material-card.section-card.wizard-carvao {
+    border-color: rgba(255, 78, 0, 0.5);
+    background: rgba(255, 78, 0, 0.09);
+}
+
+.wizard-carvao .md-checkbox {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wizard-carvao-icone {
+    margin: 0 6px;
+    font-size: 20px;
+    color: var(--md-sys-color-primary);
+}
+
+.wizard-carvao-ajuda {
+    margin: 8px 0 0 34px;
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.wizard-resumo-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 78, 0, 0.45);
+    background: rgba(255, 78, 0, 0.09);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--md-sys-color-on-surface);
+}
+
+.wizard-resumo-aviso .material-symbols-outlined {
+    flex: 0 0 auto;
+    font-size: 20px;
+    color: var(--md-sys-color-primary);
+}
+
+.wizard-resumo-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.wizard-resumo-topo h4 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--md-sys-color-primary);
+}
+
+.wizard-editar {
+    min-height: 44px;
+    padding: 0 12px;
+}
+
+.wizard-resumo-bloco ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wizard-resumo-bloco li {
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    color: var(--md-sys-color-on-surface);
+}
+
+.wizard-resumo-bloco[data-passo="2"] li:first-child {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.wizard-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px -4px 0;
+    padding: 12px 4px;
+    background: linear-gradient(to top, var(--md-sys-color-background) 78%, transparent);
+}
+
+.wizard-proximo,
+.wizard-salvar {
+    min-width: 150px;
+    min-height: 48px;
+    margin-left: auto;
+}
+
+.wizard-proximo.bloqueado {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .wizard-proximo,
+    .wizard-salvar {
+        flex: 1;
+        min-width: 0;
     }
 }

@@ -85,12 +85,12 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
     <link rel="preload" as="style"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,link,link_off,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,inventory_2,kebab_dining,key,link,link_off,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco&display=block"
         onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop&display=block"></noscript>
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.243">
+    <link rel="stylesheet" href="styles.css?v=1.1.245">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -363,8 +363,18 @@
 
                     <form id="churrasco-form" onsubmit="criarChurrasco(event)" novalidate>
 
-                        <div class="combo-bar" id="combo-bar">
-                            <div class="combo-bar-titulo">Como quer começar?</div>
+                        <div class="wizard-progresso" id="wizard-progresso">
+                            <div class="wizard-progresso-topo">
+                                <p class="wizard-passo-texto" id="wizard-passo-texto" aria-live="polite"></p>
+                                <button type="button" class="btn text-btn" id="btn-cancelar-edicao" style="display: none;" onclick="cancelarEdicao()">Cancelar Edição</button>
+                            </div>
+                            <ol class="wizard-etapas" id="wizard-etapas" aria-label="Etapas do churrasco"></ol>
+                        </div>
+
+                        <div class="wizard-passo" data-passo="1">
+                            <h3 class="wizard-passo-titulo">Como quer começar?</h3>
+                            <p class="wizard-passo-ajuda">Escolha um cardápio pronto ou comece do zero em "Personalizado". Dá para ajustar tudo nos próximos passos.</p>
+                            <div class="combo-bar" id="combo-bar">
                             <div class="combo-chips" id="combo-chips" role="group" aria-label="Combos de itens">
                                 <button type="button" class="combo-chip combo-chip-zero ativo" data-combo="" aria-pressed="true">
                                     <span class="material-symbols-outlined">edit</span><span class="combo-chip-nome">Personalizado</span>
@@ -372,8 +382,11 @@
                             </div>
                             <button type="button" class="combo-chips-mais" id="combo-chips-mais" hidden></button>
                         </div>
+                        </div>
 
-                        <div class="material-card section-card">
+                        <div class="wizard-passo" data-passo="2" hidden>
+                            <h3 class="wizard-passo-titulo">Sobre o evento</h3>
+                            <div class="material-card section-card">
                             <div class="input-field" style="margin-bottom: 16px;">
                                 <label for="nomeEvento">Nome do Evento</label>
                                 <input type="text" id="nomeEvento" required placeholder="Ex: Meu Aniversário">
@@ -412,8 +425,11 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div class="material-card section-card">
+                        <div class="wizard-passo" data-passo="3" hidden>
+                            <h3 class="wizard-passo-titulo">Quem vai?</h3>
+                            <div class="material-card section-card">
                             <h3 class="card-title">
                                 <span class="material-symbols-outlined">group</span> Convidados
                             </h3>
@@ -433,7 +449,61 @@
                             </div>
                         </div>
 
-                        <div class="material-card section-card accordion-card" id="accordion-bovino">
+                            <div class="material-card section-card wizard-restricao" id="wizard-alcool-card" hidden>
+                                <h3 class="card-title"><span class="material-symbols-outlined">no_drinks</span> Bebida</h3>
+                                <p class="wizard-pergunta" id="wizard-alcool-pergunta">Tem alguém que não bebe álcool?</p>
+                                <div class="segmentado" id="wizard-alcool-grupo" role="radiogroup" aria-labelledby="wizard-alcool-pergunta">
+                                    <label><input type="radio" name="wz-alcool" value="nao" checked><span>Não</span></label>
+                                    <label><input type="radio" name="wz-alcool" value="sim"><span>Sim</span></label>
+                                </div>
+                                <div class="wizard-controles" id="wizard-alcool-controles" hidden>
+                                <div class="wizard-controle input-field" data-grupo="homens" hidden>
+                                    <label for="wz-alcool-homens"><span>Homens que não bebem</span><output id="wz-alcool-homens-valor" for="wz-alcool-homens">0 de 0</output></label>
+                                    <input type="range" id="wz-alcool-homens" min="0" max="0" step="1" value="0">
+                                </div>
+                                <div class="wizard-controle input-field" data-grupo="mulheres" hidden>
+                                    <label for="wz-alcool-mulheres"><span>Mulheres que não bebem</span><output id="wz-alcool-mulheres-valor" for="wz-alcool-mulheres">0 de 0</output></label>
+                                    <input type="range" id="wz-alcool-mulheres" min="0" max="0" step="1" value="0">
+                                </div>
+                                </div>
+                            </div>
+
+                            <div class="material-card section-card wizard-restricao" id="wizard-carne-card" hidden>
+                                <h3 class="card-title"><span class="material-symbols-outlined">eco</span> Carne</h3>
+                                <p class="wizard-pergunta" id="wizard-carne-pergunta">Tem alguém vegetariano ou vegano?</p>
+                                <div class="segmentado" id="wizard-carne-grupo" role="radiogroup" aria-labelledby="wizard-carne-pergunta">
+                                    <label><input type="radio" name="wz-carne" value="nao" checked><span>Não</span></label>
+                                    <label><input type="radio" name="wz-carne" value="sim"><span>Sim</span></label>
+                                </div>
+                                <div class="wizard-controles" id="wizard-carne-controles" hidden>
+                                <div class="wizard-controle input-field" data-grupo="homens" hidden>
+                                    <label for="wz-carne-homens"><span>Homens que não comem carne</span><output id="wz-carne-homens-valor" for="wz-carne-homens">0 de 0</output></label>
+                                    <input type="range" id="wz-carne-homens" min="0" max="0" step="1" value="0">
+                                </div>
+                                <div class="wizard-controle input-field" data-grupo="mulheres" hidden>
+                                    <label for="wz-carne-mulheres"><span>Mulheres que não comem carne</span><output id="wz-carne-mulheres-valor" for="wz-carne-mulheres">0 de 0</output></label>
+                                    <input type="range" id="wz-carne-mulheres" min="0" max="0" step="1" value="0">
+                                </div>
+                                <div class="wizard-controle input-field" data-grupo="criancas" hidden>
+                                    <label for="wz-carne-criancas"><span>Crianças que não comem carne</span><output id="wz-carne-criancas-valor" for="wz-carne-criancas">0 de 0</output></label>
+                                    <input type="range" id="wz-carne-criancas" min="0" max="0" step="1" value="0">
+                                </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="wizard-passo" data-passo="4" hidden>
+                            <h3 class="wizard-passo-titulo">Carnes</h3>
+                            <div class="material-card section-card wizard-carvao">
+                                <label class="md-checkbox">
+                                    <input type="checkbox" id="calcCarvao" checked>
+                                    <span class="checkmark"></span>
+                                    <span class="material-symbols-outlined wizard-carvao-icone" aria-hidden="true">local_fire_department</span>
+                                    Calcular carvão
+                                </label>
+                                <p class="wizard-carvao-ajuda">Coloca o carvão na lista de compras. Desmarque se já tem.</p>
+                            </div>
+                            <div class="material-card section-card accordion-card" id="accordion-bovino">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('bovino')">
                                 <h3 class="card-title">
                                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
@@ -522,8 +592,11 @@
                                 <div class="checkbox-grid" id="grid-cordeiro"></div>
                             </div>
                         </div>
+                        </div>
 
-                        <div class="material-card section-card accordion-card" id="accordion-petisco">
+                        <div class="wizard-passo" data-passo="5" hidden>
+                            <h3 class="wizard-passo-titulo">Acompanhamentos, bebidas e extras</h3>
+                            <div class="material-card section-card accordion-card" id="accordion-petisco">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('petisco')">
                                 <h3 class="card-title">
                                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
@@ -665,18 +738,21 @@
                                 </p>
                             </div>
                         </div>
+                        </div>
 
-                        <div class="form-actions">
-                            <label class="md-checkbox">
-                                <input type="checkbox" id="calcCarvao" checked>
-                                <span class="checkmark"></span>
-                                <span class="material-symbols-outlined"
-                                    style="font-size: 18px; margin-right: 6px; color: var(--md-sys-color-primary);">local_fire_department</span>
-                                Calcular Carvão
-                            </label>
-                            <button type="button" class="btn text-btn" id="btn-cancelar-edicao" style="display: none;"
-                                onclick="cancelarEdicao()">Cancelar Edição</button>
-                            <button type="submit" class="btn primary-btn btn-large shadow-2" id="btn-submit-churras">
+                        <div class="wizard-passo" data-passo="6" hidden>
+                            <h3 class="wizard-passo-titulo">Confira antes de calcular</h3>
+                            <div class="wizard-resumo" id="wizard-resumo"></div>
+                        </div>
+
+                        <div class="wizard-nav" id="wizard-nav">
+                            <button type="button" class="btn text-btn wizard-voltar" id="wizard-voltar" onclick="passoAnterior()">
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Voltar
+                            </button>
+                            <button type="button" class="btn primary-btn wizard-proximo" id="wizard-proximo" onclick="proximoPasso()">
+                                Próximo <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                            </button>
+                            <button type="submit" class="btn primary-btn shadow-2 wizard-salvar" id="btn-submit-churras" hidden>
                                 <span class="material-symbols-outlined">check_circle</span> Calcular & Salvar
                             </button>
                         </div>
@@ -1995,8 +2071,10 @@
     <script src="exportacao.js?v=1.0.5"></script>
     <script src="convite.js?v=1.0.17"></script>
     <script src="convidados-lote.js?v=1.0.0"></script>
+    <script src="wizard.js?v=1.0.0"></script>
+    <script src="wizard-form.js?v=1.0.0"></script>
     <script src="historico-filtro.js?v=1.0.2"></script>
-    <script src="app.js?v=1.1.274"></script>
+    <script src="app.js?v=1.1.275"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

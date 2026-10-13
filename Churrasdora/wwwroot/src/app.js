@@ -181,6 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     atualizarMargemExtra(document.getElementById('margemExtra'));
+    ligarEventosDoWizard();
+    reiniciarWizard();
     montarMarcasDuracao();
     atualizarDuracaoEvento(document.getElementById('duracaoEvento'));
 
@@ -305,6 +307,7 @@ function registrarNoHistorico(secao) {
     try {
         const estado = history.state;
         const novo = { secao, idx: 1, churrascoId: churrascoDaTela(secao)?.id ?? null };
+        if (secao === 'calculator-section') novo.passo = passoAtual;
         if (!estado || typeof estado.idx !== 'number') {
             history.replaceState({ secao: '__base', idx: 0 }, '');
             history.pushState(novo, '', hashDaTela(secao));
@@ -322,6 +325,7 @@ function registrarNoHistorico(secao) {
             pilhaTelas.length = novo.idx;
             pilhaTelas[novo.idx] = secao;
         }
+        if (secao === 'calculator-section') passosPorEntrada[history.state.idx] = passoAtual;
     } catch (e) { /* sem History API: o app funciona sem o Voltar */ }
 }
 
@@ -363,6 +367,7 @@ function mostrarEntradaDoHistorico(estado) {
         secao = 'history-section';
     }
     navigate(secao);
+    if (secao === 'calculator-section') restaurarPassoDaEntrada(estado);
     atualizarTelaAoVoltar(secao);
 }
 
@@ -1004,33 +1009,6 @@ function marcarErroFormulario(chave, campos, ancora, mensagem) {
     return { campos, aviso };
 }
 
-// Devolve true se está tudo certo. Se não, marca TODOS os problemas e rola até o primeiro.
-function validarFormularioChurrasco(payload, totalPessoas) {
-    limparErrosFormulario();
-    const erros = [];
-    const porId = id => document.getElementById(id);
-
-    const nome = porId('nomeEvento');
-    if (!(payload.nomeEvento || '').trim()) {
-        erros.push(marcarErroFormulario('nome', [nome], nome.closest('.input-field'), 'Informe o nome do churrasco.'));
-    }
-
-    const camposGrupo = GRUPO_CONVIDADOS.map(porId);
-    const cartaoConvidados = porId('qtdHomens').closest('.section-card');
-    if (totalPessoas === 0) {
-        erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'Informe pelo menos 1 convidado.'));
-    } else if (totalPessoas > 1000) {
-        erros.push(marcarErroFormulario('convidados', camposGrupo, cartaoConvidados, 'O máximo é 1.000 convidados.'));
-    }
-
-    if (erros.length === 0) return true;
-
-    const primeiro = erros[0];
-    primeiro.aviso.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    primeiro.campos[0].focus({ preventScroll: true });
-    return false;
-}
-
 function limparErroFormulario(chave) {
     document.querySelectorAll(`#churrasco-form [aria-describedby="erro-${chave}"]`).forEach(el => {
         el.classList.remove('input-erro');
@@ -1057,8 +1035,6 @@ async function criarChurrasco(e) {
     const homens = parseInt(document.getElementById('qtdHomens').value) || 0;
     const mulheres = parseInt(document.getElementById('qtdMulheres').value) || 0;
     const criancas = parseInt(document.getElementById('qtdCriancas').value) || 0;
-    const anteriores = churrascosCarregados.find(c => c.id === churrascoEditandoId)?.convidados;
-    const manter = (campo, maximo) => Math.min(anteriores?.[campo] || 0, maximo);
     const payload = {
         nomeEvento: document.getElementById('nomeEvento').value,
         dataEvento: document.getElementById('dataEvento').value || null,
@@ -1071,11 +1047,7 @@ async function criarChurrasco(e) {
             homens,
             mulheres,
             criancas,
-            naoBebemHomens: manter('naoBebemHomens', homens),
-            naoBebemMulheres: manter('naoBebemMulheres', mulheres),
-            naoComemCarneHomens: manter('naoComemCarneHomens', homens),
-            naoComemCarneMulheres: manter('naoComemCarneMulheres', mulheres),
-            naoComemCarneCriancas: manter('naoComemCarneCriancas', criancas)
+            ...restricoesNormalizadas(lerDadosDoWizard())
         },
         configuracao: {
             cortesBovinos: obterSelecionados('bovino'),
@@ -1097,8 +1069,7 @@ async function criarChurrasco(e) {
 
     const btn = document.getElementById('btn-submit-churras');
 
-    const totalPessoas = homens + mulheres + criancas;
-    if (!validarFormularioChurrasco(payload, totalPessoas)) return;
+    if (!validarWizardCompleto()) return;
 
     if (salvandoChurrasco) return;
     salvandoChurrasco = true;
@@ -1249,6 +1220,7 @@ function editarChurrasco(id) {
     margemInput.value = churras.configuracao.margemExtra || 0;
     atualizarMargemExtra(margemInput);
     definirAberturaAccordion('margem', (churras.configuracao.margemExtra || 0) > 0);
+    prepararWizardParaEdicao(churras.convidados);
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';
@@ -1284,6 +1256,7 @@ function cancelarEdicao() {
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
+    reiniciarWizard();
 }
 
 
@@ -5357,6 +5330,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     limparErrosFormulario();
     definirDuracaoEvento(4);
     resetarAccordion();
+    reiniciarWizard();
     combosCache = null;
     produtosGenericosCache = null;
     definirSelecaoGenericos([]);

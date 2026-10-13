@@ -7526,7 +7526,6 @@ body.light-theme .pix-qr-cor {
 
 .wizard-etapas {
     display: flex;
-    gap: 4px;
     width: 100%;
     margin: 6px 0 0;
     padding: 5px;
@@ -7536,13 +7535,48 @@ body.light-theme .pix-qr-cor {
 }
 
 .wizard-etapas li {
+    position: relative;
     display: flex;
     flex: 1 1 0;
     justify-content: center;
     min-width: 0;
 }
 
+.wizard-etapas li::before,
+.wizard-etapas li::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    background: var(--md-sys-color-surface);
+    transition: background-color 0.35s ease;
+}
+
+.wizard-etapas li::before {
+    left: 0;
+    right: 50%;
+}
+
+.wizard-etapas li::after {
+    left: 50%;
+    right: 0;
+}
+
+.wizard-etapas li:first-child::before,
+.wizard-etapas li:last-child::after {
+    display: none;
+}
+
+.wizard-etapas li.feita::before,
+.wizard-etapas li.feita::after,
+.wizard-etapas li.atual::before {
+    background: var(--md-sys-color-primary);
+}
+
 .wizard-etapa {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
     width: 40px;
@@ -7586,7 +7620,8 @@ body.light-theme .pix-qr-cor {
 }
 
 .wizard-etapas li.feita .wizard-etapa {
-    background: rgba(255, 78, 0, 0.2);
+    background-color: var(--md-sys-color-surface);
+    background-image: linear-gradient(rgba(255, 78, 0, 0.2), rgba(255, 78, 0, 0.2));
     color: var(--md-sys-color-primary);
 }
 

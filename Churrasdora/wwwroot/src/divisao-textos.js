@@ -1,9 +1,10 @@
-// Textos da aba Divisão que dependem só dos números: puros (sem DOM), testados em tests/divisao-textos.test.js. Carrega depois de divisao.js.
+// Textos da Divisão e da página do convidado que dependem só dos números: puros (sem DOM), testados em tests/divisao-textos.test.js. Carrega depois de divisao.js.
 
 function fraseLevaDivisao(convidado, itensLista, reais) {
     const itemPorChave = new Map(itensLista.map(i => [chaveDoItemLista(i), i]));
     const detalhePorChave = new Map((convidado.levaDetalhes || []).map(d => [d.chave, d]));
-    const partes = (convidado.leva || []).filter(chave => itemPorChave.has(chave)).map(chave => {
+    const chaves = (convidado.leva || []).filter(chave => itemPorChave.has(chave));
+    const partes = chaves.map(chave => {
         const nome = itemPorChave.get(chave).nome;
         const detalhe = detalhePorChave.get(chave);
         if (!detalhe) return nome;
@@ -11,7 +12,7 @@ function fraseLevaDivisao(convidado, itensLista, reais) {
         if (detalhe.modo === MODO_LEVA.SEM_TROCO) return `${nome} (${reais(detalhe.custo)}), descontado da parte de ${convidado.nome}`;
         return `${nome} (${reais(detalhe.custo)}) e recebe de volta`;
     });
-    const separador = partes.some(p => p.includes('(')) ? '; ' : ', ';
+    const separador = chaves.some(chave => detalhePorChave.has(chave)) ? '; ' : ', ';
     return partes.length === 0 ? '' : `Levou ${partes.join(separador)}`;
 }
 
@@ -32,10 +33,9 @@ function faltaGenteNaLista(d, convidados, churras) {
 }
 
 function linhasResumoDivisao(d, reais) {
-    const quem = d.pagantes === 0 ? 'Ninguém está dividindo a conta' : `${d.pagantes} ${d.pagantes === 1 ? 'pessoa divide' : 'pessoas dividem'} a conta`;
-    const linhas = [quem, `Total do churrasco ${reais(d.valorTotal + d.valorRemovido)}`];
-    if (d.valorRemovido > 0.004) linhas.push(`Fora da conta, de presente: ${reais(d.valorRemovido)}`);
-    return linhas;
+    const total = `Total do churrasco ${reais(d.valorTotal + d.valorRemovido)}`;
+    if (d.pagantes === 0) return [total];
+    return [`${d.pagantes} ${d.pagantes === 1 ? 'pessoa divide' : 'pessoas dividem'} a conta`, total];
 }
 
 // Como o valor de quem paga foi montado quando o que ele leva abateu parte da parte dele; vazio se a conta não fecha.

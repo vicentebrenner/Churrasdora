@@ -91,14 +91,14 @@ test('quem falta na lista: lista vazia não gera NaN', () => {
     assert.deepEqual(puro(faltaGenteNaLista(d, [], churras)), { semNome: 7, valorSemNome: 700 });
 });
 
-test('resumo: total é a soma da lista e o presente aparece à parte', () => {
+test('resumo: total é a soma da lista, inclusive o que saiu da conta como presente', () => {
     const churras = churrasco([PICANHA, OUTROS]);
     const carlos = convidado('Carlos', { leva: [chave(PICANHA)], levaDetalhes: [{ chave: chave(PICANHA), modo: MODO_LEVA.POR_CONTA_DELE, custo: null }] });
     const d = calcularDivisao(churras, [carlos]);
-    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['7 pessoas dividem a conta', 'Total do churrasco R$ 850,00', 'Fora da conta, de presente: R$ 150,00']);
+    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['7 pessoas dividem a conta', 'Total do churrasco R$ 850,00']);
 });
 
-test('resumo: sem presente não tem a terceira linha', () => {
+test('resumo: sem presente tem só as duas linhas', () => {
     const d = calcularDivisao(churrasco(), []);
     assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['7 pessoas dividem a conta', 'Total do churrasco R$ 700,00']);
 });
@@ -106,7 +106,7 @@ test('resumo: sem presente não tem a terceira linha', () => {
 test('resumo: ninguém paga', () => {
     const churras = { ...churrasco(), convidados: { homens: 0, mulheres: 0, criancas: 2, naoBebemAlcool: 0, naoComemCarne: 0 } };
     const d = calcularDivisao(churras, []);
-    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['Ninguém está dividindo a conta', 'Total do churrasco R$ 700,00']);
+    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['Total do churrasco R$ 700,00']);
 });
 
 const dinheiro = v => `R$ ${v.toFixed(2).replace(".", ",")}`;
@@ -148,4 +148,50 @@ test('origem do valor: quando há texto, ele fecha com o valor que a tela mostra
         }
     }
     assert.ok(comTexto > 1000, 'a varredura precisa exercitar muitos casos');
+});
+
+test('frase do que leva: nome de item com parênteses sem acerto continua separado por vírgula', () => {
+    const GELO = { categoria: 4, nome: 'Gelo (2 sacos)', valorAproximado: 20 };
+    const SAL = { categoria: 1, nome: 'Sal', valorAproximado: 5 };
+    const g = convidado('Ana', { leva: [chave(GELO), chave(SAL)] });
+    assert.equal(fraseLevaDivisao(g, [GELO, SAL], reais), 'Levou Gelo (2 sacos), Sal');
+});
+
+const arredonda = v => Math.round(v * 100) / 100;
+
+test('quem falta na lista: convidado que não paga não conta como pagante nomeado', () => {
+    const churras = churrasco();
+    const nomeados = [convidado('Ana', { tipo: 1, naoPaga: true }), convidado('Beto')];
+    const d = calcularDivisao(churras, nomeados);
+    const r = faltaGenteNaLista(d, nomeados, churras);
+    assert.equal(r.semNome, 5);
+    assert.equal(arredonda(r.valorSemNome), 583.33);
+});
+
+test('quem falta na lista: criança fora da conta não conta como pagante nomeado', () => {
+    const churras = churrasco();
+    const nomeados = [convidado('Zeca', { tipo: 2 })];
+    const d = calcularDivisao(churras, nomeados);
+    const r = faltaGenteNaLista(d, nomeados, churras);
+    assert.equal(r.semNome, 7);
+    assert.equal(arredonda(r.valorSemNome), 700);
+});
+
+test('quem falta na lista: quem levou mais que a própria parte conta como nomeado e não deixa valor negativo', () => {
+    const churras = churrasco([PICANHA, OUTROS]);
+    const nomeados = [convidado('Carlos', { leva: [chave(PICANHA)], levaDetalhes: [{ chave: chave(PICANHA), modo: MODO_LEVA.RACHAR, custo: 900 }] })];
+    const d = calcularDivisao(churras, nomeados);
+    const r = faltaGenteNaLista(d, nomeados, churras);
+    assert.equal(r.semNome, 6);
+    assert.ok(r.valorSemNome >= 0);
+    assert.equal(arredonda(r.valorSemNome), arredonda(d.valorACobrar));
+});
+
+test('quem falta na lista: quem paga a mais entra no que já está coberto', () => {
+    const churras = churrasco();
+    const nomeados = [convidado('Beto', { ajuda: 30 })];
+    const d = calcularDivisao(churras, nomeados);
+    const r = faltaGenteNaLista(d, nomeados, churras);
+    assert.equal(r.semNome, 6);
+    assert.equal(arredonda(r.valorSemNome), 574.29);
 });

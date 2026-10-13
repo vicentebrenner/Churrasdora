@@ -94,6 +94,16 @@ function restricoesIniciais(convidados) {
     };
 }
 
+// Texto no lugar dos controles quando a pessoa escolhe "Sim" e ainda não há de quem perguntar.
+function dicaDaRestricao(prefixo, quantidades) {
+    const { homens, mulheres, criancas } = totaisDoWizard(quantidades);
+    if (prefixo === 'alcool') {
+        if (homens + mulheres > 0) return '';
+        return criancas > 0 ? 'Só tem crianças, e elas não bebem álcool.' : 'Informe os convidados acima para escolher quantos não bebem.';
+    }
+    return homens + mulheres + criancas > 0 ? '' : 'Informe os convidados acima para escolher quantos não comem carne.';
+}
+
 function textoValorRestricao(valor, total) {
     return `${valor} de ${total}`;
 }

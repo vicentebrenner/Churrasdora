@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.246">
+    <link rel="stylesheet" href="styles.css?v=1.1.247">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -449,7 +449,7 @@
                             </div>
                         </div>
 
-                            <div class="material-card section-card wizard-restricao" id="wizard-alcool-card" hidden>
+                            <div class="material-card section-card wizard-restricao" id="wizard-alcool-card">
                                 <h3 class="card-title"><span class="material-symbols-outlined">no_drinks</span> Bebida</h3>
                                 <p class="wizard-pergunta" id="wizard-alcool-pergunta">Tem alguém que não bebe álcool?</p>
                                 <div class="segmentado" id="wizard-alcool-grupo" role="radiogroup" aria-labelledby="wizard-alcool-pergunta">
@@ -457,6 +457,7 @@
                                     <label><input type="radio" name="wz-alcool" value="sim"><span>Sim</span></label>
                                 </div>
                                 <div class="wizard-controles" id="wizard-alcool-controles" hidden>
+                                    <p class="wizard-dica" id="wizard-alcool-dica" hidden></p>
                                 <div class="wizard-controle input-field" data-grupo="homens" hidden>
                                     <label for="wz-alcool-homens"><span>Homens que não bebem</span><output id="wz-alcool-homens-valor" for="wz-alcool-homens">0 de 0</output></label>
                                     <input type="range" id="wz-alcool-homens" min="0" max="0" step="1" value="0">
@@ -468,7 +469,7 @@
                                 </div>
                             </div>
 
-                            <div class="material-card section-card wizard-restricao" id="wizard-carne-card" hidden>
+                            <div class="material-card section-card wizard-restricao" id="wizard-carne-card">
                                 <h3 class="card-title"><span class="material-symbols-outlined">eco</span> Carne</h3>
                                 <p class="wizard-pergunta" id="wizard-carne-pergunta">Tem alguém vegetariano ou vegano?</p>
                                 <div class="segmentado" id="wizard-carne-grupo" role="radiogroup" aria-labelledby="wizard-carne-pergunta">
@@ -476,6 +477,7 @@
                                     <label><input type="radio" name="wz-carne" value="sim"><span>Sim</span></label>
                                 </div>
                                 <div class="wizard-controles" id="wizard-carne-controles" hidden>
+                                    <p class="wizard-dica" id="wizard-carne-dica" hidden></p>
                                 <div class="wizard-controle input-field" data-grupo="homens" hidden>
                                     <label for="wz-carne-homens"><span>Homens que não comem carne</span><output id="wz-carne-homens-valor" for="wz-carne-homens">0 de 0</output></label>
                                     <input type="range" id="wz-carne-homens" min="0" max="0" step="1" value="0">
@@ -2071,10 +2073,10 @@
     <script src="exportacao.js?v=1.0.5"></script>
     <script src="convite.js?v=1.0.17"></script>
     <script src="convidados-lote.js?v=1.0.0"></script>
-    <script src="wizard.js?v=1.0.0"></script>
-    <script src="wizard-form.js?v=1.0.0"></script>
+    <script src="wizard.js?v=1.0.1"></script>
+    <script src="wizard-form.js?v=1.0.1"></script>
     <script src="historico-filtro.js?v=1.0.2"></script>
-    <script src="app.js?v=1.1.275"></script>
+    <script src="app.js?v=1.1.276"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

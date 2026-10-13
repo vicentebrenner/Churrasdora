@@ -7757,6 +7757,17 @@ body.light-theme .pix-qr-cor {
     margin-top: 18px;
 }
 
+.wizard-dica {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.wizard-dica[hidden] {
+    display: none;
+}
+
 .wizard-controle {
     margin-bottom: 8px;
 }

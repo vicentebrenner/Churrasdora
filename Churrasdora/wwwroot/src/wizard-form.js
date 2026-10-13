@@ -50,10 +50,11 @@ function atualizarValorDoControle(range) {
 // Mostra as perguntas de álcool e carne só quando existe quem responder, e limita cada controle ao tamanho do grupo.
 function atualizarRestricoesDoWizard() {
     const totais = { homens: quantidadeDoCampo('homens'), mulheres: quantidadeDoCampo('mulheres'), criancas: quantidadeDoCampo('criancas') };
-    const aplicavel = { alcool: totais.homens + totais.mulheres > 0, carne: totais.homens + totais.mulheres + totais.criancas > 0 };
     Object.keys(GRUPOS_DA_RESTRICAO).forEach(prefixo => {
-        porIdDoWizard(`wizard-${prefixo}-card`).hidden = !aplicavel[prefixo];
         porIdDoWizard(`wizard-${prefixo}-controles`).hidden = !respostaSim(prefixo);
+        const dica = porIdDoWizard(`wizard-${prefixo}-dica`);
+        dica.textContent = dicaDaRestricao(prefixo, totais);
+        dica.hidden = !dica.textContent;
         GRUPOS_DA_RESTRICAO[prefixo].forEach(grupo => {
             const range = porIdDoWizard(`wz-${prefixo}-${grupo}`);
             range.closest('.wizard-controle').hidden = totais[grupo] === 0;

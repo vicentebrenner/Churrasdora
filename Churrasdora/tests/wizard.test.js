@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard.js'), 'utf8'), contexto);
-const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard } =
-    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard })', contexto);
+const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao } =
+    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const NINGUEM = { sim: false, homens: 0, mulheres: 0 };
@@ -210,4 +210,26 @@ test('resumo dos extras: nada escolhido e sem margem', () => {
 test('resumo: avisa quando nenhum item foi escolhido em lugar nenhum', () => {
     assert.equal(resumo().semItens, true);
     assert.equal(resumo({ grupos: grupos({ molho: ['Chimichurri'] }) }).semItens, false);
+});
+
+test('dica do álcool sem nenhum convidado: pede para informar os convidados', () => {
+    assert.equal(dicaDaRestricao('alcool', { homens: 0, mulheres: 0, criancas: 0 }), 'Informe os convidados acima para escolher quantos não bebem.');
+});
+
+test('dica do álcool só com crianças: elas já não bebem', () => {
+    assert.equal(dicaDaRestricao('alcool', { homens: 0, mulheres: 0, criancas: 3 }), 'Só tem crianças, e elas não bebem álcool.');
+});
+
+test('dica do álcool com adultos: nenhuma (os controles aparecem)', () => {
+    assert.equal(dicaDaRestricao('alcool', { homens: 2, mulheres: 0, criancas: 0 }), '');
+    assert.equal(dicaDaRestricao('alcool', { homens: 0, mulheres: 1, criancas: 4 }), '');
+});
+
+test('dica da carne: só quando não há ninguém na lista', () => {
+    assert.equal(dicaDaRestricao('carne', { homens: 0, mulheres: 0, criancas: 0 }), 'Informe os convidados acima para escolher quantos não comem carne.');
+    assert.equal(dicaDaRestricao('carne', { homens: 0, mulheres: 0, criancas: 1 }), '');
+});
+
+test('dica com quantidades inválidas conta como zero', () => {
+    assert.equal(dicaDaRestricao('carne', { homens: NaN, mulheres: undefined, criancas: '' }), 'Informe os convidados acima para escolher quantos não comem carne.');
 });

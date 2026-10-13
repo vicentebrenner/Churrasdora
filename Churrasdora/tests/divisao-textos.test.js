@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -284,4 +284,14 @@ test('resumo da restrição: parte com nome e parte sem', () => {
 
 test('resumo da restrição: marcados acima do contador (tela atrasada) nunca dá número negativo', () => {
     assert.equal(textoRestricaoSub(3, 2), '3 com nome na lista');
+});
+
+test('aviso do lote: sem tipo escolhido pede para escolher', () => {
+    assert.equal(textoTipoDoLote(null), 'Escolha o tipo abaixo: ele vale para todos os nomes.');
+});
+
+test('aviso do lote: diz o tipo escolhido para cada um dos três tipos', () => {
+    assert.equal(textoTipoDoLote(0), 'Todos os nomes entram como Homem.');
+    assert.equal(textoTipoDoLote(1), 'Todos os nomes entram como Mulher.');
+    assert.equal(textoTipoDoLote(2), 'Todos os nomes entram como Criança.');
 });

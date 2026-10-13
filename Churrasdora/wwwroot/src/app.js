@@ -2778,7 +2778,13 @@ const CAMPOS_ALCOOL = {
     novo: { radio: 'convidado-novo-tipo', caixa: 'convidado-novo-nao-bebe' }
 };
 
+function atualizarAvisoTipoLote() {
+    const escolhido = document.querySelector('input[name="convidado-novo-tipo"]:checked');
+    document.getElementById('convidados-lote-tipo-aviso').textContent = textoTipoDoLote(escolhido ? Number(escolhido.value) : null);
+}
+
 function sincronizarAlcoolConvidado(qual, reiniciar = false) {
+    if (qual === 'novo') atualizarAvisoTipoLote();
     const { radio, caixa } = CAMPOS_ALCOOL[qual];
     const crianca = document.querySelector(`input[name="${radio}"]:checked`)?.value === '2';
     const marca = document.getElementById(caixa);

@@ -2678,8 +2678,8 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     limparErroConvidado();
     reiniciarFiltroConvidados();
     if (!emCache) {
-        document.getElementById('convidados-resumo').innerHTML = '';
-        document.getElementById('btn-limpar-convidados').hidden = true;
+        document.getElementById('convidados-cabecalho').hidden = true;
+        document.getElementById('convidados-filtro').hidden = true;
         document.getElementById('convidados-lista').innerHTML = '<div class="empty-state">Carregando convidados...</div>';
     }
     navigate('convidados-section');
@@ -2857,7 +2857,6 @@ function htmlConvidado(c) {
             <div class="convidado-tags">${htmlTagsConvidado(c)}</div>
             <div class="convidado-marcas">
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou presença')}
-                ${htmlMarcaConvidado(c, 'jaPagou', 'payments', 'Pagou')}
             </div>
             ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(l => `<span class="convidado-leva-chip">${escapeHtml(l.nome)}${l.extra ? ` <small>${escapeHtml(l.extra)}</small>` : ''}</span>`).join('')}</div>` : ''}
         </div>
@@ -3214,18 +3213,6 @@ async function salvarRestricoes() {
     }
 }
 
-function htmlEstatisticaConvidados(rotulo, valor, total, icone) {
-    const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
-    return `
-        <div class="convidados-stat">
-            <span class="convidados-stat-icone" aria-hidden="true"><span class="material-symbols-outlined">${icone}</span></span>
-            <div class="convidados-stat-valor">${valor} <small>de ${total}</small></div>
-            <div class="convidados-stat-rotulo">${rotulo}</div>
-            <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
-        </div>
-    `;
-}
-
 const GRUPOS_NOMEADOS = CAMPOS_CALCULO.slice(0, 3);
 
 const TEXTO_VAZIO_POR_TIPO = [
@@ -3233,28 +3220,6 @@ const TEXTO_VAZIO_POR_TIPO = [
     { campo: 'mulheres', singular: 'mulher', plural: 'mulheres' },
     { campo: 'criancas', singular: 'criança', plural: 'crianças' }
 ];
-
-// Quantos nomes já foram preenchidos em cada grupo do cálculo do churrasco.
-function htmlProgressoNomes() {
-    const nomeados = contagemDaLista();
-    const noCalculo = churrascoConvidadosAtual.convidados;
-    return GRUPOS_NOMEADOS.map(({ campo, rotulo }) => {
-        const previsto = noCalculo[campo] || 0;
-        const feitos = nomeados[campo];
-        if (previsto === 0 && feitos === 0) return '';
-
-        let estado = 'completo';
-        let texto = 'completo';
-        if (feitos > previsto) {
-            estado = 'acima';
-            texto = `${feitos - previsto} acima do cálculo`;
-        } else if (feitos < previsto) {
-            estado = '';
-            texto = previsto - feitos === 1 ? 'falta 1 nome' : `faltam ${previsto - feitos} nomes`;
-        }
-        return `<div class="convidados-prog-item ${estado}"><span class="convidados-prog-rotulo">${rotulo}</span><strong>${feitos} de ${previsto}</strong><span class="convidados-prog-status">${texto}</span></div>`;
-    }).join('');
-}
 
 function textoListaVazia() {
     const noCalculo = churrascoConvidadosAtual.convidados;
@@ -3271,17 +3236,36 @@ function textoListaVazia() {
     return `O churrasco tem ${previsto} ${previsto === 1 ? grupo.singular : grupo.plural} no cálculo, mas nenhum tem nome ainda.`;
 }
 
+const LIMITE_LISTA_SEM_FILTRO = 8;
+
+function atualizarFiltroConvidados() {
+    const mostrar = convidadosLista.length > LIMITE_LISTA_SEM_FILTRO;
+    document.getElementById('convidados-filtro').hidden = !mostrar;
+    if (!mostrar && filtroConvidados !== 'todos') reiniciarFiltroConvidados();
+}
+
+function textoCabecalhoConvidados() {
+    const total = convidadosLista.length;
+    const nomeados = contagemDaLista();
+    const noCalculo = churrascoConvidadosAtual.convidados;
+    let faltam = 0;
+    let acima = 0;
+    GRUPOS_NOMEADOS.forEach(({ campo }) => {
+        const diferenca = nomeados[campo] - (noCalculo[campo] || 0);
+        if (diferenca < 0) faltam -= diferenca;
+        else acima += diferenca;
+    });
+    const confirmaram = convidadosLista.filter(c => c.confirmouPresenca).length;
+    const partes = [`${total} ${total === 1 ? 'convidado' : 'convidados'}`, `${confirmaram} ${confirmaram === 1 ? 'confirmou' : 'confirmaram'}`];
+    if (faltam > 0) partes.push(faltam === 1 ? 'falta 1 nome' : `faltam ${faltam} nomes`);
+    if (acima > 0) partes.push(`${acima} a mais que no cálculo`);
+    return partes.join(' · ');
+}
+
 function atualizarResumoConvidados() {
     const total = convidadosLista.length;
-    document.getElementById('convidados-resumo').innerHTML = total === 0 ? '' :
-        htmlEstatisticaConvidados('Confirmaram presença', convidadosLista.filter(c => c.confirmouPresenca).length, total, 'check') +
-        htmlEstatisticaConvidados('Já pagaram', convidadosLista.filter(c => c.jaPagou).length, total, 'attach_money');
-
-    document.getElementById('btn-limpar-convidados').hidden = total === 0;
-
-    const progresso = htmlProgressoNomes();
-    document.getElementById('convidados-progresso-grade').innerHTML = progresso;
-    document.getElementById('convidados-progresso').hidden = progresso === '';
+    document.getElementById('convidados-cabecalho').hidden = total === 0;
+    if (total > 0) document.getElementById('convidados-cabecalho-texto').textContent = textoCabecalhoConvidados();
     renderizarRestricoes();
 
     if (telaAtiva() === 'divisao-section') renderizarDivisao();
@@ -3294,6 +3278,7 @@ function htmlListaOrdenada(convidados) {
 
 function renderizarConvidados() {
     const lista = document.getElementById('convidados-lista');
+    atualizarFiltroConvidados();
     const visiveis = convidadosVisiveis();
     if (visiveis.length === 0) lista.innerHTML = `<div class="empty-state">${textoListaVazia()}</div>`;
     else lista.innerHTML = htmlListaOrdenada(visiveis);

@@ -806,21 +806,21 @@
                         </button>
                     </nav>
 
-                    <div class="convidados-resumo" id="convidados-resumo"></div>
-
-                    <div class="convidados-progresso" id="convidados-progresso" hidden>
-                        <span class="convidado-bloco-titulo">Nomes preenchidos</span>
-                        <div class="convidados-progresso-grade" id="convidados-progresso-grade"></div>
+                    <div class="convidados-barra">
+                        <button type="button" class="btn primary-btn convidados-novo-botao" onclick="abrirAdicionarConvidado()">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span><span>Adicionar convidado</span>
+                        </button>
                     </div>
-
-                    <div class="convidados-restricoes" id="convidados-restricoes" hidden>
-                        <span class="convidado-bloco-titulo">Restrições alimentares</span>
-                        <div class="convidados-restricoes-lista" id="convidados-restricoes-lista"></div>
-                    </div>
+                    <button type="button" class="btn text-btn convidados-colar" onclick="abrirAdicionarConvidado(true)">ou colar vários nomes de uma vez</button>
 
                     <div class="convite-bloco" id="convidados-convite"></div>
 
-                    <div class="convidados-filtro">
+                    <div class="convidados-cabecalho" id="convidados-cabecalho" hidden>
+                        <p class="convidados-cabecalho-texto" id="convidados-cabecalho-texto"></p>
+                        <button type="button" class="btn text-btn convidados-limpar" id="btn-limpar-convidados" onclick="abrirLimparConvidados()">Limpar lista</button>
+                    </div>
+
+                    <div class="convidados-filtro" id="convidados-filtro" hidden>
                         <span class="convidado-bloco-titulo" id="convidados-filtro-rotulo">Mostrar</span>
                         <div class="segmentado" role="radiogroup" aria-labelledby="convidados-filtro-rotulo">
                             <label><input type="radio" name="convidado-filtro" value="todos" checked onchange="aplicarFiltroConvidados()"><span>Todos</span></label>
@@ -830,14 +830,20 @@
                         </div>
                     </div>
 
-                    <div class="convidados-barra">
-                        <button type="button" class="btn primary-btn convidados-novo-botao" onclick="abrirAdicionarConvidado()">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span><span>Adicionar<span class="convidados-botao-complemento"> convidado</span></span>
-                        </button>
-                        <button type="button" class="btn text-btn convidados-limpar" id="btn-limpar-convidados" onclick="abrirLimparConvidados()" hidden>Limpar lista</button>
-                    </div>
-
                     <div id="convidados-lista"></div>
+
+                    <details class="convidados-restricoes" id="convidados-restricoes" hidden>
+                        <summary>
+                            <span>Quem não bebe ou não come carne <small>opcional</small></span>
+                            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                        </summary>
+                        <div class="convidados-restricoes-lista" id="convidados-restricoes-lista"></div>
+                    </details>
+
+                    <button type="button" class="btn secondary-btn convidados-proximo" onclick="irParaAba('divisao')">
+                        <span>Próximo: quanto cada um paga</span>
+                        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_forward</span>
+                    </button>
                 </section>
 
                 <section id="divisao-section" class="content-section">

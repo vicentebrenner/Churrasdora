@@ -90,7 +90,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.248">
+    <link rel="stylesheet" href="styles.css?v=1.1.249">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -493,15 +493,6 @@
 
                         <div class="wizard-passo" data-passo="4" hidden>
                             <h3 class="wizard-passo-titulo">Carnes</h3>
-                            <div class="material-card section-card wizard-carvao">
-                                <label class="md-checkbox">
-                                    <input type="checkbox" id="calcCarvao" checked>
-                                    <span class="checkmark"></span>
-                                    <span class="material-symbols-outlined wizard-carvao-icone" aria-hidden="true">local_fire_department</span>
-                                    Calcular carvão
-                                </label>
-                                <p class="wizard-carvao-ajuda">Coloca o carvão na lista de compras. Desmarque se já tem.</p>
-                            </div>
                             <div class="material-card section-card accordion-card" id="accordion-bovino">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('bovino')">
                                 <h3 class="card-title">
@@ -595,6 +586,14 @@
 
                         <div class="wizard-passo" data-passo="5" hidden>
                             <h3 class="wizard-passo-titulo">Acompanhamentos, bebidas e extras</h3>
+                            <div class="wizard-carvao">
+                                <label class="md-checkbox">
+                                    <input type="checkbox" id="calcCarvao" checked>
+                                    <span class="checkmark"></span>
+                                    <span class="material-symbols-outlined wizard-carvao-icone" aria-hidden="true">local_fire_department</span>
+                                    Calcular carvão
+                                </label>
+                            </div>
                             <div class="material-card section-card accordion-card" id="accordion-petisco">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('petisco')">
                                 <h3 class="card-title">
@@ -2070,10 +2069,10 @@
     <script src="exportacao.js?v=1.0.5"></script>
     <script src="convite.js?v=1.0.17"></script>
     <script src="convidados-lote.js?v=1.0.0"></script>
-    <script src="wizard.js?v=1.0.2"></script>
+    <script src="wizard.js?v=1.0.3"></script>
     <script src="wizard-form.js?v=1.0.1"></script>
     <script src="historico-filtro.js?v=1.0.2"></script>
-    <script src="app.js?v=1.1.277"></script>
+    <script src="app.js?v=1.1.278"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

@@ -187,24 +187,23 @@ test('resumo dos convidados: quem não bebe e quem não come carne, por grupo', 
     assert.equal(b.linhas[2], 'Não comem carne: 1 mulher e 2 crianças.');
 });
 
-test('resumo das carnes: só os grupos com itens, e o carvão', () => {
+test('resumo das carnes: só os grupos com itens', () => {
     const b = bloco(resumo({ grupos: grupos({ bovino: ['Picanha', 'Costela'], frango: ['Coxa'] }) }), 4);
-    assert.deepEqual(b.linhas, ['Bovinos: Picanha e Costela', 'Frango: Coxa', 'Carvão: será calculado.']);
+    assert.deepEqual(b.linhas, ['Bovinos: Picanha e Costela', 'Frango: Coxa']);
 });
 
-test('resumo das carnes: sem carne e sem carvão', () => {
-    const b = bloco(resumo({ carvao: false }), 4);
-    assert.deepEqual(b.linhas, ['Nenhuma carne escolhida.', 'Carvão: não será calculado.']);
+test('resumo das carnes: sem carne escolhida', () => {
+    assert.deepEqual(bloco(resumo({ carvao: false }), 4).linhas, ['Nenhuma carne escolhida.']);
 });
 
 test('resumo dos extras: grupos com itens e margem de sobra', () => {
     const b = bloco(resumo({ margem: 10, grupos: grupos({ petisco: ['Pão de alho'], bebida: ['Cerveja', 'Refrigerante'], generico: ['Guardanapo'] }) }), 5);
-    assert.deepEqual(b.linhas, ['Petiscos: Pão de alho', 'Bebidas: Cerveja e Refrigerante', 'Outros produtos: Guardanapo', 'Margem de sobra: 10%']);
+    assert.deepEqual(b.linhas, ['Petiscos: Pão de alho', 'Bebidas: Cerveja e Refrigerante', 'Outros produtos: Guardanapo', 'Carvão: será calculado.', 'Margem de sobra: 10%']);
 });
 
 test('resumo dos extras: nada escolhido e sem margem', () => {
     const b = bloco(resumo(), 5);
-    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Sem margem de sobra.']);
+    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Carvão: será calculado.', 'Sem margem de sobra.']);
 });
 
 test('resumo: avisa quando nenhum item foi escolhido em lugar nenhum', () => {
@@ -273,4 +272,9 @@ test('ícone do combo pessoal: estrela se favorito, marcador se não, seja qual 
 test('ícone do combo: listas ausentes ou nulas contam como vazias', () => {
     assert.equal(iconeDoCombo({ cortesBovinos: null, bebidas: undefined }, false), 'restaurant');
     assert.equal(iconeDoCombo({ cortesBovinos: [0] }, false), 'kebab_dining');
+});
+
+test('resumo dos extras: carvão desmarcado aparece como não calculado', () => {
+    const b = bloco(resumo({ carvao: false, margem: 5 }), 5);
+    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Carvão: não será calculado.', 'Margem de sobra: 5%']);
 });

@@ -7690,9 +7690,12 @@ body.light-theme .pix-qr-cor {
     color: var(--md-sys-color-primary);
 }
 
-.material-card.section-card.wizard-carvao {
-    border-color: rgba(255, 78, 0, 0.5);
-    background: rgba(255, 78, 0, 0.09);
+.wizard-carvao {
+    margin-bottom: 20px;
+}
+
+.wizard-passo-titulo + .wizard-carvao {
+    margin-top: 14px;
 }
 
 .wizard-carvao .md-checkbox {
@@ -7704,12 +7707,6 @@ body.light-theme .pix-qr-cor {
     margin: 0 6px;
     font-size: 20px;
     color: var(--md-sys-color-primary);
-}
-
-.wizard-carvao-ajuda {
-    margin: 8px 0 0 34px;
-    font-size: 13px;
-    color: var(--md-sys-color-secondary-text);
 }
 
 .wizard-resumo-aviso {

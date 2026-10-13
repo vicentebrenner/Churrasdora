@@ -179,8 +179,8 @@ function resumoDoWizard(dados) {
         blocos: [
             { passo: 2, titulo: 'Evento', linhas: evento },
             { passo: 3, titulo: 'Convidados', linhas: convidados },
-            { passo: 4, titulo: 'Carnes', linhas: [...(carnes.length ? carnes : ['Nenhuma carne escolhida.']), dados.carvao ? 'Carvão: será calculado.' : 'Carvão: não será calculado.'] },
-            { passo: 5, titulo: 'Acompanhamentos, bebidas e extras', linhas: [...(extras.length ? extras : ['Nenhum item escolhido.']), margem] }
+            { passo: 4, titulo: 'Carnes', linhas: carnes.length ? carnes : ['Nenhuma carne escolhida.'] },
+            { passo: 5, titulo: 'Acompanhamentos, bebidas e extras', linhas: [...(extras.length ? extras : ['Nenhum item escolhido.']), dados.carvao ? 'Carvão: será calculado.' : 'Carvão: não será calculado.', margem] }
         ]
     };
 }

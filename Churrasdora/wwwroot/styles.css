@@ -1382,8 +1382,50 @@ button.profile-item:hover {
 
 .history-actions {
     display: flex;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     flex-shrink: 0;
+}
+
+.history-botoes {
+    display: flex;
+    gap: 10px;
+}
+
+.history-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.history-menu[hidden] {
+    display: none;
+}
+
+.history-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.02);
+    color: rgba(245, 240, 238, 0.8);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.history-menu-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.history-menu-item.danger {
+    color: var(--md-sys-color-error);
 }
 
 /* Mesmo efeito nos cinco botões (fundo e borda neutros mais claros, leve aumento do .icon-btn); só a cor do ícone muda. */
@@ -2164,6 +2206,18 @@ body.light-theme .meta-item.cost {
 }
 body.light-theme .meta-item.cost span.material-symbols-outlined {
     color: #2E7D32;
+}
+
+body.light-theme .history-menu-item {
+    border-color: rgba(0, 0, 0, 0.06);
+    background: rgba(0, 0, 0, 0.01);
+    color: rgba(31, 27, 26, 0.7);
+}
+body.light-theme .history-menu-item:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+body.light-theme .history-menu-item.danger {
+    color: var(--md-sys-color-error);
 }
 
 body.light-theme .history-actions .icon-btn {
@@ -6573,10 +6627,13 @@ body.light-theme .pix-qr-cor {
 
 @media (max-width: 600px) {
     .history-actions {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
         width: 100%;
+    }
+
+    .history-botoes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
     }
 
     .history-actions .icon-btn {

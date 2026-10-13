@@ -610,24 +610,31 @@ async function carregarHistorico() {
                         </div>
                     </div>
                     <div class="history-actions">
-                        <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
-                            <span class="material-symbols-outlined">visibility</span><span class="history-btn-texto">Detalhes</span>
-                        </button>
-                        <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Lista de compras">
-                            <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Lista de compras</span>
-                        </button>
-                        <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
-                            <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
-                        </button>
-                        <button type="button" class="icon-btn divisao-btn" onclick='abrirDivisao(${escapeHtml(JSON.stringify(churras))})' title="Divisão">
-                            <span class="material-symbols-outlined">payments</span><span class="history-btn-texto">Divisão</span>
-                        </button>
-                        <button type="button" class="icon-btn edit-btn" onclick="editarChurrasco('${churras.id}')" title="Editar">
-                            <span class="material-symbols-outlined">edit</span><span class="history-btn-texto">Editar</span>
-                        </button>
-                        <button type="button" class="icon-btn delete-btn danger" onclick="abrirConfirmacao('${churras.id}', '${escapeAttr(churras.nomeEvento)}')" title="Apagar">
-                            <span class="material-symbols-outlined">delete</span><span class="history-btn-texto">Apagar</span>
-                        </button>
+                        <div class="history-botoes">
+                            <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
+                                <span class="material-symbols-outlined">visibility</span><span class="history-btn-texto">Detalhes</span>
+                            </button>
+                            <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Lista de compras">
+                                <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Lista de compras</span>
+                            </button>
+                            <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
+                                <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
+                            </button>
+                            <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeAttr(churras.nomeEvento)}">
+                                <span class="material-symbols-outlined">more_horiz</span><span class="history-btn-texto">Mais</span>
+                            </button>
+                        </div>
+                        <div class="history-menu" id="history-menu-${churras.id}" hidden>
+                            <button type="button" class="history-menu-item divisao-btn" onclick='fecharMenusHistorico(); abrirDivisao(${escapeHtml(JSON.stringify(churras))})'>
+                                <span class="material-symbols-outlined">payments</span>Divisão
+                            </button>
+                            <button type="button" class="history-menu-item edit-btn" onclick="fecharMenusHistorico(); editarChurrasco('${churras.id}')">
+                                <span class="material-symbols-outlined">edit</span>Editar
+                            </button>
+                            <button type="button" class="history-menu-item delete-btn danger" onclick="fecharMenusHistorico(); abrirConfirmacao('${churras.id}', '${escapeAttr(churras.nomeEvento)}')">
+                                <span class="material-symbols-outlined">delete</span>Apagar
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -641,6 +648,35 @@ async function carregarHistorico() {
         return true;
     }
 }
+
+function definirMenuHistorico(menu, aberto) {
+    menu.hidden = !aberto;
+    menu.parentElement.querySelector('.mais-btn').setAttribute('aria-expanded', String(aberto));
+}
+
+function fecharMenusHistorico() {
+    document.querySelectorAll('.history-menu:not([hidden])').forEach(menu => definirMenuHistorico(menu, false));
+}
+
+function alternarMenuHistorico(id) {
+    const menu = document.getElementById(`history-menu-${id}`);
+    if (!menu) return;
+    const abrir = menu.hidden;
+    fecharMenusHistorico();
+    if (abrir) definirMenuHistorico(menu, true);
+}
+
+document.addEventListener('click', (event) => {
+    if (!event.target.closest('.history-actions')) fecharMenusHistorico();
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const aberto = document.querySelector('.history-menu:not([hidden])');
+    if (!aberto) return;
+    fecharMenusHistorico();
+    aberto.parentElement.querySelector('.mais-btn').focus();
+});
 
 function animarNumero(elemento, valorFinal, formatarFn, duracaoMs = 800) {
     if (!elemento) return;

@@ -130,3 +130,22 @@ test('origem do valor: crédito maior que a parte (troco) não explica porque de
 test('origem do valor: conta que não fecha (ex.: pagar a mais) não mostra texto errado', () => {
     assert.equal(textoOrigemDoValor({ valor: 68.01, credito: 20, devido: 58.01, aReceber: 0 }, dinheiro), '');
 });
+
+test('origem do valor: quando há texto, ele fecha com o valor que a tela mostra (varredura)', () => {
+    const noNavegador = v => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const lerNumero = s => Number(s.replace('.', '').replace(',', '.'));
+    let comTexto = 0;
+    for (const pessoas of [3, 4, 6, 7, 8]) {
+        for (let centavos = 10000; centavos <= 40000; centavos += 7) {
+            const valor = centavos / 100 / pessoas;
+            const devido = valor - 20;
+            if (devido <= 0) continue;
+            const texto = textoOrigemDoValor({ valor, credito: 20, devido, aReceber: 0 }, noNavegador);
+            if (!texto) continue;
+            comTexto++;
+            const [, parte, abatido] = /Sua parte é R\$ ([\d.,]+), menos R\$ ([\d.,]+)/.exec(texto);
+            assert.equal(Math.round((lerNumero(parte) - lerNumero(abatido)) * 100), Math.round(devido * 100), texto + ' / ' + devido);
+        }
+    }
+    assert.ok(comTexto > 1000, 'a varredura precisa exercitar muitos casos');
+});

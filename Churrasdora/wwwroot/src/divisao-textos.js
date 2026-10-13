@@ -41,6 +41,8 @@ function linhasResumoDivisao(d, reais) {
 // Como o valor de quem paga foi montado quando o que ele leva abateu parte da parte dele; vazio se a conta não fecha.
 function textoOrigemDoValor(meu, dinheiro) {
     if (!(meu.valor > 0) || !(meu.credito > 0.004) || !(meu.devido > 0)) return '';
-    if (Math.abs(meu.valor - meu.credito - meu.devido) > 0.005) return '';
-    return `Sua parte é ${dinheiro(meu.valor)}, menos ${dinheiro(meu.credito)} do que você leva.`;
+    const parte = emCentavos(meu.valor);
+    const abatido = emCentavos(meu.credito);
+    if (parte - abatido !== emCentavos(meu.devido)) return '';
+    return `Sua parte é ${dinheiro(emReais(parte))}, menos ${dinheiro(emReais(abatido))} do que você leva.`;
 }

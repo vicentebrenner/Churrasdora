@@ -5,6 +5,7 @@
     --cv-texto: #f5f0ee;
     --cv-texto-suave: rgba(245, 240, 238, 0.65);
     --cv-primaria: #ff4e00;
+    --cv-primaria-texto: #ff4e00;
     --cv-gradiente: linear-gradient(135deg, #ff4e00 0%, #ffa000 100%);
     --cv-campo: rgba(255, 255, 255, 0.06);
     --cv-erro: #ff8a80;
@@ -21,6 +22,7 @@
         --cv-texto: #1c1311;
         --cv-texto-suave: rgba(28, 19, 17, 0.65);
         --cv-campo: rgba(0, 0, 0, 0.04);
+        --cv-primaria-texto: #b33a00;
         --cv-erro: #b3261e;
         --cv-erro-fundo: rgba(179, 38, 30, 0.08);
         --cv-ok: #1e7e34;
@@ -239,7 +241,7 @@ h2 {
 .cv-segmentado input:checked + span {
     border-color: var(--cv-primaria);
     background: rgba(255, 78, 0, 0.16);
-    color: var(--cv-primaria);
+    color: var(--cv-primaria-texto);
 }
 
 .cv-segmentado input:focus-visible + span {
@@ -472,7 +474,7 @@ h2 {
 .cv-pilula input:checked + span {
     border-color: var(--cv-primaria);
     background: rgba(255, 78, 0, 0.16);
-    color: var(--cv-primaria);
+    color: var(--cv-primaria-texto);
 }
 
 .cv-pilula input:focus-visible + span {
@@ -602,7 +604,7 @@ h2 {
 }
 
 .cv-aviso {
-    color: var(--cv-primaria);
+    color: var(--cv-primaria-texto);
 }
 
 .cv-pix {

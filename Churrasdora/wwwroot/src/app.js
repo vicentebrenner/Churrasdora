@@ -2616,7 +2616,8 @@ const DICAS_MODO_LEVA = [
     'O gasto só desconta a parte da pessoa; se passar, não há devolução e a sobra baixa a parte dos outros.'
 ];
 
-function opcoesModoLeva(nome) {
+function opcoesModoLeva(nomeCru) {
+    const nome = escapeHtml(nomeCru);
     return [
         { modo: null, titulo: 'Só leva, a conta não muda', dica: `O valor do item continua na conta de todos. ${nome} paga a própria parte e ninguém recebe de volta.` },
         { modo: MODO_LEVA.RACHAR, titulo: `${nome} comprou e recebe de volta`, dica: DICAS_MODO_LEVA[MODO_LEVA.RACHAR] },
@@ -2674,6 +2675,8 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     restricoesLocais = null;
     restricoesAbertas = {};
     document.getElementById('convidados-restricoes').hidden = true;
+    document.getElementById('convidados-restricoes').open = false;
+    conviteDe(churras.id).menuAberto = false;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
     reiniciarFiltroConvidados();
@@ -2815,6 +2818,8 @@ async function carregarConvidados() {
     } catch (e) {
         if (churras !== churrascoConvidadosAtual) return;
         convidadosListaPronta = true;
+        document.getElementById('convidados-cabecalho').hidden = true;
+        document.getElementById('convidados-filtro').hidden = true;
         document.getElementById('convidados-lista').innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
     }
 }
@@ -3542,7 +3547,7 @@ function carregarDetalhesLeva(c) {
 function htmlDetalheLeva(chave, nome, indice, quem) {
     const estado = detalhesLevaEmEdicao.get(chave) || { modo: null, custo: '' };
     const pedeCusto = estado.modo === MODO_LEVA.RACHAR || estado.modo === MODO_LEVA.SEM_TROCO;
-    const opcoes = opcoesModoLeva(escapeHtml(quem)).map(({ modo, titulo, dica }) =>
+    const opcoes = opcoesModoLeva(quem).map(({ modo, titulo, dica }) =>
         `<label class="leva-opcao"><input type="radio" name="leva-modo-${indice}" ${estado.modo === modo ? 'checked' : ''} onchange="escolherModoLeva(${indice}, ${modo})"><span class="leva-opcao-texto"><strong>${titulo}</strong><small>${dica}</small></span></label>`).join('');
     return `
         <div class="leva-detalhe">
@@ -3559,7 +3564,7 @@ function renderizarDetalhesLeva() {
     const alvo = document.getElementById('convidado-editar-leva-detalhes');
     if (!alvo) return;
     const nomes = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
-    const quem = convidadosLista.find(c => c.id === convidadoEditandoId)?.nome || 'convidado';
+    const quem = document.getElementById('convidado-editar-nome').value.trim() || convidadosLista.find(c => c.id === convidadoEditandoId)?.nome || 'convidado';
     chavesDosDetalhesLeva = Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value);
     alvo.innerHTML = chavesDosDetalhesLeva.length === 0 ? '' : `
         <h5 class="convidado-leva-grupo">Como acertar o gasto</h5>
@@ -3571,7 +3576,7 @@ function escolherModoLeva(indice, modo) {
     if (chave === undefined) return;
     detalhesLevaEmEdicao.set(chave, { custo: '', ...detalhesLevaEmEdicao.get(chave), modo });
     renderizarDetalhesLeva();
-    document.getElementById(`leva-custo-${indice}`)?.focus();
+    (document.getElementById(`leva-custo-${indice}`) || document.querySelector(`input[name="leva-modo-${indice}"]:checked`))?.focus();
 }
 
 function digitarCustoLeva(indice, valor) {
@@ -3653,7 +3658,7 @@ async function salvarEdicaoConvidado() {
     const levaDetalhes = lerDetalhesLeva();
     if (!levaDetalhes) return;
 
-    // O tipo não muda aqui (ele define em qual grupo do cálculo a pessoa conta); presença e pagamento ficam nos botões do cartão.
+    // O tipo não muda aqui (ele define em qual grupo do cálculo a pessoa conta); a presença fica no botão do cartão e o pagamento, na Divisão.
     const dados = {
         nome,
         tipo: c.tipo,
@@ -4363,7 +4368,7 @@ function htmlNotaLeva(d) {
     return notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('');
 }
 
-function htmlQuemJaPagou(churras, d) {
+function htmlQuemJaPagou(churras, d, faltam) {
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
     const avisos = htmlPagamentosConvite(churras.id);
     if (convidadosLista.length === 0) {
@@ -4377,10 +4382,9 @@ function htmlQuemJaPagou(churras, d) {
     const quitados = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.classe === 'ok');
     const aAcertar = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.acertar).length;
     const percentual = d.valorACobrar > 0 ? Math.min(100, Math.round((recebido / d.valorACobrar) * 100)) : 0;
-    const totalPagam = quemPaga.length + faltaGenteNaLista(d, convidadosLista, churras).semNome;
+    const totalPagam = quemPaga.length + faltam.semNome;
     const acertos = aAcertar === 0 ? '' : ` · ${aAcertar} ${aAcertar === 1 ? 'com valor a acertar' : 'com valores a acertar'}`;
-    return `
-        ${avisos}
+    const progresso = totalPagam === 0 ? '<p class="divisao-nota">Ninguém precisa pagar em dinheiro por enquanto.</p>' : `
         <div class="divisao-recebido">
             <div class="divisao-recebido-linha">
                 <span>Você já recebeu</span>
@@ -4388,7 +4392,10 @@ function htmlQuemJaPagou(churras, d) {
             </div>
             <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
             <span class="divisao-recebido-contagem">${quitados.length} de ${totalPagam} ${totalPagam === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${acertos}</span>
-        </div>
+        </div>`;
+    return `
+        ${avisos}
+        ${progresso}
         ${ordenados.map(g => htmlLinhaConvidadoDivisao(g, d, churras)).join('')}
     `;
 }
@@ -4414,7 +4421,11 @@ function htmlFaltamNomes({ semNome, valorSemNome }) {
 
 function htmlAjustarConta(churras) {
     const extras = (churras.listaDeCompras || []).filter(i => i.avulso).length;
-    const resumo = extras === 0 ? 'crianças, despesas extras, pagar sozinho' : `${extras} ${extras === 1 ? 'despesa extra' : 'despesas extras'}`;
+    const resumo = [
+        churras.convidados.criancas > 0 ? 'crianças' : '',
+        extras === 0 ? 'despesas extras' : `${extras} ${extras === 1 ? 'despesa extra' : 'despesas extras'}`,
+        'pagar sozinho'
+    ].filter(Boolean).join(', ');
     return `
         <details class="divisao-ajustar" ${divisaoAjustarAberto ? 'open' : ''} ontoggle="divisaoAjustarAberto = this.open">
             <summary>
@@ -4446,6 +4457,7 @@ function renderizarDivisao() {
                 <button type="button" class="btn secondary-btn" onclick="definirDividirConta(true)">Dividir entre os convidados</button>
             </div>
             ${htmlDespesasExtras(churras)}
+            ${htmlPagamentosConvite(churras.id)}
         `;
         return;
     }
@@ -4454,6 +4466,7 @@ function renderizarDivisao() {
     congelarPagosAntigos(churras, d);
     const faltam = convidadosListaPronta ? faltaGenteNaLista(d, convidadosLista, churras) : { semNome: 0, valorSemNome: 0 };
     const pix = htmlPixDivisao(churras);
+    const dicaPix = chaveEfetivaDoChurrasco(churras) ? 'Mostre a chave para os convidados pagarem.' : 'Adicione uma chave Pix para os convidados pagarem por ela.';
     conteudo.innerHTML = `
         ${htmlPassoDivisao(1, 'Quanto cada um paga', `
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
@@ -4462,8 +4475,8 @@ function renderizarDivisao() {
             ${htmlNotaAjuda()}
             ${htmlFaltamNomes(faltam)}
             ${htmlAjustarConta(churras)}`)}
-        ${pix ? htmlPassoDivisao(2, 'Como receber', `<p class="divisao-nota">Mostre a chave para os convidados pagarem.</p>${pix}`) : ''}
-        ${htmlPassoDivisao(pix ? 3 : 2, 'Quem já pagou', htmlQuemJaPagou(churras, d))}
+        ${htmlPassoDivisao(2, 'Como receber', pix ? `<p class="divisao-nota">${dicaPix}</p>${pix}` : '<p class="divisao-nota">Carregando...</p>')}
+        ${htmlPassoDivisao(3, 'Quem já pagou', htmlQuemJaPagou(churras, d, faltam))}
     `;
 }
 
@@ -4518,7 +4531,7 @@ function confirmarValoresConvidado(evento) {
     const total = calcularDivisao(churras, convidadosLista).valorTotal;
     const outrasAjudas = convidadosLista.filter(x => x !== c).reduce((soma, x) => soma + (x.ajuda || 0), 0);
     if (outrasAjudas + ajuda > total + 0.004) {
-        marcarErroConvidado(campoAjuda, `A ajuda de todos não pode passar do total do churrasco (${reais(total)}).`);
+        marcarErroConvidado(campoAjuda, `O que as pessoas pagam a mais não pode passar do total a dividir (${reais(total)}).`);
         campoAjuda.focus();
         return;
     }

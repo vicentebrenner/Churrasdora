@@ -7,7 +7,7 @@ const BASE_CONVITE = document.currentScript
 
 const LINHA_CONVITE_EXPORTACAO = '✅ Confirme sua presença: ';
 
-// Por churrasco: { token, pendentes, carregado }. O token só existe no servidor depois que a pessoa cria o link.
+// Por churrasco: token do link (só existe depois que a pessoa cria), respostas pendentes, avisos de pagamento e o estado dos botões do cartão.
 const convites = new Map();
 
 function conviteDe(churrascoId) {
@@ -364,7 +364,7 @@ async function prepararLinkNaExportacao(churras) {
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (typeof telaAtiva !== 'function' || telaAtiva() !== 'convidados-section') return;
+    if (typeof telaAtiva !== 'function' || !['convidados-section', 'divisao-section'].includes(telaAtiva())) return;
     const churras = typeof churrascoConvidadosAtual !== 'undefined' ? churrascoConvidadosAtual : null;
     if (churras && conviteDe(churras.id).carregado) atualizarConviteDaTela(churras.id);
 });

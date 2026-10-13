@@ -5051,10 +5051,6 @@ body.light-theme .input-field input.input-erro {
     color: var(--md-sys-color-secondary-text);
 }
 
-.convidados-limpar[hidden] {
-    display: none;
-}
-
 .convidados-cabecalho {
     display: flex;
     flex-wrap: wrap;
@@ -5451,6 +5447,10 @@ body.light-theme .convidado-marca.ativa {
     margin-top: 12px;
 }
 
+#convidado-editar-leva-detalhes:empty {
+    margin-top: 0;
+}
+
 @media (max-width: 600px) {
     #convidado-editar-modal .convidado-leva-lista {
         max-height: none;
@@ -5582,8 +5582,7 @@ body.light-theme .convidado-tag-naopaga {
 .divisao-pergunta .card-title,
 .divisao-sozinho .card-title,
 .divisao-pergunta > .divisao-nota,
-.divisao-sozinho > .divisao-nota,
-.divisao-pergunta .divisao-bloco {
+.divisao-sozinho > .divisao-nota {
     margin: 0;
 }
 
@@ -5665,7 +5664,7 @@ body.light-theme .convidado-tag-naopaga {
 
 .divisao-faltam .btn {
     width: auto;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 16px;
 }
 
@@ -6631,8 +6630,12 @@ body.light-theme .pix-qr-cor {
 
 .convite-pendente-acoes .btn {
     width: auto;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 16px;
+}
+
+.divisao-passo .convite-pendente {
+    margin-bottom: 8px;
 }
 
 .export-topo {
@@ -6824,10 +6827,6 @@ body.light-theme .pix-qr-cor {
     font-size: 14px;
 }
 
-.leva-detalhe .divisao-nota {
-    margin-top: 0;
-}
-
 .leva-detalhe .input-field {
     margin-bottom: 0;
 }
@@ -6877,7 +6876,7 @@ body.light-theme .pix-qr-cor {
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    border: 2px solid var(--md-sys-color-outline);
+    border: 2px solid var(--md-sys-color-secondary-text);
 }
 
 .leva-opcao-texto strong {

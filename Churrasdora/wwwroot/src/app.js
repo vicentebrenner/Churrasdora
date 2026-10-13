@@ -614,7 +614,7 @@ async function carregarHistorico() {
                             <span class="material-symbols-outlined">visibility</span><span class="history-btn-texto">Detalhes</span>
                         </button>
                         <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Lista de compras">
-                            <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Compras</span>
+                            <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Lista de compras</span>
                         </button>
                         <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
                             <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
@@ -2068,7 +2068,7 @@ function abrirDetalhes(churras, avisarClima = false) {
         <div class="material-card section-card">
             <h3 class="card-title">
                 <span class="material-symbols-outlined">shopping_bag</span>
-                Lista de Compras
+                Lista de compras
             </h3>
             <div id="modal-itens-lista"></div>
             <div class="detalhes-totais">
@@ -2083,6 +2083,9 @@ function abrirDetalhes(churras, avisarClima = false) {
                     <button type="button" id="modal-per-person-value" class="clickable" onclick="abrirDivisao(churrascoExibindoModal)">Ver divisão <span class="material-symbols-outlined per-person-chevron">chevron_right</span></button>
                 </div>
             </div>
+            <button type="button" class="btn secondary-btn lista-compras-abrir" onclick="abrirChecklist(churrascoExibindoModal)">
+                <span class="material-symbols-outlined">check_circle</span> Marcar o que já comprei
+            </button>
         </div>
     `;
 
@@ -3977,7 +3980,7 @@ function abrirExportacaoChecklist() {
     const totalComprado = itens.reduce((soma, i) => soma + valorCompradoDoItem(i), 0);
     const totalFalta = totalEstimado - totalComprado;
 
-    let texto = `🛒 ${churras.nomeEvento} — Lista de Compras 🛒\n\n`;
+    let texto = `🛒 ${churras.nomeEvento} — Lista de compras 🛒\n\n`;
 
     if (faltando.length > 0) {
         texto += `🔲 FALTA COMPRAR (${faltando.length}):\n`;

@@ -1971,6 +1971,13 @@ html.fonts-ready .item-reset-btn.oculto .material-symbols-outlined {
     margin-top: 20px;
 }
 
+.lista-compras-abrir {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 16px;
+}
+
 .resumo-carnes {
     margin-top: 16px;
 }
@@ -6561,6 +6568,12 @@ body.light-theme .pix-qr-cor {
         font-weight: 600;
         line-height: 1;
         white-space: nowrap;
+    }
+
+    .history-actions .checklist-btn .history-btn-texto {
+        white-space: normal;
+        text-align: center;
+        line-height: 1.1;
     }
 }
 

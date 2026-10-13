@@ -3812,6 +3812,10 @@ function removerConvidado(id) {
 }
 
 function abrirLimparConvidados() {
+    const texto = textoLimparConvidados(convidadosLista.length);
+    document.getElementById('limpar-convidados-destaque').textContent = texto.destaque;
+    document.getElementById('limpar-convidados-resto').textContent = texto.resto;
+    document.getElementById('btn-confirmar-limpar-convidados').textContent = texto.botao;
     document.getElementById('convidados-limpar-modal').classList.add('active');
 }
 

@@ -86,3 +86,11 @@ function textoTipoDoLote(tipo) {
     if (tipo === null) return 'Escolha o tipo abaixo: ele vale para todos os nomes.';
     return `Todos os nomes entram como ${['Homem', 'Mulher', 'Criança'][tipo]}.`;
 }
+
+// Confirmação de "Limpar lista" da aba Convidados: quantos saem e o que some junto.
+function textoLimparConvidados(quantidade) {
+    const resto = ' da lista deste churrasco, com o que cada um leva e quem já pagou? Isso não altera as quantidades nem a lista de compras. Você terá alguns segundos para desfazer.';
+    if (quantidade <= 0) return { destaque: 'todos os convidados', resto, botao: 'Apagar tudo' };
+    if (quantidade === 1) return { destaque: 'o convidado', resto, botao: 'Apagar 1 convidado' };
+    return { destaque: `os ${quantidade} convidados`, resto, botao: `Apagar ${quantidade} convidados` };
+}

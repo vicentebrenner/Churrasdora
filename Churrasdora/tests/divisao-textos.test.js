@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -294,4 +294,28 @@ test('aviso do lote: diz o tipo escolhido para cada um dos três tipos', () => {
     assert.equal(textoTipoDoLote(0), 'Todos os nomes entram como Homem.');
     assert.equal(textoTipoDoLote(1), 'Todos os nomes entram como Mulher.');
     assert.equal(textoTipoDoLote(2), 'Todos os nomes entram como Criança.');
+});
+
+test('limpar lista: um convidado fala no singular', () => {
+    const r = puro(textoLimparConvidados(1));
+    assert.equal(r.destaque, 'o convidado');
+    assert.equal(r.botao, 'Apagar 1 convidado');
+});
+
+test('limpar lista: vários convidados dizem quantos são', () => {
+    const r = puro(textoLimparConvidados(12));
+    assert.equal(r.destaque, 'os 12 convidados');
+    assert.equal(r.botao, 'Apagar 12 convidados');
+});
+
+test('limpar lista: o aviso diz o que some junto e que dá para desfazer', () => {
+    const r = puro(textoLimparConvidados(3));
+    assert.match(r.resto, /o que cada um leva e quem já pagou/);
+    assert.match(r.resto, /desfazer/);
+});
+
+test('limpar lista: sem convidados cai no texto genérico', () => {
+    const r = puro(textoLimparConvidados(0));
+    assert.equal(r.destaque, 'todos os convidados');
+    assert.equal(r.botao, 'Apagar tudo');
 });

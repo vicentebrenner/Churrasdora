@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -264,4 +264,24 @@ test('petiscos em kg: soma só petisco vendido em kg e ignora o resto', () => {
 
 test('petiscos em kg: sem petisco em kg dá zero', () => {
     assert.equal(petiscosEmKg([{ categoria: 0, nome: 'Picanha', unidadeMedida: 'kg', quantidade: 1 }]), 0);
+});
+
+test('resumo da restrição: contador zerado não mostra nada', () => {
+    assert.equal(textoRestricaoSub(0, 0), '');
+});
+
+test('resumo da restrição: só gente sem nome na lista', () => {
+    assert.equal(textoRestricaoSub(0, 2), '2 sem nome na lista');
+});
+
+test('resumo da restrição: todos com nome na lista', () => {
+    assert.equal(textoRestricaoSub(2, 2), '2 com nome na lista');
+});
+
+test('resumo da restrição: parte com nome e parte sem', () => {
+    assert.equal(textoRestricaoSub(1, 3), '1 com nome na lista · 2 sem nome');
+});
+
+test('resumo da restrição: marcados acima do contador (tela atrasada) nunca dá número negativo', () => {
+    assert.equal(textoRestricaoSub(3, 2), '3 com nome na lista');
 });

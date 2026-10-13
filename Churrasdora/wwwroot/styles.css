@@ -5929,6 +5929,14 @@ body.light-theme .convidado-tag-naopaga {
     transform: rotate(180deg);
 }
 
+.convidados-restricoes-ajuda,
+.convidado-bloco-ajuda {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--md-sys-color-secondary-text);
+}
+
 .convidados-restricoes-lista {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

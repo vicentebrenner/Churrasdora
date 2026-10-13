@@ -3178,7 +3178,7 @@ function htmlCampoRestricao({ campo, rotulo, tipo }) {
         <div class="restricao-campo">
             <div class="restricao-texto">
                 <strong>${rotulo}</strong>
-                ${marcados > 0 ? `<span class="restricao-sub">${marcados} ${marcados === 1 ? 'marcado' : 'marcados'} na lista</span>` : ''}
+                ${textoRestricaoSub(marcados, valor) ? `<span class="restricao-sub">${textoRestricaoSub(marcados, valor)}</span>` : ''}
             </div>
             <div class="restricao-stepper">
                 <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', '${tipo}', -1)" aria-label="Diminuir: ${rotulo}" ${valor <= marcados ? 'disabled' : ''}>

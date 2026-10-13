@@ -72,3 +72,11 @@ function petiscosEmKg(listaDeCompras) {
         .filter(i => i.categoria === CATEGORIA_PETISCO && i.unidadeMedida === 'kg')
         .reduce((soma, i) => soma + i.quantidade, 0);
 }
+
+// Quantos do contador de restrição já têm nome na lista de convidados e quantos ainda não.
+function textoRestricaoSub(marcados, valor) {
+    if (valor <= 0 && marcados <= 0) return '';
+    if (marcados >= valor) return `${marcados} com nome na lista`;
+    if (marcados === 0) return `${valor} sem nome na lista`;
+    return `${marcados} com nome na lista · ${valor - marcados} sem nome`;
+}

@@ -3,7 +3,6 @@
 // API_URL, currentToken e logout do app só em tempo de execução. O Leaflet (lib/leaflet) só é baixado quando o passo Evento é aberto.
 
 let pontoLocal = null;
-let pinoAutomatico = false;
 let mapaLeaflet = null;
 let marcadorMapa = null;
 let carregandoLeaflet = null;
@@ -29,10 +28,8 @@ function pontoDoChurrasco(churras) {
     return churras?.latitude != null && churras?.longitude != null ? { latitude: churras.latitude, longitude: churras.longitude } : null;
 }
 
-// automatico: o pino veio de "Usar minha localização" ou de uma sugestão escolhida (só nesses casos o botão do mapa vira "Tirar pino").
-function definirPontoLocal(ponto, automatico = false) {
+function definirPontoLocal(ponto) {
     pontoLocal = ponto;
-    pinoAutomatico = !!ponto && automatico;
     atualizarControlesDoMapa();
     if (mapaLeaflet) desenharPinoDoPonto();
 }
@@ -47,7 +44,7 @@ function atualizarControlesDoMapa() {
     }
     const botaoDoMapa = document.getElementById('btn-mapa-acao');
     if (botaoDoMapa && !botaoDoMapa.disabled) {
-        const { icone, texto } = acaoDoBotaoDoMapa(pinoAutomatico);
+        const { icone, texto } = acaoDoBotaoDoMapa(!!pontoLocal);
         botaoDoMapa.firstElementChild.textContent = icone;
         document.getElementById('btn-mapa-acao-texto').textContent = texto;
     }
@@ -132,9 +129,9 @@ function desenharPinoDoPonto() {
     });
 }
 
-function marcarPontoNoMapa(latitude, longitude, aproximar, preencherEndereco, automatico = false) {
+function marcarPontoNoMapa(latitude, longitude, aproximar, preencherEndereco) {
     const ponto = { latitude: arredondarCoordenada(latitude), longitude: arredondarCoordenada(longitude) };
-    definirPontoLocal(ponto, automatico);
+    definirPontoLocal(ponto);
     if (aproximar) mapaLeaflet.setView([ponto.latitude, ponto.longitude], Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
     if (preencherEndereco) preencherEnderecoDoPonto(ponto);
 }
@@ -189,9 +186,9 @@ function removerPontoMapa() {
     showToast('Pino do mapa removido.');
 }
 
-// Botão único abaixo do mapa: tira o pino automático (localização ou sugestão); nos outros casos usa a localização do aparelho.
+// Botão único abaixo do mapa: tira o pino quando existe; sem pino, usa a localização do aparelho.
 function acaoDoMapa() {
-    if (acaoDoBotaoDoMapa(pinoAutomatico).acao === 'tirar') removerPontoMapa();
+    if (acaoDoBotaoDoMapa(!!pontoLocal).acao === 'tirar') removerPontoMapa();
     else usarMinhaLocalizacao();
 }
 
@@ -217,7 +214,7 @@ function usarMinhaLocalizacao() {
     navigator.geolocation.getCurrentPosition(
         posicao => {
             terminar();
-            marcarPontoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true, true, true);
+            marcarPontoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true, true);
         },
         erro => {
             terminar();
@@ -300,7 +297,7 @@ function escolherLugarDoMapa(indice) {
     enderecoAutomatico = lugar.nome;
     ultimaConsultaDoMapa = consultaDeLugar(lugar.nome);
     limparSugestoesDoMapa();
-    marcarPontoNoMapa(lugar.latitude, lugar.longitude, true, false, true);
+    marcarPontoNoMapa(lugar.latitude, lugar.longitude, true, false);
 }
 
 document.getElementById('localEvento')?.addEventListener('input', aoDigitarLocal);

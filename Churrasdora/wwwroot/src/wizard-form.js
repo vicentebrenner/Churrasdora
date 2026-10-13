@@ -126,6 +126,7 @@ function mostrarPasso(numero, { historico = 'push' } = {}) {
     passoMaisAlto = Math.max(passoMaisAlto, destino);
     document.querySelectorAll('#churrasco-form .wizard-passo').forEach(el => { el.hidden = Number(el.dataset.passo) !== destino; });
     if (destino === ULTIMO_PASSO) renderizarResumoDoWizard();
+    if (destino === 2) iniciarMapaInline();
     atualizarProgressoDoWizard();
     if (historico && (mudou || historico === 'replace')) gravarPassoNoHistorico(historico);
     if (!mudou) return;

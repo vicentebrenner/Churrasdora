@@ -112,9 +112,6 @@ const FECHAR_MODAL_POR_ID = {
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
-    'mapa-modal': () => fecharMapaLocal(),
-    'mapa-endereco-modal': () => responderTrocaDeEndereco(false),
-    'mapa-lugar-modal': () => responderLugarEncontrado('cancelar'),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
@@ -1074,7 +1071,6 @@ async function criarChurrasco(e) {
     const url = isEditing ? `${API_URL}/churrasco/${churrascoEditandoId}` : `${API_URL}/churrasco`;
 
     try {
-        if (!(await procurarPontoDoEndereco())) return;
         payload.latitude = pontoLocal?.latitude ?? null;
         payload.longitude = pontoLocal?.longitude ?? null;
 
@@ -1237,7 +1233,7 @@ function cancelarEdicao() {
     }
     document.getElementById('churrasco-form').reset();
     definirPontoLocal(null);
-    esquecerEnderecoRecusado();
+    reiniciarBuscaDoLocal();
     limparErrosFormulario();
     document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
@@ -5289,6 +5285,8 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     definirDuracaoEvento(4);
     resetarAccordion();
     reiniciarWizard();
+    definirPontoLocal(null);
+    reiniciarBuscaDoLocal();
     combosCache = null;
     produtosGenericosCache = null;
     definirSelecaoGenericos([]);

@@ -1,0 +1,81 @@
+// Testes das regras puras do mapa do passo Evento (wwwroot/src/local-mapa.js). Rodar com `npm test`.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const contexto = { console };
+vm.createContext(contexto);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'local-mapa.js'), 'utf8'), contexto);
+const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, LIMITE_SUGESTOES_MAPA } =
+    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, LIMITE_SUGESTOES_MAPA })', contexto);
+
+const puro = x => JSON.parse(JSON.stringify(x));
+const lugar = (nome, latitude = -30.1, longitude = -51.2) => ({ nome, latitude, longitude });
+
+test('consulta: tira espaços das pontas e junta os do meio', () => {
+    assert.equal(consultaDeLugar('  Rua   das  Flores 10 '), 'Rua das Flores 10');
+});
+
+test('consulta: nulo, indefinido e só espaços viram texto vazio', () => {
+    assert.equal(consultaDeLugar(null), '');
+    assert.equal(consultaDeLugar(undefined), '');
+    assert.equal(consultaDeLugar('   '), '');
+});
+
+test('buscar: precisa de pelo menos 3 caracteres depois de arrumar o texto', () => {
+    assert.equal(podeBuscarLugar('ab'), false);
+    assert.equal(podeBuscarLugar('  ab  '), false);
+    assert.equal(podeBuscarLugar('abc'), true);
+    assert.equal(podeBuscarLugar('a   b'), true);
+});
+
+test('buscar: texto muito longo não vai para o servidor (limite de 120)', () => {
+    assert.equal(podeBuscarLugar('a'.repeat(120)), true);
+    assert.equal(podeBuscarLugar('a'.repeat(121)), false);
+});
+
+test('buscar: o mesmo texto da busca anterior não busca de novo', () => {
+    assert.equal(podeBuscarLugar('Rua das Flores', 'Rua das Flores'), false);
+    assert.equal(podeBuscarLugar('Rua das  Flores ', 'Rua das Flores'), false);
+    assert.equal(podeBuscarLugar('Rua das Flores 10', 'Rua das Flores'), true);
+});
+
+test('sugestões: tira repetidas pelo nome e mantém a ordem', () => {
+    const r = puro(lugaresParaSugerir([lugar('A'), lugar('B'), lugar('A'), lugar('C')]));
+    assert.deepEqual(r.map(l => l.nome), ['A', 'B', 'C']);
+});
+
+test('sugestões: limita a quantidade mostrada', () => {
+    const muitas = Array.from({ length: 12 }, (_, i) => lugar('Lugar ' + i));
+    assert.equal(lugaresParaSugerir(muitas).length, LIMITE_SUGESTOES_MAPA);
+    assert.equal(lugaresParaSugerir(muitas, 3).length, 3);
+});
+
+test('sugestões: ignora o que não tem nome ou ponto válido', () => {
+    const r = puro(lugaresParaSugerir([lugar(''), lugar('Sem ponto', null, 1), lugar('Texto', 'x', 'y'), lugar('Bom'), null, undefined, { nome: 'Faltando' }]));
+    assert.deepEqual(r.map(l => l.nome), ['Bom']);
+});
+
+test('sugestões: lista ausente ou vazia devolve lista vazia', () => {
+    assert.deepEqual(puro(lugaresParaSugerir(null)), []);
+    assert.deepEqual(puro(lugaresParaSugerir(undefined)), []);
+    assert.deepEqual(puro(lugaresParaSugerir([])), []);
+});
+
+test('endereço do mapa: pode entrar no campo vazio', () => {
+    assert.equal(campoAceitaEndereco('', null), true);
+    assert.equal(campoAceitaEndereco('   ', 'Rua A'), true);
+});
+
+test('endereço do mapa: pode trocar o endereço que o próprio mapa colocou', () => {
+    assert.equal(campoAceitaEndereco('Rua A, 10', 'Rua A, 10'), true);
+    assert.equal(campoAceitaEndereco('  Rua A, 10 ', 'Rua A, 10'), true);
+});
+
+test('endereço do mapa: nunca troca o que a pessoa escreveu', () => {
+    assert.equal(campoAceitaEndereco('Casa do Zé', null), false);
+    assert.equal(campoAceitaEndereco('Casa do Zé', 'Rua A, 10'), false);
+    assert.equal(campoAceitaEndereco('Rua A, 10 apto 3', 'Rua A, 10'), false);
+});

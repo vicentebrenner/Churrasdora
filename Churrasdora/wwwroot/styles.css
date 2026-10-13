@@ -7079,77 +7079,12 @@ body.light-theme .pix-qr-cor {
     color: var(--md-sys-color-primary);
 }
 
-.mapa-card {
-    display: flex;
-    flex-direction: column;
-    width: min(96vw, 680px);
-    max-width: 680px;
-    height: min(92vh, 720px);
-    padding: 0;
-}
-
-.mapa-corpo {
-    position: relative;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-    padding: 4px 16px 0;
-}
-
-.mapa-busca {
-    position: relative;
-}
-
-.mapa-busca input {
-    width: 100%;
-    min-height: 48px;
-    padding: 0 52px 0 16px;
-    border: 1px solid var(--md-sys-color-outline);
-    border-radius: 14px;
-    background: var(--md-sys-color-surface);
-    color: var(--md-sys-color-on-surface);
-    font: inherit;
-    font-size: 16px;
-}
-
-.mapa-busca input:focus-visible {
-    outline: 2px solid var(--md-sys-color-primary);
-    outline-offset: 0;
-}
-
-.mapa-busca input::-webkit-search-cancel-button {
-    display: none;
-}
-
-.mapa-busca-botao {
-    position: absolute;
-    top: 50%;
-    right: 6px;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--md-sys-color-primary);
-    cursor: pointer;
-}
-
-.mapa-busca-botao:hover,
-.mapa-busca-botao:focus-visible {
-    background: var(--md-sys-color-primary-container);
-}
-
 .mapa-resultados {
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
-    max-height: 168px;
+    margin-top: 8px;
+    max-height: 220px;
     overflow-y: auto;
     border: 1px solid var(--md-sys-color-outline);
     border-radius: 14px;
@@ -7192,43 +7127,11 @@ body.light-theme .pix-qr-cor {
 }
 
 .mapa-leaflet {
-    flex: 1 1 auto;
-    min-height: 200px;
+    height: 240px;
+    margin-top: 10px;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--md-sys-color-outline);
-}
-
-.mapa-rodape {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 16px 16px;
-}
-
-.mapa-rodape .btn {
-    width: auto;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 14px;
-    gap: 6px;
-}
-
-.mapa-rodape .secondary-btn {
-    margin-right: auto;
-}
-
-.mapa-rodape .primary-btn {
-    min-width: 150px;
-    padding: 0 32px;
-}
-
-.mapa-endereco-texto {
-    overflow-wrap: anywhere;
-    color: var(--md-sys-color-primary);
 }
 
 .mapa-pino {
@@ -7269,31 +7172,6 @@ body.light-theme .pix-qr-cor {
         display: flex;
         width: fit-content;
         margin: 10px 0 2px;
-    }
-}
-
-@media (max-width: 480px) {
-    .mapa-card {
-        width: 100vw;
-        height: 100dvh;
-        max-width: none;
-        border-radius: 0;
-    }
-
-    .mapa-rodape .secondary-btn {
-        flex: 1 1 100%;
-        margin-right: 0;
-    }
-
-    .mapa-rodape .primary-btn {
-        flex: 1 1 100%;
-        order: 2;
-    }
-
-    .mapa-rodape .text-btn {
-        flex: 1 1 100%;
-        order: 3;
-        justify-content: center;
     }
 }
 
@@ -7998,4 +7876,53 @@ body.light-theme .pix-qr-cor {
         font-size: 14px;
         white-space: nowrap;
     }
+}
+
+@media (min-width: 700px) {
+    .mapa-leaflet {
+        height: 320px;
+    }
+}
+
+.mapa-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.mapa-acao {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 999px;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mapa-acao[hidden] {
+    display: none;
+}
+
+.mapa-acao:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.mapa-acao .material-symbols-outlined {
+    font-size: 18px;
+}
+
+.mapa-dica {
+    margin: 8px 2px 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--md-sys-color-secondary-text);
 }

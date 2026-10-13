@@ -1,15 +1,24 @@
-// Mapa do local do churrasco (card #86): janela com o mapa para marcar, mover e remover o ponto. Carregado ANTES de app.js;
-// usa showToast, escapeHtml e chamarApiChurrasco/API_URL do app só em tempo de execução. O Leaflet (lib/leaflet) só é baixado ao abrir o mapa.
+// Mapa do local do churrasco (cards #86 e #120): o mapa fica dentro do passo Evento, com sugestões enquanto a pessoa digita no campo Local,
+// toque ou arraste do pino e "minha localização". O ponto vale direto, sem botão de salvar. Carregado ANTES de app.js; usa showToast, escapeHtml,
+// API_URL, currentToken e logout do app só em tempo de execução. O Leaflet (lib/leaflet) só é baixado quando o passo Evento é aberto.
 
 let pontoLocal = null;
-let rascunhoMapa = null;
 let mapaLeaflet = null;
 let marcadorMapa = null;
 let carregandoLeaflet = null;
+let mapaPosicionado = false;
+let enderecoAutomatico = null;
+let ultimaConsultaDoMapa = '';
+let lugaresMapa = [];
+let pedidoDeBusca = 0;
+let esperaDaBusca = null;
 
 const CENTRO_PADRAO_MAPA = [-14.235, -51.925];
 const ZOOM_PADRAO_MAPA = 4;
 const ZOOM_PONTO_MAPA = 16;
+const ESPERA_DA_BUSCA_MS = 450;
+const DICA_SEM_PINO = 'Digite o endereço ou o nome do lugar, ou toque no mapa para marcar o pino.';
+const DICA_COM_PINO = 'Pino marcado. Arraste para ajustar ou toque em outro ponto do mapa.';
 
 const arredondarCoordenada = valor => Math.round(valor * 1e6) / 1e6;
 
@@ -23,12 +32,22 @@ function pontoDoChurrasco(churras) {
 
 function definirPontoLocal(ponto) {
     pontoLocal = ponto;
+    atualizarControlesDoMapa();
+    if (mapaLeaflet) desenharPinoDoPonto();
+}
+
+function atualizarControlesDoMapa() {
     const botao = document.getElementById('btn-mapa-local');
-    if (!botao) return;
-    botao.classList.toggle('marcado', !!ponto);
-    const texto = ponto ? 'Local marcado no mapa. Tocar para alterar' : 'Marcar o local no mapa';
-    botao.title = texto;
-    botao.setAttribute('aria-label', texto);
+    if (botao) {
+        botao.classList.toggle('marcado', !!pontoLocal);
+        const texto = pontoLocal ? 'Local marcado no mapa. Tocar para buscar de novo' : 'Buscar o local no mapa';
+        botao.title = texto;
+        botao.setAttribute('aria-label', texto);
+    }
+    const remover = document.getElementById('btn-mapa-remover');
+    if (remover) remover.hidden = !pontoLocal;
+    const dica = document.getElementById('mapa-dica');
+    if (dica) dica.textContent = pontoLocal ? DICA_COM_PINO : DICA_SEM_PINO;
 }
 
 function carregarLeaflet() {
@@ -64,15 +83,6 @@ function iconeDoPino() {
 }
 
 const enderecosBuscados = new Map();
-let esperaDoEndereco = null;
-
-// Começa a buscar o endereço assim que o pino é colocado, para já estar pronto quando a pessoa tocar em Salvar.
-function adiantarEnderecoDoPonto() {
-    clearTimeout(esperaDoEndereco);
-    if (!rascunhoMapa) return;
-    const ponto = rascunhoMapa;
-    esperaDoEndereco = setTimeout(() => buscarEnderecoDoPonto(ponto), 500);
-}
 
 function buscarEnderecoDoPonto(ponto) {
     const chave = `${ponto.latitude},${ponto.longitude}`;
@@ -90,40 +100,40 @@ function buscarEnderecoDoPonto(ponto) {
     return enderecosBuscados.get(chave);
 }
 
-function atualizarBotoesDoMapa() {
-    document.getElementById('btn-mapa-remover').hidden = !rascunhoMapa;
+// Põe o endereço do ponto no campo Local, só se ele está vazio ou ainda tem o endereço que o mapa colocou: o que a pessoa escreveu fica.
+async function preencherEnderecoDoPonto(ponto) {
+    const campo = document.getElementById('localEvento');
+    if (!campoAceitaEndereco(campo.value, enderecoAutomatico)) return;
+    const endereco = await buscarEnderecoDoPonto(ponto);
+    const mesmoPonto = pontoLocal?.latitude === ponto.latitude && pontoLocal?.longitude === ponto.longitude;
+    if (!endereco || !mesmoPonto || !campoAceitaEndereco(campo.value, enderecoAutomatico)) return;
+    campo.value = endereco;
+    enderecoAutomatico = endereco;
 }
 
-function reajustarMapa() {
-    setTimeout(() => mapaLeaflet?.invalidateSize(), 50);
-}
-
-function colocarPinoNoMapa(latitude, longitude, aproximar) {
-    rascunhoMapa = { latitude: arredondarCoordenada(latitude), longitude: arredondarCoordenada(longitude) };
-    const posicao = [rascunhoMapa.latitude, rascunhoMapa.longitude];
+function desenharPinoDoPonto() {
+    if (!pontoLocal) {
+        marcadorMapa?.remove();
+        marcadorMapa = null;
+        return;
+    }
+    const posicao = [pontoLocal.latitude, pontoLocal.longitude];
     if (marcadorMapa) {
         marcadorMapa.setLatLng(posicao);
-    } else {
-        marcadorMapa = window.L.marker(posicao, { draggable: true, icon: iconeDoPino(), keyboard: false }).addTo(mapaLeaflet);
-        marcadorMapa.on('dragend', () => {
-            const { lat, lng } = marcadorMapa.getLatLng();
-            rascunhoMapa = { latitude: arredondarCoordenada(lat), longitude: arredondarCoordenada(lng) };
-            adiantarEnderecoDoPonto();
-        });
+        return;
     }
-    if (aproximar) mapaLeaflet.setView(posicao, Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
-    atualizarBotoesDoMapa();
-    adiantarEnderecoDoPonto();
+    marcadorMapa = window.L.marker(posicao, { draggable: true, icon: iconeDoPino(), keyboard: false }).addTo(mapaLeaflet);
+    marcadorMapa.on('dragend', () => {
+        const { lat, lng } = marcadorMapa.getLatLng();
+        marcarPontoNoMapa(lat, lng, false, true);
+    });
 }
 
-function tirarPinoDoMapa() {
-    clearTimeout(esperaDoEndereco);
-    rascunhoMapa = null;
-    if (marcadorMapa) {
-        marcadorMapa.remove();
-        marcadorMapa = null;
-    }
-    atualizarBotoesDoMapa();
+function marcarPontoNoMapa(latitude, longitude, aproximar, preencherEndereco) {
+    const ponto = { latitude: arredondarCoordenada(latitude), longitude: arredondarCoordenada(longitude) };
+    definirPontoLocal(ponto);
+    if (aproximar) mapaLeaflet.setView([ponto.latitude, ponto.longitude], Math.max(mapaLeaflet.getZoom(), ZOOM_PONTO_MAPA));
+    if (preencherEndereco) preencherEnderecoDoPonto(ponto);
 }
 
 function criarMapa() {
@@ -133,154 +143,56 @@ function criarMapa() {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     }).addTo(mapaLeaflet);
     window.L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(mapaLeaflet);
-    mapaLeaflet.on('click', evento => colocarPinoNoMapa(evento.latlng.lat, evento.latlng.lng, false));
+    mapaLeaflet.on('click', evento => marcarPontoNoMapa(evento.latlng.lat, evento.latlng.lng, false, true));
 }
 
-async function abrirMapaLocal() {
-    document.getElementById('mapa-modal').classList.add('active');
-    document.getElementById('mapa-resultados').innerHTML = '';
-    document.getElementById('mapa-busca').value = document.getElementById('localEvento').value.trim();
+// Chamada quando o passo Evento aparece: só então baixa o Leaflet e monta o mapa (o contêiner precisa estar visível para ter tamanho).
+async function iniciarMapaInline() {
+    if (!document.getElementById('mapa-leaflet')) return;
     try {
         await carregarLeaflet();
     } catch (e) {
-        fecharMapaLocal();
-        showToast(e.message, 'error');
+        document.getElementById('mapa-dica').textContent = e.message;
         return;
     }
     if (!mapaLeaflet) criarMapa();
-    tirarPinoDoMapa();
     mapaLeaflet.invalidateSize();
+    desenharPinoDoPonto();
     if (pontoLocal) {
-        colocarPinoNoMapa(pontoLocal.latitude, pontoLocal.longitude, false);
         mapaLeaflet.setView([pontoLocal.latitude, pontoLocal.longitude], ZOOM_PONTO_MAPA);
-    } else {
+        mapaPosicionado = true;
+    } else if (!mapaPosicionado) {
         mapaLeaflet.setView(CENTRO_PADRAO_MAPA, ZOOM_PADRAO_MAPA);
+        mapaPosicionado = true;
     }
 }
 
-function fecharMapaLocal() {
-    document.getElementById('mapa-modal').classList.remove('active');
+function limparSugestoesDoMapa() {
+    clearTimeout(esperaDaBusca);
+    pedidoDeBusca++;
+    document.getElementById('mapa-resultados').innerHTML = '';
 }
 
-let enderecoAutomatico = null;
-
-let resolverTrocaDeEndereco = null;
-
-function perguntarTrocaDeEndereco(escrito, encontrado) {
-    document.getElementById('mapa-endereco-escrito').textContent = escrito;
-    document.getElementById('mapa-endereco-encontrado').textContent = encontrado;
-    document.getElementById('mapa-endereco-modal').classList.add('active');
-    return new Promise(resolve => { resolverTrocaDeEndereco = resolve; });
-}
-
-function responderTrocaDeEndereco(sim) {
-    document.getElementById('mapa-endereco-modal').classList.remove('active');
-    const resolver = resolverTrocaDeEndereco;
-    resolverTrocaDeEndereco = null;
-    if (resolver) resolver(sim);
-}
-
-// Escreve o endereço do ponto no campo do local. Se a pessoa já digitou outro texto, pergunta antes de trocar.
-async function preencherEnderecoDoPonto(ponto) {
-    const campo = document.getElementById('localEvento');
-    try {
-        const endereco = await buscarEnderecoDoPonto(ponto);
-        const mesmoPonto = () => pontoLocal?.latitude === ponto.latitude && pontoLocal?.longitude === ponto.longitude;
-        if (!endereco || !mesmoPonto()) return;
-        const atual = campo.value.trim();
-        if (atual && atual !== enderecoAutomatico) {
-            if (atual.toLowerCase() === endereco.toLowerCase()) return;
-            const trocar = await perguntarTrocaDeEndereco(atual, endereco);
-            if (!trocar || !mesmoPonto()) return;
-        }
-        campo.value = endereco;
-        enderecoAutomatico = endereco;
-        showToast('Endereço preenchido pelo mapa.');
-    } catch (e) { /* sem endereço: o ponto vale do mesmo jeito */ }
-}
-
-let enderecoRecusado = null;
-let resolverLugarEncontrado = null;
-
-function perguntarLugarEncontrado(nome) {
-    document.getElementById('mapa-lugar-nome').textContent = nome;
-    document.getElementById('mapa-lugar-modal').classList.add('active');
-    return new Promise(resolve => { resolverLugarEncontrado = resolve; });
-}
-
-// resposta: 'sim', 'mapa' ou 'cancelar'
-function responderLugarEncontrado(resposta) {
-    document.getElementById('mapa-lugar-modal').classList.remove('active');
-    const resolver = resolverLugarEncontrado;
-    resolverLugarEncontrado = null;
-    if (resolver) resolver(resposta);
-}
-
-function esquecerEnderecoRecusado() {
-    enderecoRecusado = null;
-}
-
-const buscasDeEndereco = new Map();
-
-function buscarLugaresDoEndereco(texto) {
-    if (!buscasDeEndereco.has(texto)) {
-        const busca = chamarApiGeocodificar(texto);
-        buscasDeEndereco.set(texto, busca);
-        busca.catch(() => buscasDeEndereco.delete(texto));
-        if (buscasDeEndereco.size > 10) buscasDeEndereco.delete(buscasDeEndereco.keys().next().value);
-    }
-    return buscasDeEndereco.get(texto);
-}
-
-// Ao sair do campo do local, já procura o endereço digitado, para o "É esse o lugar?" aparecer na hora ao salvar.
-document.getElementById('localEvento')?.addEventListener('blur', () => {
-    const texto = document.getElementById('localEvento').value.trim();
-    if (pontoLocal || texto.length < 8 || texto === enderecoRecusado) return;
-    buscarLugaresDoEndereco(texto).catch(() => {});
-});
-
-// Sem ponto no mapa, tenta achar o lugar pelo endereço digitado e pergunta se é esse. Devolve false quando o salvamento não deve seguir
-// (a pessoa cancelou ou foi marcar no mapa); nunca aceita o primeiro resultado sem confirmação.
-async function procurarPontoDoEndereco() {
-    if (pontoLocal) return true;
-    const texto = document.getElementById('localEvento').value.trim();
-    if (texto.length < 8 || texto === enderecoRecusado) return true;
-    let lugares;
-    try {
-        lugares = await buscarLugaresDoEndereco(texto);
-    } catch (e) {
-        return true;
-    }
-    const lugar = lugares?.[0];
-    if (!lugar) return true;
-    const resposta = await perguntarLugarEncontrado(lugar.nome);
-    if (resposta === 'cancelar') return false;
-    if (resposta === 'sim') {
-        definirPontoLocal({ latitude: arredondarCoordenada(lugar.latitude), longitude: arredondarCoordenada(lugar.longitude) });
-        return true;
-    }
-    enderecoRecusado = texto;
-    abrirMapaLocal();
-    return false;
-}
-
-async function salvarPontoMapa() {
-    const ponto = rascunhoMapa;
-    definirPontoLocal(ponto);
-    fecharMapaLocal();
-    if (ponto) await preencherEnderecoDoPonto(ponto);
+// Zera a busca e o endereço automático ao começar outro churrasco ou sair da conta.
+function reiniciarBuscaDoLocal() {
+    enderecoAutomatico = null;
+    ultimaConsultaDoMapa = '';
+    mapaPosicionado = false;
+    limparSugestoesDoMapa();
 }
 
 function removerPontoMapa() {
     definirPontoLocal(null);
-    tirarPinoDoMapa();
-    fecharMapaLocal();
-    showToast('Ponto do mapa removido.');
+    showToast('Pino do mapa removido.');
 }
 
 function usarMinhaLocalizacao() {
     if (!navigator.geolocation) {
         showToast('Este aparelho não informa a localização. Toque no mapa para marcar.', 'error');
+        return;
+    }
+    if (!mapaLeaflet) {
+        showToast('O mapa ainda está carregando. Tente de novo em instantes.', 'error');
         return;
     }
     const botao = document.getElementById('btn-mapa-gps');
@@ -294,7 +206,7 @@ function usarMinhaLocalizacao() {
     navigator.geolocation.getCurrentPosition(
         posicao => {
             terminar();
-            colocarPinoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true);
+            marcarPontoNoMapa(posicao.coords.latitude, posicao.coords.longitude, true, true);
         },
         erro => {
             terminar();
@@ -306,33 +218,35 @@ function usarMinhaLocalizacao() {
     );
 }
 
-let lugaresMapa = [];
-let pedidoDeBusca = 0;
-let esperaDaBusca = null;
-
-// Busca sozinha enquanto a pessoa digita (espera ela parar um instante); Enter e a lupa buscam na hora.
-function aoDigitarBuscaMapa() {
+// Busca sozinha enquanto a pessoa digita no campo Local (espera ela parar um instante, e nunca repete a mesma busca).
+function aoDigitarLocal() {
     clearTimeout(esperaDaBusca);
-    const consulta = document.getElementById('mapa-busca').value.trim();
+    const consulta = consultaDeLugar(document.getElementById('localEvento').value);
     if (consulta.length < 3) {
-        pedidoDeBusca++;
-        document.getElementById('mapa-resultados').innerHTML = '';
-        reajustarMapa();
+        ultimaConsultaDoMapa = '';
+        limparSugestoesDoMapa();
         return;
     }
-    esperaDaBusca = setTimeout(() => buscarLugarNoMapa(), 450);
+    if (!podeBuscarLugar(consulta, ultimaConsultaDoMapa)) return;
+    esperaDaBusca = setTimeout(() => buscarLugarNoMapa(false), ESPERA_DA_BUSCA_MS);
 }
 
-async function buscarLugarNoMapa(evento) {
-    evento?.preventDefault();
-    clearTimeout(esperaDaBusca);
-    const campo = document.getElementById('mapa-busca');
-    const consulta = campo.value.trim();
-    const lista = document.getElementById('mapa-resultados');
-    if (consulta.length < 3) {
-        lista.innerHTML = '<p class="mapa-aviso">Digite pelo menos 3 letras.</p>';
+// O ícone ao lado do campo busca na hora o que está escrito.
+function buscarLocalNoMapa() {
+    const campo = document.getElementById('localEvento');
+    if (consultaDeLugar(campo.value).length < 3) {
+        campo.focus();
         return;
     }
+    buscarLugarNoMapa(true);
+}
+
+async function buscarLugarNoMapa(forcar) {
+    clearTimeout(esperaDaBusca);
+    const consulta = consultaDeLugar(document.getElementById('localEvento').value);
+    const lista = document.getElementById('mapa-resultados');
+    if (!forcar && !podeBuscarLugar(consulta, ultimaConsultaDoMapa)) return;
+    ultimaConsultaDoMapa = consulta;
     const meuPedido = ++pedidoDeBusca;
     const avisoDeEspera = setTimeout(() => {
         if (meuPedido === pedidoDeBusca && !lista.children.length) lista.innerHTML = '<p class="mapa-aviso">Buscando...</p>';
@@ -340,15 +254,14 @@ async function buscarLugarNoMapa(evento) {
     try {
         const lugares = await chamarApiGeocodificar(consulta);
         if (meuPedido !== pedidoDeBusca) return;
-        lugaresMapa = lugares.filter((l, i) => lugares.findIndex(o => o.nome === l.nome) === i);
+        lugaresMapa = lugaresParaSugerir(lugares);
         lista.innerHTML = lugaresMapa.length === 0
-            ? '<p class="mapa-aviso">Nada encontrado. Tente outro nome ou toque no mapa.</p>'
+            ? '<p class="mapa-aviso">Nada encontrado. Pode seguir com o que escreveu ou tocar no mapa.</p>'
             : lugaresMapa.map((l, i) => `<button type="button" class="mapa-resultado" onclick="escolherLugarDoMapa(${i})"><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span>${escapeHtml(l.nome)}</span></button>`).join('');
     } catch (e) {
         if (meuPedido === pedidoDeBusca) lista.innerHTML = `<p class="mapa-aviso">${escapeHtml(e.message)}</p>`;
     } finally {
         clearTimeout(avisoDeEspera);
-        if (meuPedido === pedidoDeBusca) reajustarMapa();
     }
 }
 
@@ -370,10 +283,13 @@ async function chamarApiGeocodificar(consulta) {
 
 function escolherLugarDoMapa(indice) {
     const lugar = lugaresMapa[indice];
-    if (!lugar) return;
-    clearTimeout(esperaDaBusca);
-    pedidoDeBusca++;
-    document.getElementById('mapa-resultados').innerHTML = '';
-    reajustarMapa();
-    colocarPinoNoMapa(lugar.latitude, lugar.longitude, true);
+    if (!lugar || !mapaLeaflet) return;
+    const campo = document.getElementById('localEvento');
+    campo.value = lugar.nome;
+    enderecoAutomatico = lugar.nome;
+    ultimaConsultaDoMapa = consultaDeLugar(lugar.nome);
+    limparSugestoesDoMapa();
+    marcarPontoNoMapa(lugar.latitude, lugar.longitude, true, false);
 }
+
+document.getElementById('localEvento')?.addEventListener('input', aoDigitarLocal);

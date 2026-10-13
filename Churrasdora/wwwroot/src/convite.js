@@ -363,7 +363,7 @@ async function prepararLinkNaExportacao(churras) {
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible' || !currentToken) return;
     if (typeof telaAtiva !== 'function' || !['convidados-section', 'divisao-section'].includes(telaAtiva())) return;
     const churras = churrascoDaTela(telaAtiva());
     if (churras) carregarConvite(churras.id).then(() => atualizarTelasDoConvite(churras.id)).catch(() => {});

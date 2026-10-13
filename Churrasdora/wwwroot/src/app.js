@@ -487,16 +487,9 @@ const TITULO_TELA = {
     'combos-section': 'Meus combos'
 };
 
-function atualizarCabecalhoCalculadora() {
-    const editando = !!churrascoEditandoId;
-    document.getElementById('calculator-titulo').textContent = editando ? 'Editar Churrasco' : 'Novo Churrasco';
-    document.getElementById('calculator-subtitulo').textContent = editando ? 'Altere o que precisar e salve.' : 'Preencha os dados para planejar o evento.';
-}
-
 function atualizarTituloTela(sectionId = telaAtiva()) {
     const el = document.getElementById('top-titulo-tela');
     if (!el) return;
-    atualizarCabecalhoCalculadora();
     const titulo = sectionId === 'calculator-section' && churrascoEditandoId ? 'Editar churrasco' : (TITULO_TELA[sectionId] || '');
     if (el.textContent === titulo) return;
     el.textContent = titulo;
@@ -1237,7 +1230,6 @@ function editarChurrasco(id) {
 
 function cancelarEdicao() {
     churrascoEditandoId = null;
-    atualizarCabecalhoCalculadora();
     document.getElementById('churrasco-form').classList.remove('modo-edicao');
     const horarioInput = document.getElementById('horarioEvento');
     if (horarioInput) {
@@ -1257,6 +1249,7 @@ function cancelarEdicao() {
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
     reiniciarWizard();
+    atualizarTituloTela();
 }
 
 

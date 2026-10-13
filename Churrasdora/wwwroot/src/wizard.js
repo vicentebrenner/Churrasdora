@@ -24,10 +24,10 @@ function inteiroSeguroWizard(valor) {
 }
 
 // primeiro: 1 no fluxo novo; 2 ao editar (o passo "Início" não existe e a contagem começa no Evento).
-function textoDoPasso(numero, primeiro = 1) {
+function textoDoPasso(numero, primeiro = 1, editando = false) {
     const passo = PASSOS_DO_WIZARD.find(p => p.numero === numero);
     const total = PASSOS_DO_WIZARD.length - primeiro + 1;
-    return `Passo ${numero - primeiro + 1} de ${total} · ${passo.rotulo}`;
+    return `${editando ? 'Editando · ' : ''}Passo ${numero - primeiro + 1} de ${total} · ${passo.rotulo}`;
 }
 
 function totaisDoWizard(dados) {

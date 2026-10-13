@@ -40,6 +40,11 @@ test('texto do passo ao editar: o passo 1 não existe, então a contagem começa
     assert.equal(textoDoPasso(6, 2), 'Passo 5 de 5 · Resumo');
 });
 
+test('texto do passo ao editar: começa com "Editando"', () => {
+    assert.equal(textoDoPasso(2, 2, true), 'Editando · Passo 1 de 5 · Evento');
+    assert.equal(textoDoPasso(6, 2, true), 'Editando · Passo 5 de 5 · Resumo');
+});
+
 test('passo 2: sem nome dá o erro "Faltou o nome", só espaços também', () => {
     const erros = puro(validarPasso(2, dados({ nome: '' })));
     assert.deepEqual(erros, [{ chave: 'nome', mensagem: 'Faltou o nome do churrasco.' }]);

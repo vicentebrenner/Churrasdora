@@ -93,7 +93,7 @@ function criarEtapaDoWizard(passo, primeiro) {
 
 function atualizarProgressoDoWizard() {
     const primeiro = primeiroPassoDoWizard();
-    porIdDoWizard('wizard-passo-texto').textContent = textoDoPasso(passoAtual, primeiro);
+    porIdDoWizard('wizard-passo-texto').textContent = textoDoPasso(passoAtual, primeiro, !!churrascoEditandoId);
     porIdDoWizard('wizard-etapas').replaceChildren(...PASSOS_DO_WIZARD.filter(p => p.numero >= primeiro).map(p => criarEtapaDoWizard(p, primeiro)));
     porIdDoWizard('wizard-voltar').hidden = passoAtual === primeiro;
     porIdDoWizard('wizard-proximo').hidden = passoAtual === ULTIMO_PASSO;

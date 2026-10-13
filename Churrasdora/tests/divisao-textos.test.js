@@ -1,0 +1,105 @@
+// Testes dos textos da aba Divisão (wwwroot/src/divisao-textos.js). Rodar com `npm test`.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const contexto = { console };
+vm.createContext(contexto);
+['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao })', contexto);
+
+// Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
+const puro = x => JSON.parse(JSON.stringify(x));
+const reais = v => `R$ ${v.toFixed(2).replace('.', ',')}`;
+const PICANHA = { categoria: 0, nome: 'Picanha', valorAproximado: 150 };
+const CERVEJA = { categoria: 5, nome: 'Cerveja', valorAproximado: 40 };
+const OUTROS = { categoria: 4, nome: 'Outros itens', valorAproximado: 700 };
+const chave = item => `${item.categoria}|${item.nome}`;
+
+function churrasco(itens = [OUTROS]) {
+    return {
+        convidados: { homens: 4, mulheres: 3, criancas: 2, naoBebemAlcool: 0, naoComemCarne: 0 },
+        cobrarCriancas: false,
+        listaDeCompras: itens
+    };
+}
+
+const convidado = (nome, extra = {}) => ({ nome, tipo: 0, leva: [], levaDetalhes: [], ...extra });
+
+test('frase do que leva: item sem acerto só diz o nome', () => {
+    const g = convidado('Ana', { leva: [chave(PICANHA)] });
+    assert.equal(fraseLevaDivisao(g, [PICANHA], reais), 'Levou Picanha');
+});
+
+test('frase do que leva: presente sai do total', () => {
+    const g = convidado('Ana', { leva: [chave(PICANHA)], levaDetalhes: [{ chave: chave(PICANHA), modo: MODO_LEVA.POR_CONTA_DELE, custo: null }] });
+    assert.equal(fraseLevaDivisao(g, [PICANHA], reais), 'Levou Picanha de presente (sai do total)');
+});
+
+test('frase do que leva: reembolso mostra o valor e que recebe de volta', () => {
+    const g = convidado('Ana', { leva: [chave(CERVEJA)], levaDetalhes: [{ chave: chave(CERVEJA), modo: MODO_LEVA.RACHAR, custo: 10 }] });
+    assert.equal(fraseLevaDivisao(g, [CERVEJA], reais), 'Levou Cerveja (R$ 10,00) e recebe de volta');
+});
+
+test('frase do que leva: desconto na parte cita a pessoa', () => {
+    const g = convidado('Ana', { leva: [chave(CERVEJA)], levaDetalhes: [{ chave: chave(CERVEJA), modo: MODO_LEVA.SEM_TROCO, custo: 10 }] });
+    assert.equal(fraseLevaDivisao(g, [CERVEJA], reais), 'Levou Cerveja (R$ 10,00), descontado da parte de Ana');
+});
+
+test('frase do que leva: dois itens separados por ponto e vírgula, e item fora da lista é ignorado', () => {
+    const g = convidado('Ana', { leva: [chave(PICANHA), chave(CERVEJA), '9|Sumiu'], levaDetalhes: [{ chave: chave(PICANHA), modo: MODO_LEVA.POR_CONTA_DELE, custo: null }] });
+    assert.equal(fraseLevaDivisao(g, [PICANHA, CERVEJA], reais), 'Levou Picanha de presente (sai do total); Cerveja');
+});
+
+test('frase do que leva: vazia quando não leva nada da lista', () => {
+    assert.equal(fraseLevaDivisao(convidado('Ana'), [PICANHA], reais), '');
+    assert.equal(fraseLevaDivisao(convidado('Ana', { leva: ['9|Sumiu'] }), [PICANHA], reais), '');
+});
+
+test('aviso de nomes faltando: singular, plural e nada', () => {
+    assert.equal(textoFaltamNomes(0, 0, reais), '');
+    assert.equal(textoFaltamNomes(1, 100, reais), 'Falta 1 nome na lista de convidados. Já entra no cálculo (R$ 100,00).');
+    assert.equal(textoFaltamNomes(3, 300, reais), 'Faltam 3 nomes na lista de convidados. Já entram no cálculo (R$ 300,00).');
+});
+
+test('quem falta na lista: 7 pagam, 2 nomeados', () => {
+    const churras = churrasco();
+    const nomeados = [convidado('Ana', { tipo: 1 }), convidado('Beto')];
+    const d = calcularDivisao(churras, nomeados);
+    assert.deepEqual(puro(faltaGenteNaLista(d, nomeados, churras)), { semNome: 5, valorSemNome: 500 });
+});
+
+test('quem falta na lista: ninguém falta quando os 7 estão nomeados', () => {
+    const churras = churrasco();
+    const nomeados = [0, 1, 2, 3].map(i => convidado('H' + i)).concat([0, 1, 2].map(i => convidado('M' + i, { tipo: 1 })));
+    const d = calcularDivisao(churras, nomeados);
+    assert.deepEqual(puro(faltaGenteNaLista(d, nomeados, churras)), { semNome: 0, valorSemNome: 0 });
+});
+
+test('quem falta na lista: lista vazia não gera NaN', () => {
+    const churras = churrasco();
+    const d = calcularDivisao(churras, []);
+    assert.deepEqual(puro(faltaGenteNaLista(d, [], churras)), { semNome: 7, valorSemNome: 700 });
+});
+
+test('resumo: total é a soma da lista e o presente aparece à parte', () => {
+    const churras = churrasco([PICANHA, OUTROS]);
+    const carlos = convidado('Carlos', { leva: [chave(PICANHA)], levaDetalhes: [{ chave: chave(PICANHA), modo: MODO_LEVA.POR_CONTA_DELE, custo: null }] });
+    const d = calcularDivisao(churras, [carlos]);
+    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['7 pessoas dividem a conta', 'Total do churrasco R$ 850,00', 'Fora da conta, de presente: R$ 150,00']);
+});
+
+test('resumo: sem presente não tem a terceira linha', () => {
+    const d = calcularDivisao(churrasco(), []);
+    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['7 pessoas dividem a conta', 'Total do churrasco R$ 700,00']);
+});
+
+test('resumo: ninguém paga', () => {
+    const churras = { ...churrasco(), convidados: { homens: 0, mulheres: 0, criancas: 2, naoBebemAlcool: 0, naoComemCarne: 0 } };
+    const d = calcularDivisao(churras, []);
+    assert.deepEqual(puro(linhasResumoDivisao(d, reais)), ['Ninguém está dividindo a conta', 'Total do churrasco R$ 700,00']);
+});

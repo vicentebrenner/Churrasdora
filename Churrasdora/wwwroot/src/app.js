@@ -5716,9 +5716,12 @@ function tempoRelativo(iso) {
     return data.toLocaleDateString('pt-BR');
 }
 
+const TITULO_NOTIFICACAO_PAGAMENTO = 'Pagamento informado';
+
 function acaoDaNotificacao(n) {
     if (!n.destino) return null;
     if (n.destino.startsWith('churrasco:')) return { texto: 'Ver churrasco', dica: 'Abrir os detalhes do churrasco' };
+    if (n.destino.startsWith('convidados:') && n.titulo === TITULO_NOTIFICACAO_PAGAMENTO) return { texto: 'Ver pagamentos', dica: 'Abrir a divisão do churrasco' };
     if (n.destino.startsWith('convidados:')) return { texto: 'Ver respostas', dica: 'Abrir a lista de convidados do churrasco' };
     const destino = DESTINOS_NOTIFICACAO[n.destino];
     return destino ? { texto: destino.acao, dica: destino.dica } : null;
@@ -5859,7 +5862,9 @@ async function abrirNotificacao(id) {
     if (n.destino.startsWith('churrasco:')) {
         await abrirChurrascoPorId(n.destino.slice('churrasco:'.length));
     } else if (n.destino.startsWith('convidados:')) {
-        await abrirConvidadosPorId(n.destino.slice('convidados:'.length));
+        const idChurrasco = n.destino.slice('convidados:'.length);
+        if (n.titulo === TITULO_NOTIFICACAO_PAGAMENTO) await abrirDivisaoPorId(idChurrasco);
+        else await abrirConvidadosPorId(idChurrasco);
     } else if (DESTINOS_NOTIFICACAO[n.destino]) {
         navigate(DESTINOS_NOTIFICACAO[n.destino].secao);
     }
@@ -5887,6 +5892,11 @@ async function abrirChurrascoPorId(id) {
 async function abrirConvidadosPorId(id) {
     const churras = await carregarChurrascoPorId(id);
     if (churras) abrirConvidados(churras, 'history-section');
+}
+
+async function abrirDivisaoPorId(id) {
+    const churras = await carregarChurrascoPorId(id);
+    if (churras) abrirDivisao(churras, 'history-section');
 }
 
 async function removerNotificacao(id) {

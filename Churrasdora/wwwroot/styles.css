@@ -7714,8 +7714,7 @@ body.light-theme .pix-qr-cor {
 .wizard-nota-topo {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 2px;
     padding-top: 6px;
 }
 
@@ -7727,22 +7726,19 @@ body.light-theme .pix-qr-cor {
 }
 
 .wizard-editar {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 44px;
-    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: none;
     background: none;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
     color: var(--md-sys-color-primary);
     cursor: pointer;
 }
 
 .wizard-editar .material-symbols-outlined {
-    font-size: 16px;
+    font-size: 20px;
 }
 
 .wizard-editar:focus-visible {

@@ -218,7 +218,8 @@ function criarBlocoDoResumo(bloco) {
     editar.className = 'wizard-editar';
     editar.dataset.passo = bloco.passo;
     editar.setAttribute('aria-label', `Editar ${bloco.titulo}`);
-    editar.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">edit</span><span>Editar</span>';
+    editar.title = `Editar ${bloco.titulo}`;
+    editar.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">edit</span>';
     topo.append(titulo, editar);
     secao.appendChild(topo);
     bloco.linhas.forEach(linha => {

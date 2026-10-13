@@ -2618,11 +2618,11 @@ const DICAS_MODO_LEVA = [
     'O gasto só desconta a parte da pessoa; se passar, não há devolução e a sobra baixa a parte dos outros.'
 ];
 
-// O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · reembolso"); vazio se nada.
+// O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · recebe de volta"); vazio se nada.
 function extraDaLeva(detalhe) {
     if (!detalhe) return '';
-    if (detalhe.modo === MODO_LEVA.POR_CONTA_DELE) return 'por conta própria';
-    return `${reais(detalhe.custo)} · ${detalhe.modo === MODO_LEVA.SEM_TROCO ? 'abate da parte' : 'reembolso'}`;
+    if (detalhe.modo === MODO_LEVA.POR_CONTA_DELE) return 'presente';
+    return `${reais(detalhe.custo)} · ${detalhe.modo === MODO_LEVA.SEM_TROCO ? 'desconta da parte' : 'recebe de volta'}`;
 }
 
 function itensLevadosComConta(convidado, itens) {

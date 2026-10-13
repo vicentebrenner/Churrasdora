@@ -3813,6 +3813,7 @@ function abrirEditarConvidado(id) {
     carregarDetalhesLeva(c);
     atualizarContagemLeva();
     document.getElementById('convidado-editar-modal').classList.add('active');
+    document.querySelector('#convidado-editar-modal .modal-body').scrollTop = 0;
     document.getElementById('convidado-editar-nome').focus({ preventScroll: true });
 }
 

@@ -7583,6 +7583,11 @@ body.light-theme .pix-qr-cor {
     display: none;
 }
 
+.convidado-leva-ir:hover {
+    background-color: var(--md-sys-color-surface);
+    background-image: linear-gradient(rgba(255, 78, 0, 0.08), rgba(255, 78, 0, 0.08));
+}
+
 .convidado-leva-ir .material-symbols-outlined {
     font-size: 20px;
 }

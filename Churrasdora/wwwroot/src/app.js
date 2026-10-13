@@ -2618,7 +2618,7 @@ const DICAS_MODO_LEVA = [
 
 function opcoesModoLeva(nome) {
     return [
-        { modo: null, titulo: 'Só leva, a conta não muda', dica: 'O item vem, mas ninguém é cobrado nem reembolsado por ele.' },
+        { modo: null, titulo: 'Só leva, a conta não muda', dica: `O valor do item continua na conta de todos. ${nome} paga a própria parte e ninguém recebe de volta.` },
         { modo: MODO_LEVA.RACHAR, titulo: `${nome} comprou e recebe de volta`, dica: DICAS_MODO_LEVA[MODO_LEVA.RACHAR] },
         { modo: MODO_LEVA.POR_CONTA_DELE, titulo: `É presente de ${nome}, ninguém paga`, dica: DICAS_MODO_LEVA[MODO_LEVA.POR_CONTA_DELE] },
         { modo: MODO_LEVA.SEM_TROCO, titulo: `Descontar só da parte de ${nome}`, dica: DICAS_MODO_LEVA[MODO_LEVA.SEM_TROCO] }

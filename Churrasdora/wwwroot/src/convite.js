@@ -24,6 +24,7 @@ async function carregarConvite(churrascoId) {
     if (!resposta) return conviteDe(churrascoId);
     const estado = conviteDe(churrascoId);
     estado.token = resposta.token || null;
+    if (!estado.token) estado.menuAberto = false;
     estado.pendentes = resposta.pendentes || [];
     estado.pagamentos = resposta.pagamentos || [];
     estado.carregado = true;
@@ -179,6 +180,7 @@ function alternarMenuConvite(churrascoId) {
     const estado = conviteDe(churrascoId);
     estado.menuAberto = !estado.menuAberto;
     atualizarTelasDoConvite(churrascoId);
+    document.querySelector('#convidados-convite [aria-label="Mais opções do link"]')?.focus();
 }
 
 function htmlAcoesConvite(churrascoId, estado) {
@@ -337,6 +339,7 @@ async function responderConfirmarConvite(sim) {
         atualizarTelasDoConvite(pedido.churrascoId);
     } catch (e) {
         showToast(e.message, 'error');
+        atualizarTelasDoConvite(pedido.churrascoId);
     }
 }
 

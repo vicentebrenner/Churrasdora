@@ -282,12 +282,16 @@ test('resumo da restrição: parte com nome e parte sem', () => {
     assert.equal(textoRestricaoSub(1, 3), '1 com nome na lista · 2 sem nome');
 });
 
-test('resumo da restrição: marcados acima do contador (tela atrasada) nunca dá número negativo', () => {
+test('resumo da restrição: estado impossível no app (marcados acima do contador) não quebra nem dá número negativo', () => {
     assert.equal(textoRestricaoSub(3, 2), '3 com nome na lista');
 });
 
 test('aviso do lote: sem tipo escolhido pede para escolher', () => {
     assert.equal(textoTipoDoLote(null), 'Escolha o tipo abaixo: ele vale para todos os nomes.');
+});
+
+test('aviso do lote: tipo indefinido também pede para escolher (nunca "undefined")', () => {
+    assert.equal(textoTipoDoLote(undefined), 'Escolha o tipo abaixo: ele vale para todos os nomes.');
 });
 
 test('aviso do lote: diz o tipo escolhido para cada um dos três tipos', () => {

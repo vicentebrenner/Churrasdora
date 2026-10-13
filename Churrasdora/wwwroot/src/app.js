@@ -402,6 +402,7 @@ window.addEventListener('popstate', evento => {
 
 function navigate(sectionId) {
     console.log(`[navigate] navigating to section: ${sectionId}`);
+    fecharMenusHistorico();
     const target = document.getElementById(sectionId);
     if (!target) {
         console.warn(`[navigate] section element not found: ${sectionId}`);
@@ -593,13 +594,13 @@ async function carregarHistorico() {
                     </div>
                     <div class="history-actions">
                         <div class="history-botoes">
-                            <button type="button" class="icon-btn view-btn" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})' title="Ver Lista">
+                            <button type="button" class="icon-btn view-btn" onclick="abrirDoHistorico(abrirDetalhes, '${churras.id}')" title="Detalhes">
                                 <span class="material-symbols-outlined">visibility</span><span class="history-btn-texto">Detalhes</span>
                             </button>
-                            <button type="button" class="icon-btn checklist-btn" onclick='abrirChecklist(${escapeHtml(JSON.stringify(churras))})' title="Lista de compras">
+                            <button type="button" class="icon-btn checklist-btn" onclick="abrirDoHistorico(abrirChecklist, '${churras.id}')" title="Lista de compras">
                                 <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Lista de compras</span>
                             </button>
-                            <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
+                            <button type="button" class="icon-btn convidados-btn" onclick="abrirDoHistorico(abrirConvidados, '${churras.id}')" title="Convidados">
                                 <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
                             </button>
                             <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(churras.nomeEvento)}">
@@ -607,7 +608,7 @@ async function carregarHistorico() {
                             </button>
                         </div>
                         <div class="history-menu" id="history-menu-${churras.id}" hidden>
-                            <button type="button" class="history-menu-item divisao-btn" onclick='fecharMenusHistorico(); abrirDivisao(${escapeHtml(JSON.stringify(churras))})'>
+                            <button type="button" class="history-menu-item divisao-btn" onclick="abrirDoHistorico(abrirDivisao, '${churras.id}')">
                                 <span class="material-symbols-outlined">payments</span>Divisão
                             </button>
                             <button type="button" class="history-menu-item edit-btn" onclick="fecharMenusHistorico(); editarChurrasco('${churras.id}')">
@@ -631,6 +632,12 @@ async function carregarHistorico() {
     }
 }
 
+function abrirDoHistorico(abrir, id) {
+    fecharMenusHistorico();
+    const churras = churrascosCarregados.find(c => c.id === id);
+    if (churras) abrir(churras);
+}
+
 function definirMenuHistorico(menu, aberto) {
     menu.hidden = !aberto;
     menu.parentElement.querySelector('.mais-btn').setAttribute('aria-expanded', String(aberto));
@@ -649,7 +656,7 @@ function alternarMenuHistorico(id) {
 }
 
 document.addEventListener('click', (event) => {
-    if (!event.target.closest('.history-actions')) fecharMenusHistorico();
+    if (!event.target.closest('.history-menu, .mais-btn')) fecharMenusHistorico();
 });
 
 document.addEventListener('keydown', (event) => {
@@ -2263,16 +2270,29 @@ function atualizarPorPessoaDetalhes() {
     const churras = churrascoExibindoModal;
     const el = document.getElementById('modal-por-pessoa-valor');
     if (!churras || !el) return;
-    const lista = convidadosEmCache(churras.id) || (nomeadosDetalhes?.id === churras.id ? nomeadosDetalhes.lista : []);
-    el.textContent = textoPorPessoaDetalhes(churras, calcularDivisao(churras, lista), reais);
+    const emCache = convidadosEmCache(churras.id);
+    const buscado = nomeadosDetalhes?.id === churras.id ? nomeadosDetalhes : null;
+    const dividindo = churras.dividirConta !== false;
+    if (dividindo && !emCache && !buscado) {
+        el.textContent = '…';
+        return;
+    }
+    const texto = textoPorPessoaDetalhes(churras, calcularDivisao(churras, emCache || buscado?.lista || []), reais);
+    el.textContent = dividindo && !emCache && buscado?.falhou ? `${texto} (estimado)` : texto;
 }
 
 async function carregarNomeadosDetalhes(churras) {
     nomeadosDetalhes = null;
     if (churras.dividirConta === false || convidadosEmCache(churras.id)) return;
-    const lista = await convidadosParaDivisao(churras.id);
+    let lista = null;
+    try {
+        lista = (await chamarConvidados(churras.id, '')) || [];
+    } catch (e) {
+        lista = null;
+    }
     if (churrascoExibindoModal?.id !== churras.id) return;
-    nomeadosDetalhes = { id: churras.id, lista };
+    if (lista) cacheConvidados.set(churras.id, lista);
+    nomeadosDetalhes = { id: churras.id, lista: lista || [], falhou: !lista };
     atualizarPorPessoaDetalhes();
 }
 
@@ -3362,9 +3382,10 @@ function alternarMarcaConvidado(id, campo) {
     if (!c) return;
     c[campo] = !c[campo];
     if (campo === 'jaPagou') c.valorPago = c.jaPagou ? valorAPagarDe(c) : null;
+    const motivoAntes = c.motivoNaoPaga;
     if (campo === 'naoPaga' && !c.naoPaga) c.motivoNaoPaga = null;
     atualizarCardConvidado(c);
-    salvarConvidado(c, campo);
+    salvarConvidado(c, campo, () => { c.motivoNaoPaga = motivoAntes; });
 }
 
 function acertarConvidado(id) {
@@ -3377,7 +3398,7 @@ function acertarConvidado(id) {
 }
 
 // Os envios de um mesmo convidado saem em fila: o último estado marcado na tela é o que fica salvo.
-function salvarConvidado(c, campoParaReverter) {
+function salvarConvidado(c, campoParaReverter, aoReverter) {
     const churrascoId = churrascoConvidadosAtual.id;
     const anterior = filaSalvarConvidado.get(c.id) || Promise.resolve();
     const atual = anterior.then(async () => {
@@ -3386,6 +3407,7 @@ function salvarConvidado(c, campoParaReverter) {
         } catch (e) {
             if (campoParaReverter && convidadosLista.includes(c)) {
                 c[campoParaReverter] = !c[campoParaReverter];
+                if (aoReverter) aoReverter();
                 atualizarCardConvidado(c);
             } else {
                 carregarConvidados();

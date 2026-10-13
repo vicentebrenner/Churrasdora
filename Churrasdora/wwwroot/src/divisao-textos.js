@@ -83,7 +83,7 @@ function textoRestricaoSub(marcados, valor) {
 
 // Aviso do pop-up de adicionar convidados em lote: o tipo escolhido vale para todos os nomes colados.
 function textoTipoDoLote(tipo) {
-    if (tipo === null) return 'Escolha o tipo abaixo: ele vale para todos os nomes.';
+    if (tipo == null) return 'Escolha o tipo abaixo: ele vale para todos os nomes.';
     return `Todos os nomes entram como ${['Homem', 'Mulher', 'Criança'][tipo]}.`;
 }
 

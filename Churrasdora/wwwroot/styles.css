@@ -2104,7 +2104,7 @@ body.light-theme {
     --md-sys-color-on-background: #1F1B1A;
     
     --md-sys-color-outline: rgba(0, 0, 0, 0.08);
-    --md-sys-color-secondary-text: rgba(31, 27, 26, 0.6);
+    --md-sys-color-secondary-text: rgba(31, 27, 26, 0.66);
     --md-sys-color-error: #BA1A1A;
     --slider-track-bg: rgba(0, 0, 0, 0.1);
 
@@ -5080,18 +5080,15 @@ body.light-theme .input-field input.input-erro {
     margin-bottom: 16px;
 }
 
-.reserva-erro {
-    position: relative;
+.reserva-erro,
+.convidado-bloco.reserva-erro {
     margin-bottom: 0;
-    padding-bottom: 26px;
 }
 
-.reserva-erro > .campo-erro {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    margin: 0;
+.reserva-erro:not(:has(> .campo-erro))::after {
+    content: '';
+    display: block;
+    height: 26px;
 }
 
 .convidados-lote-aviso {
@@ -6689,6 +6686,10 @@ body.light-theme .pix-qr-cor {
         gap: 8px;
     }
 
+    .history-btn-texto {
+        overflow-wrap: anywhere;
+    }
+
     .history-actions .icon-btn {
         width: auto;
         height: 58px;
@@ -6709,6 +6710,20 @@ body.light-theme .pix-qr-cor {
         white-space: normal;
         text-align: center;
         line-height: 1.1;
+    }
+}
+
+@media (max-width: 340px) {
+    .history-botoes {
+        gap: 6px;
+    }
+
+    .history-actions .icon-btn {
+        padding: 0;
+    }
+
+    .history-btn-texto {
+        font-size: 10px;
     }
 }
 

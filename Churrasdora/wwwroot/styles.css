@@ -5020,6 +5020,7 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
 }
 
 .campo-erro .material-symbols-outlined {
+    flex-shrink: 0;
     font-size: 18px;
 }
 
@@ -5107,6 +5108,7 @@ body.light-theme .input-field input.input-erro {
 }
 
 .reserva-erro > .campo-erro {
+    align-items: flex-start;
     box-sizing: border-box;
     min-height: 26px;
     margin: 0;

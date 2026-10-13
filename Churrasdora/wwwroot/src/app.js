@@ -618,7 +618,9 @@ function renderizarHistorico() {
         return;
     }
 
-    const visiveis = comFiltro ? filtrarChurrascos(churrascosCarregados, historicoBusca, historicoQuando, hojeEmIso()) : churrascosCarregados;
+    const hoje = hojeEmIso();
+    const ordenados = ordenarChurrascos(churrascosCarregados, hoje);
+    const visiveis = comFiltro ? filtrarChurrascos(ordenados, historicoBusca, historicoQuando, hoje) : ordenados;
     document.getElementById('historico-contador').textContent = comFiltro && visiveis.length !== total ? textoContadorHistorico(visiveis.length, total) : '';
     document.getElementById('historico-limpar-busca').hidden = !historicoBusca;
 

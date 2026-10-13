@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'historico-filtro.js'), 'utf8'), contexto);
-const { filtrarChurrascos, textoContadorHistorico, textoNenhumChurrasco } =
-    vm.runInContext('({ filtrarChurrascos, textoContadorHistorico, textoNenhumChurrasco })', contexto);
+const { filtrarChurrascos, ordenarChurrascos, textoContadorHistorico, textoNenhumChurrasco } =
+    vm.runInContext('({ filtrarChurrascos, ordenarChurrascos, textoContadorHistorico, textoNenhumChurrasco })', contexto);
 
 const HOJE = '2026-10-13';
 const lista = [
@@ -103,4 +103,47 @@ test('mensagem de vazio: busca com espaços nas pontas é aparada', () => {
 test('mensagem de vazio: só atalho, sem texto', () => {
     assert.equal(textoNenhumChurrasco('', 'proximos'), 'Nenhum churrasco próximo.');
     assert.equal(textoNenhumChurrasco('', 'realizados'), 'Nenhum churrasco realizado ainda.');
+});
+
+// A lista chega do servidor do mais novo para o mais antigo (criação); empates mantêm essa ordem.
+const ordenar = l => ids(ordenarChurrascos(l, HOJE));
+const ev = (id, dataEvento) => ({ id, nomeEvento: 'c' + id, localEvento: null, dataEvento });
+
+test('ordenar: próximos do mais perto para o mais longe, depois sem data, depois realizados do mais recente', () => {
+    const entrada = [ev(1, '2026-09-01'), ev(2, null), ev(3, '2026-12-25'), ev(4, '2026-10-20'), ev(5, '2025-12-20'), ev(6, '2026-10-13')];
+    assert.deepEqual(ordenar(entrada), [6, 4, 3, 2, 1, 5]);
+});
+
+test('ordenar: o dia de hoje conta como próximo', () => {
+    assert.deepEqual(ordenar([ev(1, '2026-10-12'), ev(2, '2026-10-13')]), [2, 1]);
+});
+
+test('ordenar: empate de data mantém a ordem recebida', () => {
+    assert.deepEqual(ordenar([ev(1, '2026-11-01'), ev(2, '2026-11-01'), ev(3, '2026-11-01')]), [1, 2, 3]);
+    assert.deepEqual(ordenar([ev(1, '2026-01-01'), ev(2, '2026-01-01')]), [1, 2]);
+});
+
+test('ordenar: sem data mantém a ordem recebida (mais novo primeiro)', () => {
+    assert.deepEqual(ordenar([ev(1, null), ev(2, null), ev(3, '2026-11-01')]), [3, 1, 2]);
+});
+
+test('ordenar: data fora do formato aaaa-mm-dd conta como sem data', () => {
+    assert.deepEqual(ordenar([ev(1, 'amanhã'), ev(2, '2026-11-01'), ev(3, '')]), [2, 1, 3]);
+});
+
+test('ordenar: dataEvento com horário usa só o dia', () => {
+    assert.deepEqual(ordenar([ev(1, '2026-12-01T00:00:00'), ev(2, '2026-11-01T18:30:00')]), [2, 1]);
+});
+
+test('ordenar: lista vazia e um item', () => {
+    assert.deepEqual(ordenar([]), []);
+    assert.deepEqual(ordenar([ev(1, null)]), [1]);
+});
+
+test('ordenar: não altera a lista original e devolve nova lista', () => {
+    const entrada = [ev(1, '2026-12-01'), ev(2, '2026-11-01')];
+    const copia = JSON.stringify(entrada);
+    const saida = ordenarChurrascos(entrada, HOJE);
+    assert.equal(JSON.stringify(entrada), copia);
+    assert.notEqual(saida, entrada);
 });

@@ -28,6 +28,26 @@ function filtrarChurrascos(lista, texto, quando, hojeIso) {
     });
 }
 
+// Próximos (o mais perto de hoje primeiro), depois sem data, depois realizados (o mais recente primeiro). Empates mantêm a ordem recebida.
+function ordenarChurrascos(lista, hojeIso) {
+    const posicao = new Map(lista.map((churras, indice) => [churras, indice]));
+    const grupo = churras => {
+        const dia = diaDoEvento(churras);
+        return !dia ? 1 : dia >= hojeIso ? 0 : 2;
+    };
+    return [...lista].sort((a, b) => {
+        const ga = grupo(a);
+        const gb = grupo(b);
+        if (ga !== gb) return ga - gb;
+        if (ga !== 1) {
+            const da = diaDoEvento(a);
+            const db = diaDoEvento(b);
+            if (da !== db) return (da < db ? -1 : 1) * (ga === 0 ? 1 : -1);
+        }
+        return posicao.get(a) - posicao.get(b);
+    });
+}
+
 function textoContadorHistorico(mostrados, total) {
     return `${mostrados} de ${total} ${total === 1 ? 'churrasco' : 'churrascos'}`;
 }

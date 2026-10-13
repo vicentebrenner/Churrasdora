@@ -5756,6 +5756,40 @@ body.light-theme .convidado-tag-naopaga {
     display: none;
 }
 
+.convidados-restricoes summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convidados-restricoes summary::-webkit-details-marker {
+    display: none;
+}
+
+.convidados-restricoes summary small {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.convidados-restricoes[open] summary {
+    margin-bottom: 8px;
+}
+
+.convidados-restricoes[open] summary .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+
 .convidados-restricoes-lista {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

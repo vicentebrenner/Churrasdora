@@ -2741,7 +2741,7 @@ function definirModoLoteConvidado(ativo) {
     alternar.textContent = ativo ? 'Adicionar um nome só' : 'Colar vários nomes de uma vez';
 }
 
-function abrirAdicionarConvidado() {
+function abrirAdicionarConvidado(lote = false) {
     if (limpezaPendenteId && limpezaPendenteId === churrascoConvidadosAtual?.id) {
         showToast('Termine a limpeza da lista ou toque em Desfazer antes de adicionar.', 'error');
         return;
@@ -2750,13 +2750,13 @@ function abrirAdicionarConvidado() {
     document.getElementById('convidado-novo-nome').value = '';
     document.getElementById('convidado-lote-nomes').value = '';
     limparMarcasNovoConvidado();
-    definirModoLoteConvidado(false);
+    definirModoLoteConvidado(lote === true);
     document.querySelectorAll('input[name="convidado-novo-tipo"]').forEach(radio => {
         radio.checked = filtroConvidados !== 'todos' && radio.value === filtroConvidados;
     });
     sincronizarAlcoolConvidado('novo', true);
     document.getElementById('convidado-adicionar-modal').classList.add('active');
-    document.getElementById('convidado-novo-nome').focus({ preventScroll: true });
+    document.getElementById(lote === true ? 'convidado-lote-nomes' : 'convidado-novo-nome').focus({ preventScroll: true });
 }
 
 function fecharAdicionarConvidado() {

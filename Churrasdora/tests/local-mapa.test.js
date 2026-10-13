@@ -80,11 +80,11 @@ test('endereço do mapa: nunca troca o que a pessoa escreveu', () => {
     assert.equal(campoAceitaEndereco('Rua A, 10 apto 3', 'Rua A, 10'), false);
 });
 
-test('botão do mapa sem pino da localização (sem pino, ou pino de toque, busca ou arrastar): usar minha localização', () => {
+test('botão do mapa sem pino automático (sem pino, ou pino de toque ou arrastar): usar minha localização', () => {
     assert.deepEqual(puro(acaoDoBotaoDoMapa(false)), { acao: 'localizar', icone: 'my_location', texto: 'Usar minha localização' });
 });
 
-test('botão do mapa com pino vindo da localização do aparelho: tirar o pino', () => {
+test('botão do mapa com pino automático (localização ou sugestão): tirar o pino', () => {
     assert.deepEqual(puro(acaoDoBotaoDoMapa(true)), { acao: 'tirar', icone: 'location_off', texto: 'Tirar pino' });
 });
 

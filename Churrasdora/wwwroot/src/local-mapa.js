@@ -24,9 +24,9 @@ function campoAceitaEndereco(textoDoCampo, enderecoAutomatico) {
     return !atual || (enderecoAutomatico != null && atual === String(enderecoAutomatico).trim());
 }
 
-// O botão único abaixo do mapa: "Tirar pino" só quando o pino veio da localização do aparelho; senão pede a localização.
-function acaoDoBotaoDoMapa(pinoDaLocalizacao) {
-    return pinoDaLocalizacao
+// O botão único abaixo do mapa: "Tirar pino" só quando o pino é automático (localização do aparelho ou sugestão escolhida); senão pede a localização.
+function acaoDoBotaoDoMapa(pinoAutomatico) {
+    return pinoAutomatico
         ? { acao: 'tirar', icone: 'location_off', texto: 'Tirar pino' }
         : { acao: 'localizar', icone: 'my_location', texto: 'Usar minha localização' };
 }

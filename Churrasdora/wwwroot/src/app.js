@@ -4179,6 +4179,7 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     telaVoltarDivisao = voltarPara;
     churrascoDivisaoAtual = churras;
     churrascoConvidadosAtual = churras;
+    divisaoAjustarAberto = false;
     const emCache = convidadosEmCache(churras.id);
     convidadosLista = emCache || [];
     convidadosListaPronta = !!emCache;
@@ -4240,7 +4241,6 @@ function htmlPerguntaDivisao(churras) {
         <div class="material-card section-card divisao-pergunta">
             <h3 class="card-title">Como vai ser o pagamento?</h3>
             <p class="divisao-nota">Divida o total do churrasco entre quem vai pagar ou deixe tudo por sua conta.</p>
-            ${htmlCriancasDivisao(churras)}
             <div class="divisao-botoes">
                 <button type="button" class="btn primary-btn" onclick="definirDividirConta(true)">Dividir entre os convidados</button>
                 <button type="button" class="btn secondary-btn" onclick="definirDividirConta(false)">Vou pagar sozinho</button>
@@ -4294,7 +4294,7 @@ function subtituloConvidadoDivisao(c, motivo) {
         if (c.naoBebeAlcool && c.tipo !== 2) partes.push('não bebe');
         if (c.naoComeCarne) partes.push('não come carne');
     }
-    if (c.ajuda > 0) partes.push(`ajuda ${reais(c.ajuda)}`);
+    if (c.ajuda > 0) partes.push(`paga a mais ${reais(c.ajuda)}`);
     return partes.join(' · ');
 }
 
@@ -4341,14 +4341,14 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
     `;
 }
 
-// Diz quem ajudou e quanto, e que isso já saiu do total antes da divisão.
+// Diz quem paga a mais e quanto, e que isso já saiu do total antes da divisão.
 function htmlNotaAjuda() {
     const ajudantes = convidadosLista.filter(g => g.ajuda > 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     if (ajudantes.length === 0) return '';
     const total = ajudantes.reduce((soma, g) => soma + g.ajuda, 0);
     const texto = ajudantes.length === 1
-        ? `${ajudantes[0].nome} ajudou com ${reais(ajudantes[0].ajuda)}, descontado do total antes de dividir.`
-        : `Ajudaram: ${ajudantes.map(g => `${g.nome} (${reais(g.ajuda)})`).join(', ')}. Total de ${reais(total)} descontado antes de dividir.`;
+        ? `${ajudantes[0].nome} paga a mais ${reais(ajudantes[0].ajuda)}, descontado do total antes de dividir.`
+        : `Pagam a mais: ${ajudantes.map(g => `${g.nome} (${reais(g.ajuda)})`).join(', ')}. Total de ${reais(total)} descontado antes de dividir.`;
     return `<p class="divisao-nota">${escapeHtml(texto)}</p>`;
 }
 
@@ -4357,7 +4357,7 @@ function htmlNotaLeva(d) {
     const notas = [];
     if (d.itensRemovidos.length > 0) {
         const dono = chave => convidadosLista.filter(g => (g.levaDetalhes || []).some(x => x.chave === chave && x.modo === MODO_LEVA.POR_CONTA_DELE)).map(g => g.nome);
-        notas.push(`Saíram do total por conta de quem leva: ${d.itensRemovidos.map(i => `${i.nome} (${reais(i.valorAproximado)}, ${dono(chaveDoItemLista(i)).join(' e ')})`).join('; ')}.`);
+        notas.push(`De presente de quem leva, fora da conta:${d.itensRemovidos.map(i => `${i.nome} (${reais(i.valorAproximado)}, ${dono(chaveDoItemLista(i)).join(' e ')})`).join('; ')}.`);
     }
     if (d.ajudaAbsorvida > 0.004) notas.push(`O que passou da parte de quem levou sem troco (${reais(d.ajudaAbsorvida)}) abateu a parte dos outros.`);
     return notas.map(n => `<p class="divisao-nota">${escapeHtml(n)}</p>`).join('');
@@ -4397,6 +4397,40 @@ function htmlQuemJaPagou(churras, d) {
     `;
 }
 
+let divisaoAjustarAberto = false;
+
+function htmlPassoDivisao(numero, titulo, corpo) {
+    return `
+        <section class="divisao-passo">
+            <h3 class="divisao-passo-titulo"><span class="divisao-passo-num">${numero}</span>${titulo}</h3>
+            ${corpo}
+        </section>`;
+}
+
+function htmlFaltamNomes({ semNome, valorSemNome }) {
+    if (semNome === 0) return '';
+    return `
+        <div class="divisao-faltam">
+            <span>${escapeHtml(textoFaltamNomes(semNome, valorSemNome, reais))}</span>
+            <button type="button" class="btn secondary-btn" onclick="irParaAba('convidados')">Adicionar</button>
+        </div>`;
+}
+
+function htmlAjustarConta(churras) {
+    const extras = (churras.listaDeCompras || []).filter(i => i.avulso).length;
+    const resumo = extras === 0 ? 'crianças, despesas extras, pagar sozinho' : `${extras} ${extras === 1 ? 'despesa extra' : 'despesas extras'}`;
+    return `
+        <details class="divisao-ajustar" ${divisaoAjustarAberto ? 'open' : ''} ontoggle="divisaoAjustarAberto = this.open">
+            <summary>
+                <span>Ajustar a conta <small>${resumo}</small></span>
+                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            </summary>
+            ${htmlModoDivisao(churras)}
+            ${htmlCriancasDivisao(churras)}
+            ${htmlDespesasExtras(churras)}
+        </details>`;
+}
+
 function renderizarDivisao() {
     const churras = churrascoDivisaoAtual;
     const conteudo = document.getElementById('divisao-conteudo');
@@ -4409,11 +4443,11 @@ function renderizarDivisao() {
 
     if (churras.dividirConta === false) {
         conteudo.innerHTML = `
-            ${htmlModoDivisao(churras)}
             <div class="material-card section-card divisao-sozinho">
                 <h3 class="card-title">Você paga sozinho</h3>
                 <div class="divisao-total-sozinho">${reais(churras.listaDeCompras.reduce((soma, i) => soma + i.valorAproximado, 0))}</div>
                 <p class="divisao-nota">Total estimado do churrasco. Nenhuma divisão é feita.</p>
+                <button type="button" class="btn secondary-btn" onclick="definirDividirConta(true)">Dividir entre os convidados</button>
             </div>
             ${htmlDespesasExtras(churras)}
         `;
@@ -4422,39 +4456,18 @@ function renderizarDivisao() {
 
     const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
     congelarPagosAntigos(churras, d);
+    const faltam = convidadosListaPronta ? faltaGenteNaLista(d, convidadosLista, churras) : { semNome: 0, valorSemNome: 0 };
+    const pix = htmlPixDivisao(churras);
     conteudo.innerHTML = `
-        ${htmlModoDivisao(churras)}
-
-        <div class="divisao-resumo">
-            <div class="convidados-stat">
-                <div class="convidados-stat-valor">${reais(d.valorTotal)}</div>
-                <div class="convidados-stat-rotulo">Total do churrasco</div>
-            </div>
-            <div class="convidados-stat">
-                <div class="convidados-stat-valor">${d.pagantes} <small>${d.pagantes === 1 ? 'pessoa' : 'pessoas'}</small></div>
-                <div class="convidados-stat-rotulo">Dividem a conta</div>
-            </div>
-        </div>
-
-        ${htmlCriancasDivisao(churras)}
-
-        ${htmlDespesasExtras(churras)}
-
-        <div class="divisao-bloco">
-            <span class="convidado-bloco-titulo">Quanto cada um paga</span>
+        ${htmlPassoDivisao(1, 'Quanto cada um paga', `
             ${htmlPerfisDivisao(d, perfisDaDivisao(d))}
-            ${htmlNotaAjuda()}
+            <div class="divisao-resumo-linhas">${linhasResumoDivisao(d, reais).map(l => `<p>${escapeHtml(l)}</p>`).join('')}</div>
             ${htmlNotaLeva(d)}
-        </div>
-
-        ${htmlPixDivisao(churras)}
-
-        ${htmlConviteDivisao(churras.id)}
-
-        <div class="divisao-bloco">
-            <span class="convidado-bloco-titulo">Quem já pagou</span>
-            ${htmlQuemJaPagou(churras, d)}
-        </div>
+            ${htmlNotaAjuda()}
+            ${htmlFaltamNomes(faltam)}
+            ${htmlAjustarConta(churras)}`)}
+        ${pix ? htmlPassoDivisao(2, 'Como receber', `<p class="divisao-nota">Mostre a chave para os convidados pagarem.</p>${pix}`) : ''}
+        ${htmlPassoDivisao(pix ? 3 : 2, 'Quem já pagou', htmlQuemJaPagou(churras, d))}
     `;
 }
 

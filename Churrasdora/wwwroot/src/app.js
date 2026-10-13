@@ -2911,7 +2911,7 @@ function htmlTagsConvidado(c) {
 
 function htmlMarcaConvidado(c, campo, icone, texto) {
     const ativa = c[campo];
-    return `<button type="button" class="convidado-marca${ativa ? ' ativa' : ''}" aria-pressed="${ativa}" onclick="alternarMarcaConvidado('${c.id}', '${campo}')">
+    return `<button type="button" class="convidado-marca convidado-marca-${campo}${ativa ? ' ativa' : ''}" aria-pressed="${ativa}" onclick="alternarMarcaConvidado('${c.id}', '${campo}')">
         <span class="material-symbols-outlined" aria-hidden="true">${icone}</span> ${texto}
     </button>`;
 }
@@ -2937,6 +2937,7 @@ function htmlConvidado(c) {
             <div class="convidado-tags">${htmlTagsConvidado(c)}</div>
             <div class="convidado-marcas">
                 ${htmlMarcaConvidado(c, 'confirmouPresenca', 'check_circle', 'Confirmou presença')}
+                ${htmlMarcaConvidado(c, 'naoPaga', 'money_off', 'Não paga a divisão')}
             </div>
             ${leva.length ? `<div class="convidado-leva"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong class="convidado-leva-rotulo">Leva:</strong>${leva.map(l => `<span class="convidado-leva-chip">${escapeHtml(l.nome)}${l.extra ? ` <small>${escapeHtml(l.extra)}</small>` : ''}</span>`).join('')}</div>` : ''}
         </div>
@@ -3378,6 +3379,7 @@ function alternarMarcaConvidado(id, campo) {
     if (!c) return;
     c[campo] = !c[campo];
     if (campo === 'jaPagou') c.valorPago = c.jaPagou ? valorAPagarDe(c) : null;
+    if (campo === 'naoPaga' && !c.naoPaga) c.motivoNaoPaga = null;
     atualizarCardConvidado(c);
     salvarConvidado(c, campo);
 }

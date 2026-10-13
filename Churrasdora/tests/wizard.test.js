@@ -150,64 +150,66 @@ test('resumo: 4 blocos, cada um ligado ao passo onde se edita', () => {
     assert.deepEqual(resumo().blocos.map(b => b.passo), [2, 3, 4, 5]);
 });
 
-test('resumo do evento: nome, data e hora, duração e local', () => {
-    const b = bloco(resumo(), 2);
-    assert.equal(b.titulo, 'Evento');
-    assert.deepEqual(b.linhas, ['Churrasco do Zé', '25/12/2026 às 14:00', 'Duração: 4 horas', 'Local: Casa da Ana']);
+const pares = b => b.linhas.map(l => [l.rotulo, l.valor]);
+
+test('resumo do evento: nome, quando, duração e local', () => {
+    assert.deepEqual(pares(bloco(resumo(), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', '25/12/2026 às 14:00'], ['Duração', '4 horas'], ['Local', 'Casa da Ana']]);
+    assert.equal(bloco(resumo(), 2).titulo, 'Evento');
 });
 
 test('resumo do evento: sem data, sem hora e sem local', () => {
-    const b = bloco(resumo({ data: '', horario: '', local: '' }), 2);
-    assert.deepEqual(b.linhas, ['Churrasco do Zé', 'Data a definir', 'Duração: 4 horas', 'Local: não informado']);
+    assert.deepEqual(pares(bloco(resumo({ data: '', horario: '', local: '' }), 2)), [['Nome', 'Churrasco do Zé'], ['Quando', 'Data a definir'], ['Duração', '4 horas'], ['Local', 'não informado']]);
 });
 
 test('resumo do evento: data sem hora', () => {
-    assert.equal(bloco(resumo({ horario: '' }), 2).linhas[1], '25/12/2026');
+    assert.equal(pares(bloco(resumo({ horario: '' }), 2))[1][1], '25/12/2026');
 });
 
 test('resumo do evento: data fora do formato vira "Data a definir"', () => {
-    assert.equal(bloco(resumo({ data: 'amanhã', horario: '' }), 2).linhas[1], 'Data a definir');
+    assert.equal(pares(bloco(resumo({ data: 'amanhã', horario: '' }), 2))[1][1], 'Data a definir');
 });
 
-test('resumo do evento: o nome do cardápio base aparece quando existe', () => {
-    const b = bloco(resumo({ comboNome: 'Churrasco clássico' }), 2);
-    assert.equal(b.linhas[b.linhas.length - 1], 'Cardápio base: Churrasco clássico');
+test('resumo do evento: o nome do cardápio base aparece no fim quando existe', () => {
+    const linhas = pares(bloco(resumo({ comboNome: 'Churrasco clássico' }), 2));
+    assert.deepEqual(linhas[linhas.length - 1], ['Cardápio base', 'Churrasco clássico']);
 });
 
 test('resumo dos convidados: total e grupos, sem restrições', () => {
-    const b = bloco(resumo(), 3);
-    assert.deepEqual(b.linhas, ['10 pessoas: 4 homens, 4 mulheres e 2 crianças.', 'Todos bebem álcool.', 'Todos comem carne.']);
+    assert.deepEqual(pares(bloco(resumo(), 3)), [['Pessoas', '10 (4 homens, 4 mulheres e 2 crianças)'], ['Não bebem álcool', 'Ninguém'], ['Não comem carne', 'Ninguém']]);
 });
 
 test('resumo dos convidados: singular e grupos vazios são omitidos', () => {
-    const b = bloco(resumo({ homens: 1, mulheres: 0, criancas: 0 }), 3);
-    assert.equal(b.linhas[0], '1 pessoa: 1 homem.');
-    assert.equal(bloco(resumo({ homens: 0, mulheres: 1, criancas: 1 }), 3).linhas[0], '2 pessoas: 1 mulher e 1 criança.');
+    assert.deepEqual(pares(bloco(resumo({ homens: 1, mulheres: 0, criancas: 0 }), 3))[0], ['Pessoas', '1 (1 homem)']);
+    assert.deepEqual(pares(bloco(resumo({ homens: 0, mulheres: 1, criancas: 1 }), 3))[0], ['Pessoas', '2 (1 mulher e 1 criança)']);
 });
 
-test('resumo dos convidados: quem não bebe e quem não come carne, por grupo', () => {
+test('resumo dos convidados: quem não bebe e quem não come carne, com o total e por grupo', () => {
     const b = bloco(resumo({ restricoes: { naoBebemHomens: 1, naoBebemMulheres: 2, naoComemCarneHomens: 0, naoComemCarneMulheres: 1, naoComemCarneCriancas: 2 } }), 3);
-    assert.equal(b.linhas[1], 'Não bebem álcool: 1 homem e 2 mulheres.');
-    assert.equal(b.linhas[2], 'Não comem carne: 1 mulher e 2 crianças.');
+    assert.deepEqual(pares(b).slice(1), [['Não bebem álcool', '3 (1 homem e 2 mulheres)'], ['Não comem carne', '3 (1 mulher e 2 crianças)']]);
 });
 
-test('resumo das carnes: só os grupos com itens', () => {
+test('resumo das carnes: uma linha por grupo com itens', () => {
     const b = bloco(resumo({ grupos: grupos({ bovino: ['Picanha', 'Costela'], frango: ['Coxa'] }) }), 4);
-    assert.deepEqual(b.linhas, ['Bovinos: Picanha e Costela', 'Frango: Coxa']);
+    assert.deepEqual(pares(b), [['Bovinos', 'Picanha e Costela'], ['Frango', 'Coxa']]);
+    assert.equal(b.titulo, 'Carnes');
 });
 
 test('resumo das carnes: sem carne escolhida', () => {
-    assert.deepEqual(bloco(resumo({ carvao: false }), 4).linhas, ['Nenhuma carne escolhida.']);
+    assert.deepEqual(pares(bloco(resumo({ carvao: false }), 4)), [['Carnes', 'Nenhuma escolhida']]);
 });
 
-test('resumo dos extras: grupos com itens e margem de sobra', () => {
+test('resumo dos extras: grupos com itens, carvão e margem de sobra', () => {
     const b = bloco(resumo({ margem: 10, grupos: grupos({ petisco: ['Pão de alho'], bebida: ['Cerveja', 'Refrigerante'], generico: ['Guardanapo'] }) }), 5);
-    assert.deepEqual(b.linhas, ['Petiscos: Pão de alho', 'Bebidas: Cerveja e Refrigerante', 'Outros produtos: Guardanapo', 'Carvão: será calculado.', 'Margem de sobra: 10%']);
+    assert.deepEqual(pares(b), [['Petiscos', 'Pão de alho'], ['Bebidas', 'Cerveja e Refrigerante'], ['Outros produtos', 'Guardanapo'], ['Carvão', 'Sim'], ['Margem de sobra', '10%']]);
+    assert.equal(b.titulo, 'Extras');
 });
 
-test('resumo dos extras: nada escolhido e sem margem', () => {
-    const b = bloco(resumo(), 5);
-    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Carvão: será calculado.', 'Sem margem de sobra.']);
+test('resumo dos extras: nada escolhido, com carvão e sem margem', () => {
+    assert.deepEqual(pares(bloco(resumo(), 5)), [['Itens', 'Nenhum escolhido'], ['Carvão', 'Sim'], ['Margem de sobra', 'Nenhuma']]);
+});
+
+test('resumo dos extras: carvão desmarcado e margem de 5%', () => {
+    assert.deepEqual(pares(bloco(resumo({ carvao: false, margem: 5 }), 5)), [['Itens', 'Nenhum escolhido'], ['Carvão', 'Não'], ['Margem de sobra', '5%']]);
 });
 
 test('resumo: avisa quando nenhum item foi escolhido em lugar nenhum', () => {
@@ -276,9 +278,4 @@ test('ícone do combo pessoal: estrela se favorito, marcador se não, seja qual 
 test('ícone do combo: listas ausentes ou nulas contam como vazias', () => {
     assert.equal(iconeDoCombo({ cortesBovinos: null, bebidas: undefined }, false), 'restaurant');
     assert.equal(iconeDoCombo({ cortesBovinos: [0] }, false), 'kebab_dining');
-});
-
-test('resumo dos extras: carvão desmarcado aparece como não calculado', () => {
-    const b = bloco(resumo({ carvao: false, margem: 5 }), 5);
-    assert.deepEqual(b.linhas, ['Nenhum item escolhido.', 'Carvão: não será calculado.', 'Margem de sobra: 5%']);
 });

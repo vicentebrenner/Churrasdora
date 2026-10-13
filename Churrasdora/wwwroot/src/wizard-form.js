@@ -208,26 +208,29 @@ function itensMarcadosDoGrupo(grupo) {
 
 function criarBlocoDoResumo(bloco) {
     const secao = document.createElement('section');
-    secao.className = 'material-card section-card wizard-resumo-bloco';
-    secao.dataset.passo = bloco.passo;
+    secao.className = 'wizard-nota-bloco';
     const topo = document.createElement('div');
-    topo.className = 'wizard-resumo-topo';
+    topo.className = 'wizard-nota-topo';
     const titulo = document.createElement('h4');
     titulo.textContent = bloco.titulo;
     const editar = document.createElement('button');
     editar.type = 'button';
-    editar.className = 'btn text-btn wizard-editar';
+    editar.className = 'wizard-editar';
     editar.dataset.passo = bloco.passo;
-    editar.textContent = 'Editar';
     editar.setAttribute('aria-label', `Editar ${bloco.titulo}`);
+    editar.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">edit</span><span>Editar</span>';
     topo.append(titulo, editar);
-    const lista = document.createElement('ul');
+    secao.appendChild(topo);
     bloco.linhas.forEach(linha => {
-        const item = document.createElement('li');
-        item.textContent = linha;
-        lista.appendChild(item);
+        const item = document.createElement('div');
+        item.className = 'wizard-nota-linha';
+        const rotulo = document.createElement('span');
+        rotulo.textContent = linha.rotulo;
+        const valor = document.createElement('span');
+        valor.textContent = linha.valor;
+        item.append(rotulo, valor);
+        secao.appendChild(item);
     });
-    secao.append(topo, lista);
     return secao;
 }
 
@@ -251,7 +254,10 @@ function renderizarResumoDoWizard() {
         margem: Math.min(100, Math.max(0, parseFloat(porIdDoWizard('margemExtra').value) || 0)),
         grupos
     });
-    const blocos = resumo.blocos.map(criarBlocoDoResumo);
+    const nota = document.createElement('div');
+    nota.className = 'material-card section-card wizard-nota';
+    nota.append(...resumo.blocos.map(criarBlocoDoResumo));
+    const blocos = [nota];
     if (resumo.semItens) {
         const aviso = document.createElement('p');
         aviso.className = 'wizard-resumo-aviso';

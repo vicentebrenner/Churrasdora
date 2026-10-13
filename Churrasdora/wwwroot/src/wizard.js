@@ -143,10 +143,15 @@ function pessoasEmTexto(quantidades) {
 }
 
 function linhasDosGrupos(grupos, chaves) {
-    return chaves.filter(chave => (grupos[chave] || []).length > 0).map(chave => `${ROTULOS_GRUPOS_WIZARD[chave]}: ${listaEmTexto(grupos[chave])}`);
+    return chaves.filter(chave => (grupos[chave] || []).length > 0).map(chave => ({ rotulo: ROTULOS_GRUPOS_WIZARD[chave], valor: listaEmTexto(grupos[chave]) }));
 }
 
-// Texto do passo 6: blocos para a pessoa ler; "passo" é onde cada bloco se edita.
+function restricaoEmTexto(quantidades) {
+    const total = quantidades.reduce((soma, n) => soma + n, 0);
+    return total > 0 ? `${total} (${pessoasEmTexto(quantidades)})` : 'Ninguém';
+}
+
+// Texto do passo 6, no estilo de uma nota: blocos de linhas rótulo e valor; "passo" é onde cada bloco se edita.
 function resumoDoWizard(dados) {
     const { homens, mulheres, criancas } = totaisDoWizard(dados);
     const total = homens + mulheres + criancas;
@@ -155,32 +160,35 @@ function resumoDoWizard(dados) {
 
     const dia = dataDoWizardEmTexto(dados.data) || 'Data a definir';
     const evento = [
-        String(dados.nome || '').trim(),
-        dados.horario ? `${dia} às ${dados.horario}` : dia,
-        `Duração: ${dados.duracao}`,
-        `Local: ${String(dados.local || '').trim() || 'não informado'}`
+        { rotulo: 'Nome', valor: String(dados.nome || '').trim() },
+        { rotulo: 'Quando', valor: dados.horario ? `${dia} às ${dados.horario}` : dia },
+        { rotulo: 'Duração', valor: dados.duracao },
+        { rotulo: 'Local', valor: String(dados.local || '').trim() || 'não informado' }
     ];
-    if (dados.comboNome) evento.push(`Cardápio base: ${dados.comboNome}`);
+    if (dados.comboNome) evento.push({ rotulo: 'Cardápio base', valor: dados.comboNome });
 
-    const naoBebem = pessoasEmTexto([r.naoBebemHomens, r.naoBebemMulheres, 0]);
-    const semCarne = pessoasEmTexto([r.naoComemCarneHomens, r.naoComemCarneMulheres, r.naoComemCarneCriancas]);
     const convidados = [
-        `${total} ${total === 1 ? 'pessoa' : 'pessoas'}: ${pessoasEmTexto([homens, mulheres, criancas])}.`,
-        naoBebem ? `Não bebem álcool: ${naoBebem}.` : 'Todos bebem álcool.',
-        semCarne ? `Não comem carne: ${semCarne}.` : 'Todos comem carne.'
+        { rotulo: 'Pessoas', valor: total > 0 ? `${total} (${pessoasEmTexto([homens, mulheres, criancas])})` : 'Nenhuma' },
+        { rotulo: 'Não bebem álcool', valor: restricaoEmTexto([r.naoBebemHomens, r.naoBebemMulheres, 0]) },
+        { rotulo: 'Não comem carne', valor: restricaoEmTexto([r.naoComemCarneHomens, r.naoComemCarneMulheres, r.naoComemCarneCriancas]) }
     ];
 
     const carnes = linhasDosGrupos(grupos, GRUPOS_DE_CARNE_WIZARD);
-    const extras = linhasDosGrupos(grupos, GRUPOS_EXTRAS_WIZARD);
-    const margem = Number(dados.margem) > 0 ? `Margem de sobra: ${Number(dados.margem)}%` : 'Sem margem de sobra.';
+    const itensExtras = linhasDosGrupos(grupos, GRUPOS_EXTRAS_WIZARD);
+    const margem = Number(dados.margem) > 0 ? `${Number(dados.margem)}%` : 'Nenhuma';
+    const extras = [
+        ...(itensExtras.length ? itensExtras : [{ rotulo: 'Itens', valor: 'Nenhum escolhido' }]),
+        { rotulo: 'Carvão', valor: dados.carvao ? 'Sim' : 'Não' },
+        { rotulo: 'Margem de sobra', valor: margem }
+    ];
 
     return {
-        semItens: carnes.length === 0 && extras.length === 0,
+        semItens: carnes.length === 0 && itensExtras.length === 0,
         blocos: [
             { passo: 2, titulo: 'Evento', linhas: evento },
             { passo: 3, titulo: 'Convidados', linhas: convidados },
-            { passo: 4, titulo: 'Carnes', linhas: carnes.length ? carnes : ['Nenhuma carne escolhida.'] },
-            { passo: 5, titulo: 'Acompanhamentos, bebidas e extras', linhas: [...(extras.length ? extras : ['Nenhum item escolhido.']), dados.carvao ? 'Carvão: será calculado.' : 'Carvão: não será calculado.', margem] }
+            { passo: 4, titulo: 'Carnes', linhas: carnes.length ? carnes : [{ rotulo: 'Carnes', valor: 'Nenhuma escolhida' }] },
+            { passo: 5, titulo: 'Extras', linhas: extras }
         ]
     };
 }

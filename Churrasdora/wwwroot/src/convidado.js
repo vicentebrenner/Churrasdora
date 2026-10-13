@@ -319,7 +319,10 @@
                 const forte = document.createElement('strong');
                 forte.textContent = titulo;
                 const pequeno = document.createElement('small');
+                pequeno.id = `cv-modo-dica-${indice}-${modo}`;
                 pequeno.textContent = dica;
+                radio.setAttribute('aria-label', titulo);
+                radio.setAttribute('aria-describedby', pequeno.id);
                 texto.append(forte, pequeno);
                 label.append(radio, texto);
                 modos.appendChild(label);
@@ -361,9 +364,9 @@
                 const grupo = document.querySelectorAll('#cv-leva-detalhes .cv-modos')[indice];
                 grupo.classList.add('cv-invalido');
                 grupo.setAttribute('aria-invalid', 'true');
-                grupo.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 $('cv-leva-erro').textContent = `Escolha como acertar o gasto com ${nomeDaChave(chave)}.`;
                 $('cv-leva-erro').hidden = false;
+                $('cv-leva-erro').scrollIntoView({ block: 'center', behavior: 'smooth' });
                 return null;
             }
             if (estado.modo === 1) {
@@ -508,6 +511,7 @@
     async function abrirPagamento() {
         if (!salvo) return;
         try {
+            const pedidoAndamento = chamar(`/convidados/${encodeURIComponent(salvo.id)}`).catch(() => null);
             const dados = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/pagamento`);
             const meu = dados.dividir ? calcularMeuValor(dados) : null;
             const aPagar = meu && emCentavosPag(meu.devido) > 0;
@@ -516,7 +520,7 @@
                 await consultarAndamento(false);
                 return;
             }
-            const andamento = await chamar(`/convidados/${encodeURIComponent(salvo.id)}`).catch(() => null);
+            const andamento = await pedidoAndamento;
             pagamento = {
                 ...dados,
                 valor: aPagar ? emCentavosPag(meu.devido) / 100 : 0,
@@ -671,17 +675,23 @@
     }
 
     function erroNoCampo(campoId, erroId, texto) {
-        $(erroId).textContent = texto;
-        $(erroId).hidden = false;
+        const erro = $(erroId);
+        $('cv-form-erro').hidden = true;
+        erro.textContent = '';
+        erro.hidden = false;
+        requestAnimationFrame(() => { erro.textContent = texto; });
         if (campoId) {
             $(campoId).setAttribute('aria-invalid', 'true');
             $(campoId).focus();
+        } else {
+            erro.closest('.cv-grupo')?.querySelector('.cv-segmentado')?.classList.add('cv-invalido');
         }
     }
 
     function limparErroDoCampo(campoId, erroId) {
         $(erroId).hidden = true;
         if (campoId) $(campoId).removeAttribute('aria-invalid');
+        else $(erroId).closest('.cv-grupo')?.querySelector('.cv-segmentado')?.classList.remove('cv-invalido');
     }
 
     function falhar(texto) {
@@ -700,8 +710,14 @@
 
         $('cv-form').addEventListener('submit', enviar);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', ajustarAlcool));
-        $('cv-nome').addEventListener('input', () => limparErroDoCampo('cv-nome', 'cv-nome-erro'));
-        document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', () => limparErroDoCampo(null, 'cv-tipo-erro')));
+        $('cv-nome').addEventListener('input', () => {
+            limparErroDoCampo('cv-nome', 'cv-nome-erro');
+            $('cv-form-erro').hidden = true;
+        });
+        document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', () => {
+            limparErroDoCampo(null, 'cv-tipo-erro');
+            $('cv-form-erro').hidden = true;
+        }));
         $('cv-corrigir').addEventListener('click', abrirFormulario);
         $('cv-editar-leva').addEventListener('click', abrirLeva);
         $('cv-agenda-botao').addEventListener('click', () => adicionarNaAgenda(false));
@@ -712,7 +728,21 @@
             const detalhes = lerDetalhesLeva();
             if (detalhes) salvarLeva([...document.querySelectorAll('#cv-leva-lista input:checked')].map(c => c.value), detalhes);
         });
-        $('cv-leva-pular').addEventListener('click', () => salvarLeva([], []));
+        $('cv-leva-pular').addEventListener('click', () => {
+            const botao = $('cv-leva-pular');
+            if ((salvo?.leva?.length || 0) > 0 && !botao.dataset.confirmar) {
+                botao.dataset.confirmar = '1';
+                botao.textContent = 'Toque de novo para tirar tudo';
+                setTimeout(() => {
+                    delete botao.dataset.confirmar;
+                    botao.textContent = 'Não vou levar nada';
+                }, 4000);
+                return;
+            }
+            delete botao.dataset.confirmar;
+            botao.textContent = 'Não vou levar nada';
+            salvarLeva([], []);
+        });
         $('cv-ver-pagamento').addEventListener('click', abrirPagamento);
         $('cv-pag-paguei').addEventListener('click', jaPaguei);
         $('cv-pag-copiar').addEventListener('click', copiarPix);

@@ -566,10 +566,6 @@ h2 {
     color: var(--cv-texto);
 }
 
-.cv-leva-detalhe .cv-nota {
-    font-size: 13px;
-}
-
 .cv-custo {
     display: flex;
     flex-direction: column;
@@ -628,6 +624,10 @@ h2 {
 #cv-pagamento > .cv-botao {
     width: 100%;
     gap: 8px;
+}
+
+.cv-segmentado.cv-invalido span {
+    border-color: var(--cv-erro);
 }
 
 .cv-modos.cv-invalido span {

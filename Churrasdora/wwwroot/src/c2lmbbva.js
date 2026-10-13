@@ -7,24 +7,6 @@ window.addEventListener('unhandledrejection', (event) => {
     }
 });
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-function escapeAttr(str) {
-    return String(str ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-}
-
 function formatarMoeda(valor) {
     return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -1089,12 +1071,12 @@ function renderizarSentryCard(sentry) {
     container.innerHTML = botaoLimparTodos + issues.map(i => {
         const tituloHtml = escapeHtml(i.titulo);
         const tituloEl = i.link
-            ? `<a href="${escapeAttr(i.link)}" target="_blank" rel="noopener noreferrer" class="sentry-issue-titulo">${tituloHtml}</a>`
+            ? `<a href="${escapeHtml(i.link)}" target="_blank" rel="noopener noreferrer" class="sentry-issue-titulo">${tituloHtml}</a>`
             : `<div class="sentry-issue-titulo">${tituloHtml}</div>`;
         return `
             <div class="sentry-issue-item">
                 <div class="sentry-issue-header">
-                    <span class="sentry-issue-nivel nivel-${escapeAttr(i.nivel || 'error')}">${escapeHtml(i.nivel || 'error')}</span>
+                    <span class="sentry-issue-nivel nivel-${escapeHtml(i.nivel || 'error')}">${escapeHtml(i.nivel || 'error')}</span>
                     <span class="sentry-issue-count">${i.ocorrencias}x</span>
                     ${i.id ? `
                     <button class="btn-icon" title="Marcar como resolvido (remove da lista)" style="margin-left:auto;" onclick="resolverIssueSentry('${escapeAttr(i.id)}')">

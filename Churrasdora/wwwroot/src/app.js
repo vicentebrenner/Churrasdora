@@ -32,25 +32,6 @@ window.addEventListener('unhandledrejection', (event) => {
     }
 });
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-// Escapa pra uso dentro de onclick="fn('...')" -- precisa escapar o literal JS (aspa simples/barra invertida) antes do atributo HTML (aspa dupla), nunca na ordem inversa.
-function escapeAttr(str) {
-    return String(str ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-}
-
 const FONTE_EMAIL_MAX_PX = 18;
 const FONTE_EMAIL_MIN_PX = 11;
 function ajustarFonteEmail(el) {
@@ -621,7 +602,7 @@ async function carregarHistorico() {
                             <button type="button" class="icon-btn convidados-btn" onclick='abrirConvidados(${escapeHtml(JSON.stringify(churras))})' title="Convidados">
                                 <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
                             </button>
-                            <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeAttr(churras.nomeEvento)}">
+                            <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(churras.nomeEvento)}">
                                 <span class="material-symbols-outlined">more_horiz</span><span class="history-btn-texto">Mais</span>
                             </button>
                         </div>
@@ -2174,7 +2155,7 @@ function renderizarResumoCarnes(containerId, churras) {
                 <div class="item-row">
                     <span class="item-row-nome">${r.label}</span>
                     <b>${textoKg(r.kg)}</b>
-                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeAttr(r.label)}"
+                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeHtml(r.label)}"
                         onclick="abrirAjustarPeso(${r.categoria})">
                         <span class="material-symbols-outlined">edit</span>
                     </button>
@@ -2324,7 +2305,8 @@ function itemFoiAlterado(item) {
 }
 
 function htmlBotoesAjusteItem(item, comIds = false) {
-    const nome = escapeAttr(item.nome);
+    const nome = escapeHtml(item.nome);
+    const nomeNoClique = escapeAttr(item.nome);
     const qtdAjustada = item.quantidadeAjustadaPeloUsuario;
     const valorAjustado = item.ajustadoPeloUsuario;
     const alterado = itemFoiAlterado(item);
@@ -2346,7 +2328,7 @@ function htmlBotoesAjusteItem(item, comIds = false) {
             ${comIds ? `id="checklist-item-editar-btn-${item.id}"` : ''}
             title="${valorAjustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
             aria-label="Ajustar valor de ${nome}"
-            onclick="abrirAjustarPreco('${item.id}', '${nome}', ${item.valorAproximado})">
+            onclick="abrirAjustarPreco('${item.id}', '${nomeNoClique}', ${item.valorAproximado})">
             <span class="material-symbols-outlined">sell</span>
         </button>`;
 }
@@ -3939,7 +3921,7 @@ function renderizarChecklist() {
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
                     <span class="item-row-acoes">
                         ${htmlBotoesAjusteItem(item, true)}
-                        <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeAttr(item.nome)}"
+                        <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeHtml(item.nome)}"
                             onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
                             <span class="material-symbols-outlined">delete</span>
                         </button>
@@ -5908,7 +5890,7 @@ function renderizarPainelNotificacoes() {
         const tipo = ICONE_NOTIFICACAO[n.tipo] ? n.tipo : 'churrasco';
         const acao = acaoDaNotificacao(n);
         return `
-            <div class="sino-item sino-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-sino-id="${escapeAttr(n.id)}"${acao ? ` title="${escapeAttr(acao.dica)}"` : ''}>
+            <div class="sino-item sino-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-sino-id="${escapeHtml(n.id)}"${acao ? ` title="${escapeHtml(acao.dica)}"` : ''}>
                 <span class="sino-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
                 <div class="sino-corpo">
                     ${tipo === 'novidade' ? '<span class="sino-etiqueta">Novidade</span>' : ''}
@@ -5916,7 +5898,7 @@ function renderizarPainelNotificacoes() {
                     <div class="sino-texto">${escapeHtml(n.texto)}</div>
                     <div class="sino-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="sino-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined">chevron_right</span></span>` : ''}</div>
                 </div>
-                <button type="button" class="sino-remover" data-sino-remover="${escapeAttr(n.id)}" aria-label="Remover notificação" title="Remover">
+                <button type="button" class="sino-remover" data-sino-remover="${escapeHtml(n.id)}" aria-label="Remover notificação" title="Remover">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>`;

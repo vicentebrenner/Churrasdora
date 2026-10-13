@@ -2610,13 +2610,20 @@ function chavesExistentesConvidados() {
     return new Set(itensDoChurrascoConvidados().map(chaveDoItemLista));
 }
 
-const ROTULOS_MODO_LEVA = ['Reembolsar', 'Por conta própria', 'Abater da parte'];
-
 const DICAS_MODO_LEVA = [
     'O gasto entra na conta de todos; o que passar da parte da pessoa você devolve a ela.',
     'Não cobra nada: o item sai do total e a parte de todos diminui.',
     'O gasto só desconta a parte da pessoa; se passar, não há devolução e a sobra baixa a parte dos outros.'
 ];
+
+function opcoesModoLeva(nome) {
+    return [
+        { modo: null, titulo: 'Só leva, a conta não muda', dica: 'O item vem, mas ninguém é cobrado nem reembolsado por ele.' },
+        { modo: MODO_LEVA.RACHAR, titulo: `${nome} comprou e recebe de volta`, dica: DICAS_MODO_LEVA[MODO_LEVA.RACHAR] },
+        { modo: MODO_LEVA.POR_CONTA_DELE, titulo: `É presente de ${nome}, ninguém paga`, dica: DICAS_MODO_LEVA[MODO_LEVA.POR_CONTA_DELE] },
+        { modo: MODO_LEVA.SEM_TROCO, titulo: `Descontar só da parte de ${nome}`, dica: DICAS_MODO_LEVA[MODO_LEVA.SEM_TROCO] }
+    ];
+}
 
 // O que um item levado muda na conta, em poucas palavras ("R$ 150,00 · recebe de volta"); vazio se nada.
 function extraDaLeva(detalhe) {
@@ -3528,12 +3535,6 @@ async function aoMudarItemLeva(evento) {
             return;
         }
     }
-    mostrarDetalheLeva(caixa.value);
-}
-
-function mostrarDetalheLeva(chave) {
-    document.querySelectorAll('#convidado-editar-leva-detalhes .leva-detalhe')[chavesDosDetalhesLeva.indexOf(chave)]
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function atualizarContagemLeva() {
@@ -3553,16 +3554,15 @@ function carregarDetalhesLeva(c) {
     }]));
 }
 
-function htmlDetalheLeva(chave, nome, indice) {
+function htmlDetalheLeva(chave, nome, indice, quem) {
     const estado = detalhesLevaEmEdicao.get(chave) || { modo: null, custo: '' };
     const pedeCusto = estado.modo === MODO_LEVA.RACHAR || estado.modo === MODO_LEVA.SEM_TROCO;
-    const opcoes = ROTULOS_MODO_LEVA.map((rotulo, modo) =>
-        `<label><input type="radio" name="leva-modo-${indice}" ${estado.modo === modo ? 'checked' : ''} onchange="escolherModoLeva(${indice}, ${modo})"><span>${rotulo}</span></label>`).join('');
+    const opcoes = opcoesModoLeva(escapeHtml(quem)).map(({ modo, titulo, dica }) =>
+        `<label class="leva-opcao"><input type="radio" name="leva-modo-${indice}" ${estado.modo === modo ? 'checked' : ''} onchange="escolherModoLeva(${indice}, ${modo})"><span class="leva-opcao-texto"><strong>${titulo}</strong><small>${dica}</small></span></label>`).join('');
     return `
         <div class="leva-detalhe">
             <strong class="leva-detalhe-nome">${escapeHtml(nome)}</strong>
-            <div class="segmentado leva-modos" role="radiogroup" aria-label="Como ${escapeHtml(nome)} entra na conta">${opcoes}</div>
-            ${estado.modo === null ? '' : `<p class="divisao-nota">${DICAS_MODO_LEVA[estado.modo]}</p>`}
+            <div class="leva-opcoes" role="radiogroup" aria-label="Como ${escapeHtml(nome)} entra na conta">${opcoes}</div>
             ${pedeCusto ? `<div class="input-field leva-detalhe-custo">
                 <label for="leva-custo-${indice}">Quanto foi gasto (R$)</label>
                 <input type="text" id="leva-custo-${indice}" inputmode="decimal" autocomplete="off" maxlength="12" value="${escapeHtml(estado.custo)}" oninput="digitarCustoLeva(${indice}, this.value)">
@@ -3574,10 +3574,11 @@ function renderizarDetalhesLeva() {
     const alvo = document.getElementById('convidado-editar-leva-detalhes');
     if (!alvo) return;
     const nomes = new Map(itensDoChurrascoConvidados().map(i => [chaveDoItemLista(i), i.nome]));
+    const quem = convidadosLista.find(c => c.id === convidadoEditandoId)?.nome || 'convidado';
     chavesDosDetalhesLeva = Array.from(document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked')).map(i => i.value);
     alvo.innerHTML = chavesDosDetalhesLeva.length === 0 ? '' : `
         <h5 class="convidado-leva-grupo">Como acertar o gasto</h5>
-        ${chavesDosDetalhesLeva.map((chave, indice) => htmlDetalheLeva(chave, nomes.get(chave) || '', indice)).join('')}`;
+        ${chavesDosDetalhesLeva.map((chave, indice) => htmlDetalheLeva(chave, nomes.get(chave) || '', indice, quem)).join('')}`;
 }
 
 function escolherModoLeva(indice, modo) {

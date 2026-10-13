@@ -5500,24 +5500,22 @@ body.light-theme .convidado-marca.ativa {
     outline-offset: 1px;
 }
 
-/* Pop-up de editar: só "O que leva" rola; o resto do pop-up cabe na tela e a lista usa o espaço que sobrar. */
+/* Pop-up de editar: o corpo rola inteiro; só no desktop a lista de itens tem altura própria. */
 #convidado-editar-modal .modal-body {
     display: flex;
     flex-direction: column;
 }
 
 #convidado-editar-modal .convidado-bloco:last-child {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
     margin-bottom: 0;
 }
 
 #convidado-editar-modal .convidado-leva-lista {
-    flex: 1 1 auto;
-    min-height: 80px;
     max-height: 360px;
+}
+
+#convidado-editar-leva-detalhes {
+    margin-top: 12px;
 }
 
 @media (max-width: 600px) {
@@ -6774,12 +6772,72 @@ body.light-theme .pix-qr-cor {
     margin-bottom: 0;
 }
 
-.segmentado.leva-modos span {
-    min-height: 40px;
-    padding: 4px 6px;
+.leva-opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.leva-opcao {
+    position: relative;
+    display: block;
+}
+
+.leva-opcao input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.leva-opcao-texto {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 44px;
+    padding: 9px 12px 9px 38px;
+    border-radius: 12px;
+    border: 1px solid var(--md-sys-color-outline);
     font-size: 13px;
-    line-height: 1.15;
-    text-align: center;
+    line-height: 1.3;
+    color: var(--md-sys-color-secondary-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.leva-opcao-texto::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--md-sys-color-outline);
+}
+
+.leva-opcao-texto strong {
+    font-size: 14px;
+    color: var(--md-sys-color-on-surface);
+}
+
+.leva-opcao input:checked + .leva-opcao-texto {
+    background: var(--md-sys-color-primary-container);
+    border-color: var(--md-sys-color-primary);
+}
+
+.leva-opcao input:checked + .leva-opcao-texto::before {
+    border-color: var(--md-sys-color-primary);
+    background: radial-gradient(circle, var(--md-sys-color-primary) 0 35%, transparent 40%);
+}
+
+.leva-opcao input:focus-visible + .leva-opcao-texto {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
 }
 
 .convidado-leva-chip small {

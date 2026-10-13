@@ -11,7 +11,7 @@ const LINHA_CONVITE_EXPORTACAO = '✅ Confirme sua presença: ';
 const convites = new Map();
 
 function conviteDe(churrascoId) {
-    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], pagamentos: [], carregado: false, recusando: new Set(), conferindo: new Set() });
+    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], pagamentos: [], carregado: false, recusando: new Set(), conferindo: new Set(), menuAberto: false });
     return convites.get(churrascoId);
 }
 
@@ -175,15 +175,39 @@ async function conferirPagamentoConvite(churrascoId, respostaId, recebido) {
     }
 }
 
-// Bloco "Lista de presença" da aba Convidados.
+function alternarMenuConvite(churrascoId) {
+    const estado = conviteDe(churrascoId);
+    estado.menuAberto = !estado.menuAberto;
+    atualizarTelasDoConvite(churrascoId);
+}
+
+function htmlAcoesConvite(churrascoId, estado) {
+    return `<div class="convite-linha">
+        <button type="button" class="btn secondary-btn convite-copiar" onclick="copiarLinkConvite('${churrascoId}')">
+            <span class="material-symbols-outlined" aria-hidden="true">link</span><span class="convite-copiar-texto">Copiar link</span>
+        </button>
+        ${podeCompartilharLink() ? `<button type="button" class="btn secondary-btn convite-compartilhar" onclick="compartilharLinkConvite('${churrascoId}')" aria-label="Enviar link para confirmar presença">
+            <span class="material-symbols-outlined" aria-hidden="true">share</span><span class="convite-compartilhar-texto">Enviar</span>
+        </button>` : ''}
+        ${estado.token ? `<button type="button" class="btn secondary-btn convite-compartilhar" onclick="alternarMenuConvite('${churrascoId}')" aria-expanded="${estado.menuAberto}" aria-label="Mais opções do link">
+            <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+        </button>` : ''}
+    </div>`;
+}
+
+// Cartão "Chamar por link" da aba Convidados.
 function htmlBlocoConvite(churrascoId) {
     const estado = conviteDe(churrascoId);
     const pendentes = estado.pendentes.filter(p => !estado.recusando.has(p.id));
     return `
-        <span class="convidado-bloco-titulo">Lista de presença</span>
         <div class="convite-card">
-            ${htmlBotaoCopiarConvite(churrascoId)}
-            ${estado.token ? `
+            <div class="convite-cabeca">
+                <span class="convite-titulo">Chamar por link</span>
+                ${pendentes.length === 0 ? '' : `<span class="convite-selo">${pendentes.length} para aprovar</span>`}
+            </div>
+            <p class="convite-ajuda">Cada um confirma a presença sozinho.</p>
+            ${htmlAcoesConvite(churrascoId, estado)}
+            ${estado.token && estado.menuAberto ? `
             <div class="convite-acoes">
                 <button type="button" class="btn secondary-btn convite-sec" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">
                     <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Gerar novo link
@@ -192,11 +216,11 @@ function htmlBlocoConvite(churrascoId) {
                     <span class="material-symbols-outlined" aria-hidden="true">link_off</span>Desativar link
                 </button>
             </div>` : ''}
-        </div>
-        ${htmlPagamentosConvite(churrascoId)}
-        ${pendentes.length === 0 ? '' : `
-        <span class="convidado-bloco-titulo convite-pendentes-titulo">Presenças para aprovar (${pendentes.length})</span>
-        ${pendentes.map(p => htmlPendenteConvite(churrascoId, p)).join('')}`}`;
+            ${htmlPagamentosConvite(churrascoId)}
+            ${pendentes.length === 0 ? '' : `
+            <span class="convidado-bloco-titulo convite-pendentes-titulo">Presenças para aprovar</span>
+            ${pendentes.map(p => htmlPendenteConvite(churrascoId, p)).join('')}`}
+        </div>`;
 }
 
 // Bloco da aba Divisão: só o botão de copiar.
@@ -299,6 +323,7 @@ async function responderConfirmarConvite(sim) {
     if (!sim || !pedido) return;
 
     const estado = conviteDe(pedido.churrascoId);
+    estado.menuAberto = false;
     try {
         if (pedido.acao === 'novo') {
             const resposta = await chamarApiChurrasco(`/${pedido.churrascoId}/convite/link/regenerar`, 'POST');

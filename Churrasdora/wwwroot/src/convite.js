@@ -84,17 +84,6 @@ async function compartilharLinkConvite(churrascoId) {
     }
 }
 
-function htmlBotaoCopiarConvite(churrascoId) {
-    return `<div class="convite-linha">
-        <button type="button" class="btn secondary-btn convite-copiar" onclick="copiarLinkConvite('${churrascoId}')">
-            <span class="material-symbols-outlined" aria-hidden="true">link</span><span class="convite-copiar-texto">Copiar link para confirmar presença</span>
-        </button>
-        ${podeCompartilharLink() ? `<button type="button" class="btn secondary-btn convite-compartilhar" onclick="compartilharLinkConvite('${churrascoId}')" aria-label="Compartilhar link para confirmar presença">
-            <span class="material-symbols-outlined" aria-hidden="true">share</span><span class="convite-compartilhar-texto">Compartilhar</span>
-        </button>` : ''}
-    </div>`;
-}
-
 function htmlTagsPendente(p) {
     const tags = [];
     if (p.naoBebeAlcool && p.tipo !== 2) tags.push('não bebe');
@@ -138,12 +127,12 @@ function htmlPagamentosConvite(churrascoId) {
     const churras = churrascoDoConvite(churrascoId);
     const pergunta = churras?.pixPublico && chaveEfetivaDoChurrasco(churras) ? 'Caiu o Pix?' : 'Recebeu?';
     return `
-        <span class="convidado-bloco-titulo convite-pendentes-titulo">Conferir pagamentos (${pagamentos.length})</span>
+        <span class="convidado-bloco-titulo convite-pendentes-titulo">Avisos de pagamento (${pagamentos.length})</span>
         ${pagamentos.map(p => `
         <div class="convite-pendente">
             <div class="convite-pendente-info">
                 <span class="convite-pendente-nome">${escapeHtml(p.nome)}</span>
-                <span class="convite-pendente-sub">Disse que pagou${quantoPagou(p.valor)}. Confira o extrato.</span>
+                <span class="convite-pendente-sub">Avisou que pagou${quantoPagou(p.valor)}. Confira o extrato.</span>
             </div>
             <div class="convite-pagamento-acao">
                 <span class="convite-pergunta">${pergunta}</span>
@@ -218,19 +207,9 @@ function htmlBlocoConvite(churrascoId) {
                     <span class="material-symbols-outlined" aria-hidden="true">link_off</span>Desativar link
                 </button>
             </div>` : ''}
-            ${htmlPagamentosConvite(churrascoId)}
             ${pendentes.length === 0 ? '' : `
             <span class="convidado-bloco-titulo convite-pendentes-titulo">Presenças para aprovar</span>
             ${pendentes.map(p => htmlPendenteConvite(churrascoId, p)).join('')}`}
-        </div>`;
-}
-
-// Bloco da aba Divisão: só o botão de copiar.
-function htmlConviteDivisao(churrascoId) {
-    return `
-        <div class="divisao-bloco">
-            <span class="convidado-bloco-titulo">Convidados</span>
-            ${htmlBotaoCopiarConvite(churrascoId)}
         </div>`;
 }
 
@@ -239,6 +218,7 @@ function atualizarTelasDoConvite(churrascoId) {
     if (caixa && typeof churrascoConvidadosAtual !== 'undefined' && churrascoConvidadosAtual?.id === churrascoId) {
         caixa.innerHTML = htmlBlocoConvite(churrascoId);
     }
+    if (typeof telaAtiva === 'function' && telaAtiva() === 'divisao-section' && typeof churrascoDivisaoAtual !== 'undefined' && churrascoDivisaoAtual?.id === churrascoId) renderizarDivisao();
 }
 
 async function atualizarConviteDaTela(churrascoId) {

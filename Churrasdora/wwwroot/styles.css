@@ -4958,37 +4958,6 @@ body.light-theme .input-field input.input-erro {
     color: var(--md-sys-color-on-surface);
 }
 
-.convidados-stat {
-    position: relative;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: var(--md-sys-color-surface);
-    border: 1px solid var(--md-sys-color-outline);
-}
-
-.convidados-stat-valor {
-    font-size: 24px;
-    font-weight: 800;
-    line-height: 1.1;
-}
-
-.convidados-stat-valor small {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--md-sys-color-secondary-text);
-}
-
-.convidados-stat-rotulo {
-    margin-top: 2px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--md-sys-color-secondary-text);
-}
-
-.convidados-stat .checklist-progress-bar {
-    margin-top: 10px;
-}
-
 .convidados-barra {
     display: flex;
     align-items: center;
@@ -5328,10 +5297,6 @@ body.light-theme .convidado-marca.ativa {
 }
 
 @media (max-width: 420px) {
-    .convidados-stat-valor {
-        font-size: 20px;
-    }
-
     .convidados-novo-botao {
         padding-left: 14px;
         padding-right: 14px;
@@ -5607,13 +5572,6 @@ body.light-theme .convidado-tag-naopaga {
 }
 
 
-.divisao-resumo {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
 .divisao-pergunta,
 .divisao-sozinho {
     display: flex;
@@ -5825,24 +5783,6 @@ body.light-theme .convidado-tag-naopaga {
 .divisao-recebido-contagem {
     font-size: 13px;
     color: var(--md-sys-color-secondary-text);
-}
-
-.divisao-recebido-aviso {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 4px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--md-sys-color-primary-container);
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.divisao-recebido-aviso .material-symbols-outlined {
-    flex-shrink: 0;
-    font-size: 18px;
-    color: var(--md-sys-color-primary);
 }
 
 .divisao-recebido .checklist-progress-bar {

@@ -4192,6 +4192,7 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
             .catch(() => { pixPadrao = { chave: null, tipo: null, falhou: true }; })
             .then(() => { if (churrascoDivisaoAtual === churras && telaAtiva() === 'divisao-section') renderizarDivisao(); });
     }
+    atualizarConviteDaTela(churras.id);
 }
 
 async function salvarDivisao(alteracoes) {
@@ -4299,8 +4300,7 @@ function subtituloConvidadoDivisao(c, motivo) {
 }
 
 function textoLevaDivisao(c, churras) {
-    const levados = itensLevadosComConta(c, churras.listaDeCompras || []);
-    return levados.length === 0 ? '' : `Levou ${levados.map(l => l.extra ? `${l.nome} (${l.extra})` : l.nome).join(', ')}`;
+    return fraseLevaDivisao(c, churras.listaDeCompras || [], reais);
 }
 
 function htmlLinhaConvidadoDivisao(c, d, churras) {
@@ -4333,8 +4333,8 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
             <div class="divisao-pessoa-acoes">
                 ${aPagar || (c.jaPagou && participa) ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
                 ${cobravel ? htmlBotaoCobrar(c) : ''}
-                <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar valores de ${escapeHtml(c.nome)}">
-                    <span class="material-symbols-outlined" aria-hidden="true">edit</span> Valores
+                <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar pagamento de ${escapeHtml(c.nome)}">
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span> Ajustar
                 </button>
             </div>
         </div>
@@ -4365,8 +4365,9 @@ function htmlNotaLeva(d) {
 
 function htmlQuemJaPagou(churras, d) {
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
+    const avisos = htmlPagamentosConvite(churras.id);
     if (convidadosLista.length === 0) {
-        return `<p class="divisao-nota">Adicione os convidados na aba Convidados para ver quanto cada um paga e marcar quem já pagou.</p>
+        return `${avisos}<p class="divisao-nota">Adicione os convidados na aba Convidados para ver quanto cada um paga e marcar quem já pagou.</p>
             <button type="button" class="btn secondary-btn" onclick="irParaAba('convidados')">Ir para Convidados</button>`;
     }
     const ordenados = [...convidadosLista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -4376,22 +4377,17 @@ function htmlQuemJaPagou(churras, d) {
     const quitados = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.classe === 'ok');
     const aAcertar = quemPaga.filter(g => situacaoDoPagamento(g, devidoDe(g))?.acertar).length;
     const percentual = d.valorACobrar > 0 ? Math.min(100, Math.round((recebido / d.valorACobrar) * 100)) : 0;
-    const semNome = Math.max(0, d.pagantes - ordenados.filter(g => valorDoConvidado(d, g, churras).valor !== null).length);
-    const valorSemNome = Math.max(0, d.valorACobrar - quemPaga.reduce((soma, g) => soma + devidoDe(g), 0));
-    const avisoSemNome = semNome === 0 ? '' : `
-            <span class="divisao-recebido-aviso"><span class="material-symbols-outlined" aria-hidden="true">info</span>
-                ${semNome === 1 ? '1 pessoa que paga não está' : `${semNome} pessoas que pagam não estão`} na lista de convidados, mas
-                ${semNome === 1 ? 'entra' : 'entram'} no cálculo (${reais(valorSemNome)} no total). Por isso o valor só fecha quando
-                ${semNome === 1 ? 'ela' : 'elas'} pagar${semNome === 1 ? '' : 'em'}.</span>`;
+    const totalPagam = quemPaga.length + faltaGenteNaLista(d, convidadosLista, churras).semNome;
     const acertos = aAcertar === 0 ? '' : ` · ${aAcertar} ${aAcertar === 1 ? 'com valor a acertar' : 'com valores a acertar'}`;
     return `
+        ${avisos}
         <div class="divisao-recebido">
             <div class="divisao-recebido-linha">
                 <span>Você já recebeu</span>
                 <span><strong>${reais(recebido)}</strong> <small>de ${reais(d.valorACobrar)}</small></span>
             </div>
             <div class="checklist-progress-bar"><div class="checklist-progress-fill" style="width: ${percentual}%"></div></div>
-            <span class="divisao-recebido-contagem">${quitados.length} de ${quemPaga.length} ${quemPaga.length === 1 ? 'pessoa da lista pagou' : 'pessoas da lista pagaram'}${acertos}</span>${avisoSemNome}
+            <span class="divisao-recebido-contagem">${quitados.length} de ${totalPagam} ${totalPagam === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${acertos}</span>
         </div>
         ${ordenados.map(g => htmlLinhaConvidadoDivisao(g, d, churras)).join('')}
     `;
@@ -4483,7 +4479,7 @@ function abrirValoresConvidado(id) {
     const d = calcularDivisao(churras, convidadosLista);
     const { valor, devido } = valorDoConvidado(d, c, churras);
     limparErroConvidado();
-    document.getElementById('valores-titulo').textContent = 'Valores de ' + c.nome;
+    document.getElementById('valores-titulo').textContent = 'Ajustar pagamento de ' + c.nome;
     document.getElementById('valores-parte').textContent = valor === null ? 'Fora da divisão' : reais(valor);
     document.getElementById('valores-ajuda').value = c.ajuda > 0 ? String(c.ajuda).replace('.', ',') : '';
     document.getElementById('valores-pago').value = c.jaPagou ? String(valorRecebidoDe(c, devido)).replace('.', ',') : '';
@@ -4533,7 +4529,7 @@ function confirmarValoresConvidado(evento) {
     fecharValoresConvidado();
     renderizarDivisao();
     salvarConvidado(c);
-    showToast(`Valores de ${c.nome} atualizados.`);
+    showToast(`Pagamento de ${c.nome} atualizado.`);
 }
 
 function htmlDespesasExtras(churras) {

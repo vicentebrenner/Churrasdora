@@ -7870,7 +7870,7 @@ body.light-theme .pix-qr-cor {
     gap: 12px;
     margin: 24px -4px 0;
     padding: 12px 4px;
-    background: linear-gradient(to top, var(--md-sys-color-background) 78%, transparent);
+    background: linear-gradient(to top, var(--md-sys-color-surface-container) 78%, transparent);
 }
 
 .wizard-proximo,

@@ -136,12 +136,14 @@
         $('cv-nao-alcool').checked = !!salvo?.naoBebeAlcool;
         ajustarAlcool();
         $('cv-form-erro').hidden = true;
+        limparErroDoCampo('cv-nome', 'cv-nome-erro');
+        limparErroDoCampo(null, 'cv-tipo-erro');
         mostrar('cv-evento', 'cv-form');
     }
 
     function mostrarStatus(status, nome, andamento) {
         const textos = {
-            pendente: ['check_circle', 'cv-ok', 'Resposta enviada!', 'Pronto, a sua parte está feita. O anfitrião confirma no app dele. Pode fechar esta página.'],
+            pendente: ['check_circle', 'cv-ok', 'Resposta enviada!', 'Falta só o anfitrião confirmar a sua presença, no app dele. Pode fechar esta página e voltar a este link depois para ver.'],
             aprovado: ['check_circle', 'cv-ok', 'Presença confirmada!', `Te vemos no churrasco, ${nome}.`],
             recusado: ['info', 'cv-neutro', 'Sua presença não foi confirmada', 'O anfitrião não aceitou esta resposta. Se foi engano, é só falar com ele.']
         };
@@ -151,7 +153,7 @@
         $('cv-status-titulo').textContent = titulo;
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';
-        $('cv-corrigir').textContent = status === 'recusado' ? 'Responder de novo' : 'Corrigir minha resposta';
+        $('cv-corrigir').textContent = status === 'recusado' ? 'Responder de novo' : 'Corrigir meu nome ou tipo';
         $('cv-agenda').hidden = status === 'recusado' || !dadosDaAgenda();
         const levando = (salvo?.leva || []);
         $('cv-status-leva').hidden = status === 'recusado' || levando.length === 0;
@@ -260,11 +262,10 @@
         return chave.slice(chave.indexOf('|') + 1);
     }
 
-    const ROTULOS_MODO = ['Receber de volta', 'Por minha conta', 'Abater da minha parte'];
-    const DICAS_MODO = [
-        'Você pagou este item e o gasto entra na conta de todos. O que passar da sua parte, o anfitrião devolve para você.',
-        'Você não cobra nada por este item. Ele sai da conta e todo mundo paga um pouco menos.',
-        'O gasto só desconta da sua parte. Se passar dela, você não recebe a diferença: ela baixa a parte dos outros.'
+    const OPCOES_MODO = [
+        { titulo: 'Comprei e quero receber de volta', dica: 'Você pagou este item e o gasto entra na conta de todos. O que passar da sua parte, o anfitrião devolve para você.' },
+        { titulo: 'É presente meu, ninguém paga', dica: 'Você não cobra nada por este item. Ele sai da conta e todo mundo paga um pouco menos.' },
+        { titulo: 'Descontar só da minha parte', dica: 'O gasto só desconta da sua parte. Se passar dela, você não recebe a diferença: ela baixa a parte dos outros.' }
     ];
 
     // Como cada item marcado entra na conta; a escolha de um item desmarcado fica guardada, mas não é enviada.
@@ -301,7 +302,7 @@
             modos.className = 'cv-segmentado cv-modos';
             modos.setAttribute('role', 'radiogroup');
             modos.setAttribute('aria-label', `Como acertar o gasto com ${nomeDaChave(chave)}`);
-            ROTULOS_MODO.forEach((rotulo, modo) => {
+            OPCOES_MODO.forEach(({ titulo, dica }, modo) => {
                 const label = document.createElement('label');
                 const radio = document.createElement('input');
                 radio.type = 'radio';
@@ -315,18 +316,16 @@
                     if (campo) campo.focus({ preventScroll: true });
                 });
                 const texto = document.createElement('span');
-                texto.textContent = rotulo;
+                const forte = document.createElement('strong');
+                forte.textContent = titulo;
+                const pequeno = document.createElement('small');
+                pequeno.textContent = dica;
+                texto.append(forte, pequeno);
                 label.append(radio, texto);
                 modos.appendChild(label);
             });
             bloco.append(nome, modos);
 
-            if (estado.modo !== null) {
-                const dica = document.createElement('p');
-                dica.className = 'cv-nota';
-                dica.textContent = DICAS_MODO[estado.modo];
-                bloco.appendChild(dica);
-            }
             if (estado.modo === 0 || estado.modo === 2) {
                 const campo = document.createElement('div');
                 campo.className = 'cv-custo';
@@ -517,7 +516,14 @@
                 await consultarAndamento(false);
                 return;
             }
-            pagamento = { ...dados, valor: aPagar ? emCentavosPag(meu.devido) / 100 : 0, aReceber: aReceber ? emCentavosPag(meu.aReceber) / 100 : 0 };
+            const andamento = await chamar(`/convidados/${encodeURIComponent(salvo.id)}`).catch(() => null);
+            pagamento = {
+                ...dados,
+                valor: aPagar ? emCentavosPag(meu.devido) / 100 : 0,
+                aReceber: aReceber ? emCentavosPag(meu.aReceber) / 100 : 0,
+                origem: textoOrigemDoValor(meu, dinheiro),
+                pendente: andamento?.status === 'pendente'
+            };
             await desenharPagamento();
             mostrar('cv-evento', 'cv-pagamento');
         } catch (e) {
@@ -537,6 +543,9 @@
         $('cv-pag-titulo').textContent = aPagar ? 'Seu pagamento' : 'Você tem troco';
         $('cv-pag-valor').textContent = dinheiro(aPagar ? p.valor : p.aReceber);
         $('cv-pag-estimado').textContent = aPagar ? 'Valor estimado. Pode mudar se entrar mais gente.' : 'A receber do anfitrião pelo que você leva. Valor estimado.';
+        $('cv-pag-origem').hidden = !p.origem;
+        $('cv-pag-origem').textContent = p.origem;
+        $('cv-pag-previa').hidden = !p.pendente;
 
         const aviso = { informado: 'Você avisou que pagou. O anfitrião vai conferir.', confirmado: 'Pagamento confirmado pelo anfitrião. Obrigado!', negado: 'O anfitrião não encontrou o pagamento. Confira o valor e tente de novo.' }[p.status];
         $('cv-pag-aviso').hidden = !aviso || !aPagar;
@@ -637,8 +646,8 @@
         const erro = $('cv-form-erro');
         const nome = $('cv-nome').value.trim().replace(/\s+/g, ' ');
         const tipo = tipoSelecionado();
-        if (!nome) return falhar('Digite seu nome.');
-        if (tipo === null) return falhar('Escolha se você é homem, mulher ou criança.');
+        if (!nome) return erroNoCampo('cv-nome', 'cv-nome-erro', 'Digite seu nome.');
+        if (tipo === null) return erroNoCampo(null, 'cv-tipo-erro', 'Escolha se você é homem, mulher ou criança.');
 
         const dados = {
             id: salvo?.id,
@@ -661,6 +670,20 @@
         }
     }
 
+    function erroNoCampo(campoId, erroId, texto) {
+        $(erroId).textContent = texto;
+        $(erroId).hidden = false;
+        if (campoId) {
+            $(campoId).setAttribute('aria-invalid', 'true');
+            $(campoId).focus();
+        }
+    }
+
+    function limparErroDoCampo(campoId, erroId) {
+        $(erroId).hidden = true;
+        if (campoId) $(campoId).removeAttribute('aria-invalid');
+    }
+
     function falhar(texto) {
         const erro = $('cv-form-erro');
         erro.textContent = texto;
@@ -677,6 +700,8 @@
 
         $('cv-form').addEventListener('submit', enviar);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', ajustarAlcool));
+        $('cv-nome').addEventListener('input', () => limparErroDoCampo('cv-nome', 'cv-nome-erro'));
+        document.querySelectorAll('input[name="cv-tipo"]').forEach(r => r.addEventListener('change', () => limparErroDoCampo(null, 'cv-tipo-erro')));
         $('cv-corrigir').addEventListener('click', abrirFormulario);
         $('cv-editar-leva').addEventListener('click', abrirLeva);
         $('cv-agenda-botao').addEventListener('click', () => adicionarNaAgenda(false));

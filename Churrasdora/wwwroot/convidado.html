@@ -22,7 +22,6 @@
                 <span class="material-symbols-outlined cv-logo" aria-hidden="true">outdoor_grill</span>
                 <span>Churrasdora</span>
             </a>
-            <a class="cv-app-link" href="baixar.html" target="_blank" rel="noopener">Abrir o app <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
         </header>
 
         <section id="cv-carregando" class="cv-card cv-centro" aria-live="polite">
@@ -54,6 +53,7 @@
             <div class="cv-grupo">
                 <label class="cv-campo" for="cv-nome">Seu nome</label>
                 <input type="text" id="cv-nome" maxlength="60" autocomplete="name">
+                <p id="cv-nome-erro" class="cv-erro" role="alert" hidden></p>
             </div>
 
             <fieldset class="cv-grupo">
@@ -63,6 +63,7 @@
                     <label><input type="radio" name="cv-tipo" value="1"><span>Mulher</span></label>
                     <label><input type="radio" name="cv-tipo" value="2"><span>Criança</span></label>
                 </div>
+                <p id="cv-tipo-erro" class="cv-erro" role="alert" hidden></p>
             </fieldset>
 
             <div class="cv-grupo">
@@ -87,19 +88,21 @@
 
         <section id="cv-leva" class="cv-card" hidden>
             <h2>O que você vai levar?</h2>
-            <p class="cv-nota">Opcional. Marque o que você vai trazer e diga como quer acertar o gasto.</p>
+            <p class="cv-nota">Opcional. Se for trazer algo, marque abaixo e diga como quer acertar o gasto.</p>
+            <button type="button" id="cv-leva-pular" class="cv-botao cv-botao-sec">Não vou levar nada</button>
             <div id="cv-leva-lista" class="cv-leva-lista"></div>
             <div id="cv-leva-detalhes" class="cv-leva-detalhes"></div>
             <p id="cv-leva-erro" class="cv-erro" role="alert" hidden></p>
             <button type="button" id="cv-leva-salvar" class="cv-botao">Salvar</button>
-            <button type="button" id="cv-leva-pular" class="cv-botao cv-botao-sec">Não vou levar nada</button>
         </section>
 
         <section id="cv-pagamento" class="cv-card cv-centro" hidden>
             <span class="material-symbols-outlined cv-status-icone cv-ok" aria-hidden="true">payments</span>
             <h2 id="cv-pag-titulo">Seu pagamento</h2>
             <p id="cv-pag-valor" class="cv-valor"></p>
+            <p id="cv-pag-origem" class="cv-nota" hidden></p>
             <p id="cv-pag-estimado" class="cv-nota">Valor estimado. Pode mudar se entrar mais gente.</p>
+            <p id="cv-pag-previa" class="cv-nota cv-aviso" hidden>Isso é só uma prévia: o anfitrião ainda vai confirmar a sua presença.</p>
             <p id="cv-pag-aviso" class="cv-nota cv-aviso" hidden></p>
             <div id="cv-pag-pix" class="cv-pix" hidden>
                 <canvas id="cv-pag-qr" class="cv-qr" aria-label="QR Code do Pix"></canvas>
@@ -139,6 +142,7 @@
         </aside>
     </main>
     <script src="divisao.js?v=1.0.0"></script>
+    <script src="divisao-textos.js?v=1.0.2"></script>
     <script src="pixbr.js?v=1.0.0"></script>
     <script src="convidado.js?v=1.7.1"></script>
 </body>

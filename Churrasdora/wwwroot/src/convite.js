@@ -202,7 +202,7 @@ function htmlBlocoConvite(churrascoId) {
             ${estado.token && estado.menuAberto ? `
             <div class="convite-acoes">
                 <button type="button" class="btn secondary-btn convite-sec convite-personalizar" onclick="abrirPersonalizarConvite('${churrascoId}')">
-                    <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar o que o convidado vê
+                    <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar link
                 </button>
                 <button type="button" class="btn secondary-btn convite-sec" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">
                     <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Gerar novo link

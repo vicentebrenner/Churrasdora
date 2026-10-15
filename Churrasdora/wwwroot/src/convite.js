@@ -341,8 +341,8 @@ async function abrirPersonalizarConvite(churrascoId) {
     personalizandoConvite = churrascoId;
     estado.mostrarFalta = false;
     desenharPersonalizarConvite();
-    document.getElementById('convite-personalizar-corpo').scrollTop = 0;
     document.getElementById('convite-personalizar-modal').classList.add('active');
+    document.getElementById('convite-personalizar-corpo').scrollTop = 0;
 }
 
 function fecharPersonalizarConvite() {

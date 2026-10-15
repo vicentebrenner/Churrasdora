@@ -7059,13 +7059,15 @@ body.light-theme .pix-qr-cor {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.btn-mapa-local .material-symbols-outlined {
-    font-size: 24px;
-    font-variation-settings: 'FILL' 0, 'wght' 500;
+.btn-mapa-local svg {
+    display: block;
+    opacity: 0.7;
 }
 
-.btn-mapa-local.marcado .material-symbols-outlined {
-    font-variation-settings: 'FILL' 1, 'wght' 500;
+.btn-mapa-local:hover svg,
+.btn-mapa-local:focus-visible svg,
+.btn-mapa-local.marcado svg {
+    opacity: 1;
 }
 
 .btn-mapa-local:hover,

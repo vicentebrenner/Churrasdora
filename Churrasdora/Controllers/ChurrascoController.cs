@@ -101,6 +101,11 @@ namespace Churrasdora.Controllers
         private static bool DuracaoValida(int? horas) =>
             horas == null || (horas >= CalculadoraService.DuracaoMinimaHoras && horas <= CalculadoraService.DuracaoMaximaHoras);
 
+        private const int LimiteLocalEvento = 120;
+        private static readonly string LocalInvalidoMensagem = $"O local pode ter no máximo {LimiteLocalEvento} caracteres.";
+
+        private static bool LocalValido(string? local) => local == null || local.Length <= LimiteLocalEvento;
+
         private const string LocalizacaoInvalidaMensagem = "O ponto marcado no mapa é inválido.";
 
         // Os dois juntos ou nenhum; dentro dos limites do planeta.
@@ -157,6 +162,11 @@ namespace Churrasdora.Controllers
                 if (!DuracaoValida(request.DuracaoHoras))
                 {
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
+                if (!LocalValido(request.LocalEvento))
+                {
+                    return BadRequest(new { mensagem = LocalInvalidoMensagem });
                 }
 
                 if (!LocalizacaoValida(request.Latitude, request.Longitude))
@@ -265,6 +275,11 @@ namespace Churrasdora.Controllers
                 if (!DuracaoValida(request.DuracaoHoras))
                 {
                     return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+                }
+
+                if (!LocalValido(request.LocalEvento))
+                {
+                    return BadRequest(new { mensagem = LocalInvalidoMensagem });
                 }
 
                 if (!LocalizacaoValida(request.Latitude, request.Longitude))

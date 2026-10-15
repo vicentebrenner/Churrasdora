@@ -115,8 +115,8 @@ async function preencherEnderecoDoPonto(ponto) {
     const endereco = await buscarEnderecoDoPonto(ponto);
     const mesmoPonto = pontoLocal?.latitude === ponto.latitude && pontoLocal?.longitude === ponto.longitude;
     if (!endereco || !mesmoPonto || !campoAceitaEndereco(campo.value, enderecoAutomatico)) return;
-    campo.value = endereco;
-    enderecoAutomatico = endereco;
+    campo.value = textoDoLocal(endereco);
+    enderecoAutomatico = campo.value;
 }
 
 function desenharPinoDoPonto() {
@@ -301,9 +301,9 @@ function escolherLugarDoMapa(indice) {
     const lugar = lugaresMapa[indice];
     if (!lugar) return;
     const campo = document.getElementById('localEvento');
-    campo.value = lugar.nome;
-    enderecoAutomatico = lugar.nome;
-    ultimaConsultaDoMapa = consultaDeLugar(lugar.nome);
+    campo.value = textoDoLocal(lugar.nome);
+    enderecoAutomatico = campo.value;
+    ultimaConsultaDoMapa = consultaDeLugar(campo.value);
     limparSugestoesDoMapa();
     marcarPontoNoMapa(lugar.latitude, lugar.longitude, true, false);
 }

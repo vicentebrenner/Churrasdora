@@ -1145,7 +1145,7 @@ function editarChurrasco(id) {
     document.getElementById('churrasco-form').classList.add('modo-edicao');
     atualizarTituloTela('calculator-section');
     document.getElementById('nomeEvento').value = churras.nomeEvento;
-    document.getElementById('localEvento').value = churras.localEvento || '';
+    document.getElementById('localEvento').value = textoDoLocal(churras.localEvento);
     definirPontoLocal(pontoDoChurrasco(churras));
     const dataEl = document.getElementById('dataEvento');
     if (churras.dataEvento) {

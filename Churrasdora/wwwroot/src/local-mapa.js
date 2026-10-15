@@ -3,6 +3,7 @@
 const LIMITE_SUGESTOES_MAPA = 5;
 const MINIMO_BUSCA_MAPA = 3;
 const MAXIMO_BUSCA_MAPA = 120;
+const LIMITE_LOCAL_EVENTO = 120;
 
 function consultaDeLugar(texto) {
     return String(texto ?? '').replace(/\s+/g, ' ').trim();
@@ -16,6 +17,13 @@ function podeBuscarLugar(texto, ultimaConsulta = '') {
 // O servidor aceita no máximo 120 caracteres na busca, e o nome de uma sugestão escolhida pode ser maior.
 function consultaParaBuscar(texto) {
     return consultaDeLugar(texto).slice(0, MAXIMO_BUSCA_MAPA);
+}
+
+// O campo Local aceita 120 caracteres (o servidor também): endereço do mapa ou churrasco antigo mais longo é cortado, sem partir um emoji ao meio.
+function textoDoLocal(texto) {
+    let cortado = String(texto ?? '').slice(0, LIMITE_LOCAL_EVENTO);
+    if (/[\uD800-\uDBFF]$/.test(cortado)) cortado = cortado.slice(0, -1);
+    return cortado.trimEnd();
 }
 
 function lugaresParaSugerir(lugares, limite = LIMITE_SUGESTOES_MAPA) {

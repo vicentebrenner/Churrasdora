@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'local-mapa.js'), 'utf8'), contexto);
-const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, LIMITE_SUGESTOES_MAPA } =
-    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, LIMITE_SUGESTOES_MAPA })', contexto);
+const { consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, textoDoLocal, LIMITE_LOCAL_EVENTO, LIMITE_SUGESTOES_MAPA } =
+    vm.runInContext('({ consultaDeLugar, podeBuscarLugar, lugaresParaSugerir, campoAceitaEndereco, acaoDoBotaoDoMapa, consultaParaBuscar, textoDoLocal, LIMITE_LOCAL_EVENTO, LIMITE_SUGESTOES_MAPA })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const lugar = (nome, latitude = -30.1, longitude = -51.2) => ({ nome, latitude, longitude });
@@ -67,6 +67,29 @@ test('sugestões: nome que não é texto é ignorado e limite zero ou negativo n
 test('consulta cortada: o nome longo de uma sugestão nunca passa de 120 para o servidor', () => {
     assert.equal(consultaParaBuscar('a'.repeat(160)).length, 120);
     assert.equal(consultaParaBuscar('  Rua   A  '), 'Rua A');
+});
+
+test('texto do local: o limite é 120, o mesmo do servidor', () => {
+    assert.equal(LIMITE_LOCAL_EVENTO, 120);
+});
+
+test('texto do local: endereço longo do mapa é cortado em 120 e sem espaço sobrando no fim', () => {
+    assert.equal(textoDoLocal('a'.repeat(160)).length, 120);
+    assert.equal(textoDoLocal('a'.repeat(119) + ' ' + 'b'.repeat(40)), 'a'.repeat(119));
+});
+
+test('texto do local: o que já cabe fica igual (inclusive espaços do meio) e vazio continua vazio', () => {
+    assert.equal(textoDoLocal('Rua  A, 10'), 'Rua  A, 10');
+    assert.equal(textoDoLocal('a'.repeat(120)), 'a'.repeat(120));
+    assert.equal(textoDoLocal(''), '');
+    assert.equal(textoDoLocal(null), '');
+    assert.equal(textoDoLocal(undefined), '');
+});
+
+test('texto do local: não corta no meio de um emoji (par substituto)', () => {
+    const cortado = textoDoLocal('a'.repeat(119) + '🔥' + 'b');
+    assert.equal(cortado, 'a'.repeat(119));
+    assert.ok(cortado.length <= 120);
 });
 
 test('sugestões: ignora o que não tem nome ou ponto válido', () => {

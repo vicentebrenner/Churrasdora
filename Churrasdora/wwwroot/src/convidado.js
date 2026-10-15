@@ -121,9 +121,9 @@
         return marcado ? Number(marcado.value) : null;
     }
 
-    // O dono liga e desliga cada parte da página (Personalizar no app); sem a informação do servidor vale o padrão: só presença e as duas preferências.
+    // O dono liga e desliga cada parte da página (Personalizar no app); sem a informação do servidor vale o padrão: presença, as duas preferências e a agenda.
     function opcoes() {
-        return evento?.opcoes || { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: false };
+        return evento?.opcoes || { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: true };
     }
 
     function ajustarAlcool() {

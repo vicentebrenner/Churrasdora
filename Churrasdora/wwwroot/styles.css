@@ -7961,8 +7961,8 @@ body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .materia
     color: #B07A00;
 }
 
-.convite-selo-linha {
-    align-self: flex-start;
+.convite-card .convite-acoes .convite-personalizar {
+    grid-column: 1 / -1;
 }
 
 .convite-personalizar-corpo {
@@ -8089,4 +8089,24 @@ body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .materia
     gap: 8px;
     font-size: 13px;
     color: var(--md-sys-color-secondary-text);
+}
+
+@media (max-width: 480px) {
+    .convite-personalizar-corpo {
+        padding: 4px 20px 8px;
+        scrollbar-width: none;
+    }
+
+    .convite-personalizar-corpo::-webkit-scrollbar {
+        display: none;
+    }
+
+    .convite-opcao {
+        min-height: 48px;
+        padding: 6px 0;
+    }
+
+    .convite-grupo-titulo {
+        margin: 12px 0 0;
+    }
 }

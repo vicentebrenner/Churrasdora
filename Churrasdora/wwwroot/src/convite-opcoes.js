@@ -1,12 +1,12 @@
 // Regras puras do "Personalizar" do link do convidado (sem DOM), testadas em tests/convite-opcoes.test.js. Carrega antes de convite.js.
 
-// Ordem da lista no painel: primeiro as que já vêm ligadas, depois as opcionais. As chaves são as mesmas do servidor.
+// Ordem e grupos do painel: "perguntas" ficam junto com a presença, "extras" vêm depois. `padrao` é o valor de um link novo. As chaves são as mesmas do servidor.
 const OPCOES_DO_CONVITE = [
-    { chave: 'perguntaCarne', padrao: true, icone: 'eco', titulo: 'Perguntar se é vegetariano ou vegano', ajuda: 'Quem marcar não entra na conta da carne.' },
-    { chave: 'perguntaAlcool', padrao: true, icone: 'no_drinks', titulo: 'Perguntar se não bebe álcool', ajuda: 'Criança nunca é perguntada: já entra como quem não bebe.' },
-    { chave: 'leva', padrao: false, icone: 'shopping_basket', titulo: 'Escolher o que vai levar', ajuda: 'Cada um marca itens da lista de compras.', resumo: 'escolher o que levar' },
-    { chave: 'pagamento', padrao: false, icone: 'qr_code_2', titulo: 'Ver quanto pagar e o Pix', ajuda: 'Mostra o valor de cada um, o QR Code e o copia e cola.', resumo: 'ver quanto pagar e o Pix' },
-    { chave: 'agenda', padrao: false, icone: 'event', titulo: 'Adicionar à agenda', ajuda: 'Botão para salvar o churrasco no calendário.', resumo: 'adicionar à agenda' }
+    { chave: 'perguntaCarne', grupo: 'perguntas', padrao: true, icone: 'eco', titulo: 'Perguntar se é vegetariano', ajuda: 'Fica fora da conta da carne.' },
+    { chave: 'perguntaAlcool', grupo: 'perguntas', padrao: true, icone: 'no_drinks', titulo: 'Perguntar sobre álcool', ajuda: 'Criança já entra como quem não bebe.' },
+    { chave: 'leva', grupo: 'extras', padrao: false, icone: 'shopping_basket', titulo: 'Escolher o que vai levar', ajuda: 'Cada um marca itens da lista.', resumo: 'escolher o que levar' },
+    { chave: 'pagamento', grupo: 'extras', padrao: false, icone: 'qr_code_2', titulo: 'Ver quanto pagar e o Pix', ajuda: 'Valor, QR Code e copia e cola.', resumo: 'ver quanto pagar e o Pix' },
+    { chave: 'agenda', grupo: 'extras', padrao: true, icone: 'event', titulo: 'Adicionar à agenda', ajuda: 'Salvar o churrasco no calendário.', resumo: 'adicionar à agenda' }
 ];
 
 function opcoesDoConvite(bruto) {

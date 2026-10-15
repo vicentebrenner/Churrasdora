@@ -12,6 +12,6 @@ namespace Churrasdora.Business.Enums
         Leva = 4,
         Pagamento = 8,
         Agenda = 16,
-        Padrao = PerguntaCarne | PerguntaAlcool
+        Padrao = PerguntaCarne | PerguntaAlcool | Agenda
     }
 }

@@ -195,15 +195,15 @@ function htmlBlocoConvite(churrascoId) {
         <div class="convite-card">
             <div class="convite-cabeca">
                 <span class="convite-titulo">Chamar por link</span>
-                <button type="button" class="btn secondary-btn convite-sec" onclick="abrirPersonalizarConvite('${churrascoId}')">
-                    <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar
-                </button>
+                ${pendentes.length === 0 ? '' : `<span class="convite-selo">${pendentes.length} para aprovar</span>`}
             </div>
-            ${pendentes.length === 0 ? '' : `<span class="convite-selo convite-selo-linha">${pendentes.length} para aprovar</span>`}
             <p class="convite-ajuda">${escapeHtml(resumoDoConvite(estado.opcoes))}</p>
             ${htmlAcoesConvite(churrascoId, estado)}
             ${estado.token && estado.menuAberto ? `
             <div class="convite-acoes">
+                <button type="button" class="btn secondary-btn convite-sec convite-personalizar" onclick="abrirPersonalizarConvite('${churrascoId}')">
+                    <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar o que o convidado vê
+                </button>
                 <button type="button" class="btn secondary-btn convite-sec" onclick="abrirConfirmarConvite('novo', '${churrascoId}')">
                     <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Gerar novo link
                 </button>
@@ -315,15 +315,15 @@ function desenharPersonalizarConvite() {
             <span>${escapeHtml(falta.texto)}</span>
             <button type="button" class="btn secondary-btn convite-sec" onclick="resolverFaltaPagamento('${personalizandoConvite}', '${falta.motivo}')">${escapeHtml(falta.acao)}</button>
         </div>` : '';
-    const linhas = OPCOES_DO_CONVITE.filter(o => !o.padrao).map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado) + (o.chave === 'pagamento' ? avisoDoPagamento : '')).join('');
+    const linhas = OPCOES_DO_CONVITE.filter(o => o.grupo === 'extras').map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado) + (o.chave === 'pagamento' ? avisoDoPagamento : '')).join('');
     document.getElementById('convite-personalizar-corpo').innerHTML = `
         <div class="convite-opcao convite-opcao-fixa">
             <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-            <span class="convite-opcao-texto"><strong>Confirmar presença</strong><small>Nome e se é homem, mulher ou criança. Sempre aparece.</small></span>
+            <span class="convite-opcao-texto"><strong>Confirmar presença</strong><small>Nome e se é homem, mulher ou criança.</small></span>
             <span class="convite-sempre">Sempre</span>
         </div>
         <span class="convidado-bloco-titulo convite-grupo-titulo">Perguntas junto com a presença</span>
-        ${OPCOES_DO_CONVITE.filter(o => o.padrao).map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado)).join('')}
+        ${OPCOES_DO_CONVITE.filter(o => o.grupo === 'perguntas').map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado)).join('')}
         <span class="convidado-bloco-titulo convite-grupo-titulo">Extras (você escolhe)</span>
         ${linhas}`;
 }

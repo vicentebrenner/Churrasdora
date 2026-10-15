@@ -12,43 +12,63 @@ const { opcoesDoConvite, resumoDoConvite, faltaParaPagamento, OPCOES_DO_CONVITE 
     vm.runInContext('({ opcoesDoConvite, resumoDoConvite, faltaParaPagamento, OPCOES_DO_CONVITE })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
+const semExtras = { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: false };
 
-test('padrão do link: só a presença, com as duas perguntas de preferência ligadas', () => {
-    assert.deepEqual(puro(opcoesDoConvite(null)), { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: false });
+test('padrão do link: presença, as duas perguntas de preferência e a agenda ligadas; levar item e pagamento desligados', () => {
+    assert.deepEqual(puro(opcoesDoConvite(null)), { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: true });
     assert.deepEqual(puro(opcoesDoConvite(undefined)), puro(opcoesDoConvite({})));
 });
 
 test('opções do servidor: valores booleanos valem, o resto cai no padrão', () => {
     const o = puro(opcoesDoConvite({ perguntaCarne: false, leva: true, pagamento: 'sim', agenda: 1, extra: true }));
-    assert.deepEqual(o, { perguntaCarne: false, perguntaAlcool: true, leva: true, pagamento: false, agenda: false });
+    assert.deepEqual(o, { perguntaCarne: false, perguntaAlcool: true, leva: true, pagamento: false, agenda: true });
+});
+
+test('a agenda desligada pelo anfitrião continua desligada', () => {
+    assert.equal(opcoesDoConvite({ agenda: false }).agenda, false);
 });
 
 test('as chaves das opções são as cinco combinadas com o servidor', () => {
     assert.deepEqual(puro(OPCOES_DO_CONVITE.map(o => o.chave)), ['perguntaCarne', 'perguntaAlcool', 'leva', 'pagamento', 'agenda']);
 });
 
-test('as opções que vêm ligadas aparecem antes das opcionais, e só a presença não tem chave', () => {
-    const ligadasPorPadrao = OPCOES_DO_CONVITE.filter(o => o.padrao).map(o => o.chave);
-    assert.deepEqual(puro(ligadasPorPadrao), ['perguntaCarne', 'perguntaAlcool']);
+test('grupos do painel: as duas perguntas ficam junto com a presença, o resto nos extras', () => {
+    assert.deepEqual(puro(OPCOES_DO_CONVITE.filter(o => o.grupo === 'perguntas').map(o => o.chave)), ['perguntaCarne', 'perguntaAlcool']);
+    assert.deepEqual(puro(OPCOES_DO_CONVITE.filter(o => o.grupo === 'extras').map(o => o.chave)), ['leva', 'pagamento', 'agenda']);
     OPCOES_DO_CONVITE.forEach(o => {
         assert.ok(o.titulo && o.ajuda && o.icone, o.chave);
     });
 });
 
-test('resumo: só presença quando nada opcional está ligado (as perguntas de preferência não entram)', () => {
-    assert.equal(resumoDoConvite(null), 'Os convidados só confirmam a presença.');
-    assert.equal(resumoDoConvite({ perguntaCarne: false, perguntaAlcool: false }), 'Os convidados só confirmam a presença.');
+test('só levar item e pagamento vêm desligados por padrão', () => {
+    assert.deepEqual(puro(OPCOES_DO_CONVITE.filter(o => !o.padrao).map(o => o.chave)), ['leva', 'pagamento']);
+});
+
+test('textos do painel curtos: o painel cabe sem rolar nos celulares comuns', () => {
+    OPCOES_DO_CONVITE.forEach(o => {
+        assert.ok(o.titulo.length <= 28, `${o.chave}: título com ${o.titulo.length}`);
+        assert.ok(o.ajuda.length <= 36, `${o.chave}: ajuda com ${o.ajuda.length}`);
+    });
+});
+
+test('resumo padrão: presença e agenda (as perguntas de preferência não entram)', () => {
+    assert.equal(resumoDoConvite(null), 'Os convidados vão confirmar a presença e adicionar à agenda.');
+});
+
+test('resumo: só presença quando tudo opcional está desligado', () => {
+    assert.equal(resumoDoConvite(semExtras), 'Os convidados só confirmam a presença.');
+    assert.equal(resumoDoConvite({ perguntaCarne: false, perguntaAlcool: false, agenda: false }), 'Os convidados só confirmam a presença.');
 });
 
 test('resumo: uma opção ligada', () => {
-    assert.equal(resumoDoConvite({ leva: true }), 'Os convidados vão confirmar a presença e escolher o que levar.');
-    assert.equal(resumoDoConvite({ pagamento: true }), 'Os convidados vão confirmar a presença e ver quanto pagar e o Pix.');
-    assert.equal(resumoDoConvite({ agenda: true }), 'Os convidados vão confirmar a presença e adicionar à agenda.');
+    assert.equal(resumoDoConvite({ ...semExtras, leva: true }), 'Os convidados vão confirmar a presença e escolher o que levar.');
+    assert.equal(resumoDoConvite({ ...semExtras, pagamento: true }), 'Os convidados vão confirmar a presença e ver quanto pagar e o Pix.');
+    assert.equal(resumoDoConvite({ ...semExtras, agenda: true }), 'Os convidados vão confirmar a presença e adicionar à agenda.');
 });
 
 test('resumo: duas e três opções ligadas, na mesma ordem da lista', () => {
-    assert.equal(resumoDoConvite({ leva: true, agenda: true }), 'Os convidados vão confirmar a presença, escolher o que levar e adicionar à agenda.');
-    assert.equal(resumoDoConvite({ leva: true, pagamento: true, agenda: true }),
+    assert.equal(resumoDoConvite({ ...semExtras, leva: true, agenda: true }), 'Os convidados vão confirmar a presença, escolher o que levar e adicionar à agenda.');
+    assert.equal(resumoDoConvite({ ...semExtras, leva: true, pagamento: true, agenda: true }),
         'Os convidados vão confirmar a presença, escolher o que levar, ver quanto pagar e o Pix e adicionar à agenda.');
 });
 

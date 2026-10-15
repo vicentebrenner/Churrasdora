@@ -62,6 +62,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// <summary>Guarda (ou, com null, desativa) o token do link; false se o churrasco não é do usuário.</summary>
         Task<bool> DefinirLinkAsync(Guid resultadoId, string userId, string? token);
 
+        /// <summary>Token e opções do link numa consulta só (a tela do dono carrega os dois juntos).</summary>
+        Task<(bool Existe, string? Token, OpcoesConvite Opcoes)> ObterConviteAsync(Guid resultadoId, string userId);
+
         /// <summary>O que o link mostra ao convidado; Existe = false se o churrasco não existe ou não é do usuário.</summary>
         Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId);
 

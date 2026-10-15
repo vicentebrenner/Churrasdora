@@ -53,8 +53,17 @@ function copiarTexto(texto, mensagem) {
     else alternativa();
 }
 
+// O convidado só vê o valor e o Pix se o anfitrião ligar isso no Personalizar do link: o aviso evita achar que cadastrar a chave já basta.
 function htmlPixDivisao(churras) {
-    return htmlPixCartao(churras);
+    const cartao = htmlPixCartao(churras);
+    if (!cartao) return '';
+    return `${cartao}
+        <div class="divisao-bloco pix-link-aviso">
+            <span>Os convidados só veem o Pix e quanto pagar se você ligar isso no link.</span>
+            <button type="button" class="btn secondary-btn convite-sec" onclick="abrirPersonalizarConvite('${churras.id}')">
+                <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar link
+            </button>
+        </div>`;
 }
 
 function htmlPixCartao(churras) {

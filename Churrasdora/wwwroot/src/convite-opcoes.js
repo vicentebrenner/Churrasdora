@@ -30,7 +30,7 @@ function resumoDoConvite(bruto) {
 
 // O que ainda falta para ligar "Ver quanto pagar e o Pix"; null quando já dá.
 function faltaParaPagamento({ dividirConta, temChave }) {
-    if (dividirConta !== true) return { motivo: 'dividir', texto: 'Antes, ligue "Dividir a conta" na aba Divisão.', acao: 'Ir para a Divisão' };
+    if (dividirConta !== true) return { motivo: 'dividir', texto: 'Antes, divida a conta entre os convidados na aba Divisão.', acao: 'Ir para a Divisão' };
     if (!temChave) return { motivo: 'chave', texto: 'Antes, cadastre a chave Pix deste churrasco.', acao: 'Adicionar chave Pix' };
     return null;
 }

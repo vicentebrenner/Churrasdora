@@ -37,6 +37,16 @@ namespace Churrasdora.Business.Repositorio
             return linhas > 0;
         }
 
+        public async Task<(bool Existe, string? Token, OpcoesConvite Opcoes)> ObterConviteAsync(Guid resultadoId, string userId)
+        {
+            var resultado = await _context.Resultados
+                .AsNoTracking()
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .Select(r => new { r.LinkConvidadoToken, r.ConviteOpcoes })
+                .FirstOrDefaultAsync();
+            return resultado == null ? (false, null, OpcoesConvite.Padrao) : (true, resultado.LinkConvidadoToken, resultado.ConviteOpcoes);
+        }
+
         public async Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId)
         {
             var resultado = await _context.Resultados

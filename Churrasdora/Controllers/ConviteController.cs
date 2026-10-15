@@ -62,12 +62,11 @@ namespace Churrasdora.Controllers
             try
             {
                 if (UserId == null) return NotFound(new { mensagem = NaoEncontrado });
-                var (existe, token) = await _convites.ObterLinkAsync(churrascoId, UserId);
+                var (existe, token, opcoes) = await _convites.ObterConviteAsync(churrascoId, UserId);
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
                 var pendentes = await _convites.ListarPendentesAsync(churrascoId);
                 var pagamentos = await _convites.ListarPagamentosParaConferirAsync(churrascoId);
-                var (_, opcoes) = await _convites.ObterOpcoesAsync(churrascoId, UserId);
                 return Ok(new { token, opcoes = ConviteOpcoesRegras.DtoDoDono(opcoes), pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
             }
             catch (Exception ex)

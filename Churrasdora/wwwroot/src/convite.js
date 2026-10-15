@@ -341,6 +341,7 @@ async function abrirPersonalizarConvite(churrascoId) {
     personalizandoConvite = churrascoId;
     estado.mostrarFalta = false;
     desenharPersonalizarConvite();
+    document.getElementById('convite-personalizar-corpo').scrollTop = 0;
     document.getElementById('convite-personalizar-modal').classList.add('active');
 }
 
@@ -391,7 +392,7 @@ function resolverFaltaPagamento(churrascoId, motivo) {
     if (!churras) return;
     if (motivo === 'dividir') {
         if (telaAtiva() !== 'divisao-section') abrirDivisao(churras, telaAtiva());
-        showToast('Escolha "Dividir a conta" aqui e depois ligue no Personalizar.');
+        showToast('Escolha dividir a conta entre os convidados e depois ligue no Personalizar.');
     } else {
         churrascoDivisaoAtual = churras;
         abrirPixChurrasco();

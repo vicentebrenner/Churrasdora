@@ -8081,3 +8081,12 @@ body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .materia
     font-size: 13px;
     font-weight: 600;
 }
+
+.pix-link-aviso {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--md-sys-color-secondary-text);
+}

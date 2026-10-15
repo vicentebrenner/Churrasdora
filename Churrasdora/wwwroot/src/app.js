@@ -112,6 +112,7 @@ const FECHAR_MODAL_POR_ID = {
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
+    'convite-personalizar-modal': () => fecharPersonalizarConvite(),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)

@@ -7029,10 +7029,6 @@ body.light-theme .pix-qr-cor {
     font-weight: 700;
 }
 
-.pix-publico-opcao {
-    margin-top: 0;
-}
-
 .campo-com-botao {
     position: relative;
 }
@@ -7963,4 +7959,125 @@ body.light-theme .pix-qr-cor {
 
 body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .material-symbols-outlined {
     color: #B07A00;
+}
+
+.convite-selo-linha {
+    align-self: flex-start;
+}
+
+.convite-personalizar-corpo {
+    padding-top: 8px;
+}
+
+.convite-opcao {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 0;
+    cursor: pointer;
+}
+
+.convite-opcao + .convite-opcao {
+    border-top: 1px solid var(--md-sys-color-outline);
+}
+
+.convite-opcao > .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 24px;
+    color: var(--md-sys-color-primary);
+}
+
+.convite-opcao-texto {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.convite-opcao-texto strong {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.convite-opcao-texto small {
+    font-size: 12px;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convite-opcao input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.convite-chave {
+    position: relative;
+    flex-shrink: 0;
+    width: 46px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.4);
+    transition: background 0.2s;
+}
+
+.convite-chave::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s;
+}
+
+.convite-opcao input:checked ~ .convite-chave {
+    background: var(--md-sys-color-primary);
+}
+
+.convite-opcao input:checked ~ .convite-chave::after {
+    transform: translateX(18px);
+}
+
+.convite-opcao input:focus-visible ~ .convite-chave {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.convite-opcao input:disabled ~ .convite-chave {
+    opacity: 0.6;
+}
+
+.convite-opcao-fixa {
+    cursor: default;
+}
+
+.convite-sempre {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-secondary-text);
+}
+
+.convite-grupo-titulo {
+    margin: 18px 0 2px;
+}
+
+.convite-opcao-falta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 8px 36px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--md-sys-color-primary-container);
+    font-size: 13px;
+    font-weight: 600;
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 
 namespace Churrasdora.Interfaces.Repositorio
@@ -18,6 +19,7 @@ namespace Churrasdora.Interfaces.Repositorio
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
         public bool? DividirConta { get; set; }
+        public OpcoesConvite Opcoes { get; set; } = OpcoesConvite.Padrao;
     }
 
     public class ItemConta
@@ -59,6 +61,11 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>Guarda (ou, com null, desativa) o token do link; false se o churrasco não é do usuário.</summary>
         Task<bool> DefinirLinkAsync(Guid resultadoId, string userId, string? token);
+
+        /// <summary>O que o link mostra ao convidado; Existe = false se o churrasco não existe ou não é do usuário.</summary>
+        Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId);
+
+        Task<bool> DefinirOpcoesAsync(Guid resultadoId, string userId, OpcoesConvite opcoes);
 
         Task<EventoPublico?> ObterEventoPorTokenAsync(string token);
 

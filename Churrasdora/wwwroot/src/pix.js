@@ -53,37 +53,8 @@ function copiarTexto(texto, mensagem) {
     else alternativa();
 }
 
-// Interruptor "Mostrar o Pix na página do convidado": sem chave, tentar ligar abre o fluxo de adicionar chave.
-function htmlPixPublico(churras) {
-    const ligado = !!churras.pixPublico && !!chaveEfetivaDoChurrasco(churras);
-    return `
-        <label class="convidado-opcao pix-publico-opcao">
-            <input type="checkbox" ${ligado ? 'checked' : ''} onchange="alternarPixPublico(this)">
-            <span>Mostrar o Pix na página do convidado</span>
-        </label>`;
-}
-
-async function alternarPixPublico(caixa) {
-    const churras = churrascoDivisaoAtual;
-    const ativo = caixa.checked;
-    if (ativo && !chaveEfetivaDoChurrasco(churras)) {
-        caixa.checked = false;
-        abrirPixChurrasco();
-        return;
-    }
-    const anterior = !!churras.pixPublico;
-    atualizarChurrascoNaMemoria({ id: churras.id, pixPublico: ativo });
-    try {
-        await chamarApiChurrasco(`/${churras.id}/pix-publico`, 'PUT', { ativo });
-    } catch (e) {
-        atualizarChurrascoNaMemoria({ id: churras.id, pixPublico: anterior });
-        showToast(e.message, 'error');
-    }
-}
-
 function htmlPixDivisao(churras) {
-    const cartao = htmlPixCartao(churras);
-    return cartao ? `${cartao}<div class="divisao-bloco">${htmlPixPublico(churras)}</div>` : '';
+    return htmlPixCartao(churras);
 }
 
 function htmlPixCartao(churras) {

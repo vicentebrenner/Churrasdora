@@ -702,6 +702,9 @@ namespace Churrasdora.Migrations
                     b.Property<Guid>("ConvidadosId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("ConviteOpcoes")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 

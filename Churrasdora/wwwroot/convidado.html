@@ -56,8 +56,9 @@
                 <p id="cv-nome-erro" class="cv-erro" role="alert" hidden></p>
             </div>
 
-            <fieldset class="cv-grupo" aria-describedby="cv-tipo-erro">
+            <fieldset class="cv-grupo" aria-describedby="cv-tipo-ajuda cv-tipo-erro">
                 <legend class="cv-campo">Você é</legend>
+                <p id="cv-tipo-ajuda" class="cv-nota">Com a sua resposta, o anfitrião calcula quanta carne comprar para você.</p>
                 <div class="cv-segmentado">
                     <label><input type="radio" name="cv-tipo" value="0"><span>Homem</span></label>
                     <label><input type="radio" name="cv-tipo" value="1"><span>Mulher</span></label>
@@ -66,9 +67,9 @@
                 <p id="cv-tipo-erro" class="cv-erro" role="alert" hidden></p>
             </fieldset>
 
-            <div class="cv-grupo">
+            <div class="cv-grupo" id="cv-preferencias">
                 <span class="cv-campo">Preferências</span>
-                <label class="cv-opcao">
+                <label class="cv-opcao" id="cv-opcao-carne">
                     <span class="material-symbols-outlined" aria-hidden="true">eco</span>
                     <span class="cv-opcao-texto">Sou vegetariano / vegano</span>
                     <input type="checkbox" id="cv-nao-carne" role="switch">
@@ -144,6 +145,6 @@
     <script src="divisao.js?v=1.0.1"></script>
     <script src="divisao-textos.js?v=1.0.13"></script>
     <script src="pixbr.js?v=1.0.0"></script>
-    <script src="convidado.js?v=1.8.3"></script>
+    <script src="convidado.js?v=1.8.4"></script>
 </body>
 </html>

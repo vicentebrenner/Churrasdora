@@ -44,6 +44,10 @@ namespace Churrasdora.Business.Models
         [JsonIgnore]
         public string? LinkConvidadoToken { get; set; }
 
+        // O que a página do convidado mostra (bits de OpcoesConvite). Fica fora do JSON: só os endpoints do convite devolvem.
+        [JsonIgnore]
+        public OpcoesConvite ConviteOpcoes { get; set; } = OpcoesConvite.Padrao;
+
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango

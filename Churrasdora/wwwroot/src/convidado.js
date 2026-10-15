@@ -121,10 +121,17 @@
         return marcado ? Number(marcado.value) : null;
     }
 
+    // O dono liga e desliga cada parte da página (Personalizar no app); sem a informação do servidor vale o padrão: só presença e as duas preferências.
+    function opcoes() {
+        return evento?.opcoes || { perguntaCarne: true, perguntaAlcool: true, leva: false, pagamento: false, agenda: false };
+    }
+
     function ajustarAlcool() {
         const crianca = tipoSelecionado() === 2;
-        $('cv-opcao-alcool').hidden = crianca;
+        $('cv-opcao-alcool').hidden = crianca || !opcoes().perguntaAlcool;
         if (crianca) $('cv-nao-alcool').checked = false;
+        $('cv-opcao-carne').hidden = !opcoes().perguntaCarne;
+        $('cv-preferencias').hidden = $('cv-opcao-carne').hidden && $('cv-opcao-alcool').hidden;
     }
 
     function abrirFormulario() {
@@ -154,11 +161,11 @@
         $('cv-status-texto').textContent = texto;
         $('cv-corrigir').hidden = status === 'aprovado';
         $('cv-corrigir').textContent = status === 'recusado' ? 'Responder de novo' : 'Corrigir meu nome ou tipo';
-        $('cv-agenda').hidden = status === 'recusado' || !dadosDaAgenda();
-        const levando = (salvo?.leva || []);
+        $('cv-agenda').hidden = status === 'recusado' || !opcoes().agenda || !dadosDaAgenda();
+        const levando = opcoes().leva ? (salvo?.leva || []) : [];
         $('cv-status-leva').hidden = status === 'recusado' || levando.length === 0;
         $('cv-status-leva').textContent = levando.length ? `Você vai levar: ${levando.join(', ')}` : '';
-        $('cv-editar-leva').hidden = status === 'recusado';
+        $('cv-editar-leva').hidden = status === 'recusado' || !opcoes().leva;
         $('cv-editar-leva').textContent = levando.length ? 'Mudar o que vou levar' : 'Escolher o que vou levar';
         const textoPagamento = {
             informado: 'Você avisou que pagou. O anfitrião vai conferir.',
@@ -427,6 +434,17 @@
     }
 
     // Tela 2: o que a pessoa vai levar. Sem itens na lista de compras, vai direto para o status.
+    // Depois da presença: levar item e pagamento só entram se o dono ligou; senão vai direto para a tela de status.
+    async function seguirParaPagamento() {
+        if (opcoes().pagamento) await abrirPagamento();
+        else await consultarAndamento(false);
+    }
+
+    async function seguirDepoisDaPresenca() {
+        if (opcoes().leva) await abrirLeva();
+        else await seguirParaPagamento();
+    }
+
     async function abrirLeva() {
         if (!salvo) return;
         try {
@@ -434,7 +452,7 @@
             itensDaLeva = resposta.itens || [];
             itensNoServidor = (resposta.levo || []).length;
             if (itensDaLeva.length === 0) {
-                await abrirPagamento();
+                await seguirParaPagamento();
                 return;
             }
             montarLeva(itensDaLeva, resposta.levo || [], resposta.detalhes || []);
@@ -513,6 +531,10 @@
 
     async function abrirPagamento() {
         if (!salvo) return;
+        if (!opcoes().pagamento) {
+            await consultarAndamento(false);
+            return;
+        }
         try {
             const pedidoAndamento = chamar(`/convidados/${encodeURIComponent(salvo.id)}`).catch(() => null);
             const dados = await chamar(`/convidados/${encodeURIComponent(salvo.id)}/pagamento`);
@@ -670,7 +692,7 @@
         try {
             const resposta = await chamar('/convidados', 'POST', dados);
             gravarSalvo({ id: resposta.id, nome, tipo, naoComeCarne: dados.naoComeCarne, naoBebeAlcool: dados.naoBebeAlcool, leva: salvo?.id === resposta.id ? salvo.leva : [] });
-            await abrirLeva();
+            await seguirDepoisDaPresenca();
         } catch (e) {
             falhar(e.message);
         } finally {

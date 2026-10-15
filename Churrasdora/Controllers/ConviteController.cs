@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Business.Services;
 using Churrasdora.Interfaces.Repositorio;
@@ -66,12 +67,41 @@ namespace Churrasdora.Controllers
 
                 var pendentes = await _convites.ListarPendentesAsync(churrascoId);
                 var pagamentos = await _convites.ListarPagamentosParaConferirAsync(churrascoId);
-                return Ok(new { token, pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
+                var (_, opcoes) = await _convites.ObterOpcoesAsync(churrascoId, UserId);
+                return Ok(new { token, opcoes = ConviteOpcoesRegras.DtoDoDono(opcoes), pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erro ao carregar o convite do churrasco {Id}", churrascoId);
                 return StatusCode(500, new { mensagem = "Erro ao carregar o convite." });
+            }
+        }
+
+        // O que a página do convidado mostra. Campo ausente (nulo) mantém a opção como está.
+        [HttpPut("opcoes")]
+        [RequestSizeLimit(512)]
+        public async Task<IActionResult> DefinirOpcoes(Guid churrascoId, [FromBody] DadosOpcoesConvite dados)
+        {
+            try
+            {
+                if (UserId == null) return NotFound(new { mensagem = NaoEncontrado });
+                var (existe, atual) = await _convites.ObterOpcoesAsync(churrascoId, UserId);
+                if (!existe) return NotFound(new { mensagem = NaoEncontrado });
+
+                var novas = ConviteOpcoesRegras.Definir(atual, OpcoesConvite.PerguntaCarne, dados.PerguntaCarne);
+                novas = ConviteOpcoesRegras.Definir(novas, OpcoesConvite.PerguntaAlcool, dados.PerguntaAlcool);
+                novas = ConviteOpcoesRegras.Definir(novas, OpcoesConvite.Leva, dados.Leva);
+                novas = ConviteOpcoesRegras.Definir(novas, OpcoesConvite.Pagamento, dados.Pagamento);
+                novas = ConviteOpcoesRegras.Definir(novas, OpcoesConvite.Agenda, dados.Agenda);
+
+                if (!await _convites.DefinirOpcoesAsync(churrascoId, UserId, novas))
+                    return NotFound(new { mensagem = NaoEncontrado });
+                return Ok(new { opcoes = ConviteOpcoesRegras.DtoDoDono(novas) });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao salvar as opções do convite do churrasco {Id}", churrascoId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
 
@@ -262,6 +292,15 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
+    }
+
+    public class DadosOpcoesConvite
+    {
+        public bool? PerguntaCarne { get; set; }
+        public bool? PerguntaAlcool { get; set; }
+        public bool? Leva { get; set; }
+        public bool? Pagamento { get; set; }
+        public bool? Agenda { get; set; }
     }
 
     public class DadosConferirPagamento

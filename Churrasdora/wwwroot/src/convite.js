@@ -11,7 +11,7 @@ const LINHA_CONVITE_EXPORTACAO = '✅ Confirme sua presença: ';
 const convites = new Map();
 
 function conviteDe(churrascoId) {
-    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, pendentes: [], pagamentos: [], carregado: false, recusando: new Set(), conferindo: new Set(), menuAberto: false });
+    if (!convites.has(churrascoId)) convites.set(churrascoId, { token: null, opcoes: opcoesDoConvite(null), pendentes: [], pagamentos: [], carregado: false, recusando: new Set(), conferindo: new Set(), menuAberto: false, salvandoOpcoes: false, mostrarFalta: false });
     return convites.get(churrascoId);
 }
 
@@ -24,6 +24,7 @@ async function carregarConvite(churrascoId) {
     if (!resposta) return conviteDe(churrascoId);
     const estado = conviteDe(churrascoId);
     estado.token = resposta.token || null;
+    estado.opcoes = opcoesDoConvite(resposta.opcoes);
     if (!estado.token) estado.menuAberto = false;
     estado.pendentes = resposta.pendentes || [];
     estado.pagamentos = resposta.pagamentos || [];
@@ -125,7 +126,7 @@ function htmlPagamentosConvite(churrascoId) {
     const pagamentos = estado.pagamentos.filter(p => !estado.conferindo.has(p.id));
     if (pagamentos.length === 0) return '';
     const churras = churrascoDoConvite(churrascoId);
-    const pergunta = churras?.pixPublico && chaveEfetivaDoChurrasco(churras) ? 'Caiu o Pix?' : 'Recebeu?';
+    const pergunta = estado.opcoes.pagamento && churras && chaveEfetivaDoChurrasco(churras) ? 'Caiu o Pix?' : 'Recebeu?';
     return `
         <span class="convidado-bloco-titulo convite-pendentes-titulo">Avisos de pagamento (${pagamentos.length})</span>
         ${pagamentos.map(p => `
@@ -194,9 +195,12 @@ function htmlBlocoConvite(churrascoId) {
         <div class="convite-card">
             <div class="convite-cabeca">
                 <span class="convite-titulo">Chamar por link</span>
-                ${pendentes.length === 0 ? '' : `<span class="convite-selo">${pendentes.length} para aprovar</span>`}
+                <button type="button" class="btn secondary-btn convite-sec" onclick="abrirPersonalizarConvite('${churrascoId}')">
+                    <span class="material-symbols-outlined" aria-hidden="true">tune</span>Personalizar
+                </button>
             </div>
-            <p class="convite-ajuda">Cada um confirma a presença sozinho.</p>
+            ${pendentes.length === 0 ? '' : `<span class="convite-selo convite-selo-linha">${pendentes.length} para aprovar</span>`}
+            <p class="convite-ajuda">${escapeHtml(resumoDoConvite(estado.opcoes))}</p>
             ${htmlAcoesConvite(churrascoId, estado)}
             ${estado.token && estado.menuAberto ? `
             <div class="convite-acoes">
@@ -283,6 +287,115 @@ function recusarPendenteConvite(churrascoId, pendenteId) {
         5000,
         'person_off'
     );
+}
+
+let personalizandoConvite = null;
+
+function htmlOpcaoDoConvite(churrascoId, opcao, estado) {
+    return `
+        <label class="convite-opcao">
+            <span class="material-symbols-outlined" aria-hidden="true">${opcao.icone}</span>
+            <span class="convite-opcao-texto"><strong>${escapeHtml(opcao.titulo)}</strong><small>${escapeHtml(opcao.ajuda)}</small></span>
+            <input type="checkbox" role="switch" data-chave="${opcao.chave}" ${estado.opcoes[opcao.chave] ? 'checked' : ''} onchange="alternarOpcaoDoConvite('${churrascoId}', '${opcao.chave}', this)">
+            <span class="convite-chave" aria-hidden="true"></span>
+        </label>`;
+}
+
+function faltaPagamentoDoConvite(churrascoId) {
+    const churras = churrascoDoConvite(churrascoId);
+    return faltaParaPagamento({ dividirConta: churras?.dividirConta, temChave: !!(churras && chaveEfetivaDoChurrasco(churras)) });
+}
+
+function desenharPersonalizarConvite() {
+    if (!personalizandoConvite) return;
+    const estado = conviteDe(personalizandoConvite);
+    const falta = estado.mostrarFalta && !estado.opcoes.pagamento ? faltaPagamentoDoConvite(personalizandoConvite) : null;
+    const avisoDoPagamento = falta ? `
+        <div class="convite-opcao-falta" role="alert">
+            <span>${escapeHtml(falta.texto)}</span>
+            <button type="button" class="btn secondary-btn convite-sec" onclick="resolverFaltaPagamento('${personalizandoConvite}', '${falta.motivo}')">${escapeHtml(falta.acao)}</button>
+        </div>` : '';
+    const linhas = OPCOES_DO_CONVITE.filter(o => !o.padrao).map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado) + (o.chave === 'pagamento' ? avisoDoPagamento : '')).join('');
+    document.getElementById('convite-personalizar-corpo').innerHTML = `
+        <div class="convite-opcao convite-opcao-fixa">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            <span class="convite-opcao-texto"><strong>Confirmar presença</strong><small>Nome e se é homem, mulher ou criança. Sempre aparece.</small></span>
+            <span class="convite-sempre">Sempre</span>
+        </div>
+        <span class="convidado-bloco-titulo convite-grupo-titulo">Perguntas junto com a presença</span>
+        ${OPCOES_DO_CONVITE.filter(o => o.padrao).map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado)).join('')}
+        <span class="convidado-bloco-titulo convite-grupo-titulo">Extras (você escolhe)</span>
+        ${linhas}`;
+}
+
+async function abrirPersonalizarConvite(churrascoId) {
+    const estado = conviteDe(churrascoId);
+    if (!estado.carregado) {
+        try {
+            await carregarConvite(churrascoId);
+        } catch (e) {
+            showToast(e.message, 'error');
+            return;
+        }
+    }
+    personalizandoConvite = churrascoId;
+    estado.mostrarFalta = false;
+    desenharPersonalizarConvite();
+    document.getElementById('convite-personalizar-modal').classList.add('active');
+}
+
+function fecharPersonalizarConvite() {
+    personalizandoConvite = null;
+    document.getElementById('convite-personalizar-modal').classList.remove('active');
+}
+
+async function alternarOpcaoDoConvite(churrascoId, chave, caixa) {
+    const estado = conviteDe(churrascoId);
+    const ligar = caixa.checked;
+    if (estado.salvandoOpcoes) {
+        caixa.checked = !ligar;
+        return;
+    }
+    if (chave === 'pagamento' && ligar && faltaPagamentoDoConvite(churrascoId)) {
+        estado.mostrarFalta = true;
+        desenharPersonalizarConvite();
+        document.querySelector('#convite-personalizar-corpo .convite-opcao-falta')?.scrollIntoView({ block: 'nearest' });
+        return;
+    }
+
+    const anterior = estado.opcoes;
+    const caixas = document.querySelectorAll('#convite-personalizar-corpo input[type="checkbox"]');
+    estado.salvandoOpcoes = true;
+    caixas.forEach(c => { c.disabled = true; });
+    estado.opcoes = { ...anterior, [chave]: ligar };
+    estado.mostrarFalta = false;
+    atualizarTelasDoConvite(churrascoId);
+    try {
+        const resposta = await chamarApiChurrasco(`/${churrascoId}/convite/opcoes`, 'PUT', estado.opcoes);
+        if (resposta?.opcoes) estado.opcoes = opcoesDoConvite(resposta.opcoes);
+    } catch (e) {
+        estado.opcoes = anterior;
+        caixa.checked = !ligar;
+        showToast(e.message, 'error');
+    }
+    estado.salvandoOpcoes = false;
+    caixas.forEach(c => { c.disabled = false; });
+    atualizarTelasDoConvite(churrascoId);
+    caixa.focus();
+}
+
+// O aviso "Antes, ligue a divisão / cadastre a chave" leva direto ao lugar de resolver.
+function resolverFaltaPagamento(churrascoId, motivo) {
+    const churras = churrascoDoConvite(churrascoId);
+    fecharPersonalizarConvite();
+    if (!churras) return;
+    if (motivo === 'dividir') {
+        if (telaAtiva() !== 'divisao-section') abrirDivisao(churras, telaAtiva());
+        showToast('Escolha "Dividir a conta" aqui e depois ligue no Personalizar.');
+    } else {
+        churrascoDivisaoAtual = churras;
+        abrirPixChurrasco();
+    }
 }
 
 let confirmandoConvite = null;

@@ -13,7 +13,7 @@ using Churrasdora.Interfaces.Repositorio;
 namespace Churrasdora.Controllers
 {
     // Página pública do convidado (sem login): o token do link é a única "credencial". Nunca devolve nome de outro
-    // convidado; a chave Pix só sai com o Pix público ligado pelo dono.
+    // convidado; levar item e pagamento (com a chave Pix) só funcionam se o dono ligou essas opções no Personalizar.
     [ApiController]
     [Route("api/publico/churrasco/{token}")]
     [AllowAnonymous]
@@ -24,6 +24,7 @@ namespace Churrasdora.Controllers
         public const int LimitePendentes = 50;
 
         private const string LinkInvalido = "Este link não está mais ativo. Peça um novo ao anfitrião.";
+        private const string OpcaoDesligada = "Esta opção não está ativa neste convite.";
 
         private readonly IConviteRepository _convites;
         private readonly IConvidadoNomeadoRepository _convidados;
@@ -110,7 +111,8 @@ namespace Churrasdora.Controllers
                     duracaoHoras = evento.DuracaoHoras,
                     localEvento = evento.LocalEvento,
                     latitude = evento.Latitude,
-                    longitude = evento.Longitude
+                    longitude = evento.Longitude,
+                    opcoes = ConviteOpcoesRegras.DtoPublico(evento.Opcoes, evento.DividirConta)
                 });
             }
             catch (Exception ex)
@@ -141,12 +143,16 @@ namespace Churrasdora.Controllers
                     if (anterior != null && anterior.Status == StatusConvidadoPendente.Pendente) existente = anterior;
                 }
 
+                // Pergunta que o dono desligou: a resposta enviada é ignorada (a que já estava guardada continua).
+                var perguntaCarne = ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.PerguntaCarne);
+                var perguntaAlcool = ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.PerguntaAlcool);
+
                 if (existente != null)
                 {
                     existente.Nome = nome;
                     existente.Tipo = dados.Tipo;
-                    existente.NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(dados.Tipo, dados.NaoBebeAlcool);
-                    existente.NaoComeCarne = dados.NaoComeCarne;
+                    existente.NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(dados.Tipo, perguntaAlcool ? dados.NaoBebeAlcool : existente.NaoBebeAlcool);
+                    existente.NaoComeCarne = perguntaCarne ? dados.NaoComeCarne : existente.NaoComeCarne;
                     await _convites.SalvarAsync();
                     return Ok(new { id = existente.Id, nome = existente.Nome, status = NomeDoStatus(existente.Status) });
                 }
@@ -160,8 +166,8 @@ namespace Churrasdora.Controllers
                     ResultadoId = evento.ResultadoId,
                     Nome = nome,
                     Tipo = dados.Tipo,
-                    NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(dados.Tipo, dados.NaoBebeAlcool),
-                    NaoComeCarne = dados.NaoComeCarne,
+                    NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(dados.Tipo, perguntaAlcool && dados.NaoBebeAlcool),
+                    NaoComeCarne = perguntaCarne && dados.NaoComeCarne,
                     Status = StatusConvidadoPendente.Pendente
                 };
                 await _convites.AdicionarAsync(new[] { novo });
@@ -183,6 +189,8 @@ namespace Churrasdora.Controllers
             {
                 var evento = await ObterEvento(token);
                 if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                if (!ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.Leva)) return BadRequest(new { mensagem = OpcaoDesligada });
 
                 var itens = await _convites.ListarItensAsync(evento.ResultadoId);
                 var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
@@ -240,6 +248,8 @@ namespace Churrasdora.Controllers
                 var evento = await ObterEvento(token);
                 if (evento == null) return NotFound(new { mensagem = LinkInvalido });
 
+                if (!ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.Leva)) return BadRequest(new { mensagem = OpcaoDesligada });
+
                 var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
                 if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
                     return NotFound(new { mensagem = "Resposta não encontrada." });
@@ -292,7 +302,7 @@ namespace Churrasdora.Controllers
                     nome = resposta.Nome,
                     status = NomeDoStatus(resposta.Status),
                     pagamento = NomeDoPagamento(resposta.PagamentoStatus),
-                    dividir = evento.DividirConta == true
+                    dividir = ConviteOpcoesRegras.PagamentoAtivo(evento.Opcoes, evento.DividirConta)
                 });
             }
             catch (Exception ex)
@@ -303,7 +313,7 @@ namespace Churrasdora.Controllers
         }
 
         // Tela 3: tudo o que a página precisa para calcular o valor estimado desta pessoa "como se já estivesse na lista".
-        // A chave Pix só sai se o dono ligou "Mostrar o Pix na página do convidado".
+        // Só responde se o dono ligou "Ver quanto pagar e o Pix"; a chave Pix sai quando o churrasco tem uma.
         [HttpGet("convidados/{id:guid}/pagamento")]
         public async Task<IActionResult> Pagamento(string token, Guid id)
         {
@@ -311,6 +321,8 @@ namespace Churrasdora.Controllers
             {
                 var evento = await ObterEvento(token);
                 if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                if (!ConviteOpcoesRegras.PagamentoAtivo(evento.Opcoes, evento.DividirConta)) return Ok(new { dividir = false });
 
                 var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
                 if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
@@ -336,7 +348,7 @@ namespace Churrasdora.Controllers
                         levaDetalhes = LevaDetalhes.Dto(resposta.LevaDetalhes)
                     };
 
-                var pix = conta.PixPublico && !string.IsNullOrEmpty(conta.Chave);
+                var pix = !string.IsNullOrEmpty(conta.Chave);
                 return Ok(new
                 {
                     dividir = true,
@@ -372,6 +384,7 @@ namespace Churrasdora.Controllers
                 var evento = await ObterEvento(token);
                 if (evento == null) return NotFound(new { mensagem = LinkInvalido });
                 if (evento.DividirConta != true) return BadRequest(new { mensagem = "Este churrasco não divide a conta." });
+                if (!ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.Pagamento)) return BadRequest(new { mensagem = OpcaoDesligada });
 
                 var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
                 if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)

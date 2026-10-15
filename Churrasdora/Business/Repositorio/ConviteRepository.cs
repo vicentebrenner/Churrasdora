@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Churrasdora.Business.Enums;
 using Churrasdora.Business.Models;
 using Churrasdora.Data;
 using Churrasdora.Interfaces.Repositorio;
@@ -36,6 +37,24 @@ namespace Churrasdora.Business.Repositorio
             return linhas > 0;
         }
 
+        public async Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId)
+        {
+            var resultado = await _context.Resultados
+                .AsNoTracking()
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .Select(r => new { r.ConviteOpcoes })
+                .FirstOrDefaultAsync();
+            return resultado == null ? (false, OpcoesConvite.Padrao) : (true, resultado.ConviteOpcoes);
+        }
+
+        public async Task<bool> DefinirOpcoesAsync(Guid resultadoId, string userId, OpcoesConvite opcoes)
+        {
+            var linhas = await _context.Resultados
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.ConviteOpcoes, opcoes));
+            return linhas > 0;
+        }
+
         public Task<EventoPublico?> ObterEventoPorTokenAsync(string token) =>
             _context.Resultados
                 .AsNoTracking()
@@ -51,7 +70,8 @@ namespace Churrasdora.Business.Repositorio
                     LocalEvento = r.LocalEvento,
                     Latitude = r.Latitude,
                     Longitude = r.Longitude,
-                    DividirConta = r.DividirConta
+                    DividirConta = r.DividirConta,
+                    Opcoes = r.ConviteOpcoes
                 })
                 .FirstOrDefaultAsync();
 

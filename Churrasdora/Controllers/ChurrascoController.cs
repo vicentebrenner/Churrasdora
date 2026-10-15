@@ -351,6 +351,7 @@ namespace Churrasdora.Controllers
                 novoResultado.TextoEventoBase = churrascoExistente.TextoEventoBase;
                 novoResultado.PixPublico = churrascoExistente.PixPublico;
                 novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
+                novoResultado.ConviteOpcoes = churrascoExistente.ConviteOpcoes;
 
                 // Preserva o mesmo Id apesar do remove+recria acima
                 novoResultado.Id = id;

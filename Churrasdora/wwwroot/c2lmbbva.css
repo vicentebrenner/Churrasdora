@@ -507,10 +507,11 @@ button, a, .nav-item, .btn-icon, .menu-toggle, .close-modal {
     background-color: var(--admin-surface);
     border: 1px solid var(--admin-border);
     border-radius: 16px;
-    padding: 24px;
+    padding: 24px 20px;
     display: flex;
     align-items: flex-start;
-    gap: 16px;
+    text-align: left;
+    gap: 14px;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -1407,6 +1408,8 @@ div:where(.swal2-container) button:where(.swal2-styled).swal2-cancel:hover {
 
 .sentry-issue-titulo {
     display: block;
+    padding-block: 8px;
+    margin-block: -8px;
     font-size: 14px;
     font-weight: 600;
     color: var(--admin-text-primary);
@@ -1491,6 +1494,7 @@ a.sentry-issue-titulo:hover {
 }
 
 .filtro-chip {
+    min-height: 36px;
     border: 2px solid transparent;
     cursor: pointer;
     font-family: inherit;
@@ -1766,5 +1770,25 @@ a.sentry-issue-titulo:hover {
 
     .sidebar-footer {
         padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 16px;
+    }
+}
+
+div.swal2-container {
+    overflow-y: auto;
+}
+
+div.swal2-container > .swal2-popup {
+    margin-block: auto;
+}
+
+@media (max-width: 480px) {
+    div.swal2-container .swal2-popup input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    div.swal2-container .swal2-popup select {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+
+    div.swal2-container .swal2-popup .swal2-actions button.swal2-styled {
+        min-height: 40px;
     }
 }

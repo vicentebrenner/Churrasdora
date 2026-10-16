@@ -947,12 +947,12 @@ button.profile-item:hover {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 28px;
+    height: 36px;
     padding: 0;
     border: none;
     background: transparent;
     cursor: pointer;
-    margin: 3px 0 -5px 0;
+    margin: -1px 0 -9px 0;
 }
 .input-field input[type="range"]:focus {
     border: none;
@@ -1865,7 +1865,7 @@ body.light-theme .input-field textarea::placeholder {
 
 body.light-theme .checklist-grupo-bovino   { color: #c62828; }
 body.light-theme .checklist-grupo-suino    { color: #ad1457; }
-body.light-theme .checklist-grupo-frango   { color: #807200; }
+body.light-theme .checklist-grupo-frango   { color: #756800; }
 body.light-theme .checklist-grupo-petisco  { color: #1565c0; }
 body.light-theme .checklist-grupo-outros   { color: #616161; }
 body.light-theme .checklist-grupo-bebida   { color: #00767f; }

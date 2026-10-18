@@ -4,7 +4,7 @@
   "description": "Só a minificação do JS servido em wwwroot/ (ver build-js.js e CLAUDE.md) -- não faz parte do app em si, que continua sendo ASP.NET Core puro.",
   "scripts": {
     "build:js": "node build-js.js",
-    "test": "node --test tests/pix.test.js tests/divisao.test.js tests/divisao-textos.test.js tests/escapar.test.js tests/historico-filtro.test.js tests/convidados-lote.test.js tests/wizard.test.js tests/local-mapa.test.js tests/convite-opcoes.test.js tests/estaticos-comprimidos.test.js"
+    "test": "node --test tests/pix.test.js tests/divisao.test.js tests/divisao-textos.test.js tests/escapar.test.js tests/historico-filtro.test.js tests/convidados-lote.test.js tests/wizard.test.js tests/local-mapa.test.js tests/convite-opcoes.test.js tests/estaticos-comprimidos.test.js tests/icones.test.js"
   },
   "devDependencies": {
     "leaflet": "^1.9.4",

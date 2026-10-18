@@ -525,11 +525,44 @@ app.UseStatusCodePages(async statusCodeContext =>
     await response.WriteAsync(pagina404Html);
 });
 
+// .js/.css têm uma versão ".br" pronta (brotli no nível máximo, gerada pelo "npm run build:js"): se o navegador aceita brotli,
+// serve ela direto, sem gastar CPU comprimindo a cada pedido. Sem o ".br" (ou sem suporte a brotli) cai no caminho normal.
+var tiposPreComprimidos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+    [".js"] = "text/javascript; charset=utf-8",
+    [".css"] = "text/css; charset=utf-8"
+};
+const string chaveTipoPreComprimido = "tipoPreComprimido";
+app.Use(async (context, next) =>
+{
+    var caminho = context.Request.Path.Value ?? string.Empty;
+    if ((HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+        && tiposPreComprimidos.TryGetValue(Path.GetExtension(caminho), out var tipo)
+        && context.Request.Headers.AcceptEncoding.ToString().Contains("br", StringComparison.OrdinalIgnoreCase)
+        && app.Environment.WebRootFileProvider.GetFileInfo(caminho + ".br").Exists)
+    {
+        context.Request.Path = caminho + ".br";
+        context.Response.Headers.ContentEncoding = "br";
+        context.Response.Headers.Append("Vary", "Accept-Encoding");
+        context.Items[chaveTipoPreComprimido] = tipo;
+    }
+    await next();
+});
+
+var tiposDeConteudoEstaticos = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+tiposDeConteudoEstaticos.Mappings[".br"] = "application/octet-stream";
+
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = tiposDeConteudoEstaticos,
     OnPrepareResponse = ctx =>
     {
+        if (ctx.Context.Items[chaveTipoPreComprimido] is string tipoOriginal)
+        {
+            ctx.Context.Response.ContentType = tipoOriginal;
+        }
+
         // .css/.js/fontes/imagens são referenciados com "?v=x.x.x" (cache-busting manual), então
         // podem ser cacheados por 1 ano: uma nova versão vem com URL diferente. O .html nunca
         // pode, pois é ele quem contém essas URLs versionadas.

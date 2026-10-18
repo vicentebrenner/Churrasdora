@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { minify } = require('terser');
 
 const ARQUIVOS = ['escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'pix.js', 'local-mapa.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite-opcoes.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'wizard.js', 'wizard-form.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
@@ -26,6 +27,36 @@ const opcoesTerser = {
     compress: true,
     format: { comments: false },
 };
+
+// .js e .css servidos de wwwroot/ ganham um ".br" (brotli no nível máximo): o servidor entrega esse arquivo pronto
+// em vez de comprimir a cada pedido (o plano grátis tem só 0,15 de CPU). Roda sempre, então também depois de editar um .css.
+function arquivosParaPreComprimir(pasta) {
+    return fs.readdirSync(pasta, { withFileTypes: true }).flatMap(item => {
+        const caminho = path.join(pasta, item.name);
+        if (item.isDirectory()) return item.name === 'src' ? [] : arquivosParaPreComprimir(caminho);
+        return /\.(js|css)$/i.test(item.name) ? [caminho] : [];
+    });
+}
+
+function preComprimirEstaticos() {
+    const raiz = path.join(__dirname, 'wwwroot');
+    let antes = 0;
+    let depois = 0;
+    arquivosParaPreComprimir(raiz).forEach(arquivo => {
+        const conteudo = fs.readFileSync(arquivo);
+        const comprimido = zlib.brotliCompressSync(conteudo, {
+            params: {
+                [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
+                [zlib.constants.BROTLI_PARAM_LGWIN]: 24,
+                [zlib.constants.BROTLI_PARAM_SIZE_HINT]: conteudo.length
+            }
+        });
+        fs.writeFileSync(arquivo + '.br', comprimido);
+        antes += conteudo.length;
+        depois += comprimido.length;
+    });
+    console.log(`brotli: ${antes} bytes -> ${depois} bytes (${arquivosParaPreComprimir(raiz).length} arquivos .js/.css)`);
+}
 
 async function main() {
     for (const nome of ARQUIVOS) {
@@ -44,6 +75,7 @@ async function main() {
         const tamanhoMinificado = Buffer.byteLength(resultado.code, 'utf8');
         console.log(`${nome}: ${tamanhoOriginal} bytes -> ${tamanhoMinificado} bytes (${destino})`);
     }
+    preComprimirEstaticos();
 }
 
 main().catch((err) => {

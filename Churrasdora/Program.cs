@@ -640,16 +640,6 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.MapGet("/api/diag-ip-temporario", (HttpContext c) => Results.Json(new
-{
-    remoto = c.Connection.RemoteIpAddress?.ToString(),
-    xOriginalFor = c.Request.Headers["X-Original-For"].ToString(),
-    cfConnectingIp = c.Request.Headers["CF-Connecting-IP"].ToString(),
-    trueClientIp = c.Request.Headers["True-Client-IP"].ToString(),
-    cfRay = c.Request.Headers["CF-Ray"].ToString(),
-    host = c.Request.Host.ToString()
-}));
-
 app.MapGet("/.well-known/security.txt", () => Results.Text(
     string.Join("\n",
         "Contact: mailto:vicentebrenner10@gmail.com",

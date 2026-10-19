@@ -3816,33 +3816,6 @@ body.light-theme .recent-empty-state {
     border-color: var(--md-sys-color-primary);
 }
 
-@media print {
-    body * {
-        visibility: hidden;
-    }
-    #export-print-content,
-    #export-print-content * {
-        visibility: visible;
-    }
-    #export-print-content {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-family: 'Courier New', monospace;
-        font-size: 13px;
-        line-height: 1.5;
-        color: #000;
-        background: #fff;
-        padding: 24px;
-        box-sizing: border-box;
-    }
-}
-
-
-
 /* Barra de abas inferior (só mobile) */
 .bottom-tabbar {
     display: none;

@@ -35,11 +35,6 @@ namespace Churrasdora.Business.Models
             return Homens + Mulheres + Criancas;
         }
 
-        public int CalcularTotalPagantes()
-        {
-            return Homens + Mulheres;
-        }
-
         public int CalcularBebedores()
         {
             return Math.Max(0, Homens + Mulheres - NaoBebemAlcool);

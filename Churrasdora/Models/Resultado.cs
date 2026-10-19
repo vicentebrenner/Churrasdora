@@ -68,16 +68,6 @@ namespace Churrasdora.Business.Models
 
         public List<ItemCompra> ListaDeCompras { get; set; } = new List<ItemCompra>();
 
-        public int CalcularItensYaComprados()
-        {
-            return ListaDeCompras.Count(item => item.Comprado);
-        }
-
-        public IEnumerable<IGrouping<CategoriaItem, ItemCompra>> ObterItensAgrupados()
-        {
-            return ListaDeCompras.GroupBy(item => item.Categoria);
-        }
-
         // Duplica PesoMedioFrangoInteiroKg/PesoMedioLeitaoKg de CalculadoraService -- manter em
         // sincronia se mudar lá.
         private const double PesoMedioFrangoInteiroKg = 1.8;

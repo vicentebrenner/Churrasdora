@@ -2694,26 +2694,6 @@ async function chamarConvidados(churrascoId, caminho, metodo = 'GET', corpo = nu
     return chamarApiChurrasco(`/${churrascoId}/convidados${caminho}`, metodo, corpo);
 }
 
-async function chamarApiChurrasco(caminho, metodo = 'GET', corpo = null) {
-    let res;
-    try {
-        res = await fetch(`${API_URL}/churrasco${caminho}`, {
-            method: metodo,
-            headers: { 'Authorization': `Bearer ${currentToken}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
-            body: corpo ? JSON.stringify(corpo) : undefined
-        });
-    } catch (e) {
-        throw new Error('Sem conexão. Tente de novo.');
-    }
-    if (res.status === 401) {
-        logout('Sua sessão expirou. Faça login novamente.');
-        return null;
-    }
-    const resposta = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(resposta?.mensagem || 'Não consegui concluir. Tente de novo.');
-    return resposta;
-}
-
 function itensDoChurrascoConvidados() {
     return churrascoConvidadosAtual?.listaDeCompras || [];
 }
@@ -6613,14 +6593,6 @@ function baixarImagemExportacao() {
         reader.onerror = () => showToast('Erro ao gerar a imagem.', 'error');
         reader.readAsDataURL(blob);
     }, 'image/png');
-}
-
-function salvarPdfExportacao() {
-    const texto = document.getElementById('export-textarea')?.value;
-    const printEl = document.getElementById('export-print-content');
-    if (!texto || !printEl) return;
-    printEl.textContent = texto;
-    window.print();
 }
 
 (function habilitarArrastarParaRolar() {

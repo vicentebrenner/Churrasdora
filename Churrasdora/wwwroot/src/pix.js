@@ -3,26 +3,6 @@
 
 let pixPadrao = null;
 
-async function chamarApiConta(caminho, metodo = 'GET', corpo = null) {
-    let res;
-    try {
-        res = await fetch(`${API_URL}/auth${caminho}`, {
-            method: metodo,
-            headers: { 'Authorization': `Bearer ${currentToken}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
-            body: corpo ? JSON.stringify(corpo) : undefined
-        });
-    } catch (e) {
-        throw new Error('Sem conexão. Tente de novo.');
-    }
-    if (res.status === 401) {
-        logout('Sua sessão expirou. Faça login novamente.');
-        return null;
-    }
-    const resposta = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(resposta?.mensagem || 'Não consegui concluir. Tente de novo.');
-    return resposta;
-}
-
 async function carregarPixPadrao() {
     if (pixPadrao && !pixPadrao.falhou) return pixPadrao;
     pixPadrao = (await chamarApiConta('/chave-pix')) || { chave: null, tipo: null };

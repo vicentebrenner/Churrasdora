@@ -129,6 +129,16 @@ namespace Churrasdora.Controllers
 
         private static bool NaoBebemAlcoolValido(Convidados? c) => c == null || c.NaoBebemValido();
 
+        private ActionResult? ValidarRequisicao(RequisicaoChurrasco request)
+        {
+            if (!DuracaoValida(request.DuracaoHoras)) return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+            if (!LocalValido(request.LocalEvento)) return BadRequest(new { mensagem = LocalInvalidoMensagem });
+            if (!LocalizacaoValida(request.Latitude, request.Longitude)) return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
+            if (!NaoComemCarneValido(request.Convidados)) return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
+            if (!NaoBebemAlcoolValido(request.Convidados)) return BadRequest(new { mensagem = NaoBebemAlcoolInvalidoMensagem });
+            return null;
+        }
+
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -159,30 +169,8 @@ namespace Churrasdora.Controllers
                     return Unauthorized(new { mensagem = "Sua conta não existe mais. Faça login novamente." });
                 }
 
-                if (!DuracaoValida(request.DuracaoHoras))
-                {
-                    return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
-                }
-
-                if (!LocalValido(request.LocalEvento))
-                {
-                    return BadRequest(new { mensagem = LocalInvalidoMensagem });
-                }
-
-                if (!LocalizacaoValida(request.Latitude, request.Longitude))
-                {
-                    return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
-                }
-
-                if (!NaoComemCarneValido(request.Convidados))
-                {
-                    return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
-                }
-
-                if (!NaoBebemAlcoolValido(request.Convidados))
-                {
-                    return BadRequest(new { mensagem = NaoBebemAlcoolInvalidoMensagem });
-                }
+                var requisicaoInvalida = ValidarRequisicao(request);
+                if (requisicaoInvalida != null) return requisicaoInvalida;
 
                 request.Convidados?.SincronizarTotais();
 
@@ -272,30 +260,8 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                if (!DuracaoValida(request.DuracaoHoras))
-                {
-                    return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
-                }
-
-                if (!LocalValido(request.LocalEvento))
-                {
-                    return BadRequest(new { mensagem = LocalInvalidoMensagem });
-                }
-
-                if (!LocalizacaoValida(request.Latitude, request.Longitude))
-                {
-                    return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
-                }
-
-                if (!NaoComemCarneValido(request.Convidados))
-                {
-                    return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
-                }
-
-                if (!NaoBebemAlcoolValido(request.Convidados))
-                {
-                    return BadRequest(new { mensagem = NaoBebemAlcoolInvalidoMensagem });
-                }
+                var requisicaoInvalida = ValidarRequisicao(request);
+                if (requisicaoInvalida != null) return requisicaoInvalida;
 
                 request.Convidados?.SincronizarTotais();
 

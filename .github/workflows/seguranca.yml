@@ -1,0 +1,50 @@
+name: Segurança
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1' # toda segunda às 09:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  segredos:
+    name: Segredos no código (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencias:
+    name: Dependências com vulnerabilidade conhecida
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: NuGet
+        working-directory: Churrasdora
+        run: |
+          dotnet list Churrasdora.csproj package --vulnerable --include-transitive 2>&1 | tee nuget.txt
+          if grep -q "has the following vulnerable packages" nuget.txt; then
+            echo "::error::Pacote NuGet com vulnerabilidade conhecida (veja o log acima)."
+            exit 1
+          fi
+      - name: npm (projeto)
+        working-directory: Churrasdora
+        run: npm audit --audit-level=high
+      - name: npm (mobile)
+        working-directory: Churrasdora/mobile
+        run: npm audit --omit=dev --audit-level=high

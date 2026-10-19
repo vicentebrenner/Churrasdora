@@ -372,21 +372,27 @@ builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 var app = builder.Build();
 
 // Precisa ser o primeiro middleware do pipeline: o Render entrega requisições através de um
-// proxy interno, então sem isso HttpContext.Connection.RemoteIpAddress sempre mostra o IP do
-// proxy — quebrando silenciosamente o log de auditoria e os bloqueios por IP de força bruta.
-// KnownNetworks/KnownProxies são limpos porque o container só é alcançável através do proxy do
-// Render (sem IP fixo conhecido), então confiar no X-Forwarded-For aqui é seguro.
+// proxy interno, então sem isso o esquema (https) e o IP do cliente chegam errados.
+// O X-Forwarded-For NÃO é confiável (o cliente forja o valor mais à esquerda e burlava os limites
+// por IP); o IP do cliente vem do True-Client-IP/CF-Connecting-IP, que a borda do Render sobrescreve.
 var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-    // O Render tem mais de um salto de proxy interno, então o valor mais à direita do
-    // X-Forwarded-For ainda é um IP privado do próprio Render. ForwardLimit null faz o
-    // middleware descascar a cadeia inteira até o IP original de verdade (o mais à esquerda).
-    ForwardLimit = null
+    ForwardedHeaders = ForwardedHeaders.XForwardedProto
 };
 forwardedHeadersOptions.KnownNetworks.Clear();
 forwardedHeadersOptions.KnownProxies.Clear();
 app.UseForwardedHeaders(forwardedHeadersOptions);
+
+app.Use(async (contexto, next) =>
+{
+    var ipDaBorda = contexto.Request.Headers["True-Client-IP"].FirstOrDefault()
+        ?? contexto.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+    if (System.Net.IPAddress.TryParse(ipDaBorda, out var ip))
+    {
+        contexto.Connection.RemoteIpAddress = ip;
+    }
+    await next();
+});
 
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
 app.UseResponseCompression();
@@ -616,16 +622,6 @@ app.Use(async (context, next) =>
 
     await next();
 });
-
-app.MapGet("/api/diag-ip-temporario", (HttpContext c) => Results.Json(new
-{
-    remoto = c.Connection.RemoteIpAddress?.ToString(),
-    xOriginalFor = c.Request.Headers["X-Original-For"].ToString(),
-    xForwardedFor = c.Request.Headers["X-Forwarded-For"].ToString(),
-    cfConnectingIp = c.Request.Headers["CF-Connecting-IP"].ToString(),
-    trueClientIp = c.Request.Headers["True-Client-IP"].ToString(),
-    xRealIp = c.Request.Headers["X-Real-IP"].ToString()
-}));
 
 app.MapControllers();
 

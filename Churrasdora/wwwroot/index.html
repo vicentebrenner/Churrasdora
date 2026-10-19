@@ -139,6 +139,11 @@
                             </button>
                         </div>
                     </div>
+                    <div id="auth-2fa-container" class="input-field" style="display: none;">
+                        <label for="auth-2fa">Código do aplicativo autenticador</label>
+                        <input type="text" id="auth-2fa" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000">
+                    </div>
+                    <div id="auth-turnstile" style="display: none; margin-bottom: 12px;"></div>
                     <div id="auth-error-msg" class="error-msg"></div>
                     <button type="submit" class="btn primary-btn btn-full" id="auth-submit-btn">
                         Entrar
@@ -2016,7 +2021,7 @@
     <script defer src="wizard-form.js?v=1.0.7"></script>
     <script defer src="local-mapa.js?v=1.0.6"></script>
     <script defer src="historico-filtro.js?v=1.0.2"></script>
-    <script defer src="app.js?v=1.1.295"></script>
+    <script defer src="app.js?v=1.1.296"></script>
     <script defer src="capacitor-bridge.js?v=10"></script>
 </body>
 

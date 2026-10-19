@@ -4963,6 +4963,10 @@ function switchAuthTab(mode) {
     const esqueciSenhaLink = document.getElementById('esqueci-senha-link');
     const googleBtnText = document.getElementById('google-btn-text');
 
+    limparSegundoFator();
+    if (mode === 'register') mostrarTurnstileNoCadastro();
+    else document.getElementById('auth-turnstile').style.display = 'none';
+
     if (mode === 'login') {
         tabLogin.classList.add('active');
         tabRegister.classList.remove('active');
@@ -5196,8 +5200,63 @@ function processarLoginBemSucedido(data, email) {
         toggleIcon.textContent = 'visibility';
     }
 
+    limparSegundoFator();
     showToast('Login realizado com sucesso! Bem-vindo.', 'success');
     checkAuth();
+}
+
+function limparSegundoFator() {
+    const campo = document.getElementById('auth-2fa');
+    if (campo) campo.value = '';
+    const caixa = document.getElementById('auth-2fa-container');
+    if (caixa) caixa.style.display = 'none';
+}
+
+let turnstileChave = null;
+let turnstileToken = '';
+let turnstileWidget = null;
+let turnstileCarregado = null;
+
+function carregarTurnstile() {
+    if (turnstileCarregado) return turnstileCarregado;
+    turnstileCarregado = (async () => {
+        try {
+            const res = await fetch(`${API_URL}/auth/seguranca`);
+            turnstileChave = (await res.json()).turnstileSiteKey || null;
+        } catch (e) {
+            turnstileChave = null;
+        }
+        if (!turnstileChave) return;
+        await new Promise(resolver => {
+            const script = document.createElement('script');
+            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+            script.async = true;
+            script.onload = resolver;
+            script.onerror = resolver;
+            document.head.appendChild(script);
+        });
+    })();
+    return turnstileCarregado;
+}
+
+async function mostrarTurnstileNoCadastro() {
+    await carregarTurnstile();
+    const caixa = document.getElementById('auth-turnstile');
+    if (!turnstileChave || currentAuthMode !== 'register') return;
+    caixa.style.display = 'block';
+    if (!window.turnstile || turnstileWidget !== null) return;
+    turnstileWidget = window.turnstile.render(caixa, {
+        sitekey: turnstileChave,
+        appearance: 'interaction-only',
+        callback: token => { turnstileToken = token; },
+        'expired-callback': () => { turnstileToken = ''; },
+        'error-callback': () => { turnstileToken = ''; }
+    });
+}
+
+function reiniciarTurnstile() {
+    turnstileToken = '';
+    if (window.turnstile && turnstileWidget !== null) window.turnstile.reset(turnstileWidget);
 }
 
 async function handleAuthSubmit(event) {
@@ -5215,12 +5274,22 @@ async function handleAuthSubmit(event) {
         nome = document.getElementById('auth-name').value;
     }
     
+    if (currentAuthMode === 'register' && turnstileChave && !turnstileToken) {
+        errorMsg.textContent = window.turnstile
+            ? 'Aguarde a verificação de segurança terminar e tente de novo.'
+            : 'Não foi possível carregar a verificação de segurança. Desative bloqueadores de conteúdo e recarregue a página.';
+        return;
+    }
+
     const originalText = submitBtn.textContent;
     submitBtn.disabled = true;
     submitBtn.textContent = currentAuthMode === 'login' ? 'Entrando...' : 'Registrando...';
-    
+
     const endpoint = currentAuthMode === 'login' ? `${API_URL}/auth/login` : `${API_URL}/auth/registrar`;
-    const payload = currentAuthMode === 'login' ? { email, password } : { nome, email, password };
+    const codigo2fa = document.getElementById('auth-2fa').value.trim();
+    const payload = currentAuthMode === 'login'
+        ? { email, password, ...(codigo2fa ? { codigo2fa } : {}) }
+        : { nome, email, password, tokenTurnstile: turnstileToken };
     
     try {
         const res = await fetch(endpoint, {
@@ -5251,6 +5320,11 @@ async function handleAuthSubmit(event) {
             }
             errorMsg.textContent = errMsg;
             showToast(errMsg, 'error');
+            if (errorData?.requer2fa) {
+                document.getElementById('auth-2fa-container').style.display = 'block';
+                document.getElementById('auth-2fa').focus();
+                return;
+            }
             // Aparece em TODO 401 de login, não só quando a conta não existe: o backend responde igual
             // pros dois casos de propósito (evita descobrir quais e-mails têm conta).
             if (currentAuthMode === 'login' && res.status === 401) definirHintCadastro(true);
@@ -5262,6 +5336,7 @@ async function handleAuthSubmit(event) {
         showToast(errMsg, 'error');
     } finally {
         submitBtn.disabled = false;
+        reiniciarTurnstile();
         // Usa currentAuthMode, não originalText -- um cadastro bem-sucedido troca a aba pra
         // "login" antes daqui, e o texto original ficaria preso em "Registrar".
         submitBtn.textContent = currentAuthMode === 'login' ? 'Entrar' : 'Registrar';

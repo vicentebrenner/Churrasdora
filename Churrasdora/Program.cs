@@ -355,6 +355,12 @@ builder.Services.AddHttpClient<VerificadorSenhaVazada>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
 });
 
+builder.Services.AddHttpClient<VerificadorTurnstile>(client =>
+{
+    client.BaseAddress = new Uri("https://challenges.cloudflare.com/");
+    client.Timeout = TimeSpan.FromSeconds(4);
+});
+
 builder.Services.AddHttpClient<ClimaService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(4);
@@ -394,8 +400,8 @@ app.UseForwardedHeaders(forwardedHeadersOptions);
 
 app.Use(async (contexto, next) =>
 {
-    var ipDaBorda = contexto.Request.Headers["True-Client-IP"].FirstOrDefault()
-        ?? contexto.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+    var ipDaBorda = contexto.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
+        ?? contexto.Request.Headers["True-Client-IP"].FirstOrDefault();
     if (System.Net.IPAddress.TryParse(ipDaBorda, out var ip))
     {
         contexto.Connection.RemoteIpAddress = ip;
@@ -498,14 +504,14 @@ using (var scope = app.Services.CreateScope())
 // 'unsafe-inline' até esse código ser refatorado (card #73). O ganho está no resto: connect-src
 // impede um script injetado de mandar o token pra outro domínio, e object-src/base-uri/
 // form-action/frame-ancestors fecham os demais vetores. Origens externas: fontes do Google, login
-// com Google (GSI) e Google Analytics (carregado pelo consent.js após o aceite de cookies). Violações vão pra /api/csp-report.
+// com Google (GSI), Cloudflare Turnstile (cadastro) e Google Analytics (carregado pelo consent.js após o aceite de cookies). Violações vão pra /api/csp-report.
 const string politicaCsp =
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://*.googletagmanager.com; " +
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://*.googletagmanager.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data: https:; " +
-    "frame-src https://accounts.google.com/gsi/; " +
+    "frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com; " +
     "connect-src 'self' https://accounts.google.com/gsi/ https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; " +
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
     "report-uri /churrasdora/api/csp-report";

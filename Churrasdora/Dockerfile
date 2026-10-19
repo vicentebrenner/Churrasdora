@@ -40,6 +40,9 @@ ENV DOTNET_ROOT="/usr/share/dotnet"
 
 COPY --from=build /app/publish .
 
+# Usuário sem privilégios (já existe na imagem do Ubuntu 24.04).
+USER ubuntu
+
 # Render exposes and listens on port 10000 by default, or detects EXPOSE.
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

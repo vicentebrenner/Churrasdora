@@ -34,10 +34,12 @@ namespace Churrasdora.Controllers
         private readonly IContaExcluidaRepository _contaExcluidaRepository;
         private readonly IFeedbackRepository _feedbackRepository;
         private readonly AuditLogService _auditLogService;
+        private readonly VerificadorTurnstile _turnstile;
 
         private const string EmailNotificacaoCadastro = "avisos@example.com";
 
         private const int SUPERADMIN_MAX_TENTATIVAS = 5;
+        private const int SUPERADMIN_MAX_CODIGOS_ERRADOS = 10;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
         private const int DEFINIR_SENHA_LOGIN_RECENTE_SEGUNDOS = 600;
@@ -45,7 +47,7 @@ namespace Churrasdora.Controllers
         private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
         private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository, AuditLogService auditLogService)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository, AuditLogService auditLogService, VerificadorTurnstile turnstile)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -58,6 +60,7 @@ namespace Churrasdora.Controllers
             _contaExcluidaRepository = contaExcluidaRepository;
             _feedbackRepository = feedbackRepository;
             _auditLogService = auditLogService;
+            _turnstile = turnstile;
         }
 
         private string ObterIpCliente()
@@ -82,6 +85,45 @@ namespace Churrasdora.Controllers
             {
                 _cache.Set($"superadmin_lockout_{ip}", true, SUPERADMIN_JANELA_BLOQUEIO);
             }
+        }
+
+        private const string ChaveCodigosErrados = "superadmin_totp_erros";
+        private static readonly TimeSpan TOTP_JANELA = TimeSpan.FromMinutes(15);
+
+        private bool CodigosDoSuperAdminEsgotados() => _cache.TryGetValue(ChaveCodigosErrados, out int erros) && erros >= SUPERADMIN_MAX_CODIGOS_ERRADOS;
+
+        private void RegistrarCodigoErradoSuperAdmin()
+        {
+            var erros = _cache.TryGetValue(ChaveCodigosErrados, out int atual) ? atual : 0;
+            _cache.Set(ChaveCodigosErrados, erros + 1, TOTP_JANELA);
+        }
+
+        // Retorna null quando o código confere (ou o 2FA não está ligado); senão, a resposta de erro do login.
+        private IActionResult? ExigirSegundoFator(string ip, string? codigo)
+        {
+            var segredo = _configuration["SuperAdmin:TotpSecret"];
+            if (string.IsNullOrWhiteSpace(segredo)) return null;
+
+            if (CodigosDoSuperAdminEsgotados())
+            {
+                return Unauthorized(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
+            }
+
+            if (string.IsNullOrWhiteSpace(codigo))
+            {
+                return Unauthorized(new { mensagem = "Informe o código do aplicativo autenticador.", requer2fa = true });
+            }
+
+            if (!Totp.Validar(segredo, codigo, DateTime.UtcNow, out var passo) || _cache.TryGetValue($"superadmin_totp_passo_{passo}", out _))
+            {
+                RegistrarFalhaSuperAdmin(ip);
+                RegistrarCodigoErradoSuperAdmin();
+                return Unauthorized(new { mensagem = "Código inválido.", requer2fa = true });
+            }
+
+            _cache.Set($"superadmin_totp_passo_{passo}", true, TimeSpan.FromMinutes(2));
+            _cache.Remove(ChaveCodigosErrados);
+            return null;
         }
 
         private void LimparFalhasSuperAdmin(string ip)
@@ -109,10 +151,18 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpGet("seguranca")]
+        public IActionResult Seguranca() => Ok(new { turnstileSiteKey = _turnstile.ChaveDoSite });
+
         [HttpPost("registrar")]
         [EnableRateLimiting("registro")]
         public async Task<IActionResult> Registrar([FromBody] RegistroModel model)
         {
+            if (!await _turnstile.ValidarAsync(model.TokenTurnstile, ObterIpCliente()))
+            {
+                return BadRequest(new { mensagem = "Não conseguimos confirmar que você não é um robô. Recarregue a página e tente de novo." });
+            }
+
             var user = new Usuario
             {
                 UserName = model.Email,
@@ -176,6 +226,9 @@ namespace Churrasdora.Controllers
 
                 if (!string.IsNullOrEmpty(superAdminPassword) && ComparacaoSegura(model.Password, superAdminPassword))
                 {
+                    var segundoFatorNegado = ExigirSegundoFator(ip, model.Codigo2fa);
+                    if (segundoFatorNegado != null) return segundoFatorNegado;
+
                     LimparFalhasSuperAdmin(ip);
 
                     // Mesmo jti usado no token abaixo e no log de auditoria — não gerar dentro de GerarJwtSuperAdmin.
@@ -649,6 +702,8 @@ namespace Churrasdora.Controllers
 
         [Required(ErrorMessage = "Informe a senha.")]
         public string Password { get; set; } = string.Empty;
+
+        public string? TokenTurnstile { get; set; }
     }
 
     public class LoginModel
@@ -659,6 +714,8 @@ namespace Churrasdora.Controllers
 
         [Required(ErrorMessage = "Informe a senha.")]
         public string Password { get; set; } = string.Empty;
+
+        public string? Codigo2fa { get; set; }
     }
 
     public class ExcluirContaModel

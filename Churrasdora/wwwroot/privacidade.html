@@ -165,7 +165,7 @@
                 Voltar ao Churrasdora
             </a>
             <h1>Política de Privacidade</h1>
-            <p class="legal-updated">Última atualização: 10 de setembro de 2026</p>
+            <p class="legal-updated">Última atualização: 18 de outubro de 2026</p>
         </div>
 
         <section>
@@ -192,14 +192,28 @@
             <h2>3. Quais dados coletamos</h2>
             <p>Coletamos apenas os dados necessários para o funcionamento do app:</p>
             <ul>
-                <li><strong>Dados de cadastro:</strong> nome e e-mail, informados no momento do registro.</li>
+                <li><strong>Dados de cadastro:</strong> nome e e-mail, informados no momento do registro. Se
+                    você entrar com a sua conta Google, recebemos do Google apenas o seu nome e e-mail.</li>
                 <li><strong>Senha:</strong> armazenada sempre de forma criptografada (hash). Nunca temos acesso
                     à sua senha em texto puro.</li>
                 <li><strong>Dados dos churrascos que você cria:</strong> nome do evento, data, local,
                     quantidade de convidados por categoria (homens, mulheres, crianças, adultos que não
-                    bebem álcool), a lista de
+                    bebem álcool, que não comem carne), a lista de
                     compras calculada e os valores estimados. Esses dados ficam vinculados à sua conta para
                     formar o seu histórico.</li>
+                <li><strong>Convidados do churrasco:</strong> se você cadastrar os convidados, guardamos o
+                    nome, o tipo (homem, mulher ou criança), se a pessoa não bebe álcool ou não come carne,
+                    se confirmou presença, o que vai levar e se já pagou a sua parte. Quando você compartilha
+                    o link de convite, quem abre o link informa, sem precisar de conta, o nome que digitar e
+                    as respostas que escolher (presença, restrições, o que leva e pagamento). Esses dados
+                    ficam no churrasco a que pertencem e são apagados junto com ele.</li>
+                <li><strong>Chave Pix:</strong> a chave que você cadastra fica guardada na sua conta e só é
+                    mostrada aos convidados se você ligar a opção de pagamento no link de convite. O app só
+                    exibe a chave e o QR Code: nenhum pagamento passa por nós.</li>
+                <li><strong>Local do churrasco:</strong> o endereço que você digitar e o ponto marcado no
+                    mapa (latitude e longitude). O botão "Minha localização" lê a posição do aparelho apenas
+                    quando você toca nele, para posicionar o ponto no mapa; não acompanhamos a sua localização
+                    em segundo plano e só guardamos o ponto que você confirmar.</li>
                 <li><strong>Dados técnicos básicos:</strong> registros padrão de acesso ao servidor (como
                     endereço IP e data/hora da requisição), gerados automaticamente pela infraestrutura de
                     hospedagem para fins de segurança e diagnóstico — não usados para identificar seus hábitos
@@ -218,11 +232,9 @@
                     o quê.</li>
             </ul>
             <p>
-                Não coletamos dados de pagamento, localização geográfica precisa, contatos do dispositivo,
-                nem dados pessoais dos seus convidados — os campos de "homens", "mulheres", "crianças" e
-                "adultos que não bebem álcool" são apenas quantidades numéricas usadas no cálculo, sem
-                nenhuma informação
-                identificável sobre essas pessoas.
+                Não coletamos dados de pagamento, contatos do dispositivo, nem a sua localização em segundo
+                plano. Os dados dos convidados são os que você ou o próprio convidado informam, e servem só
+                para organizar o churrasco; não são usados para outra finalidade.
             </p>
         </section>
 
@@ -233,6 +245,8 @@
                 <li>Salvar e exibir o seu histórico de churrascos;</li>
                 <li>Calcular as quantidades de carne, acompanhamentos e carvão com base nos dados que você
                     informa;</li>
+                <li>Organizar a lista de convidados, as confirmações de presença e a divisão da conta;</li>
+                <li>Mostrar o local do churrasco no mapa e a previsão do tempo para o dia do evento;</li>
                 <li>Exibir seu nome/e-mail dentro do próprio app (ex: menu lateral);</li>
                 <li>Diagnosticar problemas técnicos e manter a segurança do serviço;</li>
                 <li>Entender como as pessoas usam o app, de forma agregada, para melhorar a experiência
@@ -254,6 +268,15 @@
                     criptografada do banco de dados inteiro, usada apenas para recuperação em caso de
                     falha grave.</li>
                 <li><strong>Resend</strong> — envia os e-mails transacionais do app (redefinição de senha).</li>
+                <li><strong>Cloudflare</strong> — protege o site contra ataques e robôs, inclusive com a
+                    verificação de segurança do cadastro; o tráfego do site passa pelos servidores do
+                    Cloudflare, que processa o endereço IP de quem acessa.</li>
+                <li><strong>OpenStreetMap</strong> — fornece o mapa e a busca de endereço do local do
+                    churrasco; recebe o endereço digitado na busca e o endereço IP de quem abre o mapa.</li>
+                <li><strong>Open-Meteo</strong> — fornece a previsão do tempo; recebe a latitude e a longitude
+                    do local do churrasco, sem nenhuma informação que identifique você.</li>
+                <li><strong>Google (login)</strong> — se você escolher entrar com a conta Google, o Google
+                    autentica você e nos informa seu nome e e-mail.</li>
                 <li><strong>Google Fonts</strong> — carrega as fontes e ícones usados na interface; o
                     Google pode registrar o endereço IP de quem faz essa requisição.</li>
                 <li><strong>Have I Been Pwned</strong> — ao criar ou trocar uma senha, nosso servidor
@@ -284,7 +307,10 @@
             <ul>
                 <li>Senhas armazenadas com hash (nunca em texto puro);</li>
                 <li>Comunicação entre o app e o servidor feita via HTTPS;</li>
-                <li>Autenticação por token (JWT) com validade limitada.</li>
+                <li>Autenticação por token (JWT) com validade limitada;</li>
+                <li>Recusa de senhas que já apareceram em vazamentos de dados públicos;</li>
+                <li>Verificação contra robôs no cadastro e limite de tentativas de acesso;</li>
+                <li>Autenticação em duas etapas no painel administrativo.</li>
             </ul>
         </section>
 

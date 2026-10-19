@@ -617,6 +617,16 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.MapGet("/api/diag-ip-temporario", (HttpContext c) => Results.Json(new
+{
+    remoto = c.Connection.RemoteIpAddress?.ToString(),
+    xOriginalFor = c.Request.Headers["X-Original-For"].ToString(),
+    xForwardedFor = c.Request.Headers["X-Forwarded-For"].ToString(),
+    cfConnectingIp = c.Request.Headers["CF-Connecting-IP"].ToString(),
+    trueClientIp = c.Request.Headers["True-Client-IP"].ToString(),
+    xRealIp = c.Request.Headers["X-Real-IP"].ToString()
+}));
+
 app.MapControllers();
 
 Console.WriteLine("--- CHURRASDORA API INICIADA ---");

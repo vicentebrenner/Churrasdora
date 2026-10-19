@@ -5,10 +5,10 @@ WORKDIR /src
 # Install dependencies
 RUN apt-get update && apt-get install -y wget libicu-dev && rm -rf /var/lib/apt/lists/*
 
-# Install .NET SDK 9.0 using dotnet-install.sh
+# Install .NET SDK 10.0 using dotnet-install.sh
 RUN wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh && \
     chmod +x dotnet-install.sh && \
-    ./dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet
+    ./dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet
 
 # Add dotnet to PATH
 ENV PATH="/usr/share/dotnet:${PATH}"
@@ -29,10 +29,10 @@ WORKDIR /app
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y wget libicu-dev && rm -rf /var/lib/apt/lists/*
 
-# Install ASP.NET Core Runtime 9.0 using dotnet-install.sh
+# Install ASP.NET Core Runtime 10.0 using dotnet-install.sh
 RUN wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh && \
     chmod +x dotnet-install.sh && \
-    ./dotnet-install.sh --channel 9.0 --runtime aspnetcore --install-dir /usr/share/dotnet
+    ./dotnet-install.sh --channel 10.0 --runtime aspnetcore --install-dir /usr/share/dotnet
 
 # Add dotnet to PATH
 ENV PATH="/usr/share/dotnet:${PATH}"

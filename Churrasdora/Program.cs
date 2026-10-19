@@ -110,6 +110,7 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
     .AddErrorDescriber<IdentityMensagensPortugues>()
+    .AddPasswordValidator<SenhaVazadaValidator>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
@@ -346,6 +347,14 @@ builder.Services.AddHttpClient<GeocodificadorService>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
 });
 
+builder.Services.AddHttpClient<VerificadorSenhaVazada>(client =>
+{
+    client.BaseAddress = new Uri("https://api.pwnedpasswords.com/");
+    client.Timeout = TimeSpan.FromSeconds(3);
+    client.DefaultRequestHeaders.Add("Add-Padding", "true");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
+});
+
 builder.Services.AddHttpClient<ClimaService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(4);
@@ -489,12 +498,11 @@ using (var scope = app.Services.CreateScope())
 // 'unsafe-inline' até esse código ser refatorado (card #73). O ganho está no resto: connect-src
 // impede um script injetado de mandar o token pra outro domínio, e object-src/base-uri/
 // form-action/frame-ancestors fecham os demais vetores. Origens externas: fontes do Google, login
-// com Google (GSI), Google Analytics (carregado pelo consent.js após o aceite de cookies) e SweetAlert2
-// (jsdelivr, só no painel admin). Violações vão pra /api/csp-report.
+// com Google (GSI) e Google Analytics (carregado pelo consent.js após o aceite de cookies). Violações vão pra /api/csp-report.
 const string politicaCsp =
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net https://*.googletagmanager.com; " +
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style https://cdn.jsdelivr.net; " +
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://*.googletagmanager.com; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data: https:; " +
     "frame-src https://accounts.google.com/gsi/; " +
@@ -508,6 +516,9 @@ app.Use(async (context, next) =>
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.Append("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()");
+    // same-origin-allow-popups (não same-origin): o login com Google abre popup e quebraria.
+    context.Response.Headers.Append("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     // Manual (sem app.UseHsts()): o Render termina o TLS antes do container, então
     // Request.IsHttps chega como false e o middleware nativo do HSTS nunca emitiria o header.
     context.Response.Headers.Append("Strict-Transport-Security", "max-age=31536000");
@@ -622,6 +633,14 @@ app.Use(async (context, next) =>
 
     await next();
 });
+
+app.MapGet("/.well-known/security.txt", () => Results.Text(
+    string.Join("\n",
+        "Contact: mailto:vicentebrenner10@gmail.com",
+        "Expires: 2027-10-18T00:00:00.000Z",
+        "Preferred-Languages: pt, en",
+        "Canonical: https://vicentebrenner.com/churrasdora/.well-known/security.txt") + "\n",
+    "text/plain; charset=utf-8"));
 
 app.MapControllers();
 

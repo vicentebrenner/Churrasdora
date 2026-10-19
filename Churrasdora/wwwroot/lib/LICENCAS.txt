@@ -13,3 +13,11 @@ qrcode.js
   Origem: https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz
   Repositório: https://github.com/Leaflet/Leaflet
   Uso: mapa para marcar o local do churrasco (carregado só quando a pessoa abre o mapa); tiles do OpenStreetMap com a atribuição "© OpenStreetMap contributors"
+
+
+  Biblioteca: SweetAlert2 11.7.3 (dist/sweetalert2.all.min.js e sweetalert2.min.css, sem alterações)
+  Autor: Tristan Edwards e Limon Monte
+  Licença: MIT (texto em lib/sweetalert2/LICENSE)
+  Origem: https://registry.npmjs.org/sweetalert2/-/sweetalert2-11.7.3.tgz
+  Repositório: https://github.com/sweetalert2/sweetalert2
+  Uso: janelas de confirmação e avisos do painel Super Admin.

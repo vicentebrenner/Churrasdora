@@ -256,9 +256,10 @@
                 <li><strong>Resend</strong> — envia os e-mails transacionais do app (redefinição de senha).</li>
                 <li><strong>Google Fonts</strong> — carrega as fontes e ícones usados na interface; o
                     Google pode registrar o endereço IP de quem faz essa requisição.</li>
-                <li><strong>jsDelivr (CDN)</strong> — carrega uma biblioteca de interface (SweetAlert2)
-                    usada internamente pelo sistema; o jsDelivr pode registrar o endereço IP de quem
-                    faz essa requisição.</li>
+                <li><strong>Have I Been Pwned</strong> — ao criar ou trocar uma senha, nosso servidor
+                    consulta, sem enviar a senha nem o hash completo (só os 5 primeiros caracteres do hash),
+                    se ela já apareceu em vazamentos de dados públicos; quem recebe a consulta é o nosso
+                    servidor, não o seu navegador.</li>
                 <li><strong>Google Analytics</strong> — mede o uso do app (páginas visitadas, tempo de
                     permanência, tipo de dispositivo), com base no nosso legítimo interesse em entender e
                     melhorar o produto. É operado pelo Google LLC e sujeito à

@@ -1,0 +1,50 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /Churrasdora
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      dotnet-10:
+        patterns: ["Microsoft.*", "Npgsql.*"]
+        update-types: [minor, patch]
+      outros-nuget:
+        patterns: ["*"]
+        exclude-patterns: ["Microsoft.*", "Npgsql.*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /Churrasdora
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: npm
+    directory: /Churrasdora/mobile
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      capacitor:
+        patterns: ["@capacitor/*", "@capacitor-community/*"]
+
+  - package-ecosystem: docker
+    directory: /Churrasdora
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

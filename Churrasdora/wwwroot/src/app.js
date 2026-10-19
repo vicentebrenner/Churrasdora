@@ -276,6 +276,7 @@ function showView(viewId) {
 }
 
 // O script do Google (login) só é baixado quando a tela de login aparece: quem já está logado não paga ~200 KB.
+// O bloco do botão fica invisível mas ocupando espaço até o Google carregar (sem deslocar a tela); se o script falhar, ele some.
 let scriptGoogleSolicitado = false;
 function carregarGoogleIdentity() {
     if (scriptGoogleSolicitado) return;
@@ -284,6 +285,7 @@ function carregarGoogleIdentity() {
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.onload = () => initGoogleSignIn();
+    script.onerror = () => { document.getElementById('auth-google-block')?.style.setProperty('display', 'none'); };
     document.head.appendChild(script);
 }
 
@@ -5118,7 +5120,7 @@ function renderGoogleButton() {
     const wrapper = document.querySelector('.google-signin-wrapper');
     const bloco = document.getElementById('auth-google-block');
     if (!container || !wrapper || !window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return;
-    if (bloco) bloco.style.display = '';
+    if (bloco) bloco.style.visibility = '';
 
     // Iframe fica quase invisível de propósito (ver .google-signin-overlay em styles.css) -- só
     // serve pra cobrir o botão visual (.google-btn-visual) com o tamanho certo.
@@ -5158,7 +5160,7 @@ function renderGoogleButtonNativo() {
     const bloco = document.getElementById('auth-google-block');
     const botaoVisual = document.querySelector('.google-btn-visual');
     if (!bloco || !botaoVisual) return;
-    bloco.style.display = '';
+    bloco.style.visibility = '';
     botaoVisual.removeAttribute('tabindex');
     botaoVisual.removeAttribute('aria-hidden');
     botaoVisual.onclick = handleGoogleLoginNativo;

@@ -1,9 +1,12 @@
-VERSÃO 1.0.14 (código 16) — o que fazer no Play Console
+VERSÃO 1.0.15 (código 17) — o que fazer no Play Console
 
-1. Arraste o arquivo churrasdora-1.0.14-codigo16.aab na tela "Criar nova versão".
+1. Arraste o arquivo churrasdora-1.0.15-codigo17.aab na tela "Criar nova versão".
    O arquivo de mapeamento (desofuscação) já vai dentro do .aab.
-2. Notas da versão (pt-BR) — já estão coladas na tela:
+2. Notas da versão (pt-BR):
 
 <pt-BR>
-Novo: marque o local do churrasco no mapa (com busca de endereço e botão "Minha localização") e veja o ponto no link de convite e no texto do WhatsApp. Também compartilhe o link de convite direto do app. Melhorias de desempenho e estabilidade.
+Mais segurança para a sua conta e para o app (senhas já vazadas na internet são recusadas e o app foi atualizado). Melhorias de desempenho e estabilidade.
 </pt-BR>
+
+3. Prints de celular: pasta capturas-celular (8 arquivos, na ordem do nome).
+4. Textos da ficha e da política: docs/PLAY-STORE-1.0.15.md.

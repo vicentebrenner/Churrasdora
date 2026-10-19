@@ -6,17 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <!-- Google Analytics roda por legítimo interesse (consent.js), a menos que o usuário tenha recusado na Política de Privacidade -->
-    <script defer src="consent.js?v=1.1"></script>
+    <script defer src="consent.js?v=1.2"></script>
 
-    <!-- Login com Google (card #11) -- Google Identity Services, renderiza o próprio botão
-         oficial do Google (tema ajustado em app.js conforme claro/escuro). "Handshake" abaixo
-         resolve a corrida entre os dois scripts: o GIS (async, aqui no <head>) quase sempre
-         termina de carregar ANTES do app.js (script comum, sem defer, lá no fim do <body>)
-         existir -- chamar initGoogleSignIn() direto no onload já deu ReferenceError em produção
-         (testado ao vivo). Com a flag, funciona não importa qual dos dois carrega primeiro. -->
-    <script>window.__googleGisReady = false;</script>
-    <script src="https://accounts.google.com/gsi/client" async defer
-        onload="window.__googleGisReady = true; if (window.initGoogleSignIn) window.initGoogleSignIn();"></script>
+    <!-- Login com Google (card #11): o script do Google Identity Services não é mais carregado aqui; o app.js
+         injeta ele só quando a tela de login aparece (carregarGoogleIdentity), então quem já está logado não baixa. -->
 
     <title>Churrasdora — Calculadora de Churrasco</title>
     <meta name="description"
@@ -2023,7 +2016,7 @@
     <script src="wizard-form.js?v=1.0.7"></script>
     <script src="local-mapa.js?v=1.0.6"></script>
     <script src="historico-filtro.js?v=1.0.2"></script>
-    <script src="app.js?v=1.1.292"></script>
+    <script src="app.js?v=1.1.293"></script>
     <script src="capacitor-bridge.js?v=10"></script>
 </body>
 

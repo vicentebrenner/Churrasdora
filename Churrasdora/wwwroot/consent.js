@@ -11,10 +11,15 @@
         if (window.__gaCarregado) return;
         window.__gaCarregado = true;
 
-        var script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-        document.head.appendChild(script);
+        // Espera o navegador ficar ocioso: o script de 176 KB não disputa a CPU com o carregamento do app.
+        var injetarScript = function () {
+            var script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+            document.head.appendChild(script);
+        };
+        if (window.requestIdleCallback) window.requestIdleCallback(injetarScript, { timeout: 4000 });
+        else setTimeout(injetarScript, 2500);
 
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };

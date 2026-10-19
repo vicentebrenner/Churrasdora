@@ -272,6 +272,19 @@ function showView(viewId) {
     }
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     target.classList.add('active');
+    if (viewId === 'auth-view') carregarGoogleIdentity();
+}
+
+// O script do Google (login) só é baixado quando a tela de login aparece: quem já está logado não paga ~200 KB.
+let scriptGoogleSolicitado = false;
+function carregarGoogleIdentity() {
+    if (scriptGoogleSolicitado) return;
+    scriptGoogleSolicitado = true;
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => initGoogleSignIn();
+    document.head.appendChild(script);
 }
 
 function telaAtiva() {
@@ -6606,12 +6619,6 @@ function salvarPdfExportacao() {
     if (!texto || !printEl) return;
     printEl.textContent = texto;
     window.print();
-}
-
-// Handshake com o script do Google (ver index.html) -- se o GIS já carregou antes daqui, a flag
-// já está true e inicializa direto, sem esperar o onload.
-if (window.__googleGisReady) {
-    initGoogleSignIn();
 }
 
 (function habilitarArrastarParaRolar() {

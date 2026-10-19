@@ -639,7 +639,7 @@ app.MapGet("/.well-known/security.txt", () => Results.Text(
         "Contact: mailto:vicentebrenner10@gmail.com",
         "Expires: 2027-10-18T00:00:00.000Z",
         "Preferred-Languages: pt, en",
-        "Canonical: https://vicentebrenner.com/churrasdora/.well-known/security.txt") + "\n",
+        "Canonical: https://vicentebrenner.com/.well-known/security.txt") + "\n",
     "text/plain; charset=utf-8"));
 
 app.MapControllers();

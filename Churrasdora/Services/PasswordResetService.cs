@@ -46,7 +46,7 @@ namespace Churrasdora.Business.Services
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(usuario);
             var baseUrl = _configuration["App:BaseUrl"] ?? "https://churrasdora-cigf.onrender.com";
-            var link = $"{baseUrl}/churrasdora/redefinir-senha.html?email={WebUtility.UrlEncode(usuario.Email)}&token={WebUtility.UrlEncode(token)}";
+            var link = $"{baseUrl}/churrasdora/redefinir-senha.html#email={WebUtility.UrlEncode(usuario.Email)}&token={WebUtility.UrlEncode(token)}";
 
             var corpoHtml = $@"
                 <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">

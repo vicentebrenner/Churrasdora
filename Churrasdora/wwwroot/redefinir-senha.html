@@ -5,8 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-    <!-- Google Analytics roda por legítimo interesse (consent.js), a menos que o usuário tenha recusado na Política de Privacidade -->
-    <script defer src="consent.js?v=1.2"></script>
+    <script id="credenciais-redefinicao">
+        function lerCredenciaisRedefinicao(fragmento, consulta) {
+            const parametrosFragmento = new URLSearchParams(fragmento.replace(/^#/, ''));
+            const parametros = parametrosFragmento.get('email') && parametrosFragmento.get('token')
+                ? parametrosFragmento
+                : new URLSearchParams(consulta);
+            return { email: parametros.get('email'), token: parametros.get('token') };
+        }
+
+        const { email, token } = lerCredenciaisRedefinicao(window.location.hash, window.location.search);
+        window.history.replaceState(window.history.state, '', window.location.pathname);
+    </script>
 
     <title>Redefinir Senha — Churrasdora</title>
     <meta name="description" content="Crie uma nova senha para sua conta Churrasdora.">
@@ -179,10 +189,6 @@
     </div>
 
     <script>
-        const params = new URLSearchParams(window.location.search);
-        const email = params.get('email');
-        const token = params.get('token');
-
         function mostrarEstado(id) {
             document.querySelectorAll('.reset-state').forEach(el => el.classList.remove('active'));
             document.getElementById(id).classList.add('active');

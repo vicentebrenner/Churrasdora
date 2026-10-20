@@ -2086,7 +2086,7 @@ body.light-theme .checklist-progress-bar {
     -webkit-text-fill-color: transparent;
 }
 
-body.light-theme {
+body.light-theme, :root.light-theme {
     --md-sys-color-primary: #BC370D; /* Warm churrasco orange */
     --md-sys-color-primary-gradient: linear-gradient(135deg, #D84315 0%, #FF5722 100%);
     --md-sys-color-on-primary: #FFFFFF;

@@ -14,8 +14,7 @@
     --cv-sombra: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
-@media (prefers-color-scheme: light) {
-    :root {
+:root.light-theme {
         --cv-fundo: #fbf6f3;
         --cv-cartao: #ffffff;
         --cv-borda: rgba(0, 0, 0, 0.12);
@@ -27,7 +26,6 @@
         --cv-erro-fundo: rgba(179, 38, 30, 0.08);
         --cv-ok: #1e7e34;
         --cv-sombra: 0 10px 30px rgba(120, 60, 30, 0.12);
-    }
 }
 
 * {

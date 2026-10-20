@@ -98,6 +98,30 @@ namespace Churrasdora.Business.Repositorio
                 .Where(p => p.ResultadoId == resultadoId)
                 .ToListAsync();
 
+        public async Task<bool> TentarTratarAsync(ConvidadoPendente pendente, StatusConvidadoPendente status)
+        {
+            var alteradas = await _context.ConvidadosPendentes
+                .Where(p => p.Id == pendente.Id && p.ResultadoId == pendente.ResultadoId
+                    && p.Status == StatusConvidadoPendente.Pendente)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status));
+            if (alteradas != 1) return false;
+            await _context.Entry(pendente).ReloadAsync();
+            return true;
+        }
+
+        public async Task<bool> TentarConferirPagamentoAsync(ConvidadoPendente resposta, bool recebido)
+        {
+            var status = recebido ? StatusPagamentoConvidado.Confirmado : StatusPagamentoConvidado.Negado;
+            var alteradas = await _context.ConvidadosPendentes
+                .Where(p => p.Id == resposta.Id && p.ResultadoId == resposta.ResultadoId
+                    && p.Status != StatusConvidadoPendente.Recusado
+                    && p.PagamentoStatus == StatusPagamentoConvidado.Informado)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PagamentoStatus, status));
+            if (alteradas != 1) return false;
+            await _context.Entry(resposta).ReloadAsync();
+            return true;
+        }
+
         public Task<ConvidadoPendente?> ObterAsync(Guid id, Guid resultadoId) =>
             _context.ConvidadosPendentes.FirstOrDefaultAsync(p => p.Id == id && p.ResultadoId == resultadoId);
 

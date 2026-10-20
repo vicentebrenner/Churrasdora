@@ -39,8 +39,14 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig temKeystore ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.release
         }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (!temKeystore && graph.allTasks.any { task -> task.project == project && task.name.toLowerCase(java.util.Locale.ROOT).contains('release') }) {
+        throw new GradleException('Build de release bloqueado: configure mobile/android/keystore.properties com a chave de assinatura de release.')
     }
 }
 

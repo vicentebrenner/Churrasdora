@@ -46,7 +46,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Jwt/SuperAdmin abaixo, não é fail-fast porque monitoramento é opcional pro app funcionar.
 builder.WebHost.UseSentry(options =>
 {
-    options.Dsn = builder.Configuration["Sentry:Dsn"];
+    options.Dsn = builder.Configuration["Sentry:Dsn"] ?? string.Empty;
     options.Debug = builder.Environment.IsDevelopment();
 
     // Por padrão o SDK intercepta toda chamada HTTP de saída (via HttpClientFactory) e cria uma

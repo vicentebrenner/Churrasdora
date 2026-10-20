@@ -129,8 +129,45 @@ namespace Churrasdora.Controllers
 
         private static bool NaoBebemAlcoolValido(Convidados? c) => c == null || c.NaoBebemValido();
 
+        private const int LimitePessoas = 5000;
+        private const int LimiteProdutosGenericos = 100;
+
+        private static bool QuantidadesValidas(Convidados? convidados)
+        {
+            if (convidados == null) return false;
+            int[] quantidades = [convidados.Homens, convidados.Mulheres, convidados.Criancas,
+                convidados.NaoBebemHomens, convidados.NaoBebemMulheres, convidados.NaoComemCarneHomens,
+                convidados.NaoComemCarneMulheres, convidados.NaoComemCarneCriancas,
+                convidados.NaoBebemAlcool, convidados.NaoComemCarne];
+            var total = (long)convidados.Homens + convidados.Mulheres + convidados.Criancas;
+            return quantidades.All(quantidade => quantidade >= 0 && quantidade <= LimitePessoas)
+                && total >= 1 && total <= LimitePessoas;
+        }
+
+        private static bool OpcoesValidas<T>(List<T>? opcoes) where T : struct, Enum =>
+            opcoes != null && opcoes.Count <= Enum.GetValues<T>().Length
+            && opcoes.Distinct().Count() == opcoes.Count && opcoes.All(opcao => Enum.IsDefined(opcao));
+
+        private static bool SelecaoValida(Configuracao configuracao) =>
+            OpcoesValidas(configuracao.CortesBovinos) && OpcoesValidas(configuracao.CortesSuinos)
+            && OpcoesValidas(configuracao.CortesFrango) && OpcoesValidas(configuracao.CortesCordeiro)
+            && OpcoesValidas(configuracao.Petiscos) && OpcoesValidas(configuracao.Bebidas)
+            && OpcoesValidas(configuracao.ItensExtras) && OpcoesValidas(configuracao.Molhos)
+            && OpcoesValidas(configuracao.Temperos);
+
         private ActionResult? ValidarRequisicao(RequisicaoChurrasco request)
         {
+            if (!QuantidadesValidas(request.Convidados))
+                return BadRequest(new { mensagem = $"As quantidades devem ficar entre 0 e {LimitePessoas}, com um total de 1 a {LimitePessoas} convidados." });
+            var configuracao = request.Configuracao;
+            if (configuracao == null || !SelecaoValida(configuracao))
+                return BadRequest(new { mensagem = "Selecione apenas opções disponíveis, sem repetir cortes, petiscos, bebidas, extras, molhos ou temperos." });
+            if (configuracao.ProdutosGenericos == null || configuracao.ProdutosGenericos.Count > LimiteProdutosGenericos
+                || configuracao.ProdutosGenericos.Contains(Guid.Empty)
+                || configuracao.ProdutosGenericos.Distinct().Count() != configuracao.ProdutosGenericos.Count)
+                return BadRequest(new { mensagem = $"Selecione no máximo {LimiteProdutosGenericos} produtos adicionais, com identificadores válidos e sem repetições." });
+            if (!double.IsFinite(configuracao.MargemExtra) || configuracao.MargemExtra < 0 || configuracao.MargemExtra > 100)
+                return BadRequest(new { mensagem = "A margem de sobra deve ficar entre 0 e 100%." });
             if (!DuracaoValida(request.DuracaoHoras)) return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
             if (!LocalValido(request.LocalEvento)) return BadRequest(new { mensagem = LocalInvalidoMensagem });
             if (!LocalizacaoValida(request.Latitude, request.Longitude)) return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });

@@ -60,10 +60,10 @@ function preComprimirEstaticos() {
 
 async function main() {
     for (const nome of ARQUIVOS) {
-        const origem = path.join(__dirname, 'wwwroot', 'src', nome);
         const destino = path.join(__dirname, 'wwwroot', nome);
 
-        const codigoOriginal = fs.readFileSync(origem, 'utf8');
+        const fontes = nome === 'convidado.js' ? ['convite-token.js', nome] : [nome];
+        const codigoOriginal = fontes.map(fonte => fs.readFileSync(path.join(__dirname, 'wwwroot', 'src', fonte), 'utf8')).join('\n');
         const resultado = await minify(codigoOriginal, opcoesTerser);
 
         if (resultado.error) {

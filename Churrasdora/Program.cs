@@ -46,7 +46,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Jwt/SuperAdmin abaixo, não é fail-fast porque monitoramento é opcional pro app funcionar.
 builder.WebHost.UseSentry(options =>
 {
-    options.Dsn = builder.Configuration["Sentry:Dsn"];
+    options.Dsn = builder.Configuration["Sentry:Dsn"] ?? string.Empty;
     options.Debug = builder.Environment.IsDevelopment();
 
     // Por padrão o SDK intercepta toda chamada HTTP de saída (via HttpClientFactory) e cria uma
@@ -590,7 +590,8 @@ app.UseStaticFiles(new StaticFileOptions
         // podem ser cacheados por 1 ano: uma nova versão vem com URL diferente. O .html nunca
         // pode, pois é ele quem contém essas URLs versionadas.
         var isHtml = ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
-        ctx.Context.Response.Headers.Append("Cache-Control", isHtml
+        var redefinicaoSenha = ctx.File.Name.Equals("redefinir-senha.html", StringComparison.OrdinalIgnoreCase);
+        ctx.Context.Response.Headers.Append("Cache-Control", redefinicaoSenha ? "no-store" : isHtml
             ? "no-cache"
             : "public, max-age=31536000, immutable");
     }

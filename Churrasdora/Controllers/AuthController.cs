@@ -649,7 +649,7 @@ namespace Churrasdora.Controllers
                 var mensagem = tokenInvalido
                     ? "Link inválido ou expirado. Solicite um novo."
                     : (result.Errors.FirstOrDefault()?.Description ?? "Não foi possível redefinir a senha.");
-                return BadRequest(new { mensagem, errors = result.Errors });
+                return BadRequest(new { mensagem });
             }
 
             _cache.Remove($"sstamp_{user.Id}");

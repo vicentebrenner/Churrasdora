@@ -8,7 +8,7 @@
     const CATEGORIAS = ['Carnes Bovinas', 'Carnes de Frango', 'Carnes Suínas', 'Petiscos', 'Outros', 'Bebidas', 'Molhos', 'Temperos', 'Cordeiro'];
 
     const $ = id => document.getElementById(id);
-    const token = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    const token = lerTokenDoFragmento(location.hash);
     const chaveSalva = `churras_convite_${token}`;
 
     let salvo = null;

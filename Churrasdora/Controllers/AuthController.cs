@@ -316,11 +316,39 @@ namespace Churrasdora.Controllers
                 }
                 NotificarNovoCadastro(user);
             }
+            else
+            {
+                var confirmacao = await ConfirmarContaGoogleAsync(user);
+                if (!confirmacao.Succeeded)
+                {
+                    _logger.LogError("Não foi possível confirmar a conta após a validação do Google.");
+                    return StatusCode(500, new { mensagem = "Não foi possível concluir o login com Google. Tente novamente." });
+                }
+            }
 
             var token = GerarJwt(user);
             var temSenha = await _userManager.HasPasswordAsync(user);
             var foto = payload.Picture != null && payload.Picture.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? payload.Picture : null;
             return Ok(new { token, nome = user.Nome, temSenha, email = user.Email, foto });
+        }
+
+        internal async Task<IdentityResult> ConfirmarContaGoogleAsync(Usuario usuario)
+        {
+            if (usuario.EmailConfirmed || !await _userManager.HasPasswordAsync(usuario))
+                return IdentityResult.Success;
+
+            var remocao = await _userManager.RemovePasswordAsync(usuario);
+            if (!remocao.Succeeded) return remocao;
+
+            try
+            {
+                usuario.EmailConfirmed = true;
+                return await _userManager.UpdateSecurityStampAsync(usuario);
+            }
+            finally
+            {
+                _cache.Remove($"sstamp_{usuario.Id}");
+            }
         }
 
         [HttpDelete("excluir-conta")]

@@ -8186,3 +8186,7 @@ body:not(.light-theme) .divisao-perfis[data-qtd="1"] .divisao-perfil-qr,
 body:not(.light-theme) .divisao-perfis[data-qtd="2"] .divisao-perfil-qr {
     color: #FF7438;
 }
+body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 3px;
+}

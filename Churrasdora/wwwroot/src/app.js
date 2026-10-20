@@ -86,6 +86,7 @@ let currentAuthMode = 'login';
 const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros', 'generico'];
 
 const FECHAR_MODAL_POR_ID = {
+    'ajustar-preco-modal': () => fecharAjustarPreco(),
     'export-modal': () => fecharExportacao(),
     'confirm-modal': () => fecharConfirmacao(),
     'confirm-remover-item-modal': () => fecharRemoverItem(),
@@ -117,6 +118,8 @@ const FECHAR_MODAL_POR_ID = {
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
     'convidados-leva-modal': () => responderLevaRepetida(false)
 };
+
+Dialogos.iniciar(id => FECHAR_MODAL_POR_ID[id]?.());
 
 document.addEventListener('click', (event) => {
     if (!event.target.classList.contains('modal') || !event.target.classList.contains('active')) return;
@@ -391,7 +394,7 @@ window.addEventListener('popstate', evento => {
     if (!currentToken) return;
     const estado = evento.state;
 
-    const modal = Array.from(document.querySelectorAll('.modal.active')).pop();
+    const modal = Dialogos.atual();
     if (modal) {
         const fechar = FECHAR_MODAL_POR_ID[modal.id];
         if (fechar) fechar();

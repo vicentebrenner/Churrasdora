@@ -77,6 +77,8 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<List<ConvidadoPendente>> ListarTodosSemRastreioAsync(Guid resultadoId);
 
         Task<ConvidadoPendente?> ObterAsync(Guid id, Guid resultadoId);
+        Task<bool> TentarTratarAsync(ConvidadoPendente pendente, StatusConvidadoPendente status);
+        Task<bool> TentarConferirPagamentoAsync(ConvidadoPendente resposta, bool recebido);
 
         Task<ConvidadoPendente?> ObterPendentePorNomeAsync(Guid resultadoId, string nome);
 

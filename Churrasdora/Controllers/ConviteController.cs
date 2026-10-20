@@ -20,13 +20,15 @@ namespace Churrasdora.Controllers
         private const string NaoEncontrado = "Churrasco não encontrado ou não pertence a você.";
 
         private readonly IConviteRepository _convites;
+        private readonly IResultadoRepository _resultados;
         private readonly IConvidadoNomeadoRepository _convidados;
         private readonly INotificacaoRepository _notificacoes;
         private readonly ILogger<ConviteController> _logger;
 
-        public ConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, ILogger<ConviteController> logger)
+        public ConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, ILogger<ConviteController> logger, IResultadoRepository resultados)
         {
             _convites = convites;
+            _resultados = resultados;
             _convidados = convidados;
             _notificacoes = notificacoes;
             _logger = logger;
@@ -160,38 +162,42 @@ namespace Churrasdora.Controllers
                 var (existe, _) = await _convites.ObterLinkAsync(churrascoId, UserId);
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
-                var pendente = await _convites.ObterAsync(pendenteId, churrascoId);
-                if (pendente == null || pendente.Status != StatusConvidadoPendente.Pendente)
-                    return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
-
-                var chaves = await _convidados.ObterChavesDosItensAsync(churrascoId, UserId);
-                if (chaves == null) return NotFound(new { mensagem = NaoEncontrado });
-
-                if (await _convidados.ContarAsync(churrascoId) >= ConvidadoNomeadoValidacao.LimiteConvidados)
-                    return BadRequest(new { mensagem = $"A lista aceita no máximo {ConvidadoNomeadoValidacao.LimiteConvidados} convidados." });
-
-                var convidado = new ConvidadoNomeado
+                return await _resultados.ExecutarEmTransacaoAsync<IActionResult>(async () =>
                 {
-                    ResultadoId = churrascoId,
-                    Nome = pendente.Nome,
-                    Tipo = pendente.Tipo,
-                    NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(pendente.Tipo, pendente.NaoBebeAlcool),
-                    NaoComeCarne = pendente.NaoComeCarne,
-                    ConfirmouPresenca = true,
-                    Leva = ConvidadoNomeadoValidacao.ManterExistentes(pendente.Leva, chaves)
-                };
-                convidado.LevaDetalhes = LevaDetalhes.Manter(pendente.LevaDetalhes, convidado.Leva);
-                if (pendente.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
-                {
-                    convidado.JaPagou = true;
-                    convidado.ValorPago = pendente.PagamentoValor;
-                }
+                    var pendente = await _convites.ObterAsync(pendenteId, churrascoId);
+                    if (pendente == null || pendente.Status != StatusConvidadoPendente.Pendente)
+                        return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
 
-                // O mesmo DbContext guarda as duas mudanças em um único SaveChanges.
-                pendente.Status = StatusConvidadoPendente.Aprovado;
-                pendente.ConvidadoNomeadoId = convidado.Id;
-                await _convidados.AdicionarAsync(new[] { convidado });
-                return Ok(ConvidadoNomeadoDto.De(convidado));
+                    var chaves = await _convidados.ObterChavesDosItensAsync(churrascoId, UserId);
+                    if (chaves == null) return NotFound(new { mensagem = NaoEncontrado });
+
+                    if (await _convidados.ContarAsync(churrascoId) >= ConvidadoNomeadoValidacao.LimiteConvidados)
+                        return BadRequest(new { mensagem = $"A lista aceita no máximo {ConvidadoNomeadoValidacao.LimiteConvidados} convidados." });
+
+                    if (!await _convites.TentarTratarAsync(pendente, StatusConvidadoPendente.Aprovado))
+                        return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
+
+                    var convidado = new ConvidadoNomeado
+                    {
+                        ResultadoId = churrascoId,
+                        Nome = pendente.Nome,
+                        Tipo = pendente.Tipo,
+                        NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(pendente.Tipo, pendente.NaoBebeAlcool),
+                        NaoComeCarne = pendente.NaoComeCarne,
+                        ConfirmouPresenca = true,
+                        Leva = ConvidadoNomeadoValidacao.ManterExistentes(pendente.Leva, chaves)
+                    };
+                    convidado.LevaDetalhes = LevaDetalhes.Manter(pendente.LevaDetalhes, convidado.Leva);
+                    if (pendente.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
+                    {
+                        convidado.JaPagou = true;
+                        convidado.ValorPago = pendente.PagamentoValor;
+                    }
+
+                    pendente.ConvidadoNomeadoId = convidado.Id;
+                    await _convidados.AdicionarAsync(new[] { convidado });
+                    return Ok(ConvidadoNomeadoDto.De(convidado));
+                });
             }
             catch (Exception ex)
             {
@@ -210,29 +216,32 @@ namespace Churrasdora.Controllers
                 var (existe, _) = await _convites.ObterLinkAsync(churrascoId, UserId);
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
-                var resposta = await _convites.ObterAsync(pendenteId, churrascoId);
-                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado || resposta.PagamentoStatus != StatusPagamentoConvidado.Informado)
-                    return NotFound(new { mensagem = "Não há pagamento para conferir (talvez já tenha sido tratado)." });
-
-                if (!dados.Recebido)
+                return await _resultados.ExecutarEmTransacaoAsync<IActionResult>(async () =>
                 {
-                    resposta.PagamentoStatus = StatusPagamentoConvidado.Negado;
-                    await _convites.SalvarAsync();
-                    return Ok(new { status = "negado" });
-                }
+                    var resposta = await _convites.ObterAsync(pendenteId, churrascoId);
+                    if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado || resposta.PagamentoStatus != StatusPagamentoConvidado.Informado)
+                        return NotFound(new { mensagem = "Não há pagamento para conferir (talvez já tenha sido tratado)." });
 
-                resposta.PagamentoStatus = StatusPagamentoConvidado.Confirmado;
-                if (resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
-                {
-                    var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, churrascoId);
-                    if (nomeado != null)
+                    if (!await _convites.TentarConferirPagamentoAsync(resposta, dados.Recebido))
+                        return NotFound(new { mensagem = "Não há pagamento para conferir (talvez já tenha sido tratado)." });
+
+                    if (!dados.Recebido)
                     {
-                        nomeado.JaPagou = true;
-                        nomeado.ValorPago = resposta.PagamentoValor;
+                        return Ok(new { status = "negado" });
                     }
-                }
-                await _convites.SalvarAsync();
-                return Ok(new { status = "confirmado" });
+
+                    if (resposta.Status == StatusConvidadoPendente.Aprovado && resposta.ConvidadoNomeadoId.HasValue)
+                    {
+                        var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, churrascoId);
+                        if (nomeado != null)
+                        {
+                            nomeado.JaPagou = true;
+                            nomeado.ValorPago = resposta.PagamentoValor;
+                        }
+                    }
+                    await _convites.SalvarAsync();
+                    return Ok(new { status = "confirmado" });
+                });
             }
             catch (Exception ex)
             {
@@ -274,14 +283,18 @@ namespace Churrasdora.Controllers
                 var (existe, _) = await _convites.ObterLinkAsync(churrascoId, UserId);
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
-                var pendente = await _convites.ObterAsync(pendenteId, churrascoId);
-                if (pendente == null || pendente.Status != StatusConvidadoPendente.Pendente)
+                var pendente = await _resultados.ExecutarEmTransacaoAsync<ConvidadoPendente?>(async () =>
+                {
+                    var resposta = await _convites.ObterAsync(pendenteId, churrascoId);
+                    if (resposta == null || resposta.Status != StatusConvidadoPendente.Pendente)
+                        return null;
+                    return await _convites.TentarTratarAsync(resposta, StatusConvidadoPendente.Recusado) ? resposta : null;
+                });
+                if (pendente == null)
                     return NotFound(new { mensagem = "Resposta não encontrada (talvez já tenha sido tratada)." });
 
                 var avisouPagamento = pendente.PagamentoStatus == StatusPagamentoConvidado.Informado
                     || pendente.PagamentoStatus == StatusPagamentoConvidado.Confirmado;
-                pendente.Status = StatusConvidadoPendente.Recusado;
-                await _convites.SalvarAsync();
                 if (avisouPagamento) await AvisarDevolucao(churrascoId, pendente);
                 return Ok(new { mensagem = "Recusado.", devolver = avisouPagamento, valor = pendente.PagamentoValor });
             }

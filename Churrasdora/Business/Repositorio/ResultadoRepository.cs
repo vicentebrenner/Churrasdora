@@ -32,6 +32,29 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
+        public async Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao)
+        {
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var resultado = await operacao();
+                await transacao.CommitAsync();
+                return resultado;
+            }
+            catch
+            {
+                try
+                {
+                    await transacao.RollbackAsync();
+                }
+                finally
+                {
+                    _context.ChangeTracker.Clear();
+                }
+                throw;
+            }
+        }
+
         public async Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId)
         {
             return await _context.Resultados
@@ -55,7 +78,11 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task RemoverResultadoAsync(Resultado resultado)
         {
+            await _context.Entry(resultado).Reference(r => r.Configuracao).LoadAsync();
+            await _context.Entry(resultado).Reference(r => r.Convidados).LoadAsync();
             _context.Resultados.Remove(resultado);
+            _context.Configuracoes.Remove(resultado.Configuracao);
+            _context.Convidados.Remove(resultado.Convidados);
             await _context.SaveChangesAsync();
         }
 
@@ -174,12 +201,16 @@ namespace Churrasdora.Business.Repositorio
         public async Task RemoverResultadosPorUsuarioIdAsync(string userId)
         {
             var resultados = await _context.Resultados
+                .Include(r => r.Configuracao)
+                .Include(r => r.Convidados)
                 .Where(r => r.UsuarioId == userId)
                 .ToListAsync();
                 
             if (resultados.Any())
             {
                 _context.Resultados.RemoveRange(resultados);
+                _context.Configuracoes.RemoveRange(resultados.Select(r => r.Configuracao));
+                _context.Convidados.RemoveRange(resultados.Select(r => r.Convidados));
                 await _context.SaveChangesAsync();
             }
         }

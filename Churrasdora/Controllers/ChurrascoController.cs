@@ -319,65 +319,66 @@ namespace Churrasdora.Controllers
                     ajusteCalor = churrascoExistente.AjusteCalorPercentual;
                 }
 
-                var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
-                var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
-                var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
-                var respostasAnteriores = await _conviteRepository.ListarTodosSemRastreioAsync(id);
-
-                // Remove e recria (em vez de atualizar in-place) — evita conflito do EF Core com as
-                // entidades filhas (Configuracao/Convidados/ListaDeCompras).
-                await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
-
-                var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor);
-                novoResultado.TemperaturaNoCalculo = temperatura;
-                ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
-                foreach (var avulso in avulsos)
+                var resultadoAtualizado = await _resultadoRepository.ExecutarEmTransacaoAsync(async () =>
                 {
-                    avulso.NomeEvento = novoResultado.NomeEvento;
-                    novoResultado.ListaDeCompras.Add(avulso);
-                }
+                    var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
+                    var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
+                    var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
+                    var respostasAnteriores = await _conviteRepository.ListarTodosSemRastreioAsync(id);
 
-                novoResultado.UsuarioId = userId;
-                novoResultado.Configuracao = request.Configuracao;
-                novoResultado.Convidados = request.Convidados;
-                novoResultado.LocalEvento = request.LocalEvento;
-                novoResultado.Latitude = request.Latitude;
-                novoResultado.Longitude = request.Longitude;
-                novoResultado.DataEvento = request.DataEvento;
-                novoResultado.IsNoite = request.IsNoite;
-                novoResultado.HorarioEvento = request.HorarioEvento;
-                novoResultado.DuracaoHoras = request.DuracaoHoras;
-                novoResultado.DividirConta = churrascoExistente.DividirConta;
-                novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
-                novoResultado.ChavePix = churrascoExistente.ChavePix;
-                novoResultado.TextoEventoEditado = churrascoExistente.TextoEventoEditado;
-                novoResultado.TextoEventoBase = churrascoExistente.TextoEventoBase;
-                novoResultado.PixPublico = churrascoExistente.PixPublico;
-                novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
-                novoResultado.ConviteOpcoes = churrascoExistente.ConviteOpcoes;
+                    await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                // Preserva o mesmo Id apesar do remove+recria acima
-                novoResultado.Id = id;
-                novoResultado.ConfiguracaoId = Guid.NewGuid();
-                novoResultado.Configuracao.Id = novoResultado.ConfiguracaoId;
-                novoResultado.ConvidadosId = Guid.NewGuid();
-                novoResultado.Convidados.Id = novoResultado.ConvidadosId;
+                    var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor);
+                    novoResultado.TemperaturaNoCalculo = temperatura;
+                    ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
+                    foreach (var avulso in avulsos)
+                    {
+                        avulso.NomeEvento = novoResultado.NomeEvento;
+                        novoResultado.ListaDeCompras.Add(avulso);
+                    }
 
-                novoResultado.DataCriacao = DateTime.UtcNow;
-                novoResultado.Configuracao.DataCriacao = DateTime.UtcNow;
-                novoResultado.Convidados.DataCriacao = DateTime.UtcNow;
-                foreach (var item in novoResultado.ListaDeCompras)
-                {
-                    item.DataCriacao = DateTime.UtcNow;
-                }
+                    novoResultado.UsuarioId = userId;
+                    novoResultado.Configuracao = request.Configuracao;
+                    novoResultado.Convidados = request.Convidados;
+                    novoResultado.LocalEvento = request.LocalEvento;
+                    novoResultado.Latitude = request.Latitude;
+                    novoResultado.Longitude = request.Longitude;
+                    novoResultado.DataEvento = request.DataEvento;
+                    novoResultado.IsNoite = request.IsNoite;
+                    novoResultado.HorarioEvento = request.HorarioEvento;
+                    novoResultado.DuracaoHoras = request.DuracaoHoras;
+                    novoResultado.DividirConta = churrascoExistente.DividirConta;
+                    novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
+                    novoResultado.ChavePix = churrascoExistente.ChavePix;
+                    novoResultado.TextoEventoEditado = churrascoExistente.TextoEventoEditado;
+                    novoResultado.TextoEventoBase = churrascoExistente.TextoEventoBase;
+                    novoResultado.PixPublico = churrascoExistente.PixPublico;
+                    novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
+                    novoResultado.ConviteOpcoes = churrascoExistente.ConviteOpcoes;
 
-                await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
-                await RestaurarConvidadosNomeados(convidadosAnteriores, novoResultado);
-                if (respostasAnteriores.Count > 0) await _conviteRepository.AdicionarAsync(respostasAnteriores);
+                    novoResultado.Id = id;
+                    novoResultado.ConfiguracaoId = Guid.NewGuid();
+                    novoResultado.Configuracao.Id = novoResultado.ConfiguracaoId;
+                    novoResultado.ConvidadosId = Guid.NewGuid();
+                    novoResultado.Convidados.Id = novoResultado.ConvidadosId;
+
+                    novoResultado.DataCriacao = DateTime.UtcNow;
+                    novoResultado.Configuracao.DataCriacao = DateTime.UtcNow;
+                    novoResultado.Convidados.DataCriacao = DateTime.UtcNow;
+                    foreach (var item in novoResultado.ListaDeCompras)
+                    {
+                        item.DataCriacao = DateTime.UtcNow;
+                    }
+
+                    await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
+                    await RestaurarConvidadosNomeados(convidadosAnteriores, novoResultado);
+                    if (respostasAnteriores.Count > 0) await _conviteRepository.AdicionarAsync(respostasAnteriores);
+                    return novoResultado;
+                });
                 await LimparLembretes(userId, id);
-                await AvisarChurrasco(userId, "Churrasco atualizado", novoResultado.NomeEvento, novoResultado.HorarioEvento, id);
+                await AvisarChurrasco(userId, "Churrasco atualizado", resultadoAtualizado.NomeEvento, resultadoAtualizado.HorarioEvento, id);
 
-                return Ok(novoResultado);
+                return Ok(resultadoAtualizado);
             }
             catch (Exception ex)
             {

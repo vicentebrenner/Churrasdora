@@ -322,15 +322,11 @@ namespace Churrasdora.Controllers
                 if (user == null)
                     return NotFound(new { mensagem = "Usuário não encontrado." });
 
-                var removeResult = await _userManager.RemovePasswordAsync(user);
-                if (!removeResult.Succeeded)
-                    return BadRequest(new { mensagem = "Erro ao remover senha antiga.", errors = removeResult.Errors });
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var result = await _userManager.ResetPasswordAsync(user, token, model.NovaSenha);
+                if (!result.Succeeded)
+                    return BadRequest(new { mensagem = result.Errors.FirstOrDefault()?.Description ?? "Não foi possível alterar a senha." });
 
-                var addResult = await _userManager.AddPasswordAsync(user, model.NovaSenha);
-                if (!addResult.Succeeded)
-                    return BadRequest(new { mensagem = "Erro ao definir nova senha.", errors = addResult.Errors });
-
-                // O stamp mudou: derruba os logins antigos do usuário na hora (a checagem de sessão guarda o stamp em cache por 1 min).
                 _cache.Remove($"sstamp_{user.Id}");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",

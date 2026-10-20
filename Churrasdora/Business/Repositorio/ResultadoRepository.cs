@@ -32,6 +32,29 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
+        public async Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao)
+        {
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var resultado = await operacao();
+                await transacao.CommitAsync();
+                return resultado;
+            }
+            catch
+            {
+                try
+                {
+                    await transacao.RollbackAsync();
+                }
+                finally
+                {
+                    _context.ChangeTracker.Clear();
+                }
+                throw;
+            }
+        }
+
         public async Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId)
         {
             return await _context.Resultados

@@ -2317,11 +2317,14 @@ body.light-theme .empty-state {
     -webkit-tap-highlight-color: transparent;
 }
 
-.theme-switch input:focus,
-.theme-switch input:focus-visible,
 .theme-switch input:active {
     outline: none !important;
     box-shadow: none !important;
+}
+
+.theme-switch input:focus-visible + .slider {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 3px;
 }
 
 .slider {

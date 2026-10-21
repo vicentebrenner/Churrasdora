@@ -82,6 +82,8 @@ namespace Churrasdora.Interfaces.Repositorio
 
         Task<ConvidadoPendente?> ObterPendentePorNomeAsync(Guid resultadoId, string nome);
 
+        Task<bool> AdicionarSeHouverEspacoAsync(ConvidadoPendente nova, int limiteTotal, int limitePendentes);
+
         Task<int> ContarAsync(Guid resultadoId);
 
         Task<int> ContarPendentesAsync(Guid resultadoId);

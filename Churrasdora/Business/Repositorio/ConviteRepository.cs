@@ -134,6 +134,31 @@ namespace Churrasdora.Business.Repositorio
                 && p.Nome.ToLower() == minusculo);
         }
 
+        public async Task<bool> AdicionarSeHouverEspacoAsync(ConvidadoPendente nova, int limiteTotal, int limitePendentes)
+        {
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var chave = nova.ResultadoId.ToString();
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))");
+                if (await ContarAsync(nova.ResultadoId) >= limiteTotal
+                    || await ContarPendentesAsync(nova.ResultadoId) >= limitePendentes)
+                {
+                    await transacao.RollbackAsync();
+                    return false;
+                }
+                _context.ConvidadosPendentes.Add(nova);
+                await _context.SaveChangesAsync();
+                await transacao.CommitAsync();
+                return true;
+            }
+            catch
+            {
+                _context.ChangeTracker.Clear();
+                throw;
+            }
+        }
+
         public Task<int> ContarAsync(Guid resultadoId) =>
             _context.ConvidadosPendentes.CountAsync(p => p.ResultadoId == resultadoId);
 

@@ -157,10 +157,6 @@ namespace Churrasdora.Controllers
                     return Ok(new { id = existente.Id, nome = existente.Nome, status = NomeDoStatus(existente.Status) });
                 }
 
-                if (await _convites.ContarAsync(evento.ResultadoId) >= LimiteRespostas
-                    || await _convites.ContarPendentesAsync(evento.ResultadoId) >= LimitePendentes)
-                    return BadRequest(new { mensagem = "Já há muitas respostas aguardando. Avise o anfitrião." });
-
                 var novo = new ConvidadoPendente
                 {
                     ResultadoId = evento.ResultadoId,
@@ -170,7 +166,8 @@ namespace Churrasdora.Controllers
                     NaoComeCarne = perguntaCarne && dados.NaoComeCarne,
                     Status = StatusConvidadoPendente.Pendente
                 };
-                await _convites.AdicionarAsync(new[] { novo });
+                if (!await _convites.AdicionarSeHouverEspacoAsync(novo, LimiteRespostas, LimitePendentes))
+                    return BadRequest(new { mensagem = "Já há muitas respostas aguardando. Avise o anfitrião." });
                 await AvisarDono(evento, novo);
                 return Ok(new { id = novo.Id, nome = novo.Nome, status = NomeDoStatus(novo.Status) });
             }

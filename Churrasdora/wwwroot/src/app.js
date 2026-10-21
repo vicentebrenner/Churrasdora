@@ -129,6 +129,7 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    configurarAcordeoesAcessiveis();
     configurarNotificacoes();
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
@@ -165,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
+    document.querySelectorAll('#feedback-star-rating [data-estrela]').forEach(estrela => {
         estrela.addEventListener('click', () => selecionarEstrelasFeedback(Number(estrela.dataset.estrela)));
         estrela.addEventListener('mouseenter', () => {
             const valor = Number(estrela.dataset.estrela);
@@ -175,6 +176,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const feedbackStarRating = document.getElementById('feedback-star-rating');
     if (feedbackStarRating) {
+        feedbackStarRating.addEventListener('keydown', evento => {
+            const estrela = evento.target.closest('[data-estrela]');
+            if (!estrela) return;
+            const valor = proximaEstrelaFeedback(Number(estrela.dataset.estrela), evento.key);
+            if (valor === null) return;
+            evento.preventDefault();
+            selecionarEstrelasFeedback(valor);
+            feedbackStarRating.querySelector(`[data-estrela="${valor}"]`).focus();
+        });
         feedbackStarRating.addEventListener('mouseleave', () => {
             atualizarEstrelasFeedback(feedbackEstrelasSelecionadas);
             atualizarLabelEstrelasFeedback(feedbackEstrelasSelecionadas);
@@ -242,12 +252,15 @@ function obterSelecionados(prefixo) {
 
 function toggleAccordionSection(nome) {
     const card = document.getElementById(`accordion-${nome}`);
-    if (card) card.classList.toggle('open');
+    if (card) definirAberturaAccordion(nome, !card.classList.contains('open'));
 }
 
 function definirAberturaAccordion(nome, aberto) {
     const card = document.getElementById(`accordion-${nome}`);
-    if (card) card.classList.toggle('open', aberto);
+    if (card) {
+        card.classList.toggle('open', aberto);
+        card.querySelector('.accordion-header')?.setAttribute('aria-expanded', String(aberto));
+    }
 }
 
 function atualizarContadorAccordion(nome) {
@@ -590,47 +603,47 @@ function htmlCartaoHistorico(churras) {
         <div class="history-item" data-churrasco-id="${churras.id}">
             <div class="history-left">
                 <div class="history-icon-badge">
-                    <span class="material-symbols-outlined">restaurant</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">restaurant</span>
                 </div>
                 <div class="history-info">
                     <h4>${escapeHtml(churras.nomeEvento)}</h4>
                     <div class="history-meta">
                         <span class="meta-item">
-                            <span class="material-symbols-outlined">calendar_month</span> ${dataEvento}
+                            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span> ${dataEvento}
                         </span>
                         <span class="meta-item">
-                            <span class="material-symbols-outlined">kebab_dining</span> ${textoKg(churras.totalCarneKg)}
+                            <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span> ${textoKg(churras.totalCarneKg)}
                         </span>
                         <span class="meta-item cost">
-                            <span class="material-symbols-outlined">payments</span> R$\u00A0${formatarMoeda(churras.valorTotal)}
+                            <span class="material-symbols-outlined" aria-hidden="true">payments</span> R$\u00A0${formatarMoeda(churras.valorTotal)}
                         </span>
                     </div>
                 </div>
             </div>
             <div class="history-actions">
                 <div class="history-botoes">
-                    <button type="button" class="icon-btn view-btn" onclick="abrirDoHistorico(abrirDetalhes, '${churras.id}')" title="Detalhes">
-                        <span class="material-symbols-outlined">visibility</span><span class="history-btn-texto">Detalhes</span>
+                    <button type="button" class="icon-btn view-btn" onclick="abrirDoHistorico(abrirDetalhes, '${churras.id}')" title="Detalhes" aria-label="Detalhes de ${escapeHtml(churras.nomeEvento)}">
+                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span><span class="history-btn-texto">Detalhes</span>
                     </button>
-                    <button type="button" class="icon-btn checklist-btn" onclick="abrirDoHistorico(abrirChecklist, '${churras.id}')" title="Lista de compras">
-                        <span class="material-symbols-outlined">check_circle</span><span class="history-btn-texto">Lista de compras</span>
+                    <button type="button" class="icon-btn checklist-btn" onclick="abrirDoHistorico(abrirChecklist, '${churras.id}')" title="Lista de compras" aria-label="Lista de compras de ${escapeHtml(churras.nomeEvento)}">
+                        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span class="history-btn-texto">Lista de compras</span>
                     </button>
-                    <button type="button" class="icon-btn convidados-btn" onclick="abrirDoHistorico(abrirConvidados, '${churras.id}')" title="Convidados">
-                        <span class="material-symbols-outlined">groups</span><span class="history-btn-texto">Convidados</span>
+                    <button type="button" class="icon-btn convidados-btn" onclick="abrirDoHistorico(abrirConvidados, '${churras.id}')" title="Convidados" aria-label="Convidados de ${escapeHtml(churras.nomeEvento)}">
+                        <span class="material-symbols-outlined" aria-hidden="true">groups</span><span class="history-btn-texto">Convidados</span>
                     </button>
                     <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(churras.nomeEvento)}">
-                        <span class="material-symbols-outlined">more_horiz</span><span class="history-btn-texto">Mais</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span><span class="history-btn-texto">Mais</span>
                     </button>
                 </div>
                 <div class="history-menu" id="history-menu-${churras.id}" hidden>
                     <button type="button" class="history-menu-item divisao-btn" onclick="abrirDoHistorico(abrirDivisao, '${churras.id}')">
-                        <span class="material-symbols-outlined">payments</span>Divisão
+                        <span class="material-symbols-outlined" aria-hidden="true">payments</span>Divisão
                     </button>
                     <button type="button" class="history-menu-item edit-btn" onclick="fecharMenusHistorico(); editarChurrasco('${churras.id}')">
-                        <span class="material-symbols-outlined">edit</span>Editar
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar
                     </button>
                     <button type="button" class="history-menu-item delete-btn danger" onclick="fecharMenusHistorico(); abrirConfirmacao('${churras.id}', '${escapeAttr(churras.nomeEvento)}')">
-                        <span class="material-symbols-outlined">delete</span>Apagar
+                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>Apagar
                     </button>
                 </div>
             </div>
@@ -909,7 +922,7 @@ function atualizarDashboardHome(data) {
     if (data.length === 0) {
         recentListEl.innerHTML = `
             <div class="recent-empty-state">
-                <span class="material-symbols-outlined">restaurant_menu</span>
+                <span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span>
                 <p>Nenhum evento recente. Crie um novo churrasco para ver sua atividade aqui!</p>
             </div>
         `;
@@ -922,10 +935,10 @@ function atualizarDashboardHome(data) {
     recentListEl.innerHTML = recentItems.map(churras => {
         const dataCriacao = churras.dataCriacao ? new Date(churras.dataCriacao).toLocaleDateString('pt-BR') : 'Data não informada';
         return `
-            <div class="recent-activity-item" onclick='abrirDetalhes(${escapeHtml(JSON.stringify(churras))})'>
+            <a class="recent-activity-item" href="#detalhes" aria-label="Detalhes de ${escapeHtml(churras.nomeEvento)}" onclick='event.preventDefault(); abrirDetalhes(${escapeHtml(JSON.stringify(churras))})'>
                 <div class="activity-left">
                     <div class="activity-icon-indicator">
-                        <span class="material-symbols-outlined">celebration</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">celebration</span>
                     </div>
                     <div class="activity-details">
                         <h4>${escapeHtml(churras.nomeEvento)}</h4>
@@ -934,9 +947,9 @@ function atualizarDashboardHome(data) {
                 </div>
                 <div class="activity-right">
                     <span class="activity-cost">R$\u00A0${formatarMoeda(churras.valorTotal)}</span>
-                    <span class="material-symbols-outlined chevron">chevron_right</span>
+                    <span class="material-symbols-outlined chevron" aria-hidden="true">chevron_right</span>
                 </div>
-            </div>
+            </a>
         `;
     }).join('');
 }
@@ -1087,7 +1100,7 @@ async function criarChurrasco(e) {
     if (salvandoChurrasco) return;
     salvandoChurrasco = true;
     btn.disabled = true;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Processando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Processando...';
 
     const isEditing = churrascoEditandoId !== null;
     const method = isEditing ? 'PUT' : 'POST';
@@ -1148,7 +1161,7 @@ async function criarChurrasco(e) {
         btn.disabled = false;
         const icon = churrascoEditandoId ? 'update' : 'check_circle';
         const text = churrascoEditandoId ? 'Atualizar Evento' : 'Calcular & Salvar';
-        btn.innerHTML = `<span class="material-symbols-outlined">${icon}</span> ${text}`;
+        btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${icon}</span> ${text}`;
     }
 }
 
@@ -1237,7 +1250,7 @@ function editarChurrasco(id) {
     prepararWizardParaEdicao(churras.convidados);
 
     const btn = document.getElementById('btn-submit-churras');
-    if (btn) btn.innerHTML = '<span class="material-symbols-outlined">update</span> Atualizar Evento';
+    if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">update</span> Atualizar Evento';
     document.getElementById('btn-cancelar-edicao').style.display = 'inline-flex';
     
     const mainContent = document.querySelector('.main-content');
@@ -1267,7 +1280,7 @@ function cancelarEdicao() {
     resetarAccordion();
     resetarCombosFormulario();
     const btn = document.getElementById('btn-submit-churras');
-    if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check_circle</span> Calcular & Salvar';
+    if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Calcular & Salvar';
     document.getElementById('btn-cancelar-edicao').style.display = 'none';
     reiniciarWizard();
     atualizarTituloTela();
@@ -1542,7 +1555,7 @@ function atualizarBotaoSalvarCombo() {
         texto = 'Atualizar cardápio';
         dica = `Atualizar "${base.nome}"`;
     }
-    btn.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px;">${icone}</span> ${texto}`;
+    btn.innerHTML = `<span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">${icone}</span> ${texto}`;
     btn.title = dica;
 }
 
@@ -1718,7 +1731,7 @@ function etiquetasCombo(c) {
 
 function botaoIcone(acao, id, icone, titulo, extraClasse = '', pressionado = null) {
     const aria = pressionado === null ? '' : ` aria-pressed="${pressionado}"`;
-    return `<button type="button" class="icon-btn${extraClasse}" data-combo-acao="${acao}" data-combo-id="${id}" title="${titulo}" aria-label="${titulo}"${aria}><span class="material-symbols-outlined">${icone}</span></button>`;
+    return `<button type="button" class="icon-btn${extraClasse}" data-combo-acao="${acao}" data-combo-id="${id}" title="${escapeHtml(titulo)}" aria-label="${escapeHtml(titulo)}"${aria}><span class="material-symbols-outlined" aria-hidden="true">${icone}</span></button>`;
 }
 
 function cartaoCombo(c, pessoal) {
@@ -1726,15 +1739,15 @@ function cartaoCombo(c, pessoal) {
     const nome = escapeHtml(c.nome);
     const sub = pessoal ? textoUltimoUso(c) : textoPlural(c.totalItens, 'item', 'itens');
     const estrela = pessoal
-        ? botaoIcone('favoritar', id, 'star', c.favorito ? 'Remover dos favoritos' : 'Favoritar', c.favorito ? ' favorito-ativo' : '', !!c.favorito)
+        ? botaoIcone('favoritar', id, 'star', `${c.favorito ? 'Remover dos favoritos' : 'Favoritar'}: ${c.nome}`, c.favorito ? ' favorito-ativo' : '', !!c.favorito)
         : '';
     const tags = etiquetasCombo(c).map(t => `<span class="combo-tag">${t}</span>`).join('');
     const ocultar = c.oculto
-        ? botaoIcone('mostrar', id, 'visibility', 'Mostrar de novo nos chips')
-        : botaoIcone('ocultar', id, 'visibility_off', 'Ocultar dos chips');
+        ? botaoIcone('mostrar', id, 'visibility', `Mostrar combo nos atalhos: ${c.nome}`)
+        : botaoIcone('ocultar', id, 'visibility_off', `Ocultar combo dos atalhos: ${c.nome}`);
     const acoes = pessoal
-        ? `${botaoIcone('editar', id, 'edit', 'Editar combo')}${ocultar}${botaoIcone('excluir', id, 'delete', 'Excluir combo')}`
-        : `<button type="button" class="combo-acao-texto" data-combo-acao="copiar" data-combo-id="${id}" title="Criar uma cópia sua pra ajustar"><span class="material-symbols-outlined">content_copy</span>Copiar</button>${ocultar}`;
+        ? `${botaoIcone('editar', id, 'edit', `Editar combo: ${c.nome}`)}${ocultar}${botaoIcone('excluir', id, 'delete', `Excluir combo: ${c.nome}`)}`
+        : `<button type="button" class="combo-acao-texto" data-combo-acao="copiar" data-combo-id="${id}" aria-label="Copiar combo ${nome}" title="Criar uma cópia sua pra ajustar"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span>Copiar</button>${ocultar}`;
     return `
         <div class="combo-card">
             <div class="combo-card-topo">
@@ -1746,7 +1759,7 @@ function cartaoCombo(c, pessoal) {
             </div>
             <div class="combo-tags">${tags}</div>
             <div class="combo-card-acoes">
-                <button type="button" class="combo-usar-btn" data-combo-acao="usar" data-combo-id="${id}">Usar</button>
+                <button type="button" class="combo-usar-btn" data-combo-acao="usar" data-combo-id="${id}" aria-label="Usar combo ${nome}">Usar</button>
                 ${acoes}
             </div>
         </div>`;
@@ -1777,7 +1790,7 @@ function renderizarMeusCombos() {
     if (pessoais.length === 0) {
         listaPessoais.innerHTML = `
             <div class="combo-vazio-card">
-                <span class="material-symbols-outlined">bookmarks</span>
+                <span class="material-symbols-outlined" aria-hidden="true">bookmarks</span>
                 <div>Você ainda não tem combos seus.<br>Monte um churrasco e salve a seleção na tela do resultado, ou copie um combo do app abaixo e ajuste do seu jeito.</div>
                 <button type="button" class="combo-usar-btn" data-combo-acao="novo-churrasco">Montar meu primeiro churrasco</button>
             </div>`;
@@ -1796,7 +1809,7 @@ function renderizarMeusCombos() {
         listaOcultos.innerHTML = ocultos.map(([c, pessoal]) => cartaoCombo(c, pessoal)).join('');
         listaOcultos.hidden = !combosOcultosAberto;
         toggleOcultos.setAttribute('aria-expanded', String(combosOcultosAberto));
-        toggleOcultos.innerHTML = `<span>Ocultos (${ocultos.length})</span><span class="material-symbols-outlined">expand_more</span>`;
+        toggleOcultos.innerHTML = `<span>Ocultos (${ocultos.length})</span><span class="material-symbols-outlined" aria-hidden="true">expand_more</span>`;
     }
 }
 
@@ -1907,7 +1920,7 @@ async function confirmarEditorCombo() {
     const btn = document.getElementById('btn-confirmar-editor-combo');
     const textoOriginal = btn.innerHTML;
     salvandoCombo = true;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     try {
         const res = await fetch(`${API_URL}/combos/${encodeURIComponent(comboEditandoId)}`, {
             method: 'PUT',
@@ -2110,21 +2123,21 @@ function abrirDetalhes(churras, avisarClima = false) {
     let html = `
         <div class="material-card section-card detalhes-info-card">
             <div class="detalhes-info-linha">
-                <span class="material-symbols-outlined">event</span>
+                <span class="material-symbols-outlined" aria-hidden="true">event</span>
                 ${dataEventoObj ? dataEventoObj.toLocaleDateString('pt-BR') : 'Data a definir'}
                 -  ${churras.horarioEvento ? escapeHtml(churras.horarioEvento) + 'h' : 'Horário a definir'}
             </div>
             <div class="detalhes-info-linha">
-                <span class="material-symbols-outlined">hourglass_top</span>
+                <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
                 ${churras.duracaoHoras ? `${Number(churras.duracaoHoras)}h de duração` : 'Duração padrão (4h)'}
             </div>
             <div class="detalhes-info-linha">
-                <span class="material-symbols-outlined">location_on</span>
+                <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
                 ${churras.localEvento ? escapeHtml(churras.localEvento) : (pontoDoChurrasco(churras) ? 'Local marcado no mapa' : 'Local a definir')}
                 ${pontoDoChurrasco(churras) ? `<button type="button" class="detalhes-mapa-botao" onclick="window.open(urlDoMapa(pontoDoChurrasco(churrascoExibindoModal)), '_blank', 'noopener')"><span class="material-symbols-outlined" aria-hidden="true">map</span>Ver no mapa</button>` : ''}
             </div>
             <div class="detalhes-info-linha">
-                <span class="material-symbols-outlined">group</span>
+                <span class="material-symbols-outlined" aria-hidden="true">group</span>
                 ${[
                     churras.convidados.homens > 0 ? `${churras.convidados.homens} Homens` : null,
                     churras.convidados.mulheres > 0 ? `${churras.convidados.mulheres} Mulheres` : null,
@@ -2139,7 +2152,7 @@ function abrirDetalhes(churras, avisarClima = false) {
 
         <div class="material-card section-card">
             <h3 class="card-title">
-                <span class="material-symbols-outlined">shopping_bag</span>
+                <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
                 Lista de compras
             </h3>
             <p class="legenda-acoes-item"><span class="material-symbols-outlined" aria-hidden="true">edit</span> Quantidade <span class="material-symbols-outlined" aria-hidden="true">sell</span> Valor</p>
@@ -2154,11 +2167,11 @@ function abrirDetalhes(churras, avisarClima = false) {
                         <span>Por pessoa</span>
                         <strong id="modal-por-pessoa-valor" class="por-pessoa-valor"></strong>
                     </div>
-                    <button type="button" id="modal-per-person-value" class="clickable" onclick="abrirDivisao(churrascoExibindoModal)">Ver divisão <span class="material-symbols-outlined per-person-chevron">chevron_right</span></button>
+                    <button type="button" id="modal-per-person-value" class="clickable" onclick="abrirDivisao(churrascoExibindoModal)">Ver divisão <span class="material-symbols-outlined per-person-chevron" aria-hidden="true">chevron_right</span></button>
                 </div>
             </div>
             <button type="button" class="btn secondary-btn lista-compras-abrir" onclick="abrirChecklist(churrascoExibindoModal)">
-                <span class="material-symbols-outlined">check_circle</span> Marcar o que já comprei
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Marcar o que já comprei
             </button>
         </div>
     `;
@@ -2202,16 +2215,16 @@ function renderizarResumoCarnes(containerId, churras) {
     container.innerHTML = `
         <div class="material-card section-card resumo-carnes">
             <h3 class="card-title">
-                <span class="material-symbols-outlined">kebab_dining</span>
+                <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span>
                 Resumo de Carnes
             </h3>
             ${resumo.map(r => `
                 <div class="item-row">
                     <span class="item-row-nome">${r.label}</span>
                     <b>${textoKg(r.kg)}</b>
-                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeHtml(r.label)}"
+                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeHtml(r.label)}" aria-label="Ajustar quantidade de ${escapeHtml(r.label)}"
                         onclick="abrirAjustarPeso(${r.categoria})">
-                        <span class="material-symbols-outlined">edit</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                     </button>
                 </div>
             `).join('')}
@@ -2278,7 +2291,7 @@ async function confirmarAjustarPeso() {
     salvandoPeso = true;
     const btn = document.getElementById('btn-confirmar-ajustar-peso');
     const textoOriginal = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -2383,20 +2396,20 @@ function htmlBotoesAjusteItem(item, comIds = false) {
             title="Redefinir para o valor calculado pelo sistema"
             aria-label="Redefinir ${nome} para o valor calculado pelo sistema"
             onclick="abrirRedefinirItem('${item.id}')">
-            <span class="material-symbols-outlined">restart_alt</span>
+            <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
         </button>
         <button type="button" class="icon-btn item-editar-btn${qtdAjustada ? ' item-editar-btn-ajustado' : ''}"
             title="${qtdAjustada ? 'Quantidade ajustada por você -- clique pra mudar de novo' : 'Ajustar quantidade'}"
             aria-label="Ajustar quantidade de ${nome}"
             onclick="abrirAjustarQuantidade('${item.id}')">
-            <span class="material-symbols-outlined">edit</span>
+            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
         </button>
         <button type="button" class="icon-btn item-preco-editar-btn${valorAjustado ? ' item-preco-editar-btn-ajustado' : ''}"
             ${comIds ? `id="checklist-item-editar-btn-${item.id}"` : ''}
             title="${valorAjustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
             aria-label="Ajustar valor de ${nome}"
             onclick="abrirAjustarPreco('${item.id}', '${nomeNoClique}', ${item.valorAproximado})">
-            <span class="material-symbols-outlined">sell</span>
+            <span class="material-symbols-outlined" aria-hidden="true">sell</span>
         </button>`;
 }
 
@@ -2446,7 +2459,7 @@ async function confirmarRedefinirItem() {
     redefinindoItem = true;
     const btn = document.getElementById('btn-confirmar-redefinir-item');
     const textoOriginal = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Redefinindo...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Redefinindo...';
     btn.disabled = true;
 
     try {
@@ -2548,7 +2561,7 @@ async function confirmarAjustarQuantidade() {
     salvandoQuantidade = true;
     const btn = document.getElementById('btn-confirmar-ajustar-quantidade');
     const textoOriginal = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -2614,7 +2627,7 @@ async function confirmarAjustarPreco() {
 
     const btn = document.getElementById('btn-confirmar-ajustar-preco');
     const textoOriginal = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -2971,10 +2984,10 @@ function htmlConvidado(c) {
                 </div>
                 <div class="convidado-acoes">
                     <button type="button" class="icon-btn" onclick="abrirEditarConvidado('${c.id}')" title="Editar" aria-label="Editar ${nome}">
-                        <span class="material-symbols-outlined">edit</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                     </button>
                     <button type="button" class="icon-btn danger" onclick="removerConvidado('${c.id}')" title="Remover" aria-label="Remover ${nome}">
-                        <span class="material-symbols-outlined">delete</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                     </button>
                 </div>
             </div>
@@ -3233,11 +3246,11 @@ function htmlCampoRestricao({ campo, rotulo, tipo }) {
             </div>
             <div class="restricao-stepper">
                 <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', '${tipo}', -1)" aria-label="Diminuir: ${rotulo}" ${valor <= marcados ? 'disabled' : ''}>
-                    <span class="material-symbols-outlined">remove</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">remove</span>
                 </button>
                 <output class="restricao-valor" aria-live="polite">${valor}</output>
                 <button type="button" class="icon-btn" onclick="ajustarRestricao('${campo}', '${tipo}', 1)" aria-label="Aumentar: ${rotulo}" ${valor >= teto ? 'disabled' : ''}>
-                    <span class="material-symbols-outlined">add</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">add</span>
                 </button>
             </div>
         </div>
@@ -3252,7 +3265,7 @@ function htmlRestricao(restricao) {
     return `
         <div class="restricao-bloco">
             <div class="restricao-pergunta">
-                <span class="restricao-icone" aria-hidden="true"><span class="material-symbols-outlined">${restricao.icone}</span></span>
+                <span class="restricao-icone" aria-hidden="true"><span class="material-symbols-outlined" aria-hidden="true">${restricao.icone}</span></span>
                 <strong>${restricao.pergunta}</strong>
             </div>
             <div class="segmentado" role="radiogroup" aria-label="${restricao.pergunta}">${opcao(false, 'Não')}${opcao(true, 'Sim')}</div>
@@ -3987,7 +4000,7 @@ function renderizarChecklist() {
         html += `
             <h4 class="checklist-grupo-titulo checklist-grupo-${categoria.classe}">
                 <span class="checklist-grupo-titulo-texto">
-                    <input type="checkbox" class="checklist-grupo-checkbox" id="checklist-grupo-check-${categoria.classe}" ${todosComprados ? 'checked' : ''} onchange="alternarGrupoInteiro('${categoria.classe}', this.checked)">
+                    <input type="checkbox" class="checklist-grupo-checkbox" aria-label="Marcar todos os itens de ${escapeHtml(categoria.label)} como comprados" id="checklist-grupo-check-${categoria.classe}" ${todosComprados ? 'checked' : ''} onchange="alternarGrupoInteiro('${categoria.classe}', this.checked)">
                     ${categoria.label}
                 </span>
                 <span class="checklist-grupo-progresso" id="checklist-grupo-progresso-${categoria.classe}">${compradosGrupo} de ${itensGrupo.length}</span>
@@ -3997,7 +4010,7 @@ function renderizarChecklist() {
             const pendente = pendenteDoItem(item);
             html += `
                 <div class="item-row${item.comprado ? ' item-comprado' : ''}${ehItemParcial(item) ? ' item-row-parcial' : ''}" data-item-id="${item.id}">
-                    <input type="checkbox" class="item-row-checkbox" id="item-comprado-${item.id}"
+                    <input type="checkbox" class="item-row-checkbox" aria-label="Marcar ${escapeHtml(item.nome)} como comprado" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b></span>
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
@@ -4005,7 +4018,7 @@ function renderizarChecklist() {
                         ${htmlBotoesAjusteItem(item, true)}
                         <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeHtml(item.nome)}"
                             onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
-                            <span class="material-symbols-outlined">delete</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                         </button>
                     </span>
                     ${ehItemParcial(item) ? `<small class="item-parcial">Total ${textoQuantidadeItem(item, item.quantidade)} · você já comprou ${textoQuantidadeItem(item, item.quantidadeComprada)}</small>` : ''}
@@ -4717,7 +4730,7 @@ function htmlDespesasExtras(churras) {
         return `
         <div class="divisao-bloco">
             <button type="button" class="btn secondary-btn" onclick="abrirDespesaExtra()">
-                <span class="material-symbols-outlined" style="font-size: 20px;">add</span> Adicionar despesa extra
+                <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">add</span> Adicionar despesa extra
             </button>
         </div>
     `;
@@ -4730,11 +4743,11 @@ function htmlDespesasExtras(churras) {
                     <span class="despesa-nome">${escapeHtml(i.nome)}</span>
                     <strong>${reais(i.valorAproximado)}</strong>
                     <button type="button" class="icon-btn danger" onclick="removerDespesaExtra('${i.id}')" title="Remover" aria-label="Remover ${escapeHtml(i.nome)}">
-                        <span class="material-symbols-outlined">delete</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                     </button>
                 </div>`).join('')}
             <button type="button" class="btn secondary-btn" onclick="abrirDespesaExtra()">
-                <span class="material-symbols-outlined" style="font-size: 20px;">add</span> Adicionar despesa
+                <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">add</span> Adicionar despesa
             </button>
         </div>
     `;
@@ -5044,7 +5057,7 @@ async function enviarEsqueciSenha() {
 
     const btn = document.getElementById('btn-enviar-esqueci-senha');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Enviando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Enviando...';
     btn.disabled = true;
 
     try {
@@ -5458,7 +5471,7 @@ async function confirmarExclusaoConta() {
 
     const btn = document.getElementById('btn-confirmar-excluir-conta');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Excluindo...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Excluindo...';
     btn.disabled = true;
 
     try {
@@ -5523,7 +5536,7 @@ async function confirmarAlterarNome() {
     const btn = document.getElementById('btn-confirmar-alterar-nome');
     const originalText = btn.innerHTML;
     salvandoNome = true;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -5679,7 +5692,7 @@ async function confirmarAlterarSenha() {
     const btn = document.getElementById('btn-confirmar-alterar-senha');
     const originalText = btn.innerHTML;
     salvandoSenha = true;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -5830,9 +5843,10 @@ function fecharObrigadoFeedback() {
 }
 
 function atualizarEstrelasFeedback(quantidade) {
-    document.querySelectorAll('#feedback-star-rating .material-symbols-outlined').forEach(estrela => {
+    document.querySelectorAll('#feedback-star-rating [data-estrela]').forEach(estrela => {
         const valor = Number(estrela.dataset.estrela);
         estrela.classList.toggle('filled', valor <= quantidade);
+        estrela.setAttribute('aria-pressed', String(valor === feedbackEstrelasSelecionadas));
     });
 }
 
@@ -5878,7 +5892,7 @@ async function enviarFeedback() {
     }
     const btn = document.getElementById('btn-enviar-feedback');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> Salvando...';
+    btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span> Salvando...';
     btn.disabled = true;
 
     try {
@@ -6040,7 +6054,7 @@ function renderizarPainelNotificacoes() {
     if (notificacoes.length === 0) {
         lista.innerHTML = `
             <div class="sino-vazio">
-                <span class="material-symbols-outlined">notifications</span>
+                <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
                 <strong>Nenhuma notificação por aqui</strong>
                 Avisos dos seus churrascos e novidades do Churrasdora aparecem aqui.
             </div>`;
@@ -6052,15 +6066,15 @@ function renderizarPainelNotificacoes() {
         const acao = acaoDaNotificacao(n);
         return `
             <div class="sino-item sino-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-sino-id="${escapeHtml(n.id)}"${acao ? ` title="${escapeHtml(acao.dica)}"` : ''}>
-                <span class="sino-icone"><span class="material-symbols-outlined">${ICONE_NOTIFICACAO[tipo]}</span></span>
+                <span class="sino-icone"><span class="material-symbols-outlined" aria-hidden="true">${ICONE_NOTIFICACAO[tipo]}</span></span>
                 <div class="sino-corpo">
                     ${tipo === 'novidade' ? '<span class="sino-etiqueta">Novidade</span>' : ''}
                     <div class="sino-titulo">${n.lida ? '' : '<span class="sino-ponto"></span>'}<span class="sino-titulo-texto">${escapeHtml(n.titulo)}</span></div>
                     <div class="sino-texto">${escapeHtml(n.texto)}</div>
-                    <div class="sino-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="sino-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined">chevron_right</span></span>` : ''}</div>
+                    <div class="sino-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="sino-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>` : ''}</div>
                 </div>
                 <button type="button" class="sino-remover" data-sino-remover="${escapeHtml(n.id)}" aria-label="Remover notificação" title="Remover">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>`;
     }).join('');
@@ -6249,7 +6263,7 @@ function showToast(message, type = 'success', duracaoMs = 4000, icone = null) {
     const icon = icone || (type === 'success' ? 'check_circle' : 'error');
     
     toast.innerHTML = `
-        <span class="material-symbols-outlined toast-icon">${icon}</span>
+        <span class="material-symbols-outlined toast-icon" aria-hidden="true">${icon}</span>
         <div class="toast-message">${escapeHtml(message)}</div>
     `;
 
@@ -6279,7 +6293,7 @@ function showUndoToast(nome, sufixo, aoDesfazer, aoConfirmar, duracaoMs = 5000, 
     toast.className = 'toast toast-undo';
     toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
     toast.innerHTML = `
-        <span class="material-symbols-outlined toast-icon">${icone}</span>
+        <span class="material-symbols-outlined toast-icon" aria-hidden="true">${icone}</span>
         <div class="toast-message">
             <span class="toast-message-nome">"${escapeHtml(nome)}"</span>
             <span class="toast-message-sufixo">${escapeHtml(sufixo)}</span>
@@ -6323,7 +6337,7 @@ function showAvisoDesfazer(texto, aoDesfazer, duracaoMs = 8000) {
     toast.className = 'toast toast-undo toast-aviso';
     toast.style.setProperty('--toast-undo-duracao', `${duracaoMs}ms`);
     toast.innerHTML = `
-        <span class="material-symbols-outlined toast-icon">check_circle</span>
+        <span class="material-symbols-outlined toast-icon" aria-hidden="true">check_circle</span>
         <div class="toast-message"><span class="toast-message-nome"></span></div>
         <button type="button" class="toast-undo-btn">Desfazer</button>
         <div class="toast-undo-progress"></div>
@@ -6409,7 +6423,7 @@ function fecharExportacao() {
     aoFecharExportacao();
     document.getElementById('export-modal').classList.remove('active');
     const btn = document.getElementById('btn-copiar-exportacao');
-    if (btn) btn.innerHTML = '<span class="material-symbols-outlined">content_copy</span> Copiar';
+    if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar';
 }
 
 function copiarExportacao() {
@@ -6418,7 +6432,7 @@ function copiarExportacao() {
     textEl.setSelectionRange(0, 99999);
     navigator.clipboard.writeText(textEl.value).then(() => {
         const btn = document.getElementById('btn-copiar-exportacao');
-        if (btn) btn.innerHTML = '<span class="material-symbols-outlined">check</span> Copiado!';
+        if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check</span> Copiado!';
         showToast('Texto copiado para a área de transferência!', 'success');
     }).catch(err => {
         showToast('Erro ao copiar o texto.', 'error');

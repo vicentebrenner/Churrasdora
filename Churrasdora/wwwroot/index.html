@@ -83,7 +83,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.273">
+    <link rel="stylesheet" href="styles.css?v=1.1.274">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -110,7 +110,7 @@
         <main id="auth-view" class="view">
             <div class="auth-card material-card">
                 <div class="auth-header">
-                    <span class="material-symbols-outlined logo-icon">outdoor_grill</span>
+                    <span class="material-symbols-outlined logo-icon" aria-hidden="true">outdoor_grill</span>
                     <h1>Churrasdora</h1>
                     <p>Planeje seu churrasco com precisão</p>
                 </div>
@@ -135,7 +135,7 @@
                             <input type="password" id="auth-password" required placeholder="Sua senha">
                             <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility()"
                                 aria-label="Alternar visibilidade da senha">
-                                <span class="material-symbols-outlined" id="password-toggle-icon">visibility</span>
+                                <span class="material-symbols-outlined" id="password-toggle-icon" aria-hidden="true">visibility</span>
                             </button>
                         </div>
                     </div>
@@ -200,36 +200,36 @@
         <div id="main-view" class="view active">
 
             <header class="top-app-bar">
-                <div class="app-title" onclick="navigate('home-section')">
-                    <span class="material-symbols-outlined">outdoor_grill</span>
+                <a class="app-title" href="#inicio" onclick="event.preventDefault(); navigate('home-section')">
+                    <span class="material-symbols-outlined" aria-hidden="true">outdoor_grill</span>
                     Churrasdora
-                </div>
+                </a>
                 <nav class="top-nav" aria-label="Navegação principal">
                     <button type="button" class="top-nav-item active" data-section="home-section" onclick="navigate('home-section')">
-                        <span class="material-symbols-outlined">home</span>Início
+                        <span class="material-symbols-outlined" aria-hidden="true">home</span>Início
                     </button>
                     <button type="button" class="top-nav-item" data-section="calculator-section" onclick="navigate('calculator-section')">
-                        <span class="material-symbols-outlined">add_circle</span>Novo churrasco
+                        <span class="material-symbols-outlined" aria-hidden="true">add_circle</span>Novo churrasco
                     </button>
                     <button type="button" class="top-nav-item" data-section="history-section" onclick="navigate('history-section')">
-                        <span class="material-symbols-outlined">history</span>Histórico
+                        <span class="material-symbols-outlined" aria-hidden="true">history</span>Histórico
                     </button>
                 </nav>
                 <div class="top-bar-right">
                     <span class="top-titulo-tela" id="top-titulo-tela" aria-live="polite">Início</span>
                     <label class="theme-switch" title="Alternar Tema" aria-label="Alternar Tema">
-                        <input type="checkbox" id="theme-checkbox" onchange="toggleTheme()">
+                        <input type="checkbox" id="theme-checkbox" aria-label="Ativar tema claro" onchange="toggleTheme()">
                         <span class="slider">
-                            <span class="material-symbols-outlined icon-sun">light_mode</span>
-                            <span class="material-symbols-outlined icon-moon">dark_mode</span>
+                            <span class="material-symbols-outlined icon-sun" aria-hidden="true">light_mode</span>
+                            <span class="material-symbols-outlined icon-moon" aria-hidden="true">dark_mode</span>
                         </span>
                     </label>
                     <button type="button" class="sino-bell" id="sino-bell" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" onclick="alternarPainelNotificacoes(event)">
-                        <span class="material-symbols-outlined">notifications</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
                         <span class="sino-badge" id="sino-badge" hidden>0</span>
                     </button>
                     <button type="button" class="avatar-btn" data-section="profile-section" onclick="navigate('profile-section')" aria-label="Meu perfil">
-                        <span class="avatar"><span class="material-symbols-outlined avatar-icon">person</span><img class="avatar-img" alt="" referrerpolicy="no-referrer"></span>
+                        <span class="avatar"><span class="material-symbols-outlined avatar-icon" aria-hidden="true">person</span><img class="avatar-img" alt="" referrerpolicy="no-referrer"></span>
                     </button>
                 </div>
             </header>
@@ -258,20 +258,20 @@
 
                     <div id="home-proximo-evento" class="home-proximo-evento" style="display: none;">
                         <div class="proximo-evento-icon">
-                            <span class="material-symbols-outlined">event_upcoming</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
                         </div>
                         <div class="proximo-evento-info">
                             <span class="proximo-evento-label">Seu próximo churrasco</span>
                             <h3 id="proximo-evento-nome"></h3>
                             <span id="proximo-evento-quando" class="proximo-evento-quando"></span>
                         </div>
-                        <span class="material-symbols-outlined chevron">chevron_right</span>
+                        <span class="material-symbols-outlined chevron" aria-hidden="true">chevron_right</span>
                     </div>
 
                     <div class="home-metrics-row">
                         <div class="metric-card">
                             <div class="metric-icon">
-                                <span class="material-symbols-outlined">local_fire_department</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span>
                             </div>
                             <div class="metric-info">
                                 <span class="metric-label">Total de Churrascos</span>
@@ -280,7 +280,7 @@
                         </div>
                         <div class="metric-card">
                             <div class="metric-icon green">
-                                <span class="material-symbols-outlined">payments</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">payments</span>
                             </div>
                             <div class="metric-info">
                                 <span class="metric-label">Investimento Total</span>
@@ -289,7 +289,7 @@
                         </div>
                         <div class="metric-card">
                             <div class="metric-icon blue">
-                                <span class="material-symbols-outlined">kebab_dining</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span>
                             </div>
                             <div class="metric-info">
                                 <span class="metric-label">Carnes Planejadas</span>
@@ -299,17 +299,17 @@
                     </div>
 
                     <div class="home-dica-dia">
-                        <span class="material-symbols-outlined">lightbulb</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
                         <p id="home-dica-texto"></p>
                     </div>
 
                     <h3 class="section-subtitle">Painel de Acesso Rápido</h3>
 
                     <div class="home-menu-grid">
-                        <div class="home-card-premium new-churras" onclick="navigate('calculator-section')">
+                        <a href="#novo" class="home-card-premium new-churras" onclick="event.preventDefault(); navigate('calculator-section')">
                             <div class="home-card-body">
                                 <div class="home-card-icon-wrapper">
-                                    <span class="material-symbols-outlined">add_circle</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">add_circle</span>
                                 </div>
                                 <div class="home-card-text">
                                     <h3>Criar Novo Churrasco</h3>
@@ -318,14 +318,14 @@
                             </div>
                             <div class="home-card-action">
                                 <span>Iniciar</span>
-                                <span class="material-symbols-outlined">arrow_forward</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                             </div>
-                        </div>
+                        </a>
 
-                        <div class="home-card-premium view-history" onclick="navigate('history-section')">
+                        <a href="#historico" class="home-card-premium view-history" onclick="event.preventDefault(); navigate('history-section')">
                             <div class="home-card-body">
                                 <div class="home-card-icon-wrapper">
-                                    <span class="material-symbols-outlined">history</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">history</span>
                                 </div>
                                 <div class="home-card-text">
                                     <h3>Ver Histórico</h3>
@@ -334,9 +334,9 @@
                             </div>
                             <div class="home-card-action">
                                 <span>Acessar</span>
-                                <span class="material-symbols-outlined">arrow_forward</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                             </div>
-                        </div>
+                        </a>
                     </div>
 
                     <div class="home-recent-activity">
@@ -346,7 +346,7 @@
                         </div>
                         <div id="home-recent-list" class="recent-list-container">
                             <div class="recent-empty-state">
-                                <span class="material-symbols-outlined">restaurant_menu</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span>
                                 <p>Carregando atividade recente...</p>
                             </div>
                         </div>
@@ -426,26 +426,26 @@
                             <h3 class="wizard-passo-titulo">Quem vai?</h3>
                             <div class="material-card section-card">
                             <h3 class="card-title">
-                                <span class="material-symbols-outlined">group</span> Convidados
+                                <span class="material-symbols-outlined" aria-hidden="true">group</span> Convidados
                             </h3>
                             <div class="guests-grid">
                                 <div class="input-field">
-                                    <label>Homens</label>
+                                    <label for="qtdHomens">Homens</label>
                                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdHomens" placeholder="0">
                                 </div>
                                 <div class="input-field">
-                                    <label>Mulheres</label>
+                                    <label for="qtdMulheres">Mulheres</label>
                                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdMulheres" placeholder="0">
                                 </div>
                                 <div class="input-field">
-                                    <label>Crianças</label>
+                                    <label for="qtdCriancas">Crianças</label>
                                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-so-numeros id="qtdCriancas" placeholder="0">
                                 </div>
                             </div>
                         </div>
 
                             <div class="material-card section-card wizard-restricao" id="wizard-alcool-card">
-                                <h3 class="card-title"><span class="material-symbols-outlined">no_drinks</span> Bebida</h3>
+                                <h3 class="card-title"><span class="material-symbols-outlined" aria-hidden="true">no_drinks</span> Bebida</h3>
                                 <p class="wizard-pergunta" id="wizard-alcool-pergunta">Tem alguém que não bebe álcool?</p>
                                 <div class="segmentado" id="wizard-alcool-grupo" role="radiogroup" aria-labelledby="wizard-alcool-pergunta">
                                     <label><input type="radio" name="wz-alcool" value="nao" checked><span>Não</span></label>
@@ -465,7 +465,7 @@
                             </div>
 
                             <div class="material-card section-card wizard-restricao" id="wizard-carne-card">
-                                <h3 class="card-title"><span class="material-symbols-outlined">eco</span> Carne</h3>
+                                <h3 class="card-title"><span class="material-symbols-outlined" aria-hidden="true">eco</span> Carne</h3>
                                 <p class="wizard-pergunta" id="wizard-carne-pergunta">Tem alguém vegetariano ou vegano?</p>
                                 <div class="segmentado" id="wizard-carne-grupo" role="radiogroup" aria-labelledby="wizard-carne-pergunta">
                                     <label><input type="radio" name="wz-carne" value="nao" checked><span>Não</span></label>
@@ -509,7 +509,7 @@
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-bovino">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -535,7 +535,7 @@
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-suino">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -557,7 +557,7 @@
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-frango">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -568,12 +568,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-cordeiro">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('cordeiro')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">kebab_dining</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span>
                                     Cordeiro
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-cordeiro">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -609,7 +609,7 @@
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-petisco">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -620,12 +620,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-molho">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('molho')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">water_drop</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">water_drop</span>
                                     Molhos
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-molho">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -636,12 +636,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-tempero">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('tempero')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">grass</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">grass</span>
                                     Temperos
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-tempero">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -652,12 +652,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-bebida">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('bebida')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">local_bar</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">local_bar</span>
                                     Bebidas
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-bebida">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -668,12 +668,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-outros">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('outros')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">shopping_bag</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
                                     Itens Extras
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-outros">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -684,12 +684,12 @@
                         <div class="material-card section-card accordion-card" id="accordion-generico" style="display: none;">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('generico')">
                                 <h3 class="card-title">
-                                    <span class="material-symbols-outlined">inventory_2</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
                                     Outros produtos
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count" id="count-generico">0</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -717,7 +717,7 @@
                                 </h3>
                                 <span class="accordion-header-right">
                                     <span class="accordion-count visible" id="count-margem">0%</span>
-                                    <span class="material-symbols-outlined accordion-chevron">expand_more</span>
+                                    <span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
                                 </span>
                             </button>
                             <div class="accordion-body">
@@ -749,7 +749,7 @@
                                 Próximo <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                             </button>
                             <button type="submit" class="btn primary-btn shadow-2 wizard-salvar" id="btn-submit-churras" hidden>
-                                <span class="material-symbols-outlined">check_circle</span> Calcular & Salvar
+                                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Calcular & Salvar
                             </button>
                         </div>
                     </form>
@@ -784,7 +784,7 @@
                 <section id="detalhes-section" class="content-section">
                     <div class="checklist-header">
                         <button class="icon-btn" onclick="voltarPara(telaVoltarDetalhes)" aria-label="Voltar">
-                            <span class="material-symbols-outlined">arrow_back</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                         </button>
                         <div>
                             <h2 id="detalhes-titulo">Detalhes do Churrasco</h2>
@@ -796,16 +796,16 @@
 
                     <div class="detalhes-acoes">
                         <button class="btn secondary-btn" onclick="abrirExportacaoWhatsApp()">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">share</span> Exportar
+                            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">share</span> Exportar
                         </button>
                         <button class="btn secondary-btn" onclick="abrirConvidados(churrascoExibindoModal)">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">groups</span> Convidados
+                            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">groups</span> Convidados
                         </button>
                         <button class="btn secondary-btn btn-combo-destaque" id="btn-detalhes-salvar-combo" onclick="abrirSalvarComoCombo()">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">bookmark_add</span> Salvar cardápio
+                            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">bookmark_add</span> Salvar cardápio
                         </button>
                         <button class="btn primary-btn" onclick="editarChurrasco(churrascoExibindoModal.id)">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">edit</span> Editar
+                            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">edit</span> Editar
                         </button>
                     </div>
 
@@ -814,14 +814,14 @@
                 <section id="checklist-section" class="content-section">
                     <div class="checklist-header">
                         <button class="icon-btn" onclick="voltarPara(telaVoltarChecklist)" aria-label="Voltar">
-                            <span class="material-symbols-outlined">arrow_back</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                         </button>
                         <div>
                             <h2 id="checklist-titulo">Lista de compras</h2>
                             <p class="subtitle">Marque os itens conforme for comprando no mercado.</p>
                         </div>
                         <button class="icon-btn" style="margin-left: auto;" onclick="abrirExportacaoChecklist()" aria-label="Exportar lista de compras">
-                            <span class="material-symbols-outlined">share</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">share</span>
                         </button>
                     </div>
 
@@ -873,7 +873,7 @@
                 <section id="convidados-section" class="content-section">
                     <div class="checklist-header">
                         <button class="icon-btn" onclick="voltarPara(telaVoltarConvidados)" aria-label="Voltar">
-                            <span class="material-symbols-outlined">arrow_back</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                         </button>
                         <div>
                             <h2 id="convidados-titulo">Convidados</h2>
@@ -895,7 +895,7 @@
 
                     <div class="convidados-barra">
                         <button type="button" class="btn primary-btn convidados-novo-botao" onclick="abrirAdicionarConvidado()">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span><span>Adicionar convidado</span>
+                            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">person_add</span><span>Adicionar convidado</span>
                         </button>
                     </div>
 
@@ -936,7 +936,7 @@
                 <section id="divisao-section" class="content-section">
                     <div class="checklist-header">
                         <button class="icon-btn" onclick="voltarPara(telaVoltarDivisao)" aria-label="Voltar">
-                            <span class="material-symbols-outlined">arrow_back</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                         </button>
                         <div>
                             <h2 id="divisao-titulo">Divisão</h2>
@@ -961,7 +961,7 @@
 
                 <section id="profile-section" class="content-section">
                     <div class="profile-card">
-                        <span class="avatar avatar-lg"><span class="material-symbols-outlined avatar-icon">person</span><img class="avatar-img" alt="" referrerpolicy="no-referrer"></span>
+                        <span class="avatar avatar-lg"><span class="material-symbols-outlined avatar-icon" aria-hidden="true">person</span><img class="avatar-img" alt="" referrerpolicy="no-referrer"></span>
                         <div class="profile-nome" id="profile-nome"></div>
                         <div class="profile-email" id="profile-email"></div>
                         <span class="profile-tag" id="profile-tag"></span>
@@ -974,66 +974,66 @@
                     </div>
 
                     <button type="button" class="profile-feedback-card" onclick="abrirFeedback()">
-                        <span class="pf-icon"><span class="material-symbols-outlined">rate_review</span></span>
+                        <span class="pf-icon"><span class="material-symbols-outlined" aria-hidden="true">rate_review</span></span>
                         <span class="pf-text">
                             <strong id="profile-feedback-text">Enviar feedback</strong>
                             <span id="profile-feedback-sub">Sua opinião ajuda a melhorar o Churrasdora</span>
                         </span>
                         <span class="pf-stars" aria-hidden="true">
-                            <span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span><span class="material-symbols-outlined">star</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">star</span><span class="material-symbols-outlined" aria-hidden="true">star</span><span class="material-symbols-outlined" aria-hidden="true">star</span><span class="material-symbols-outlined" aria-hidden="true">star</span><span class="material-symbols-outlined" aria-hidden="true">star</span>
                         </span>
                     </button>
 
                     <div class="profile-section-title" id="profile-conta-titulo">Conta</div>
                     <div class="profile-list" id="profile-conta-lista">
                         <button type="button" class="profile-item" onclick="abrirAlterarNome()">
-                            <span class="material-symbols-outlined">edit</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                             <span class="pi-text">Alterar nome</span>
-                            <span class="material-symbols-outlined">chevron_right</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </button>
                         <button type="button" class="profile-item" onclick="abrirPixPerfil()">
-                            <span class="material-symbols-outlined">key</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">key</span>
                             <span class="pi-text">Chave Pix</span>
-                            <span class="material-symbols-outlined">chevron_right</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </button>
                         <button type="button" class="profile-item" id="profile-item-senha" onclick="abrirAlterarSenha()">
-                            <span class="material-symbols-outlined">lock</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
                             <span class="pi-text" id="profile-item-senha-texto">Alterar senha</span>
-                            <span class="material-symbols-outlined">chevron_right</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </button>
                     </div>
 
                     <div class="profile-section-title">Preferências</div>
                     <div class="profile-list">
                         <button type="button" class="profile-item" onclick="navigate('combos-section')">
-                            <span class="material-symbols-outlined">bookmarks</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">bookmarks</span>
                             <span class="pi-text">Meus combos</span>
-                            <span class="material-symbols-outlined">chevron_right</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </button>
                         <div class="profile-item">
-                            <span class="material-symbols-outlined">dark_mode</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
                             <span class="pi-text">Tema do app</span>
                             <label class="theme-switch" title="Alternar Tema" aria-label="Alternar Tema">
                                 <input type="checkbox" class="theme-toggle-input" onchange="toggleTheme()">
                                 <span class="slider">
-                                    <span class="material-symbols-outlined icon-sun">light_mode</span>
-                                    <span class="material-symbols-outlined icon-moon">dark_mode</span>
+                                    <span class="material-symbols-outlined icon-sun" aria-hidden="true">light_mode</span>
+                                    <span class="material-symbols-outlined icon-moon" aria-hidden="true">dark_mode</span>
                                 </span>
                             </label>
                         </div>
                         <a href="c2lmbbva.html" class="profile-item" id="profile-admin-link" style="display: none;">
-                            <span class="material-symbols-outlined">admin_panel_settings</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
                             <span class="pi-text">Painel Admin</span>
-                            <span class="material-symbols-outlined">chevron_right</span>
+                            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                         </a>
                     </div>
 
                     <div class="profile-actions">
                         <button type="button" class="profile-btn" onclick="abrirConfirmacaoLogout()">
-                            <span class="material-symbols-outlined">logout</span>Sair da conta
+                            <span class="material-symbols-outlined" aria-hidden="true">logout</span>Sair da conta
                         </button>
                         <button type="button" class="profile-btn" id="profile-delete-account" onclick="abrirExclusaoConta()">
-                            <span class="material-symbols-outlined">delete_forever</span>Excluir minha conta
+                            <span class="material-symbols-outlined" aria-hidden="true">delete_forever</span>Excluir minha conta
                         </button>
                     </div>
 
@@ -1065,7 +1065,7 @@
 
                     <div class="profile-actions">
                         <button type="button" class="profile-btn" onclick="voltarPara('profile-section')">
-                            <span class="material-symbols-outlined">arrow_back</span>Voltar ao perfil
+                            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Voltar ao perfil
                         </button>
                     </div>
                 </section>
@@ -1075,19 +1075,19 @@
             <nav class="bottom-tabbar" id="bottom-tabbar" aria-label="Navegação principal">
                 <span class="tabbar-indicador" aria-hidden="true"></span>
                 <button type="button" class="tabbar-item active" data-section="home-section" aria-current="page" onclick="navigate('home-section')">
-                    <span class="material-symbols-outlined">home</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">home</span>
                     <span class="tabbar-label">Início</span>
                 </button>
                 <button type="button" class="tabbar-item" data-section="calculator-section" onclick="navigate('calculator-section')">
-                    <span class="material-symbols-outlined">add_circle</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">add_circle</span>
                     <span class="tabbar-label">Novo</span>
                 </button>
                 <button type="button" class="tabbar-item" data-section="history-section" onclick="navigate('history-section')">
-                    <span class="material-symbols-outlined">history</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">history</span>
                     <span class="tabbar-label">Histórico</span>
                 </button>
                 <button type="button" class="tabbar-item" data-section="profile-section" onclick="navigate('profile-section')">
-                    <span class="material-symbols-outlined">person</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">person</span>
                     <span class="tabbar-label">Perfil</span>
                 </button>
             </nav>
@@ -1099,7 +1099,7 @@
             <div class="modal-header">
                 <h2 id="export-modal-titulo">Exportar Evento</h2>
                 <button class="icon-btn" onclick="fecharExportacao()" aria-label="Fechar exportação">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -1134,14 +1134,14 @@
             <div class="modal-footer" style="flex-wrap: wrap; gap: 12px; justify-content: flex-end;">
                 <div class="export-agenda-botoes oculto" id="export-agenda-botoes">
                     <button class="btn secondary-btn" id="btn-agenda-ics" onclick="baixarAgendaIcs()">
-                        <span class="material-symbols-outlined">event</span> Agenda
+                        <span class="material-symbols-outlined" aria-hidden="true">event</span> Agenda
                     </button>
                     <button class="btn secondary-btn" id="btn-agenda-google" onclick="abrirGoogleAgenda()">
-                        <span class="material-symbols-outlined">open_in_new</span> Google Agenda
+                        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span> Google Agenda
                     </button>
                 </div>
                 <button class="btn secondary-btn" onclick="baixarImagemExportacao()">
-                    <span class="material-symbols-outlined">image</span> Baixar imagem
+                    <span class="material-symbols-outlined" aria-hidden="true">image</span> Baixar imagem
                 </button>
                 <button class="btn primary-btn btn-whatsapp" onclick="compartilharWhatsAppDireto()">
                     <svg width="20" height="20" style="width: 20px; height: 20px; fill: currentColor;" viewBox="0 0 24 24">
@@ -1151,7 +1151,7 @@
                     WhatsApp
                 </button>
                 <button class="btn primary-btn" id="btn-copiar-exportacao" onclick="copiarExportacao()">
-                    <span class="material-symbols-outlined">content_copy</span> Copiar
+                    <span class="material-symbols-outlined" aria-hidden="true">content_copy</span> Copiar
                 </button>
             </div>
         </div>
@@ -1164,12 +1164,12 @@
             <div class="modal-header">
                 <h2>Confirmar Exclusão</h2>
                 <button class="icon-btn" onclick="fecharConfirmacao()" aria-label="Fechar confirmação">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge danger">
-                    <span class="material-symbols-outlined">delete</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </div>
                 <p class="confirm-modal-text">
                     Tem certeza de que deseja excluir o evento <b id="confirm-event-name"
@@ -1189,12 +1189,12 @@
             <div class="modal-header">
                 <h2>Remover Item</h2>
                 <button class="icon-btn" onclick="fecharRemoverItem()" aria-label="Fechar confirmação">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge danger">
-                    <span class="material-symbols-outlined">delete</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </div>
                 <p class="confirm-modal-text">
                     Deseja realmente excluir <b id="confirm-remover-item-nome" style="color: var(--md-sys-color-primary);"></b>
@@ -1217,12 +1217,12 @@
             <div class="modal-header">
                 <h2>Ajustar Preço</h2>
                 <button class="icon-btn" onclick="fecharAjustarPreco()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">price_change</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">price_change</span>
                 </div>
                 <p class="confirm-modal-text">
                     Novo valor pra <b id="ajustar-preco-nome" style="color: var(--md-sys-color-primary);"></b>
@@ -1246,12 +1246,12 @@
             <div class="modal-header">
                 <h2>Ajustar quantidade</h2>
                 <button class="icon-btn" onclick="fecharAjustarQuantidade()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">edit</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 </div>
                 <p class="confirm-modal-text">
                     Nova quantidade de <b id="ajustar-quantidade-nome" style="color: var(--md-sys-color-primary);"></b>
@@ -1276,12 +1276,12 @@
             <div class="modal-header">
                 <h2>Redefinir item?</h2>
                 <button class="icon-btn" onclick="fecharRedefinirItem()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">restart_alt</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
                 </div>
                 <p class="confirm-modal-text">
                     Isso vai redefinir <b id="redefinir-item-nome" style="color: var(--md-sys-color-primary);"></b>
@@ -1303,12 +1303,12 @@
             <div class="modal-header">
                 <h2>Ajustar Quantidade</h2>
                 <button class="icon-btn" onclick="fecharAjustarPeso()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">kebab_dining</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span>
                 </div>
                 <p class="confirm-modal-text">
                     Total de <b id="ajustar-peso-nome" style="color: var(--md-sys-color-primary);"></b>
@@ -1333,12 +1333,12 @@
             <div class="modal-header">
                 <h2>Esqueci Minha Senha</h2>
                 <button class="icon-btn" onclick="fecharEsqueciSenha()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">mail</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">mail</span>
                 </div>
                 <p class="confirm-modal-text">Digite o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
                 <div class="input-field" style="margin-bottom: 0;">
@@ -1359,12 +1359,12 @@
             <div class="modal-header">
                 <h2>Sair da Conta</h2>
                 <button class="icon-btn" onclick="fecharConfirmacaoLogout()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">logout</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">logout</span>
                 </div>
                 <p class="confirm-modal-text">Tem certeza de que deseja sair da sua conta?</p>
             </div>
@@ -1380,7 +1380,7 @@
             <div class="modal-header">
                 <h2>Editar combo</h2>
                 <button class="icon-btn" onclick="fecharEditorCombo()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -1403,7 +1403,7 @@
             <div class="modal-header">
                 <h2>Salvar cardápio como combo</h2>
                 <button class="icon-btn" onclick="fecharSalvarCombo()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -1428,12 +1428,12 @@
             <div class="modal-header">
                 <h2>Excluir combo</h2>
                 <button class="icon-btn" onclick="fecharExcluirCombo()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">delete</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </div>
                 <p class="confirm-modal-text" id="combo-excluir-texto"></p>
             </div>
@@ -1449,7 +1449,7 @@
             <div class="modal-header">
                 <h2>Editar convidado</h2>
                 <button class="icon-btn" onclick="fecharEditarConvidado()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -1499,12 +1499,12 @@
             <div class="modal-header">
                 <h2>Baixar o cálculo?</h2>
                 <button class="icon-btn" onclick="responderBaixarCalculo(false)" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">info</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">info</span>
                 </div>
                 <p class="confirm-modal-text">Você tirou uma marca desse convidado. Quer baixar o número no cálculo do churrasco?</p>
                 <div id="convidados-baixar-lista"></div>
@@ -1521,12 +1521,12 @@
             <div class="modal-header">
                 <h2>Já tem gente levando</h2>
                 <button class="icon-btn" onclick="responderLevaRepetida(false)" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">shopping_bag</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
                 </div>
                 <p class="confirm-modal-text" id="convidados-leva-texto"></p>
                 <p class="confirm-modal-text" id="convidados-leva-pergunta"></p>
@@ -1543,12 +1543,12 @@
             <div class="modal-header">
                 <h2>Limpar lista</h2>
                 <button class="icon-btn" onclick="fecharLimparConvidados()" aria-label="Fechar confirmação">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge danger">
-                    <span class="material-symbols-outlined">delete</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </div>
                 <p class="confirm-modal-text">
                     Deseja apagar <b id="limpar-convidados-destaque"></b><span id="limpar-convidados-resto"></span>
@@ -1567,7 +1567,7 @@
             <div class="modal-header">
                 <h2>Adicionar convidado</h2>
                 <button class="icon-btn" onclick="fecharAdicionarConvidado()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <form class="modal-body" onsubmit="confirmarAdicionarConvidado(event)" novalidate>
@@ -1609,7 +1609,7 @@
             <div class="modal-header">
                 <h2 id="valores-titulo">Ajustar pagamento</h2>
                 <button class="icon-btn" onclick="fecharValoresConvidado()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <form class="modal-body" onsubmit="confirmarValoresConvidado(event)" novalidate>
@@ -1640,7 +1640,7 @@
             <div class="modal-header">
                 <h2>Adicionar despesa</h2>
                 <button class="icon-btn" onclick="fecharDespesaExtra()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <form class="modal-body" onsubmit="confirmarDespesaExtra(event)" novalidate>
@@ -1665,7 +1665,7 @@
             <div class="modal-header">
                 <h2 id="pix-titulo">Chave Pix</h2>
                 <button class="icon-btn" onclick="fecharPix()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <form class="modal-body" onsubmit="confirmarPix(event)" novalidate>
@@ -1688,12 +1688,12 @@
             <div class="modal-header">
                 <h2>Usar como chave padrão?</h2>
                 <button class="icon-btn" onclick="responderPixPadrao(false)" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">key</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">key</span>
                 </div>
                 <p class="confirm-modal-text">Quer usar essa chave Pix também nos próximos churrascos? Você pode trocar quando quiser no Perfil.</p>
             </div>
@@ -1709,12 +1709,12 @@
             <div class="modal-header">
                 <h2>Remover a chave Pix?</h2>
                 <button class="icon-btn" onclick="responderRemoverPix(false)" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">delete</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </div>
                 <p class="confirm-modal-text">Remover a chave Pix vinculada a este churrasco? A chave padrão da sua conta continua guardada.</p>
             </div>
@@ -1730,12 +1730,12 @@
             <div class="modal-header">
                 <h2 id="convite-confirmar-titulo">Gerar um novo link?</h2>
                 <button class="icon-btn" onclick="responderConfirmarConvite(false)" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">link</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">link</span>
                 </div>
                 <p class="confirm-modal-text" id="convite-confirmar-texto"></p>
             </div>
@@ -1751,7 +1751,7 @@
             <div class="modal-header">
                 <h2>O que o convidado vê</h2>
                 <button class="icon-btn" onclick="fecharPersonalizarConvite()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body convite-personalizar-corpo" id="convite-personalizar-corpo"></div>
@@ -1766,7 +1766,7 @@
             <div class="modal-header">
                 <h2>QR Code do Pix</h2>
                 <button class="icon-btn" onclick="fecharQrPix()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body pix-qr-corpo" id="pix-qr-corpo">
@@ -1793,7 +1793,7 @@
             </div>
             <div class="modal-footer modal-footer-confirm" id="pix-qr-rodape-ver" style="gap: 12px;">
                 <button type="button" class="icon-btn pix-qr-editar" onclick="iniciarEdicaoQr()" title="Editar textos do cartão" aria-label="Editar textos do cartão">
-                    <span class="material-symbols-outlined">edit</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 </button>
                 <button type="button" class="btn secondary-btn" onclick="baixarQrPix()">Baixar imagem</button>
                 <button type="button" class="btn primary-btn" id="btn-qr-compartilhar" onclick="compartilharQrPix()" hidden>Compartilhar</button>
@@ -1810,7 +1810,7 @@
             <div class="modal-header">
                 <h2>Alterar Nome</h2>
                 <button class="icon-btn" onclick="fecharAlterarNome()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
@@ -1832,7 +1832,7 @@
             <div class="modal-header">
                 <h2 id="alterar-senha-titulo">Alterar senha</h2>
                 <button class="icon-btn" onclick="fecharAlterarSenha()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -1843,7 +1843,7 @@
                         <div class="password-input-wrapper">
                             <input type="password" id="alterar-senha-atual" autocomplete="current-password" placeholder="Sua senha atual">
                             <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha(this)" aria-label="Alternar visibilidade da senha">
-                                <span class="material-symbols-outlined">visibility</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                             </button>
                         </div>
                         <button type="button" class="link-btn" id="btn-alterar-senha-esqueci" onclick="enviarLinkSenhaPeloPerfil()">Esqueci minha senha atual</button>
@@ -1853,7 +1853,7 @@
                         <div class="password-input-wrapper">
                             <input type="password" id="alterar-senha-nova" autocomplete="new-password" placeholder="Sua nova senha">
                             <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha(this)" aria-label="Alternar visibilidade da senha">
-                                <span class="material-symbols-outlined">visibility</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                             </button>
                         </div>
                         <span class="field-hint">Mínimo de 8 caracteres, com pelo menos um número.</span>
@@ -1863,7 +1863,7 @@
                         <div class="password-input-wrapper">
                             <input type="password" id="alterar-senha-confirmar" autocomplete="new-password" placeholder="Repita a nova senha">
                             <button type="button" class="password-toggle-btn" onclick="alternarVisibilidadeSenha(this)" aria-label="Alternar visibilidade da senha">
-                                <span class="material-symbols-outlined">visibility</span>
+                                <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                             </button>
                         </div>
                     </div>
@@ -1883,12 +1883,12 @@
             <div class="modal-header">
                 <h2>Verifique seu e-mail</h2>
                 <button class="icon-btn" onclick="fecharLinkEnviado()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">mark_email_read</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
                 </div>
                 <p class="confirm-modal-text" id="link-enviado-texto"></p>
                 <div class="email-chip" id="link-enviado-email"></div>
@@ -1906,12 +1906,12 @@
             <div class="modal-header">
                 <h2>Excluir Minha Conta</h2>
                 <button class="icon-btn" onclick="fecharExclusaoConta()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge danger">
-                    <span class="material-symbols-outlined">delete_forever</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">delete_forever</span>
                 </div>
                 <p class="confirm-modal-text">
                     Esta ação é <b style="color: var(--md-sys-color-error);">permanente</b>: sua conta e todo
@@ -1951,17 +1951,17 @@
             <div class="modal-header">
                 <h2 id="feedback-modal-title">Enviar Feedback</h2>
                 <button class="icon-btn" onclick="fecharFeedback()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <p class="confirm-modal-text">Como está sendo sua experiência com o Churrasdora?</p>
-                <div class="star-rating" id="feedback-star-rating">
-                    <span class="material-symbols-outlined" data-estrela="1">star</span>
-                    <span class="material-symbols-outlined" data-estrela="2">star</span>
-                    <span class="material-symbols-outlined" data-estrela="3">star</span>
-                    <span class="material-symbols-outlined" data-estrela="4">star</span>
-                    <span class="material-symbols-outlined" data-estrela="5">star</span>
+                <div class="star-rating" id="feedback-star-rating" role="group" aria-label="Avaliação de 1 a 5 estrelas">
+                    <button type="button" class="feedback-estrela" data-estrela="1" aria-label="1 estrela" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
+                    <button type="button" class="feedback-estrela" data-estrela="2" aria-label="2 estrelas" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
+                    <button type="button" class="feedback-estrela" data-estrela="3" aria-label="3 estrelas" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
+                    <button type="button" class="feedback-estrela" data-estrela="4" aria-label="4 estrelas" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
+                    <button type="button" class="feedback-estrela" data-estrela="5" aria-label="5 estrelas" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
                 </div>
                 <div class="star-rating-label" id="feedback-star-label">&nbsp;</div>
                 <div id="feedback-estrelas-erro" class="error-msg"></div>
@@ -1982,12 +1982,12 @@
             <div class="modal-header">
                 <h2>Obrigado!</h2>
                 <button class="icon-btn" onclick="fecharObrigadoFeedback()" aria-label="Fechar">
-                    <span class="material-symbols-outlined">close</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-body confirm-modal-body">
                 <div class="confirm-icon-badge">
-                    <span class="material-symbols-outlined">favorite</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
                 </div>
                 <p class="confirm-modal-text" id="feedback-obrigado-texto">Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.</p>
             </div>
@@ -1998,7 +1998,7 @@
     </div>
 
     <div id="aviso-servidor-lento" class="aviso-servidor-lento" role="status" aria-live="polite">
-        <span class="material-symbols-outlined">hourglass_top</span>
+        <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
         <span>Acordando o servidor… isso pode levar alguns segundos.</span>
     </div>
 
@@ -2010,7 +2010,7 @@
     <script defer src="divisao-textos.js?v=1.0.13"></script>
     <script defer src="pixbr.js?v=1.0.0"></script>
     <script defer src="api.js?v=1.0.0"></script>
-    <script defer src="pix.js?v=1.0.9"></script>
+    <script defer src="pix.js?v=1.0.10"></script>
     <script defer src="mapa.js?v=1.0.21"></script>
     <script defer src="clima.js?v=1.0.1"></script>
     <script defer src="exportacao.js?v=1.0.5"></script>
@@ -2021,8 +2021,9 @@
     <script defer src="wizard-form.js?v=1.0.7"></script>
     <script defer src="local-mapa.js?v=1.0.6"></script>
     <script defer src="historico-filtro.js?v=1.0.2"></script>
+    <script defer src="acessibilidade.js?v=1.0.0"></script>
     <script defer src="dialogos.js?v=1.0.0"></script>
-    <script defer src="app.js?v=1.1.297"></script>
+    <script defer src="app.js?v=1.1.298"></script>
     <script defer src="capacitor-bridge.js?v=10"></script>
 </body>
 

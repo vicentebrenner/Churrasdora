@@ -65,10 +65,10 @@ function htmlPixCartao(churras) {
                 </div>
                 <div class="pix-card-icones">
                     <button type="button" class="icon-btn" onclick="abrirPixChurrasco()" title="Editar chave" aria-label="Editar chave Pix">
-                        <span class="material-symbols-outlined">edit</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                     </button>
                     <button type="button" class="icon-btn danger" onclick="abrirRemoverPix()" title="Remover chave" aria-label="Remover chave Pix">
-                        <span class="material-symbols-outlined">delete</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                     </button>
                 </div>
             </div>
@@ -98,7 +98,7 @@ function htmlPixCartao(churras) {
         <div class="divisao-bloco">
             <span class="convidado-bloco-titulo">Chave Pix</span>
             <button type="button" class="btn secondary-btn" onclick="abrirPixChurrasco()">
-                <span class="material-symbols-outlined" style="font-size: 20px;">key</span> Adicionar chave Pix
+                <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">key</span> Adicionar chave Pix
             </button>
         </div>
     `;

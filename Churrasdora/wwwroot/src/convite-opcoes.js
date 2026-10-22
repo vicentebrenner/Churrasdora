@@ -53,6 +53,10 @@ function erroPrazoDoConvite(prazo, dataEvento, hoje = hojeDoConvite()) {
     return null;
 }
 
+function ajudaPrazoDoConvite(prazo) {
+    return dataValidaDoConvite(prazo) ? 'O link para de aceitar respostas depois de ' + prazo.slice(8, 10) + '/' + prazo.slice(5, 7) + '.' : 'Sem prazo: o link aceita respostas sempre.';
+}
+
 function resumoPrazoDoConvite(prazo) {
     return dataValidaDoConvite(prazo) ? 'Respostas até ' + prazo.slice(8, 10) + '/' + prazo.slice(5, 7) : 'Sem prazo';
 }

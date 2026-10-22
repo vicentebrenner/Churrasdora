@@ -198,7 +198,7 @@ function htmlBlocoConvite(churrascoId) {
                 <span class="convite-titulo">Chamar por link</span>
                 ${pendentes.length === 0 ? '' : `<span class="convite-selo">${pendentes.length} para aprovar</span>`}
             </div>
-            <p class="convite-ajuda">${escapeHtml(resumoDoConvite(estado.opcoes))} ${escapeHtml(resumoPrazoDoConvite(estado.prazo))}.</p>
+            <p class="convite-ajuda">${escapeHtml(resumoDoConvite(estado.opcoes))}${estado.prazo ? ' ' + escapeHtml(resumoPrazoDoConvite(estado.prazo)) + '.' : ''}</p>
             ${htmlAcoesConvite(churrascoId, estado)}
             ${estado.token && estado.menuAberto ? `
             <div class="convite-acoes">
@@ -327,12 +327,17 @@ function desenharPersonalizarConvite() {
         ${OPCOES_DO_CONVITE.filter(o => o.grupo === 'perguntas').map(o => htmlOpcaoDoConvite(personalizandoConvite, o, estado)).join('')}
         <span class="convidado-bloco-titulo convite-grupo-titulo">Extras (você escolhe)</span>
         ${linhas}
-        <div class="input-field">
-            <label for="convite-prazo">Aceitar respostas até</label>
-            <input id="convite-prazo" type="date" min="${hojeDoConvite()}" ${dataValidaDoConvite(churrascoDoConvite(personalizandoConvite)?.dataEvento) ? 'max="' + escapeHtml(churrascoDoConvite(personalizandoConvite).dataEvento) + '"' : ''} value="${escapeHtml(estado.prazo || '')}" aria-describedby="convite-prazo-resumo" onchange="salvarPrazoDoConvite(this.value || null)">
+        <span class="convidado-bloco-titulo convite-grupo-titulo">Prazo (opcional)</span>
+        <div class="convite-opcao convite-opcao-fixa">
+            <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+            <span class="convite-opcao-texto"><strong>Aceitar respostas até</strong><small id="convite-prazo-resumo" aria-live="polite">${escapeHtml(ajudaPrazoDoConvite(estado.prazo))}</small></span>
         </div>
-        <p id="convite-prazo-resumo" class="convite-ajuda" aria-live="polite">${escapeHtml(resumoPrazoDoConvite(estado.prazo))}</p>
-        <button type="button" id="convite-prazo-limpar" class="btn text-btn" onclick="salvarPrazoDoConvite(null)">Limpar prazo</button>
+        <div class="convite-prazo-campo">
+        <div class="input-field">
+            <input id="convite-prazo" aria-label="Data limite para responder ao convite" type="date" min="${hojeDoConvite()}" ${dataValidaDoConvite(churrascoDoConvite(personalizandoConvite)?.dataEvento) ? 'max="' + escapeHtml(churrascoDoConvite(personalizandoConvite).dataEvento) + '"' : ''} value="${escapeHtml(estado.prazo || '')}" aria-describedby="convite-prazo-resumo" onchange="salvarPrazoDoConvite(this.value || null)">
+        </div>
+        <button type="button" id="convite-prazo-limpar" class="convite-prazo-limpar" aria-label="Remover o prazo" ${estado.prazo ? '' : 'hidden'} onclick="salvarPrazoDoConvite(null)"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
         `;
 }
 
@@ -362,8 +367,10 @@ async function salvarPrazoDoConvite(prazo) {
         if (personalizandoConvite === id) {
             campo.disabled = false;
             campo.value = estado.prazo || '';
-            document.getElementById('convite-prazo-limpar').disabled = false;
-            document.getElementById('convite-prazo-resumo').textContent = resumoPrazoDoConvite(estado.prazo);
+            const limpar = document.getElementById('convite-prazo-limpar');
+            limpar.disabled = false;
+            limpar.hidden = !estado.prazo;
+            document.getElementById('convite-prazo-resumo').textContent = ajudaPrazoDoConvite(estado.prazo);
             campo.focus();
         }
     }

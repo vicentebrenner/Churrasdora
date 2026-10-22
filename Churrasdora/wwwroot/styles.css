@@ -8108,6 +8108,42 @@ body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .materia
     margin: 18px 0 2px;
 }
 
+.convite-prazo-campo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 8px 36px;
+}
+
+.convite-prazo-campo .input-field {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.convite-prazo-limpar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--md-sys-color-secondary-text);
+    cursor: pointer;
+}
+
+.convite-prazo-limpar[hidden] {
+    display: none;
+}
+
+.convite-prazo-limpar:hover {
+    color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+}
+
 .convite-opcao-falta {
     display: flex;
     flex-direction: column;

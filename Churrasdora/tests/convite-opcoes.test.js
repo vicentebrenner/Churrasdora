@@ -94,7 +94,7 @@ test('pagamento: a divisão vem antes da chave quando faltam as duas', () => {
     assert.equal(faltaParaPagamento({ dividirConta: false, temChave: false }).motivo, 'dividir');
 });
 
-const { dataValidaDoConvite, hojeDoConvite, erroPrazoDoConvite, resumoPrazoDoConvite } = contexto;
+const { dataValidaDoConvite, hojeDoConvite, erroPrazoDoConvite, resumoPrazoDoConvite, ajudaPrazoDoConvite } = contexto;
 test('prazo aceita apenas datas reais no formato exato', () => {
     for (const data of ['2026-02-30', '2026-2-02', '0000-01-01', '', '2026-13-01', 'abc', null]) assert.equal(dataValidaDoConvite(data), false);
     assert.equal(dataValidaDoConvite('2028-02-29'), true);
@@ -111,4 +111,8 @@ test('hoje do convite usa UTC-3 e resumo não muda de dia por fuso', () => {
     assert.equal(hojeDoConvite(new Date('2026-10-23T03:00:00Z')), '2026-10-23');
     assert.equal(resumoPrazoDoConvite('2026-11-10'), 'Respostas até 10/11');
     assert.equal(resumoPrazoDoConvite(null), 'Sem prazo');
+});
+test('ajuda do prazo explica o que acontece com e sem data', () => {
+    assert.equal(ajudaPrazoDoConvite(null), 'Sem prazo: o link aceita respostas sempre.');
+    assert.equal(ajudaPrazoDoConvite('2026-11-10'), 'O link para de aceitar respostas depois de 10/11.');
 });

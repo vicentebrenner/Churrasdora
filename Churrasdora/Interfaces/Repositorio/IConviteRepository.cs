@@ -66,9 +66,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// <summary>Token e opções do link numa consulta só (a tela do dono carrega os dois juntos).</summary>
         Task<(bool Existe, string? Token, OpcoesConvite Opcoes, string? Prazo, string? DataEvento)> ObterConviteAsync(Guid resultadoId, string userId);
 
-        /// <summary>O que o link mostra ao convidado; Existe = false se o churrasco não existe ou não é do usuário.</summary>
         Task<bool> DefinirPrazoAsync(Guid resultadoId, string userId, string? prazo);
 
+        /// <summary>O que o link mostra ao convidado; Existe = false se o churrasco não existe ou não é do usuário.</summary>
         Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId);
 
         Task<bool> DefinirOpcoesAsync(Guid resultadoId, string userId, OpcoesConvite opcoes);

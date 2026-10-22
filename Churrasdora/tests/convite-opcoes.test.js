@@ -93,3 +93,22 @@ test('pagamento: com divisão e chave nada falta', () => {
 test('pagamento: a divisão vem antes da chave quando faltam as duas', () => {
     assert.equal(faltaParaPagamento({ dividirConta: false, temChave: false }).motivo, 'dividir');
 });
+
+const { dataValidaDoConvite, hojeDoConvite, erroPrazoDoConvite, resumoPrazoDoConvite } = contexto;
+test('prazo aceita apenas datas reais no formato exato', () => {
+    for (const data of ['2026-02-30', '2026-2-02', '0000-01-01', '', '2026-13-01', 'abc', null]) assert.equal(dataValidaDoConvite(data), false);
+    assert.equal(dataValidaDoConvite('2028-02-29'), true);
+});
+test('prazo pode ser hoje ou a data do evento e null limpa', () => {
+    assert.equal(erroPrazoDoConvite(null, null, '2026-10-22'), null);
+    assert.equal(erroPrazoDoConvite('2026-10-22', '2026-10-22', '2026-10-22'), null);
+    assert.match(erroPrazoDoConvite('2026-10-21', null, '2026-10-22'), /anterior/);
+    assert.match(erroPrazoDoConvite('2026-11-01', '2026-10-30', '2026-10-22'), /depois/);
+    assert.match(erroPrazoDoConvite('inválida', null), /válida/);
+});
+test('hoje do convite usa UTC-3 e resumo não muda de dia por fuso', () => {
+    assert.equal(hojeDoConvite(new Date('2026-10-23T02:59:59Z')), '2026-10-22');
+    assert.equal(hojeDoConvite(new Date('2026-10-23T03:00:00Z')), '2026-10-23');
+    assert.equal(resumoPrazoDoConvite('2026-11-10'), 'Respostas até 10/11');
+    assert.equal(resumoPrazoDoConvite(null), 'Sem prazo');
+});

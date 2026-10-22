@@ -742,6 +742,9 @@ namespace Churrasdora.Migrations
                     b.Property<bool>("PixPublico")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("PrazoConvite")
+                        .HasColumnType("text");
+
                     b.Property<int?>("TemperaturaNoCalculo")
                         .HasColumnType("integer");
 

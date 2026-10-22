@@ -355,6 +355,7 @@ namespace Churrasdora.Controllers
                     novoResultado.PixPublico = churrascoExistente.PixPublico;
                     novoResultado.LinkConvidadoToken = churrascoExistente.LinkConvidadoToken;
                     novoResultado.ConviteOpcoes = churrascoExistente.ConviteOpcoes;
+                    novoResultado.PrazoConvite = churrascoExistente.PrazoConvite;
 
                     novoResultado.Id = id;
                     novoResultado.ConfiguracaoId = Guid.NewGuid();

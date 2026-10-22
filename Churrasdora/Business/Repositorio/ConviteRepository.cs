@@ -37,14 +37,21 @@ namespace Churrasdora.Business.Repositorio
             return linhas > 0;
         }
 
-        public async Task<(bool Existe, string? Token, OpcoesConvite Opcoes)> ObterConviteAsync(Guid resultadoId, string userId)
+        public async Task<(bool Existe, string? Token, OpcoesConvite Opcoes, string? Prazo, string? DataEvento)> ObterConviteAsync(Guid resultadoId, string userId)
         {
             var resultado = await _context.Resultados
                 .AsNoTracking()
                 .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
-                .Select(r => new { r.LinkConvidadoToken, r.ConviteOpcoes })
+                .Select(r => new { r.LinkConvidadoToken, r.ConviteOpcoes, r.PrazoConvite, r.DataEvento })
                 .FirstOrDefaultAsync();
-            return resultado == null ? (false, null, OpcoesConvite.Padrao) : (true, resultado.LinkConvidadoToken, resultado.ConviteOpcoes);
+            return resultado == null ? (false, null, OpcoesConvite.Padrao, null, null) : (true, resultado.LinkConvidadoToken, resultado.ConviteOpcoes, resultado.PrazoConvite, resultado.DataEvento);
+        }
+
+        public async Task<bool> DefinirPrazoAsync(Guid resultadoId, string userId, string? prazo)
+        {
+            return await _context.Resultados
+                .Where(r => r.Id == resultadoId && r.UsuarioId == userId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.PrazoConvite, prazo)) > 0;
         }
 
         public async Task<(bool Existe, OpcoesConvite Opcoes)> ObterOpcoesAsync(Guid resultadoId, string userId)
@@ -75,6 +82,7 @@ namespace Churrasdora.Business.Repositorio
                     UsuarioId = r.UsuarioId,
                     NomeEvento = r.NomeEvento,
                     DataEvento = r.DataEvento,
+                    PrazoConvite = r.PrazoConvite,
                     HorarioEvento = r.HorarioEvento,
                     DuracaoHoras = r.DuracaoHoras,
                     LocalEvento = r.LocalEvento,

@@ -64,12 +64,12 @@ namespace Churrasdora.Controllers
             try
             {
                 if (UserId == null) return NotFound(new { mensagem = NaoEncontrado });
-                var (existe, token, opcoes) = await _convites.ObterConviteAsync(churrascoId, UserId);
+                var (existe, token, opcoes, prazo, _) = await _convites.ObterConviteAsync(churrascoId, UserId);
                 if (!existe) return NotFound(new { mensagem = NaoEncontrado });
 
                 var pendentes = await _convites.ListarPendentesAsync(churrascoId);
                 var pagamentos = await _convites.ListarPagamentosParaConferirAsync(churrascoId);
-                return Ok(new { token, opcoes = ConviteOpcoesRegras.DtoDoDono(opcoes), pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
+                return Ok(new { token, prazo, opcoes = ConviteOpcoesRegras.DtoDoDono(opcoes), pendentes = pendentes.Select(DtoPendente), pagamentos = pagamentos.Select(DtoPagamento) });
             }
             catch (Exception ex)
             {
@@ -78,7 +78,28 @@ namespace Churrasdora.Controllers
             }
         }
 
-        // O que a página do convidado mostra. Campo ausente (nulo) mantém a opção como está.
+        [HttpPut("prazo")]
+        [RequestSizeLimit(512)]
+        public async Task<IActionResult> DefinirPrazo(Guid churrascoId, [FromBody] DadosPrazoConvite dados)
+        {
+            try
+            {
+                if (UserId == null) return NotFound(new { mensagem = NaoEncontrado });
+                var (existe, _, _, _, dataEvento) = await _convites.ObterConviteAsync(churrascoId, UserId);
+                if (!existe) return NotFound(new { mensagem = NaoEncontrado });
+                var erro = PrazoConviteRegras.Validar(dados.Prazo, dataEvento);
+                if (erro != null) return BadRequest(new { mensagem = erro });
+                if (!await _convites.DefinirPrazoAsync(churrascoId, UserId, dados.Prazo))
+                    return NotFound(new { mensagem = NaoEncontrado });
+                return Ok(new { prazo = dados.Prazo });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao salvar o prazo do convite do churrasco {Id}", churrascoId);
+                return StatusCode(500, new { mensagem = "Erro ao salvar o prazo do convite." });
+            }
+        }
+
         [HttpPut("opcoes")]
         [RequestSizeLimit(512)]
         public async Task<IActionResult> DefinirOpcoes(Guid churrascoId, [FromBody] DadosOpcoesConvite dados)
@@ -304,6 +325,11 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
+    }
+
+    public class DadosPrazoConvite
+    {
+        public string? Prazo { get; set; }
     }
 
     public class DadosOpcoesConvite

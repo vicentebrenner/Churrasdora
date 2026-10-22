@@ -85,6 +85,71 @@ let currentAuthMode = 'login';
 
 const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros', 'generico'];
 
+let lembretesLigados = false;
+try { lembretesLigados = localStorage.getItem('churras_lembretes') === '1'; } catch (e) {}
+let filaLembretes = Promise.resolve();
+
+function lembretesNativosDisponiveis() {
+    return document.documentElement.classList.contains('is-native-app') && window.LembretesNativos?.disponivel === true;
+}
+
+function configurarLembretesDoPerfil() {
+    document.getElementById('profile-lembretes').hidden = !lembretesNativosDisponiveis();
+    document.getElementById('profile-lembretes-checkbox').checked = lembretesLigados;
+}
+
+function guardarEscolhaLembretes(ligados) {
+    lembretesLigados = ligados;
+    try { localStorage.setItem('churras_lembretes', ligados ? '1' : '0'); } catch (e) {}
+    configurarLembretesDoPerfil();
+}
+
+function atualizarLembretesNativos() {
+    if (!lembretesNativosDisponiveis()) return Promise.resolve(true);
+    filaLembretes = filaLembretes.catch(() => false).then(async () => {
+        const nativo = window.LembretesNativos;
+        if (!await nativo.cancelar()) return false;
+        if (!lembretesLigados || !currentToken) return true;
+        const token = currentToken;
+        if (!await nativo.permitido()) {
+            guardarEscolhaLembretes(false);
+            return false;
+        }
+        if (token !== currentToken || !lembretesLigados) return true;
+        return await nativo.agendar(churrascosCarregados.flatMap(c => lembretesDoChurrasco(c)));
+    }).catch(() => false);
+    return filaLembretes;
+}
+
+async function alternarLembretesDoChurrasco(caixa) {
+    if (!lembretesNativosDisponiveis()) return;
+    const ligar = caixa.checked;
+    caixa.disabled = true;
+    try {
+        if (ligar && !await window.LembretesNativos.pedirPermissao()) {
+            guardarEscolhaLembretes(false);
+            showToast('Permita as notificações nas configurações do celular para receber os lembretes.', 'error');
+            await atualizarLembretesNativos();
+            return;
+        }
+        guardarEscolhaLembretes(ligar);
+        if (!await atualizarLembretesNativos()) {
+            guardarEscolhaLembretes(false);
+            showToast('Não foi possível atualizar os lembretes no celular. Tente novamente.', 'error');
+        }
+    } catch (e) {
+        guardarEscolhaLembretes(false);
+        showToast('Não foi possível ativar os lembretes no celular.', 'error');
+    } finally {
+        caixa.disabled = false;
+    }
+}
+
+window.addEventListener('churras-app-ativo', () => {
+    if (currentToken) carregarHistorico();
+    else atualizarLembretesNativos();
+});
+
 const FECHAR_MODAL_POR_ID = {
     'ajustar-preco-modal': () => fecharAjustarPreco(),
     'export-modal': () => fecharExportacao(),
@@ -130,6 +195,7 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('DOMContentLoaded', () => {
     configurarAcordeoesAcessiveis();
+    configurarLembretesDoPerfil();
     configurarNotificacoes();
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
@@ -736,6 +802,7 @@ async function carregarHistorico() {
 
         const data = await res.json();
         churrascosCarregados = data;
+        atualizarLembretesNativos();
 
         atualizarDashboardHome(data);
         carregarNotificacoes();
@@ -4891,6 +4958,7 @@ async function checkAuth() {
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
     if (!currentToken) {
+        atualizarLembretesNativos();
         restaurarRascunhoAuth();
         showView('auth-view');
         return;
@@ -5370,6 +5438,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.') {
     limparPersonalizacoesQr();
 
     churrascosCarregados = [];
+    atualizarLembretesNativos();
     reiniciarFiltroHistorico();
     cacheConvidados.clear();
     pixPadrao = null;

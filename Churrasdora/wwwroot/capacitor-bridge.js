@@ -7,6 +7,39 @@
     document.documentElement.classList.add('is-native-app');
 
     var Plugins = Capacitor.Plugins || {};
+    var notificacoesLocais = Plugins.LocalNotifications;
+    var temNotificacoesLocais = !!notificacoesLocais && typeof Capacitor.isPluginAvailable === 'function' && Capacitor.isPluginAvailable('LocalNotifications');
+    if (temNotificacoesLocais) {
+        window.LembretesNativos = {
+            disponivel: true,
+            permitido: async function () {
+                try { return (await notificacoesLocais.checkPermissions()).display === 'granted'; }
+                catch (e) { return false; }
+            },
+            pedirPermissao: async function () {
+                try { return (await notificacoesLocais.requestPermissions()).display === 'granted'; }
+                catch (e) { return false; }
+            },
+            agendar: async function (lembretes) {
+                try {
+                    if (lembretes.length) await notificacoesLocais.schedule({ notifications: lembretes.map(function (lembrete) {
+                        return { id: lembrete.id, title: lembrete.titulo, body: lembrete.texto, schedule: { at: new Date(lembrete.quando) }, isExactNotification: false, extra: { churrasdoraLembrete: true } };
+                    }) });
+                    return true;
+                } catch (e) { return false; }
+            },
+            cancelar: async function (ids) {
+                try {
+                    if (!ids) ids = (await notificacoesLocais.getPending()).notifications.filter(function (n) { return n.extra?.churrasdoraLembrete === true; }).map(function (n) { return n.id; });
+                    if (ids.length) await notificacoesLocais.cancel({ notifications: ids.map(function (id) { return { id: id }; }) });
+                    return true;
+                } catch (e) { return false; }
+            }
+        };
+        if (Plugins.App) Plugins.App.addListener('appStateChange', function (estado) {
+            if (estado.isActive) window.dispatchEvent(new Event('churras-app-ativo'));
+        });
+    }
 
     // Botão físico "voltar" do Android: só sai do app (exitApp) na tela raiz.
     if (Plugins.App) {

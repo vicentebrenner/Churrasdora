@@ -107,6 +107,8 @@ namespace Churrasdora.Controllers
                 {
                     nomeEvento = evento.NomeEvento,
                     dataEvento = evento.DataEvento,
+                    prazo = evento.PrazoConvite,
+                    encerrado = PrazoConviteRegras.Encerrado(evento.PrazoConvite),
                     horarioEvento = evento.HorarioEvento,
                     duracaoHoras = evento.DuracaoHoras,
                     localEvento = evento.LocalEvento,
@@ -130,6 +132,9 @@ namespace Churrasdora.Controllers
             {
                 var evento = await ObterEvento(token);
                 if (evento == null) return NotFound(new { mensagem = LinkInvalido });
+
+                if (PrazoConviteRegras.Encerrado(evento.PrazoConvite))
+                    return BadRequest(new { mensagem = PrazoConviteRegras.MensagemEncerrado });
 
                 var erro = ConvidadoNomeadoValidacao.ValidarNome(dados.Nome, out var nome)
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo);

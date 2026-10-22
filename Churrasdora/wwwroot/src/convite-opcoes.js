@@ -34,3 +34,25 @@ function faltaParaPagamento({ dividirConta, temChave }) {
     if (!temChave) return { motivo: 'chave', texto: 'Antes, cadastre a chave Pix deste churrasco.', acao: 'Adicionar chave Pix' };
     return null;
 }
+
+function dataValidaDoConvite(texto) {
+    if (typeof texto !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(texto) || texto.startsWith('0000')) return false;
+    const data = new Date(texto + 'T12:00:00Z');
+    return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === texto;
+}
+
+function hojeDoConvite(agora = new Date()) {
+    return new Date(agora.getTime() - 3 * 3600000).toISOString().slice(0, 10);
+}
+
+function erroPrazoDoConvite(prazo, dataEvento, hoje = hojeDoConvite()) {
+    if (prazo === null) return null;
+    if (!dataValidaDoConvite(prazo)) return 'Informe uma data válida no formato AAAA-MM-DD.';
+    if (prazo < hoje) return 'O prazo não pode ser anterior a hoje.';
+    if (dataValidaDoConvite(dataEvento) && prazo > dataEvento) return 'O prazo não pode ser depois da data do churrasco.';
+    return null;
+}
+
+function resumoPrazoDoConvite(prazo) {
+    return dataValidaDoConvite(prazo) ? 'Respostas até ' + prazo.slice(8, 10) + '/' + prazo.slice(5, 7) : 'Sem prazo';
+}

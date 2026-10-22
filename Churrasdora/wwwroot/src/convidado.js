@@ -98,6 +98,7 @@
 
     function preencherEvento(dados) {
         evento = dados;
+        if (dados.encerrado) avisarEncerramento();
         $('cv-nome-evento').textContent = dados.nomeEvento;
         const campos = [['cv-data', dataLegivel(dados.dataEvento)], ['cv-hora', dados.horarioEvento ? `${dados.horarioEvento}h` : ''], ['cv-local', dados.localEvento || '']];
         campos.forEach(([id, texto]) => {
@@ -134,7 +135,23 @@
         $('cv-preferencias').hidden = $('cv-opcao-carne').hidden && $('cv-opcao-alcool').hidden;
     }
 
+    const MENSAGEM_ENCERRADO = 'As respostas deste convite foram encerradas pelo anfitrião.';
+
+    function avisarEncerramento(texto = MENSAGEM_ENCERRADO) {
+        evento.encerrado = true;
+        $('cv-encerrado').hidden = false;
+        $('cv-encerrado-texto').textContent = texto;
+        $('cv-form').hidden = true;
+        $('cv-corrigir').hidden = true;
+    }
+
     function abrirFormulario() {
+        if (evento?.encerrado) {
+            avisarEncerramento();
+            if (salvo) consultarAndamento(false);
+            else mostrar('cv-evento');
+            return;
+        }
         $('cv-nome').value = salvo?.nome || '';
         const tipo = document.querySelector(`input[name="cv-tipo"][value="${salvo?.tipo ?? ''}"]`);
         document.querySelectorAll('input[name="cv-tipo"]').forEach(r => { r.checked = false; });
@@ -159,7 +176,7 @@
         $('cv-status-icone').className = `material-symbols-outlined cv-status-icone ${classe}`;
         $('cv-status-titulo').textContent = titulo;
         $('cv-status-texto').textContent = texto;
-        $('cv-corrigir').hidden = status === 'aprovado';
+        $('cv-corrigir').hidden = status === 'aprovado' || evento?.encerrado;
         $('cv-corrigir').textContent = status === 'recusado' ? 'Responder de novo' : 'Corrigir meu nome ou tipo';
         $('cv-agenda').hidden = status === 'recusado' || !opcoes().agenda || !dadosDaAgenda();
         const levando = opcoes().leva ? (salvo?.leva || []) : [];
@@ -694,7 +711,11 @@
             gravarSalvo({ id: resposta.id, nome, tipo, naoComeCarne: dados.naoComeCarne, naoBebeAlcool: dados.naoBebeAlcool, leva: salvo?.id === resposta.id ? salvo.leva : [] });
             await seguirDepoisDaPresenca();
         } catch (e) {
-            falhar(e.message);
+            if (e.message === MENSAGEM_ENCERRADO) {
+                avisarEncerramento(e.message);
+                if (salvo) await consultarAndamento(false);
+                else mostrar('cv-evento');
+            } else falhar(e.message);
         } finally {
             botao.disabled = false;
         }

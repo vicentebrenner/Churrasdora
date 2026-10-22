@@ -48,6 +48,9 @@ namespace Churrasdora.Business.Models
         [JsonIgnore]
         public OpcoesConvite ConviteOpcoes { get; set; } = OpcoesConvite.Padrao;
 
+        [JsonIgnore]
+        public string? PrazoConvite { get; set; }
+
         public double TotalCarneKg => ListaDeCompras?
             .Where(item => item.Categoria == CategoriaItem.CarneBovina
                 || item.Categoria == CategoriaItem.CarneFrango

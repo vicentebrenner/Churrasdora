@@ -8139,6 +8139,31 @@ body.light-theme .combo-cartao-favorito:not(.ativo) .combo-cartao-icone .materia
     display: none;
 }
 
+.convite-prazo-campo input {
+    color-scheme: dark;
+}
+
+body.light-theme .convite-prazo-campo input {
+    color-scheme: light;
+}
+
+.convite-prazo-campo .input-field.invalido input {
+    border-color: var(--md-sys-color-error);
+    box-shadow: 0 0 0 3px rgba(207, 102, 121, 0.18);
+}
+
+.convite-prazo-erro {
+    display: block;
+    margin: -4px 0 8px 36px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--md-sys-color-error);
+}
+
+.convite-prazo-erro[hidden] {
+    display: none;
+}
+
 .convite-prazo-limpar:hover {
     color: var(--md-sys-color-primary);
     border-color: var(--md-sys-color-primary);

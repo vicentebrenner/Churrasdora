@@ -507,6 +507,7 @@ window.addEventListener('popstate', evento => {
 });
 
 function navigate(sectionId) {
+    const telaAnterior = telaAtiva();
     console.log(`[navigate] navigating to section: ${sectionId}`);
     fecharMenusHistorico();
     const target = document.getElementById(sectionId);
@@ -546,6 +547,7 @@ function navigate(sectionId) {
     if (sectionId === 'calculator-section' && passoAtual === 2) iniciarMapaInline();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarProdutosGenericos();
+    if (sectionId === 'calculator-section' && telaAnterior !== sectionId) Promise.resolve().then(() => carregarAjusteHistorico());
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
@@ -1159,7 +1161,8 @@ async function criarChurrasco(e) {
             molhos: obterSelecionados('molho'),
             temperos: obterSelecionados('tempero'),
             produtosGenericos: obterSelecionados('generico'),
-            margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
+            margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0)),
+            usarHistorico: document.getElementById('usarHistorico').checked
         }
     };
 
@@ -1315,6 +1318,7 @@ function editarChurrasco(id) {
     atualizarMargemExtra(margemInput);
     definirAberturaAccordion('margem', (churras.configuracao.margemExtra || 0) > 0);
     prepararWizardParaEdicao(churras.convidados);
+    document.getElementById('usarHistorico').checked = churras.configuracao.usarHistorico === true;
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">update</span> Atualizar Evento';
@@ -5453,6 +5457,8 @@ async function handleAuthSubmit(event) {
 }
 
 function logout(mensagem = 'Sessão encerrada com sucesso.') {
+    ajusteHistoricoSugerido = {};
+    consultaHistoricoAtual++;
     esquecerSecaoSalva();
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
@@ -6944,6 +6950,7 @@ async function salvarRespostaComoFoi(estado) {
         });
         if (!res.ok) throw new Error((await res.json()).mensagem || 'Não consegui salvar a resposta.');
         estado.salvo = resposta;
+        carregarAjusteHistorico();
         agendarRecarregarHistorico();
     } catch (e) {
         if (estado.versao === versao) {
@@ -6956,4 +6963,32 @@ async function salvarRespostaComoFoi(estado) {
         if (estado.versao !== versao) salvarRespostaComoFoi(estado);
         else respostasComoFoiPendentes.delete(item.id);
     }
+}
+
+let ajusteHistoricoSugerido = {};
+let historicoEscolhaManual = false;
+let consultaHistoricoAtual = 0;
+
+function atualizarSugestaoHistorico() {
+    const texto = textoAjusteHistorico(ajusteHistoricoSugerido);
+    const bloco = document.getElementById('ajuste-historico-bloco');
+    if (!bloco) return;
+    bloco.hidden = !texto;
+    document.getElementById('ajuste-historico-texto').textContent = texto;
+    if (!churrascoEditandoId && !historicoEscolhaManual) document.getElementById('usarHistorico').checked = !!texto;
+}
+
+async function carregarAjusteHistorico() {
+    if (!currentToken) return;
+    const consulta = ++consultaHistoricoAtual;
+    const token = currentToken;
+    const excluir = churrascoEditandoId ? `?excluirId=${encodeURIComponent(churrascoEditandoId)}` : '';
+    let ajustes = {};
+    try {
+        const res = await fetch(`/api/churrasco/ajuste-historico${excluir}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) ajustes = await res.json();
+    } catch (e) { ajustes = {}; }
+    if (consulta !== consultaHistoricoAtual || token !== currentToken) return;
+    ajusteHistoricoSugerido = ajustes;
+    atualizarSugestaoHistorico();
 }

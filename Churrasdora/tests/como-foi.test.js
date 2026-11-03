@@ -48,3 +48,13 @@ test('resumo parcial não conta ausência como resposta e unidade mista usa valo
     assert.equal(r.total, 2);
     assert.equal(r.carnes.quantidades, undefined);
 });
+
+test('aviso de histórico: vazio, redução e aumento', () => {
+    assert.equal(contexto.textoAjusteHistorico({}), '');
+    assert.equal(contexto.textoAjusteHistorico({ carnes: { percentual: -15, baseadoEm: 3 }, bebidas: { percentual: -10, baseadoEm: 3 } }), 'carnes −15% e bebidas −10%, com base em 3 churrascos.');
+    assert.equal(contexto.textoAjusteHistorico({ petiscos: { percentual: 10, baseadoEm: 2 } }), 'petiscos +10%, com base em 2 churrascos.');
+});
+test('aviso de histórico não atribui a todos os grupos uma base diferente', () => {
+    assert.equal(contexto.textoAjusteHistorico({ carnes: { percentual: -20, baseadoEm: 5 }, bebidas: { percentual: 5, baseadoEm: 2 } }), 'carnes −20% (com base em 5 churrascos) e bebidas +5% (com base em 2 churrascos).');
+    assert.equal(contexto.textoAjusteHistorico({ carnes: { percentual: -15, baseadoEm: 1 } }), '');
+});

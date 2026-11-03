@@ -167,6 +167,9 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.Property<bool>("UsarHistorico")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.ToTable("Configuracoes");

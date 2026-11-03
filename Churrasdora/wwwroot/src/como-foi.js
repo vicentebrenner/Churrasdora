@@ -44,3 +44,14 @@ function resumoComoFoi(listaDeCompras) {
     }
     return { ...somar(itens), carnes: grupo(itens.filter(i => [0, 1, 2, 8].includes(i.categoria))), bebidas: grupo(itens.filter(i => i.categoria === 5)) };
 }
+
+function textoAjusteHistorico(ajustes) {
+    const grupos = ['carnes', 'bebidas', 'petiscos'].filter(g => Number.isInteger(ajustes?.[g]?.percentual)
+        && ajustes[g].percentual !== 0 && ajustes[g].baseadoEm >= 2);
+    if (!grupos.length) return '';
+    const bases = new Set(grupos.map(g => ajustes[g].baseadoEm));
+    const percentual = valor => `${valor < 0 ? '−' : '+'}${Math.abs(valor)}%`;
+    const lista = grupos.map(g => `${g} ${percentual(ajustes[g].percentual)}${bases.size > 1 ? ` (com base em ${ajustes[g].baseadoEm} churrascos)` : ''}`);
+    const texto = lista.length === 1 ? lista[0] : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
+    return `${texto}${bases.size === 1 ? `, com base em ${ajustes[grupos[0]].baseadoEm} churrascos` : ''}.`;
+}

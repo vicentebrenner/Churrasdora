@@ -286,6 +286,8 @@ function zerarRestricoesDoWizard() {
 }
 
 function reiniciarWizard() {
+    historicoEscolhaManual = false;
+    atualizarSugestaoHistorico();
     geracaoDoWizard++;
     passoAtual = 1;
     passoMaisAlto = 1;

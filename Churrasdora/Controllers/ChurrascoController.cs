@@ -225,7 +225,8 @@ namespace Churrasdora.Controllers
                 request.Convidados?.SincronizarTotais();
 
                 var (temperatura, _) = await TemperaturaPrevista(request);
-                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, CalculadoraService.AjusteBebidaPorCalor(temperatura));
+                var ajusteHistorico = request.Configuracao.UsarHistorico ? await _resultadoRepository.ObterAjusteHistoricoAsync(userId!) : null;
+                var resultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, CalculadoraService.AjusteBebidaPorCalor(temperatura), ajusteHistorico);
 
                 resultado.TemperaturaNoCalculo = temperatura;
                 resultado.UsuarioId = userId;
@@ -333,6 +334,7 @@ namespace Churrasdora.Controllers
                     ajusteCalor = churrascoExistente.AjusteCalorPercentual;
                 }
 
+                var ajusteHistorico = request.Configuracao.UsarHistorico ? await _resultadoRepository.ObterAjusteHistoricoAsync(userId!, id) : null;
                 var resultadoAtualizado = await _resultadoRepository.ExecutarEmTransacaoAsync(async () =>
                 {
                     var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
@@ -342,7 +344,7 @@ namespace Churrasdora.Controllers
 
                     await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                    var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor);
+                    var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor, ajusteHistorico);
                     novoResultado.TemperaturaNoCalculo = temperatura;
                     ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
                     foreach (var avulso in avulsos)
@@ -403,6 +405,10 @@ namespace Churrasdora.Controllers
         }
 
         public record ComoFoiRequest(double? Sobra, bool Faltou);
+
+        [HttpGet("ajuste-historico")]
+        public async Task<IActionResult> ObterAjusteHistorico([FromQuery] Guid? excluirId = null) =>
+            Ok(await _resultadoRepository.ObterAjusteHistoricoAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, excluirId));
 
         [HttpPatch("item/{itemId}/como-foi")]
         public async Task<IActionResult> AtualizarComoFoi(Guid itemId, [FromBody] ComoFoiRequest request)

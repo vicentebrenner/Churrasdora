@@ -8306,3 +8306,9 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .comofoi-quantidade input { width: 100px; min-height: 44px; padding: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); font: inherit; }
 .comofoi-quantidade input[aria-invalid="true"] { border-color: var(--md-sys-color-error); }
 @media (min-width: 600px) { .comofoi-totais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+#ajuste-historico-bloco[hidden] { display: none; }
+.historico-interruptor { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; line-height: 1.5; }
+.historico-interruptor input { flex-shrink: 0; width: 24px; height: 24px; accent-color: var(--md-sys-color-primary); }
+.historico-interruptor input:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+#ajuste-historico-texto { line-height: 1.6; margin-bottom: 0; }

@@ -402,6 +402,18 @@ namespace Churrasdora.Controllers
             }
         }
 
+        public record ComoFoiRequest(double? Sobra, bool Faltou);
+
+        [HttpPatch("item/{itemId}/como-foi")]
+        public async Task<IActionResult> AtualizarComoFoi(Guid itemId, [FromBody] ComoFoiRequest request)
+        {
+            var (existe, erro) = await _resultadoRepository.AtualizarComoFoiAsync(
+                itemId, User.FindFirstValue(ClaimTypes.NameIdentifier)!, request.Sobra, request.Faltou);
+            if (!existe) return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
+            if (erro != null) return BadRequest(new { mensagem = erro });
+            return Ok(new { mensagem = "Resposta salva." });
+        }
+
         [HttpPatch("item/{itemId}/comprado")]
         public async Task<IActionResult> AlternarItemComprado(Guid itemId, [FromBody] AlternarCompradoRequest request)
         {
@@ -554,6 +566,8 @@ namespace Churrasdora.Controllers
             AjustadoPeloUsuario = i.AjustadoPeloUsuario,
             QuantidadeAjustadaPeloUsuario = i.QuantidadeAjustadaPeloUsuario,
             QuantidadeComprada = i.QuantidadeComprada,
+            QuantidadeSobra = i.QuantidadeSobra,
+            Faltou = i.Faltou,
             QuantidadeOriginal = i.QuantidadeOriginal,
             ValorOriginal = i.ValorOriginal,
             Avulso = true

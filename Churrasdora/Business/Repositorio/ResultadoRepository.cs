@@ -242,6 +242,18 @@ namespace Churrasdora.Business.Repositorio
 
         // Resultado.ValorTotal é calculado a partir de ListaDeCompras -- não precisa atualizar
         // nenhum total guardado à parte.
+        public async Task<(bool Existe, string? Erro)> AtualizarComoFoiAsync(Guid itemId, string userId, double? sobra, bool faltou)
+        {
+            var itens = _context.ItensCompra.Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+            var item = await itens.AsNoTracking().Select(i => new { i.Quantidade, i.Avulso }).FirstOrDefaultAsync();
+            if (item == null) return (false, null);
+            var erro = ComoFoiRegras.Validar(sobra, faltou, item.Quantidade, item.Avulso);
+            if (erro != null) return (true, erro);
+            var linhas = await itens.Where(i => !i.Avulso && (!sobra.HasValue || i.Quantidade >= sobra.GetValueOrDefault()))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.QuantidadeSobra, sobra).SetProperty(i => i.Faltou, faltou));
+            return (linhas > 0, null);
+        }
+
         public async Task<bool> RemoverItemCompraAsync(Guid itemId, string userId)
         {
             var item = await _context.ItensCompra

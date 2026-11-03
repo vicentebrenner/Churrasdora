@@ -386,13 +386,14 @@ function hashDaTela(secao) {
     return '#' + secao.replace(/-section$/, '');
 }
 
-const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section'];
+const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section', 'comofoi-section'];
 
 function churrascoDaTela(secao) {
     return {
         'divisao-section': churrascoDivisaoAtual,
         'convidados-section': churrascoConvidadosAtual,
         'checklist-section': churrascoChecklistAtual,
+        'comofoi-section': churrascoComoFoiAtual,
         'detalhes-section': churrascoExibindoModal
     }[secao] || null;
 }
@@ -438,6 +439,7 @@ function atualizarTelaAoVoltar(secao) {
     if (secao === 'divisao-section' && churrascoDivisaoAtual) renderizarDivisao();
     else if (secao === 'convidados-section' && churrascoConvidadosAtual) renderizarConvidados();
     else if (secao === 'checklist-section' && churrascoChecklistAtual) renderizarChecklist();
+    else if (secao === 'comofoi-section' && churrascoComoFoiAtual) renderizarComoFoi();
 }
 
 // Mostra a tela de uma entrada do histórico; telas de churrasco reabrem o churrasco da entrada se ele não for o que está na memória.
@@ -454,6 +456,7 @@ function mostrarEntradaDoHistorico(estado) {
                 if (secao === 'divisao-section') abrirDivisao(churras, 'history-section');
                 else if (secao === 'convidados-section') abrirConvidados(churras, 'history-section');
                 else if (secao === 'checklist-section') abrirChecklist(churras, 'history-section');
+                else if (secao === 'comofoi-section') abrirComoFoi(churras);
                 else {
                     abrirDetalhes(churras);
                     telaVoltarDetalhes = 'history-section';
@@ -547,6 +550,7 @@ function navigate(sectionId) {
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
 const SECAO_PARA_ABA = {
+    'comofoi-section': 'history-section',
     'home-section': 'home-section',
     'calculator-section': 'calculator-section',
     'history-section': 'history-section',
@@ -575,6 +579,7 @@ function atualizarNavegacao(sectionId) {
 }
 
 const TITULO_TELA = {
+    'comofoi-section': 'Como foi?',
     'home-section': 'Início',
     'calculator-section': 'Novo churrasco',
     'history-section': 'Histórico',
@@ -2257,6 +2262,12 @@ function abrirDetalhes(churras, avisarClima = false) {
         </div>
     `;
 
+    if (churrascoRealizado(churras.dataEvento, churras.horarioEvento, churras.duracaoHoras, new Date())) {
+        const resumo = resumoComoFoi(churras.listaDeCompras);
+        html += `<div class="material-card section-card comofoi-card"><h3>Como foi?</h3>
+            ${resumo.respondidos ? htmlResumoComoFoi(resumo) : '<p>Conte o que sobrou e o que faltou. Isso ajuda a acertar o próximo churrasco.</p>'}
+            <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">${resumo.respondidos ? 'Ajustar respostas' : 'Contar como foi'}</button></div>`;
+    }
     document.getElementById('detalhes-body').innerHTML = html;
     navigate('detalhes-section');
 
@@ -6839,3 +6850,110 @@ function baixarImagemExportacao() {
         }
     }, true);
 })();
+let churrascoComoFoiAtual = null;
+const respostasComoFoiPendentes = new Map();
+
+function htmlResumoComoFoi(resumo) {
+    const dinheiro = valor => `R$ ${formatarMoeda(valor)}`;
+    const linha = (nome, r) => {
+        const valores = r.quantidades
+            ? ['planejado', 'comprado', 'sobrou'].map(k => `${String(Math.round(r.quantidades[k] * 100) / 100).replace('.', ',')} ${escapeHtml(r.unidade)}`)
+            : ['planejado', 'comprado', 'sobrou'].map(k => dinheiro(r[k]));
+        return `<p><strong>${nome}</strong>: planejado ${valores[0]} · comprado ${valores[1]} · sobrou ${valores[2]}</p>`;
+    };
+    return `<dl class="comofoi-totais"><div><dt>Planejado</dt><dd>${dinheiro(resumo.planejado)}</dd></div><div><dt>Comprado</dt><dd>${dinheiro(resumo.comprado)}</dd></div><div><dt>Sobrou</dt><dd>${dinheiro(resumo.sobrou)}</dd></div><div><dt>Faltou</dt><dd>${resumo.faltou} ${resumo.faltou === 1 ? 'item' : 'itens'}</dd></div></dl>
+        <p>${resumo.respondidos} de ${resumo.total} itens respondidos. A sobra considera apenas as respostas.</p>
+        ${resumo.carnes.total ? linha('Carnes', resumo.carnes) : ''}${resumo.bebidas.total ? linha('Bebidas', resumo.bebidas) : ''}`;
+}
+
+function abrirComoFoi(churras) {
+    churrascoComoFoiAtual = churras;
+    document.getElementById('comofoi-nome').textContent = churras.nomeEvento;
+    renderizarComoFoi();
+    navigate('comofoi-section');
+}
+
+function atualizarProgressoComoFoi() {
+    const r = resumoComoFoi(churrascoComoFoiAtual?.listaDeCompras);
+    document.getElementById('comofoi-progresso').textContent = `${r.respondidos} de ${r.total} itens respondidos`;
+}
+
+function renderizarComoFoi() {
+    const foco = document.activeElement?.id;
+    const itens = (churrascoComoFoiAtual?.listaDeCompras || []).filter(i => !i.avulso);
+    document.getElementById('comofoi-grupos').innerHTML = CHECKLIST_CATEGORIAS.map(categoria => {
+        const grupo = itens.filter(i => i.categoria === CHECKLIST_CATEGORIAS.indexOf(categoria));
+        if (!grupo.length) return '';
+        return `<div class="material-card section-card"><h3>${escapeHtml(categoria.label)}</h3>${grupo.map(item => {
+            const tipo = item.faltou ? 'faltou' : item.quantidadeSobra == null ? '' : item.quantidadeSobra > 0 ? 'sobrou' : 'medida';
+            return `<div class="comofoi-item"><h4>${escapeHtml(item.nome)} <small>(${escapeHtml(textoQuantidadeItem(item, item.quantidade))})</small></h4>
+                <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${escapeHtml(item.nome)}?">
+                    ${[['sobrou', 'Sobrou'], ['medida', 'Na medida'], ['faltou', 'Faltou']].map(([valor, texto]) => `<button type="button" id="comofoi-${item.id}-${valor}" aria-pressed="${tipo === valor}" onclick="responderComoFoi('${escapeAttr(item.id)}', '${valor}')">${texto}</button>`).join('')}
+                </div>
+                ${tipo === 'sobrou' ? `<div class="comofoi-quantidade"><label for="comofoi-q-${item.id}">Quanto sobrou (${escapeHtml(item.unidadeMedida)})?</label><input id="comofoi-q-${item.id}" type="text" inputmode="decimal" value="${String(item.quantidadeSobra).replace('.', ',')}" aria-label="Quanto sobrou de ${escapeHtml(item.nome)}, em ${escapeHtml(item.unidadeMedida)}" oninput="digitarSobra('${escapeAttr(item.id)}', this)"><button type="button" class="btn secondary-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'tudo')">Sobrou tudo</button></div>` : ''}
+                ${tipo ? `<button type="button" class="btn text-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'limpar')" aria-label="Limpar resposta de ${escapeHtml(item.nome)}">Limpar</button>` : ''}</div>`;
+        }).join('')}</div>`;
+    }).join('');
+    atualizarProgressoComoFoi();
+    if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
+}
+
+function responderComoFoi(id, tipo) {
+    const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
+    if (!item) return;
+    const sobra = tipo === 'tudo' ? item.quantidade : tipo === 'sobrou' ? Math.min(1, item.quantidade) : tipo === 'medida' ? 0 : null;
+    guardarRespostaComoFoi(item, sobra, tipo === 'faltou');
+    renderizarComoFoi();
+    if (tipo === 'sobrou') document.getElementById(`comofoi-q-${id}`)?.focus();
+}
+
+function digitarSobra(id, campo) {
+    const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
+    const texto = campo.value.trim().replace(',', '.');
+    const sobra = Number(texto);
+    const valida = item && /^\d+(\.\d+)?$/.test(texto) && Number.isFinite(sobra) && sobra >= 0 && sobra <= item.quantidade;
+    campo.setAttribute('aria-invalid', String(!valida));
+    campo.setCustomValidity(valida ? '' : 'Informe uma sobra entre zero e a quantidade planejada.');
+    if (valida) guardarRespostaComoFoi(item, sobra, false);
+}
+
+function guardarRespostaComoFoi(item, sobra, faltou) {
+    let estado = respostasComoFoiPendentes.get(item.id);
+    if (!estado) {
+        estado = { item, salvo: { quantidadeSobra: item.quantidadeSobra ?? null, faltou: !!item.faltou }, versao: 0, emCurso: false };
+        respostasComoFoiPendentes.set(item.id, estado);
+    }
+    item.quantidadeSobra = sobra;
+    item.faltou = faltou;
+    estado.versao++;
+    detalhesDesatualizados = true;
+    atualizarProgressoComoFoi();
+    clearTimeout(estado.timer);
+    estado.timer = setTimeout(() => salvarRespostaComoFoi(estado), 350);
+}
+
+async function salvarRespostaComoFoi(estado) {
+    if (estado.emCurso) return;
+    estado.emCurso = true;
+    const { item, versao } = estado;
+    const resposta = { quantidadeSobra: item.quantidadeSobra, faltou: item.faltou };
+    try {
+        const res = await fetch(`/api/churrasco/item/${item.id}/como-foi`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentToken}` },
+            body: JSON.stringify({ sobra: resposta.quantidadeSobra, faltou: resposta.faltou })
+        });
+        if (!res.ok) throw new Error((await res.json()).mensagem || 'Não consegui salvar a resposta.');
+        estado.salvo = resposta;
+        agendarRecarregarHistorico();
+    } catch (e) {
+        if (estado.versao === versao) {
+            Object.assign(item, estado.salvo);
+            if (telaAtiva() === 'comofoi-section') renderizarComoFoi();
+        }
+        showToast(e.message || 'Não consegui salvar a resposta. Tente novamente.', 'error');
+    } finally {
+        estado.emCurso = false;
+        if (estado.versao !== versao) salvarRespostaComoFoi(estado);
+        else respostasComoFoiPendentes.delete(item.id);
+    }
+}

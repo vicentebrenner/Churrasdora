@@ -456,6 +456,9 @@ namespace Churrasdora.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<bool>("Faltou")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("text");
@@ -474,6 +477,9 @@ namespace Churrasdora.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<double?>("QuantidadeOriginal")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("QuantidadeSobra")
                         .HasColumnType("double precision");
 
                     b.Property<Guid>("ResultadoId")

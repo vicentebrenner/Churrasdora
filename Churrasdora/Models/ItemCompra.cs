@@ -27,6 +27,8 @@ namespace Churrasdora.Business.Models
         // Quanto do item o usuário já comprou. Em item marcado como comprado é a quantidade inteira; só fica
         // parcial depois de editar o churrasco e a quantidade crescer.
         public double QuantidadeComprada { get; set; } = 0;
+        public double? QuantidadeSobra { get; set; }
+        public bool Faltou { get; set; }
 
         // O que o sistema calculou na criação do churrasco (botão "Redefinir"). Nulo nos itens que já
         // tinham sido ajustados antes dessas colunas existirem -- esses não têm como voltar.

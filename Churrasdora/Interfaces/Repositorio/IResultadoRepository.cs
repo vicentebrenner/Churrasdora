@@ -52,6 +52,7 @@ namespace Churrasdora.Interfaces.Repositorio
         /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
         /// </summary>
         Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
+        Task<(bool Existe, string? Erro)> AtualizarComoFoiAsync(Guid itemId, string userId, double? sobra, bool faltou);
 
         /// <summary>Guarda a chave Pix do churrasco (nulo = usa a padrão da conta). False = churrasco não encontrado ou de outro usuário.</summary>
         Task<bool> AtualizarChavePixAsync(Guid id, string userId, string? chave);

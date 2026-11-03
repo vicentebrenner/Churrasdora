@@ -342,6 +342,7 @@ function desenharPersonalizarConvite() {
         </div>
         <small id="convite-prazo-erro" class="convite-prazo-erro" role="alert" hidden></small>
         `;
+    marcarDatasVazias();
 }
 
 function mostrarErroPrazoDoConvite(texto) {
@@ -382,6 +383,7 @@ async function salvarPrazoDoConvite(prazo, id = personalizandoConvite) {
             const atual = document.getElementById('convite-prazo');
             atual.disabled = false;
             atual.value = estado.prazo || '';
+            marcarDataVazia(atual);
             mostrarErroPrazoDoConvite(null);
             const limpar = document.getElementById('convite-prazo-limpar');
             limpar.disabled = false;

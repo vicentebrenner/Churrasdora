@@ -859,6 +859,10 @@ button.profile-item:hover {
     padding-right: 8px;
 }
 
+.input-field input[type="date"].data-vazia {
+    color: rgba(245, 240, 238, 0.35);
+}
+
 /* Setinhas nativas de +/- do input[type="number"] (achado do dono: "esse negócio feio")
    destoam completamente do resto do design (sem cantos arredondados, sem cor do tema) --
    removidas em todos os campos numéricos do app (convidados, ajustar preço). Digitar o valor
@@ -2178,6 +2182,9 @@ body.light-theme .input-field input:focus {
     box-shadow: 0 0 0 3px rgba(216, 67, 21, 0.12);
 }
 body.light-theme .input-field input::placeholder {
+    color: rgba(31, 27, 26, 0.4);
+}
+body.light-theme .input-field input[type="date"].data-vazia {
     color: rgba(31, 27, 26, 0.4);
 }
 

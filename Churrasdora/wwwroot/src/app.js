@@ -1248,6 +1248,7 @@ function editarChurrasco(id) {
     definirPontoLocal(pontoDoChurrasco(churras));
     const dataEl = document.getElementById('dataEvento');
     dataEl.value = churras.dataEvento || '';
+    marcarDataVazia(dataEl);
     
     const horaEl = document.getElementById('horarioEvento');
     horaEl.value = churras.horarioEvento || '';
@@ -1331,6 +1332,7 @@ function cancelarEdicao() {
         horarioInput.value = '';
     }
     document.getElementById('churrasco-form').reset();
+    marcarDatasVazias();
     definirPontoLocal(null);
     reiniciarBuscaDoLocal();
     limparErrosFormulario();
@@ -1380,6 +1382,25 @@ document.addEventListener('input', (event) => {
     } else if (el.matches('[data-mascara-hora]')) {
         el.value = mascararHora(el.value);
     }
+});
+
+function marcarDataVazia(campo) {
+    campo.classList.toggle('data-vazia', !campo.value);
+}
+
+function marcarDatasVazias() {
+    document.querySelectorAll('input[type="date"]').forEach(marcarDataVazia);
+}
+
+['input', 'change'].forEach(tipo => document.addEventListener(tipo, (event) => {
+    if (event.target.matches?.('input[type="date"]')) marcarDataVazia(event.target);
+}));
+
+// O Chrome do celular nem sempre abre o calendário ao tocar no campo; pedir explicitamente resolve. No computador o clique segue digitando.
+document.addEventListener('click', (event) => {
+    const campo = event.target;
+    if (!campo.matches?.('input[type="date"]') || typeof campo.showPicker !== 'function' || !window.matchMedia('(pointer: coarse)').matches) return;
+    try { campo.showPicker(); } catch (e) { /* já aberto ou sem permissão: o navegador cuida */ }
 });
 
 document.addEventListener('focusout', (event) => {

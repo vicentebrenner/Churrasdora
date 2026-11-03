@@ -106,6 +106,15 @@ namespace Churrasdora.Controllers
 
         private static bool LocalValido(string? local) => local == null || local.Length <= LimiteLocalEvento;
 
+        private const int LimiteNomeEvento = 100;
+        private const string NomeEventoInvalidoMensagem = "O nome do evento pode ter no máximo 100 caracteres.";
+        private const string DataInvalidaMensagem = "Informe a data do evento no formato AAAA-MM-DD.";
+        private const string HorarioInvalidoMensagem = "Informe o horário do evento no formato HH:mm.";
+
+        private static bool NomeEventoValido(string? nome) => nome != null && nome.Length <= LimiteNomeEvento;
+        private static bool DataEventoValida(string? data) => string.IsNullOrEmpty(data) || DateOnly.TryParseExact(data, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
+        private static bool HorarioEventoValido(string? horario) => string.IsNullOrEmpty(horario) || TimeOnly.TryParseExact(horario, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
+
         private const string LocalizacaoInvalidaMensagem = "O ponto marcado no mapa é inválido.";
 
         // Os dois juntos ou nenhum; dentro dos limites do planeta.
@@ -169,6 +178,9 @@ namespace Churrasdora.Controllers
             if (!double.IsFinite(configuracao.MargemExtra) || configuracao.MargemExtra < 0 || configuracao.MargemExtra > 100)
                 return BadRequest(new { mensagem = "A margem de sobra deve ficar entre 0 e 100%." });
             if (!DuracaoValida(request.DuracaoHoras)) return BadRequest(new { mensagem = DuracaoInvalidaMensagem });
+            if (!NomeEventoValido(request.NomeEvento)) return BadRequest(new { mensagem = NomeEventoInvalidoMensagem });
+            if (!DataEventoValida(request.DataEvento)) return BadRequest(new { mensagem = DataInvalidaMensagem });
+            if (!HorarioEventoValido(request.HorarioEvento)) return BadRequest(new { mensagem = HorarioInvalidoMensagem });
             if (!LocalValido(request.LocalEvento)) return BadRequest(new { mensagem = LocalInvalidoMensagem });
             if (!LocalizacaoValida(request.Latitude, request.Longitude)) return BadRequest(new { mensagem = LocalizacaoInvalidaMensagem });
             if (!NaoComemCarneValido(request.Convidados)) return BadRequest(new { mensagem = NaoComemCarneInvalidoMensagem });
@@ -192,6 +204,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPost]
+        [RequestSizeLimit(65536)]
         public async Task<ActionResult<Resultado>> CriarChurrasco([FromBody] RequisicaoChurrasco request)
         {
             try
@@ -293,6 +306,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPut("{id}")]
+        [RequestSizeLimit(65536)]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
             try

@@ -123,7 +123,7 @@
                 <form id="auth-form" onsubmit="handleAuthSubmit(event)">
                     <div id="auth-name-container" class="input-field" style="display: none;">
                         <label for="auth-name">Nome</label>
-                        <input type="text" id="auth-name" placeholder="Seu nome">
+                        <input type="text" id="auth-name" maxlength="60" placeholder="Seu nome">
                     </div>
                     <div class="input-field">
                         <label for="auth-email">E-mail</label>
@@ -379,7 +379,7 @@
                             <div class="material-card section-card">
                             <div class="input-field" style="margin-bottom: 16px;">
                                 <label for="nomeEvento">Nome do Evento</label>
-                                <input type="text" id="nomeEvento" required placeholder="Ex: Meu Aniversário">
+                                <input type="text" id="nomeEvento" required maxlength="100" placeholder="Ex: Meu Aniversário">
                             </div>
 
                             <div class="data-horario-row">

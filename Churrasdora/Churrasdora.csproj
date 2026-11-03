@@ -20,4 +20,8 @@
     <PackageReference Include="Sentry.AspNetCore" Version="6.12.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Update="wwwroot\src\**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

@@ -672,8 +672,8 @@ function visualizarChurrasco(id) {
     if (c.listaDeCompras && c.listaDeCompras.length > 0) {
         c.listaDeCompras.forEach(item => {
             const val = item.valorAproximado > 0 ? ` : R$ ${formatarMoeda(item.valorAproximado)}` : '';
-            const un = item.unidadeMedida ? ` ${item.unidadeMedida}` : '';
-            cardapio += `- ${item.nome} (${item.quantidade.toFixed(1).replace('.', ',')}${un})${val}\n`;
+            const un = item.unidadeMedida ? ` ${escapeHtml(item.unidadeMedida)}` : '';
+            cardapio += `- ${escapeHtml(item.nome)} (${item.quantidade.toFixed(1).replace('.', ',')}${un})${val}\n`;
         });
     } else {
         cardapio = 'Nenhum item registrado.\n';

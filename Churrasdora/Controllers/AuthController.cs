@@ -156,6 +156,7 @@ namespace Churrasdora.Controllers
 
         [HttpPost("registrar")]
         [EnableRateLimiting("registro")]
+        [RequestSizeLimit(8192)]
         public async Task<IActionResult> Registrar([FromBody] RegistroModel model)
         {
             if (!await _turnstile.ValidarAsync(model.TokenTurnstile, ObterIpCliente()))
@@ -722,6 +723,7 @@ namespace Churrasdora.Controllers
     public class RegistroModel
     {
         [Required(ErrorMessage = "Informe o nome.")]
+        [StringLength(60, MinimumLength = 2, ErrorMessage = "O nome deve ter entre 2 e 60 caracteres.")]
         public string Nome { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Informe o e-mail.")]

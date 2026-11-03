@@ -18,15 +18,17 @@ namespace Churrasdora.Controllers
     {
         private readonly IFeedbackRepository _feedbackRepository;
         private readonly IEmailSender _emailSender;
+        private readonly Churrasdora.Business.Services.ControleEnviosEmail _controleEnvios;
         private readonly ILogger<FeedbackController> _logger;
 
         private const string EmailNotificacaoFeedback = "avisos@example.com";
 
-        public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger)
+        public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger, Churrasdora.Business.Services.ControleEnviosEmail controleEnvios)
         {
             _feedbackRepository = feedbackRepository;
             _emailSender = emailSender;
             _logger = logger;
+            _controleEnvios = controleEnvios;
         }
 
         [HttpGet("meu")]
@@ -82,7 +84,8 @@ namespace Churrasdora.Controllers
 
                 await _feedbackRepository.AdicionarOuAtualizar(userId, nome, email, model.Estrelas, model.Mensagem);
 
-                NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem, eEdicao);
+                if (_controleEnvios.TentarReservar($"feedback_email_{userId}", TimeSpan.FromHours(1)))
+                    NotificarNovoFeedback(nome, email, model.Estrelas, model.Mensagem, eEdicao);
 
                 return Ok(new { mensagem = eEdicao ? "Feedback atualizado com sucesso!" : "Feedback enviado. Obrigado!", editado = eEdicao });
             }

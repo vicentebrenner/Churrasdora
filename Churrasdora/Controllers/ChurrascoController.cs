@@ -144,6 +144,9 @@ namespace Churrasdora.Controllers
                 var requisicaoInvalida = ValidarRequisicao(request);
                 if (requisicaoInvalida != null) return requisicaoInvalida;
 
+                if (!User.IsInRole("SuperAdmin") && await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(userId!) >= ProtecaoContaRegras.LimiteChurrascos)
+                    return BadRequest(new { mensagem = ProtecaoContaRegras.LimiteChurrascosMensagem });
+
                 request.Convidados?.SincronizarTotais();
 
                 var (temperatura, _) = await TemperaturaPrevista(request);
@@ -169,7 +172,9 @@ namespace Churrasdora.Controllers
                 resultado.ConvidadosId = Guid.NewGuid();
                 resultado.Convidados.Id = resultado.ConvidadosId;
 
-                await _resultadoRepository.AdicionarResultadoAsync(resultado);
+                if (User.IsInRole("SuperAdmin")) await _resultadoRepository.AdicionarResultadoAsync(resultado);
+                else if (!await _resultadoRepository.AdicionarResultadoComLimiteAsync(resultado))
+                    return BadRequest(new { mensagem = ProtecaoContaRegras.LimiteChurrascosMensagem });
                 await AvisarChurrasco(userId, "Churrasco criado", resultado.NomeEvento, resultado.HorarioEvento, resultado.Id);
 
                 return Ok(resultado);

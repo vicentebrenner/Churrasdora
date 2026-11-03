@@ -310,6 +310,8 @@ builder.Services.AddHttpContextAccessor();
 
 // Também usado pelo AuthController para limitar tentativas de login do Super Admin.
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ControleEnviosEmail>();
+builder.Services.AddSingleton<CacheGeocodificacao>();
 
 builder.Services.AddResponseCompression(options =>
 {

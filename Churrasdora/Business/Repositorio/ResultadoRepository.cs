@@ -242,6 +242,35 @@ namespace Churrasdora.Business.Repositorio
 
         // Resultado.ValorTotal é calculado a partir de ListaDeCompras -- não precisa atualizar
         // nenhum total guardado à parte.
+        public async Task<Dictionary<string, AjusteHistorico>> ObterAjusteHistoricoAsync(string userId, Guid? excluirId = null)
+        {
+            var hoje = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-3)).DateTime);
+            var dataHoje = hoje.ToString("yyyy-MM-dd");
+            var eventos = await _context.Resultados.AsNoTracking()
+                .Where(r => r.UsuarioId == userId && (!excluirId.HasValue || r.Id != excluirId.GetValueOrDefault())
+                    && r.DataEvento != null && string.Compare(r.DataEvento, dataHoje) < 0
+                    && r.ListaDeCompras.Any(i => !i.Avulso && (i.QuantidadeSobra != null || i.Faltou)))
+                .OrderByDescending(r => r.DataEvento).ThenByDescending(r => r.DataCriacao).ThenBy(r => r.Id)
+                .Take(5)
+                .Select(r => new EventoHistorico(r.DataEvento!, r.DataCriacao, r.ListaDeCompras
+                    .Where(i => !i.Avulso && (i.QuantidadeSobra != null || i.Faltou))
+                    .Select(i => new ItemHistorico(i.Categoria, i.Quantidade, i.QuantidadeSobra, i.Faltou, i.Avulso)).ToList()))
+                .ToListAsync();
+            return AjusteHistoricoRegras.Calcular(eventos, hoje);
+        }
+
+        public async Task<(bool Existe, string? Erro)> AtualizarComoFoiAsync(Guid itemId, string userId, double? sobra, bool faltou)
+        {
+            var itens = _context.ItensCompra.Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId);
+            var item = await itens.AsNoTracking().Select(i => new { i.Quantidade, i.Avulso }).FirstOrDefaultAsync();
+            if (item == null) return (false, null);
+            var erro = ComoFoiRegras.Validar(sobra, faltou, item.Quantidade, item.Avulso);
+            if (erro != null) return (true, erro);
+            var linhas = await itens.Where(i => !i.Avulso && (!sobra.HasValue || i.Quantidade >= sobra.GetValueOrDefault()))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.QuantidadeSobra, sobra).SetProperty(i => i.Faltou, faltou));
+            return (linhas > 0, null);
+        }
+
         public async Task<bool> RemoverItemCompraAsync(Guid itemId, string userId)
         {
             var item = await _context.ItensCompra

@@ -20,5 +20,6 @@ namespace Churrasdora.Business.Models
 
         public bool CalcularCarvao { get; set; } = true;
         public double MargemExtra { get; set; } = 0;
+        public bool UsarHistorico { get; set; }
     }
 }

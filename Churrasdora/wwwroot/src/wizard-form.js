@@ -97,7 +97,7 @@ function atualizarProgressoDoWizard() {
     const primeiro = primeiroPassoDoWizard();
     porIdDoWizard('wizard-passo-texto').textContent = textoDoPasso(passoAtual, primeiro, !!churrascoEditandoId);
     porIdDoWizard('wizard-etapas').replaceChildren(...PASSOS_DO_WIZARD.filter(p => p.numero >= primeiro).map(p => criarEtapaDoWizard(p, primeiro)));
-    porIdDoWizard('wizard-voltar').hidden = passoAtual === primeiro;
+    porIdDoWizard('wizard-voltar').hidden = passoAtual === primeiro && !modoVisitante;
     porIdDoWizard('wizard-proximo').hidden = passoAtual === ULTIMO_PASSO;
     porIdDoWizard('btn-submit-churras').hidden = passoAtual !== ULTIMO_PASSO;
     atualizarEstadoDoProximo();
@@ -107,7 +107,7 @@ function gravarPassoNoHistorico(modo) {
     try {
         const estado = history.state;
         if (!estado || typeof estado.idx !== 'number' || estado.secao !== 'calculator-section') return;
-        const novo = { secao: 'calculator-section', idx: estado.idx, churrascoId: null, passo: passoAtual, geracao: geracaoDoWizard };
+        const novo = { secao: 'calculator-section', visitante: modoVisitante, idx: estado.idx, churrascoId: null, passo: passoAtual, geracao: geracaoDoWizard };
         if (modo === 'replace') {
             history.replaceState(novo, '', hashDaTela('calculator-section'));
         } else {
@@ -180,7 +180,7 @@ function proximoPasso() {
 
 function passoAnterior() {
     const destino = passoAtual - 1;
-    if (destino < primeiroPassoDoWizard()) return;
+    if (destino < primeiroPassoDoWizard()) { if (modoVisitante) history.back(); return; }
     const estado = history.state;
     const entradaAnteriorEhOPasso = estado && estado.secao === 'calculator-section' && typeof estado.idx === 'number'
         && pilhaTelas[estado.idx - 1] === 'calculator-section' && passosPorEntrada[estado.idx - 1] === destino;
@@ -260,6 +260,7 @@ function renderizarResumoDoWizard() {
         grupos
     });
     const nota = document.createElement('div');
+    if (modoVisitante) resumo.blocos.forEach(bloco => { bloco.linhas = bloco.linhas.filter(linha => !['Local', 'Mapa'].includes(linha.rotulo)); });
     nota.className = 'material-card section-card wizard-nota';
     nota.append(...resumo.blocos.map(criarBlocoDoResumo));
     const blocos = [nota];
@@ -286,6 +287,8 @@ function zerarRestricoesDoWizard() {
 }
 
 function reiniciarWizard() {
+    historicoEscolhaManual = false;
+    atualizarSugestaoHistorico();
     geracaoDoWizard++;
     passoAtual = 1;
     passoMaisAlto = 1;

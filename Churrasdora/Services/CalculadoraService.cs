@@ -155,7 +155,7 @@ namespace Churrasdora.Business.Services
         public static int AjusteBebidaPorCalor(int? temperatura) =>
             temperatura >= 35 ? 20 : temperatura >= 30 ? 10 : 0;
 
-        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0)
+        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico = null)
         {
             await CarregarPrecosAsync();
 
@@ -169,11 +169,13 @@ namespace Churrasdora.Business.Services
 
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
             double fatorDuracao = FatorDuracao(duracaoHoras);
-            double fatorBebida = fatorMargem * fatorDuracao * (1 + ajusteCalorPercentual / 100.0);
+            double fatorCarnes = AjusteHistoricoRegras.Fator(ajusteHistorico, "carnes");
+            double fatorPetisco = AjusteHistoricoRegras.Fator(ajusteHistorico, "petiscos");
+            double fatorBebida = fatorMargem * fatorDuracao * (1 + ajusteCalorPercentual / 100.0) * AjusteHistoricoRegras.Fator(ajusteHistorico, "bebidas");
 
             // pesoTotalCarne é o orçamento teórico baseado em convidados; o carvão mais abaixo usa
             // resultado.TotalCarneKg (carne realmente selecionada), não este valor.
-            double pesoTotalCarne = CalcularPesoTotal(convidados) * FracaoQueComeCarne(convidados) * redutorPetisco * fatorMargem * fatorDuracao;
+            double pesoTotalCarne = CalcularPesoTotal(convidados) * FracaoQueComeCarne(convidados) * redutorPetisco * fatorCarnes * fatorMargem * fatorDuracao;
 
             if (FracaoQueComeCarne(convidados) > 0)
             {
@@ -249,49 +251,49 @@ namespace Churrasdora.Business.Services
                     // Preço fixo de R$1,00 (não vem do scraper).
                     double qtd = ((convidados.Homens * PaoPorHomem) +
                                   (convidados.Mulheres * PaoPorMulher) +
-                                  (convidados.Criancas * PaoPorCrianca)) * fatorMargem;
+                                  (convidados.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem;
                     double valor = qtd * 1.00;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "AbacaxiAssado")
                 {
                     // 1 unidade serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 10.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "PaoDeAlho")
                 {
                     // 1 pacote serve 4 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 4.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 4.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "QueijoCoalho")
                 {
                     // Pacote de espetos (~300g) vem com 5 palitos -- 1 palito por pessoa
-                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Maionese")
                 {
                     // 1 pote (500g) serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 10.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
                 }
                 else if (nome == "Farofa")
                 {
                     // 1 pacote (500g) serve 15 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Coxinha")
                 {
                     // Pacote congelado, não a granel -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
@@ -299,42 +301,42 @@ namespace Churrasdora.Business.Services
                 {
                     // Mantido só para churrascos antigos que já tinham esse índice salvo em
                     // Petiscos -- a tela atual usa Temperos (ver loop de config.Temperos abaixo).
-                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorMargem;
+                    double qtd = Math.Ceiling((resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
                 else if (nome == "Kibe")
                 {
                     // Pacote congelado -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Croquete" || nome == "BolinhoDeQueijo" || nome == "BolinhoDeBacalhau")
                 {
                     // Pacotes congelados -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 5.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "PimentaBiquinho")
                 {
                     // 1 pote serve 15 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
                 }
                 else if (nome == "AlhoFrito")
                 {
                     // 1 pacote serve 15 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Arroz")
                 {
                     // Pacote de 1kg quando o total cabe nele, senão pacotes de 5kg (arredondando pra cima)
-                    double totalArrozKg = totalPessoas * ConsumoArrozPorPessoa;
+                    double totalArrozKg = totalPessoas * ConsumoArrozPorPessoa * fatorPetisco;
                     double qtd; double valor; string unidade;
                     if (totalArrozKg <= PesoPacoteArrozPequeno)
                     {
@@ -352,7 +354,7 @@ namespace Churrasdora.Business.Services
                 }
                 else
                 {
-                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa * fatorMargem;
+                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa * fatorPetisco * fatorMargem;
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
@@ -679,13 +681,13 @@ namespace Churrasdora.Business.Services
                 }
             }
 
-            await AdicionarProdutosGenericos(config, convidados, resultado, totalPessoas, fatorMargem, fatorBebida);
+            await AdicionarProdutosGenericos(config, convidados, resultado, totalPessoas, fatorMargem, fatorBebida, ajusteHistorico);
 
             return resultado;
         }
 
         // Produtos cadastrados pelo admin. Id desconhecido, inativo ou repetido é descartado (e some da Configuracao salva).
-        private async Task AdicionarProdutosGenericos(Configuracao config, Convidados convidados, Resultado resultado, int totalPessoas, double fatorMargem, double fatorBebida)
+        private async Task AdicionarProdutosGenericos(Configuracao config, Convidados convidados, Resultado resultado, int totalPessoas, double fatorMargem, double fatorBebida, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico)
         {
             var ids = (config.ProdutosGenericos ?? new List<Guid>()).Distinct().Take(LimiteProdutosGenericos).ToList();
             var produtos = ids.Count == 0 ? new List<ProdutoGenerico>() : await _produtoGenericoRepository.ObterAtivosPorIds(ids);
@@ -703,7 +705,7 @@ namespace Churrasdora.Business.Services
                 if (pessoas == 0) pessoas = totalPessoas;
                 if (pessoas == 0) continue;
 
-                double fator = produto.Categoria == CategoriaItem.Bebida ? fatorBebida : fatorMargem;
+                double fator = produto.Categoria == CategoriaItem.Bebida ? fatorBebida : fatorMargem * AjusteHistoricoRegras.Fator(ajusteHistorico, AjusteHistoricoRegras.Grupo(produto.Categoria));
                 double quantidade;
                 string unidade;
                 switch (produto.Unidade)

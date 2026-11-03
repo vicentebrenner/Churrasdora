@@ -80,6 +80,7 @@ let telaVoltarDetalhes = 'history-section';
 let telaVoltarChecklist = 'history-section';
 
 let currentToken = localStorage.getItem('churras_token') || null;
+let modoVisitante = false;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
@@ -386,13 +387,14 @@ function hashDaTela(secao) {
     return '#' + secao.replace(/-section$/, '');
 }
 
-const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section'];
+const TELAS_DE_CHURRASCO = ['divisao-section', 'convidados-section', 'checklist-section', 'detalhes-section', 'comofoi-section'];
 
 function churrascoDaTela(secao) {
     return {
         'divisao-section': churrascoDivisaoAtual,
         'convidados-section': churrascoConvidadosAtual,
         'checklist-section': churrascoChecklistAtual,
+        'comofoi-section': churrascoComoFoiAtual,
         'detalhes-section': churrascoExibindoModal
     }[secao] || null;
 }
@@ -401,7 +403,7 @@ function registrarNoHistorico(secao) {
     if (restaurandoHistorico) return;
     try {
         const estado = history.state;
-        const novo = { secao, idx: 1, churrascoId: churrascoDaTela(secao)?.id ?? null };
+        const novo = { secao, idx: 1, visitante: modoVisitante, churrascoId: churrascoDaTela(secao)?.id ?? null };
         if (secao === 'calculator-section') {
             novo.passo = passoAtual;
             novo.geracao = geracaoDoWizard;
@@ -438,6 +440,7 @@ function atualizarTelaAoVoltar(secao) {
     if (secao === 'divisao-section' && churrascoDivisaoAtual) renderizarDivisao();
     else if (secao === 'convidados-section' && churrascoConvidadosAtual) renderizarConvidados();
     else if (secao === 'checklist-section' && churrascoChecklistAtual) renderizarChecklist();
+    else if (secao === 'comofoi-section' && churrascoComoFoiAtual) renderizarComoFoi();
 }
 
 // Mostra a tela de uma entrada do histórico; telas de churrasco reabrem o churrasco da entrada se ele não for o que está na memória.
@@ -454,6 +457,7 @@ function mostrarEntradaDoHistorico(estado) {
                 if (secao === 'divisao-section') abrirDivisao(churras, 'history-section');
                 else if (secao === 'convidados-section') abrirConvidados(churras, 'history-section');
                 else if (secao === 'checklist-section') abrirChecklist(churras, 'history-section');
+                else if (secao === 'comofoi-section') abrirComoFoi(churras);
                 else {
                     abrirDetalhes(churras);
                     telaVoltarDetalhes = 'history-section';
@@ -470,8 +474,21 @@ function mostrarEntradaDoHistorico(estado) {
 }
 
 window.addEventListener('popstate', evento => {
-    if (!currentToken) return;
     const estado = evento.state;
+    if (!currentToken) {
+        if (!estado?.visitante) return;
+        if (estado.secao === 'auth-view' || estado.secao === '__base') {
+            mostrarAuthVisitante(false);
+            return;
+        }
+        if (!visitanteIniciado) return;
+        definirModoVisitante(true);
+        showView('main-view');
+        restaurandoHistorico = true;
+        try { mostrarEntradaDoHistorico(estado); } finally { restaurandoHistorico = false; }
+        return;
+    }
+    if (estado?.visitante) { navigate('home-section'); return; }
 
     const modal = Dialogos.atual();
     if (modal) {
@@ -504,6 +521,8 @@ window.addEventListener('popstate', evento => {
 });
 
 function navigate(sectionId) {
+    if (modoVisitante && !['calculator-section', 'previa-section'].includes(sectionId)) return;
+    const telaAnterior = telaAtiva();
     console.log(`[navigate] navigating to section: ${sectionId}`);
     fecharMenusHistorico();
     const target = document.getElementById(sectionId);
@@ -543,10 +562,12 @@ function navigate(sectionId) {
     if (sectionId === 'calculator-section' && passoAtual === 2) iniciarMapaInline();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarProdutosGenericos();
+    if (sectionId === 'calculator-section' && telaAnterior !== sectionId) Promise.resolve().then(() => carregarAjusteHistorico());
 }
 
 // Detalhes e Checklist abrem a partir do Histórico, então mantêm a aba dele ativa.
 const SECAO_PARA_ABA = {
+    'comofoi-section': 'history-section',
     'home-section': 'home-section',
     'calculator-section': 'calculator-section',
     'history-section': 'history-section',
@@ -575,6 +596,8 @@ function atualizarNavegacao(sectionId) {
 }
 
 const TITULO_TELA = {
+    'previa-section': 'Prévia do churrasco',
+    'comofoi-section': 'Como foi?',
     'home-section': 'Início',
     'calculator-section': 'Novo churrasco',
     'history-section': 'Histórico',
@@ -785,6 +808,7 @@ function limparFiltroHistorico() {
 }
 
 async function carregarHistorico() {
+    if (modoVisitante || !currentToken) return false;
     const listEl = document.getElementById('historico-list');
     listEl.innerHTML = '<div class="empty-state">Carregando histórico...</div>';
 
@@ -795,6 +819,7 @@ async function carregarHistorico() {
             }
         });
 
+        if (modoVisitante || !currentToken) return false;
         if (res.status === 401) {
             logout('Sua sessão expirou. Faça login novamente.');
             return false;
@@ -936,6 +961,7 @@ function atualizarProximoEvento(data) {
 }
 
 async function definirDicaDoDia() {
+    if (modoVisitante) return;
     const el = document.getElementById('home-dica-texto');
     if (!el || !currentToken) return;
 
@@ -1153,8 +1179,9 @@ async function criarChurrasco(e) {
             itensExtras: obterSelecionados('outros'),
             molhos: obterSelecionados('molho'),
             temperos: obterSelecionados('tempero'),
-            produtosGenericos: obterSelecionados('generico'),
-            margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0))
+            produtosGenericos: modoVisitante ? [] : obterSelecionados('generico'),
+            margemExtra: Math.min(100, Math.max(0, parseFloat(document.getElementById('margemExtra').value) || 0)),
+            usarHistorico: !modoVisitante && document.getElementById('usarHistorico').checked
         }
     };
 
@@ -1171,28 +1198,35 @@ async function criarChurrasco(e) {
 
     const isEditing = churrascoEditandoId !== null;
     const method = isEditing ? 'PUT' : 'POST';
-    const url = isEditing ? `${API_URL}/churrasco/${churrascoEditandoId}` : `${API_URL}/churrasco`;
+    const url = modoVisitante ? `${API_URL}/calculo` : isEditing ? `${API_URL}/churrasco/${churrascoEditandoId}` : `${API_URL}/churrasco`;
 
     try {
         payload.latitude = pontoLocal?.latitude ?? null;
         payload.longitude = pontoLocal?.longitude ?? null;
+        if (modoVisitante) { payload.latitude = null; payload.longitude = null; payload.localEvento = null; }
 
         const res = await fetch(url, {
             method: method,
             headers: { 
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${currentToken}`
+                ...(!modoVisitante ? { 'Authorization': `Bearer ${currentToken}` } : {})
             },
             body: JSON.stringify(payload)
         });
 
-        if (res.status === 401) {
+        if (res.status === 401 && !modoVisitante) {
             logout('Sua sessão expirou. Faça login novamente.');
             return;
         }
 
         if (res.ok) {
             const churras = await res.json();
+            if (modoVisitante) {
+                corpoVisitante = payload;
+                previaVisitante = churras;
+                abrirPreviaVisitante();
+                return;
+            }
             const totalAntesDeCriar = churrascosCarregados.length;
             if (!isEditing && comboBaseId) {
                 comboBaseDoChurrasco[churras.id] = comboBaseId;
@@ -1227,7 +1261,7 @@ async function criarChurrasco(e) {
         salvandoChurrasco = false;
         btn.disabled = false;
         const icon = churrascoEditandoId ? 'update' : 'check_circle';
-        const text = churrascoEditandoId ? 'Atualizar Evento' : 'Calcular & Salvar';
+        const text = modoVisitante ? 'Calcular meu churrasco' : churrascoEditandoId ? 'Atualizar Evento' : 'Calcular & Salvar';
         btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${icon}</span> ${text}`;
     }
 }
@@ -1310,6 +1344,7 @@ function editarChurrasco(id) {
     atualizarMargemExtra(margemInput);
     definirAberturaAccordion('margem', (churras.configuracao.margemExtra || 0) > 0);
     prepararWizardParaEdicao(churras.convidados);
+    document.getElementById('usarHistorico').checked = churras.configuracao.usarHistorico === true;
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">update</span> Atualizar Evento';
@@ -1427,13 +1462,14 @@ let produtosGenericosCarregadosEm = 0;
 let selecaoGenericos = new Set();
 
 async function carregarProdutosGenericos(forcar = false) {
-    if (!currentToken) return;
+    if (modoVisitante || !currentToken) return;
     if (!forcar && produtosGenericosCache && Date.now() - produtosGenericosCarregadosEm < COMBOS_CACHE_MS) {
         renderizarProdutosGenericos();
         return;
     }
     try {
         const res = await fetch(`${API_URL}/produtos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (modoVisitante || !currentToken) return ;
         if (res.status === 401) {
             logout('Sua sessão expirou. Faça login novamente.');
             return;
@@ -1478,7 +1514,7 @@ let combosCarregadosEm = 0;
 const COMBOS_CACHE_MS = 5 * 60 * 1000;
 
 async function carregarCombos(forcar = false) {
-    if (!currentToken) return;
+    if (modoVisitante || !currentToken) return;
     if (!forcar && combosCache && Date.now() - combosCarregadosEm < COMBOS_CACHE_MS) {
         renderizarChipsCombos();
         renderizarMeusCombos();
@@ -1487,6 +1523,7 @@ async function carregarCombos(forcar = false) {
     }
     try {
         const res = await fetch(`${API_URL}/combos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+        if (modoVisitante || !currentToken) return ;
         if (res.status === 401) {
             logout('Sua sessão expirou. Faça login novamente.');
             return;
@@ -1524,6 +1561,7 @@ function cartaoDeCombo(id, nome, icone, classes) {
 function renderizarChipsCombos() {
     const el = document.getElementById('combo-chips');
     if (!el) return;
+    if (modoVisitante) { el.innerHTML = htmlCartaoPersonalizado(true); return; }
     const visivel = c => !c.oculto || c.id === comboSelecionadoId;
     const gerais = combosCache ? combosCache.gerais.filter(visivel) : [];
     const pessoais = ordenarPessoais(combosCache ? combosCache.pessoais.filter(visivel) : []);
@@ -2257,6 +2295,12 @@ function abrirDetalhes(churras, avisarClima = false) {
         </div>
     `;
 
+    if (churrascoRealizado(churras.dataEvento, churras.horarioEvento, churras.duracaoHoras, new Date())) {
+        const resumo = resumoComoFoi(churras.listaDeCompras);
+        html += `<div class="material-card section-card comofoi-card"><h3>Como foi?</h3>
+            ${resumo.respondidos ? htmlResumoComoFoi(resumo) : '<p>Conte o que sobrou e o que faltou. Isso ajuda a acertar o próximo churrasco.</p>'}
+            <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">${resumo.respondidos ? 'Ajustar respostas' : 'Contar como foi'}</button></div>`;
+    }
     document.getElementById('detalhes-body').innerHTML = html;
     navigate('detalhes-section');
 
@@ -2281,7 +2325,7 @@ function calcularResumoCarnes(listaDeCompras) {
     }).filter(Boolean);
 }
 
-function renderizarResumoCarnes(containerId, churras) {
+function renderizarResumoCarnes(containerId, churras, somenteLeitura = false) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -2303,10 +2347,10 @@ function renderizarResumoCarnes(containerId, churras) {
                 <div class="item-row">
                     <span class="item-row-nome">${r.label}</span>
                     <b>${textoKg(r.kg)}</b>
-                    <button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeHtml(r.label)}" aria-label="Ajustar quantidade de ${escapeHtml(r.label)}"
+                    ${!somenteLeitura ? `<button type="button" class="icon-btn item-preco-editar-btn item-editar-btn" title="Ajustar quantidade de ${escapeHtml(r.label)}" aria-label="Ajustar quantidade de ${escapeHtml(r.label)}"
                         onclick="abrirAjustarPeso(${r.categoria})">
                         <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                    </button>
+                    </button>` : ''}
                 </div>
             `).join('')}
             <div class="item-row resumo-carnes-total">
@@ -4972,12 +5016,15 @@ async function checkAuth() {
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
     if (!currentToken) {
+        definirModoVisitante(false);
+        atualizarContextoRascunho();
         atualizarLembretesNativos();
         restaurarRascunhoAuth();
         showView('auth-view');
         return;
     }
 
+    definirModoVisitante(false);
     // main-view começa "active" no HTML estático (padrão da própria página, antes de qualquer JS
     // rodar) -- esconde as duas views enquanto valida, senão o padrão estático some por baixo
     // durante o await e mostra main-view vazia por um instante mesmo com token inválido.
@@ -5226,7 +5273,7 @@ async function handleGoogleCredentialResponse(response) {
         const data = await res.json().catch(() => ({}));
 
         if (res.ok) {
-            processarLoginBemSucedido(data, data.email || '');
+            await processarLoginBemSucedido(data, data.email || '');
         } else {
             showToast(data.mensagem || 'Não foi possível entrar com o Google.', 'error');
         }
@@ -5265,7 +5312,7 @@ async function handleGoogleLoginNativo() {
     }
 }
 
-function processarLoginBemSucedido(data, email) {
+async function processarLoginBemSucedido(data, email) {
     esquecerSecaoSalva();
     localStorage.setItem('churras_token', data.token);
     localStorage.setItem('churras_email', email);
@@ -5279,6 +5326,7 @@ function processarLoginBemSucedido(data, email) {
     limparRascunhoAuth();
 
     if (data.isSuperAdmin) {
+        limparRascunho();
         localStorage.setItem('isSuperAdmin', 'true');
         window.location.href = 'c2lmbbva.html';
         return;
@@ -5300,7 +5348,11 @@ function processarLoginBemSucedido(data, email) {
 
     limparSegundoFator();
     showToast('Login realizado com sucesso! Bem-vindo.', 'success');
-    checkAuth();
+    definirModoVisitante(false);
+    pilhaTelas = [];
+    try { history.replaceState({ secao: '__base', idx: 0 }, '', location.pathname); } catch (e) { }
+    await checkAuth();
+    if (currentToken) await salvarRascunhoAposLogin();
 }
 
 function limparSegundoFator() {
@@ -5401,7 +5453,7 @@ async function handleAuthSubmit(event) {
         if (res.ok) {
             const data = await res.json();
             if (currentAuthMode === 'login') {
-                processarLoginBemSucedido(data, email);
+                await processarLoginBemSucedido(data, email);
             } else {
                 showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
@@ -5442,6 +5494,14 @@ async function handleAuthSubmit(event) {
 }
 
 function logout(mensagem = 'Sessão encerrada com sucesso.') {
+    currentToken = null;
+    definirModoVisitante(false);
+    limparRascunho();
+    corpoVisitante = null;
+    previaVisitante = null;
+    visitanteIniciado = false;
+    ajusteHistoricoSugerido = {};
+    consultaHistoricoAtual++;
     esquecerSecaoSalva();
     localStorage.removeItem('churras_token');
     localStorage.removeItem('churras_email');
@@ -6055,7 +6115,7 @@ let versaoNotificacoes = 0;
 let timerNotificacoes = null;
 
 function notificacoesDisponiveis() {
-    return !!currentToken && localStorage.getItem('isSuperAdmin') !== 'true';
+    return !modoVisitante && !!currentToken && localStorage.getItem('isSuperAdmin') !== 'true';
 }
 
 function tempoRelativo(iso) {
@@ -6839,3 +6899,279 @@ function baixarImagemExportacao() {
         }
     }, true);
 })();
+let churrascoComoFoiAtual = null;
+const respostasComoFoiPendentes = new Map();
+
+function htmlResumoComoFoi(resumo) {
+    const dinheiro = valor => `R$ ${formatarMoeda(valor)}`;
+    const linha = (nome, r) => {
+        const valores = r.quantidades
+            ? ['planejado', 'comprado', 'sobrou'].map(k => `${String(Math.round(r.quantidades[k] * 100) / 100).replace('.', ',')} ${escapeHtml(r.unidade)}`)
+            : ['planejado', 'comprado', 'sobrou'].map(k => dinheiro(r[k]));
+        return `<p><strong>${nome}</strong>: planejado ${valores[0]} · comprado ${valores[1]} · sobrou ${valores[2]}</p>`;
+    };
+    return `<dl class="comofoi-totais"><div><dt>Planejado</dt><dd>${dinheiro(resumo.planejado)}</dd></div><div><dt>Comprado</dt><dd>${dinheiro(resumo.comprado)}</dd></div><div><dt>Sobrou</dt><dd>${dinheiro(resumo.sobrou)}</dd></div><div><dt>Faltou</dt><dd>${resumo.faltou} ${resumo.faltou === 1 ? 'item' : 'itens'}</dd></div></dl>
+        <p>${resumo.respondidos} de ${resumo.total} itens respondidos. A sobra considera apenas as respostas.</p>
+        ${resumo.carnes.total ? linha('Carnes', resumo.carnes) : ''}${resumo.bebidas.total ? linha('Bebidas', resumo.bebidas) : ''}`;
+}
+
+function abrirComoFoi(churras) {
+    churrascoComoFoiAtual = churras;
+    document.getElementById('comofoi-nome').textContent = churras.nomeEvento;
+    renderizarComoFoi();
+    navigate('comofoi-section');
+}
+
+function atualizarProgressoComoFoi() {
+    const r = resumoComoFoi(churrascoComoFoiAtual?.listaDeCompras);
+    document.getElementById('comofoi-progresso').textContent = `${r.respondidos} de ${r.total} itens respondidos`;
+}
+
+function renderizarComoFoi() {
+    const foco = document.activeElement?.id;
+    const itens = (churrascoComoFoiAtual?.listaDeCompras || []).filter(i => !i.avulso);
+    document.getElementById('comofoi-grupos').innerHTML = CHECKLIST_CATEGORIAS.map(categoria => {
+        const grupo = itens.filter(i => i.categoria === CHECKLIST_CATEGORIAS.indexOf(categoria));
+        if (!grupo.length) return '';
+        return `<div class="material-card section-card"><h3>${escapeHtml(categoria.label)}</h3>${grupo.map(item => {
+            const tipo = item.faltou ? 'faltou' : item.quantidadeSobra == null ? '' : item.quantidadeSobra > 0 ? 'sobrou' : 'medida';
+            return `<div class="comofoi-item"><h4>${escapeHtml(item.nome)} <small>(${escapeHtml(textoQuantidadeItem(item, item.quantidade))})</small></h4>
+                <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${escapeHtml(item.nome)}?">
+                    ${[['sobrou', 'Sobrou'], ['medida', 'Na medida'], ['faltou', 'Faltou']].map(([valor, texto]) => `<button type="button" id="comofoi-${item.id}-${valor}" aria-pressed="${tipo === valor}" onclick="responderComoFoi('${escapeAttr(item.id)}', '${valor}')">${texto}</button>`).join('')}
+                </div>
+                ${tipo === 'sobrou' ? `<div class="comofoi-quantidade"><label for="comofoi-q-${item.id}">Quanto sobrou (${escapeHtml(item.unidadeMedida)})?</label><input id="comofoi-q-${item.id}" type="text" inputmode="decimal" value="${String(item.quantidadeSobra).replace('.', ',')}" aria-label="Quanto sobrou de ${escapeHtml(item.nome)}, em ${escapeHtml(item.unidadeMedida)}" oninput="digitarSobra('${escapeAttr(item.id)}', this)"><button type="button" class="btn secondary-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'tudo')">Sobrou tudo</button></div>` : ''}
+                ${tipo ? `<button type="button" class="btn text-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'limpar')" aria-label="Limpar resposta de ${escapeHtml(item.nome)}">Limpar</button>` : ''}</div>`;
+        }).join('')}</div>`;
+    }).join('');
+    atualizarProgressoComoFoi();
+    if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
+}
+
+function responderComoFoi(id, tipo) {
+    const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
+    if (!item) return;
+    const sobra = tipo === 'tudo' ? item.quantidade : tipo === 'sobrou' ? Math.min(1, item.quantidade) : tipo === 'medida' ? 0 : null;
+    guardarRespostaComoFoi(item, sobra, tipo === 'faltou');
+    renderizarComoFoi();
+    if (tipo === 'sobrou') document.getElementById(`comofoi-q-${id}`)?.focus();
+}
+
+function digitarSobra(id, campo) {
+    const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
+    const texto = campo.value.trim().replace(',', '.');
+    const sobra = Number(texto);
+    const valida = item && /^\d+(\.\d+)?$/.test(texto) && Number.isFinite(sobra) && sobra >= 0 && sobra <= item.quantidade;
+    campo.setAttribute('aria-invalid', String(!valida));
+    campo.setCustomValidity(valida ? '' : 'Informe uma sobra entre zero e a quantidade planejada.');
+    if (valida) guardarRespostaComoFoi(item, sobra, false);
+}
+
+function guardarRespostaComoFoi(item, sobra, faltou) {
+    let estado = respostasComoFoiPendentes.get(item.id);
+    if (!estado) {
+        estado = { item, salvo: { quantidadeSobra: item.quantidadeSobra ?? null, faltou: !!item.faltou }, versao: 0, emCurso: false };
+        respostasComoFoiPendentes.set(item.id, estado);
+    }
+    item.quantidadeSobra = sobra;
+    item.faltou = faltou;
+    estado.versao++;
+    detalhesDesatualizados = true;
+    atualizarProgressoComoFoi();
+    clearTimeout(estado.timer);
+    estado.timer = setTimeout(() => salvarRespostaComoFoi(estado), 350);
+}
+
+async function salvarRespostaComoFoi(estado) {
+    if (estado.emCurso) return;
+    estado.emCurso = true;
+    const { item, versao } = estado;
+    const resposta = { quantidadeSobra: item.quantidadeSobra, faltou: item.faltou };
+    try {
+        const res = await fetch(`/api/churrasco/item/${item.id}/como-foi`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentToken}` },
+            body: JSON.stringify({ sobra: resposta.quantidadeSobra, faltou: resposta.faltou })
+        });
+        if (!res.ok) throw new Error((await res.json()).mensagem || 'Não consegui salvar a resposta.');
+        estado.salvo = resposta;
+        carregarAjusteHistorico();
+        agendarRecarregarHistorico();
+    } catch (e) {
+        if (estado.versao === versao) {
+            Object.assign(item, estado.salvo);
+            if (telaAtiva() === 'comofoi-section') renderizarComoFoi();
+        }
+        showToast(e.message || 'Não consegui salvar a resposta. Tente novamente.', 'error');
+    } finally {
+        estado.emCurso = false;
+        if (estado.versao !== versao) salvarRespostaComoFoi(estado);
+        else respostasComoFoiPendentes.delete(item.id);
+    }
+}
+
+let ajusteHistoricoSugerido = {};
+let historicoEscolhaManual = false;
+let consultaHistoricoAtual = 0;
+
+function atualizarSugestaoHistorico() {
+    const texto = textoAjusteHistorico(ajusteHistoricoSugerido);
+    const bloco = document.getElementById('ajuste-historico-bloco');
+    if (!bloco) return;
+    bloco.hidden = !texto;
+    document.getElementById('ajuste-historico-texto').textContent = texto;
+    if (!churrascoEditandoId && !historicoEscolhaManual) document.getElementById('usarHistorico').checked = !!texto;
+}
+
+async function carregarAjusteHistorico() {
+    if (modoVisitante || !currentToken) return;
+    const consulta = ++consultaHistoricoAtual;
+    const token = currentToken;
+    const excluir = churrascoEditandoId ? `?excluirId=${encodeURIComponent(churrascoEditandoId)}` : '';
+    let ajustes = {};
+    try {
+        const res = await fetch(`/api/churrasco/ajuste-historico${excluir}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) ajustes = await res.json();
+    } catch (e) { ajustes = {}; }
+    if (consulta !== consultaHistoricoAtual || token !== currentToken) return;
+    ajusteHistoricoSugerido = ajustes;
+    atualizarSugestaoHistorico();
+}
+
+let corpoVisitante = null;
+let previaVisitante = null;
+let visitanteIniciado = false;
+let salvandoRascunhoVisitante = false;
+
+function definirModoVisitante(ativo) {
+    modoVisitante = ativo;
+    document.body.classList.toggle('modo-visitante', ativo);
+    document.getElementById('wizard-inicio-ajuda').textContent = ativo
+        ? 'Comece em “Personalizado” e escolha os itens do seu churrasco nos próximos passos.'
+        : 'Escolha um cardápio pronto ou comece em "Personalizado". Dá para ajustar tudo nos próximos passos.';
+    if (ativo) limparEstadoNotificacoes();
+}
+
+function atualizarContextoRascunho() {
+    const rascunho = lerRascunho(new Date());
+    const contexto = document.getElementById('auth-rascunho-contexto');
+    contexto.hidden = !rascunho;
+    contexto.textContent = rascunho ? `Entre ou crie sua conta para salvar o churrasco ${rascunho.nomeEvento}.` : '';
+}
+
+function mostrarAuthVisitante(registrar = true) {
+    definirModoVisitante(false);
+    showView('auth-view');
+    atualizarContextoRascunho();
+    if (registrar) {
+        try {
+            const idx = (history.state?.idx ?? 0) + 1;
+            history.pushState({ secao: 'auth-view', idx, visitante: true }, '', '#entrar');
+            pilhaTelas[idx] = 'auth-view';
+        } catch (e) { }
+    }
+    document.getElementById('tab-login')?.focus();
+}
+
+function entrarComoVisitante() {
+    if (currentToken) return;
+    visitanteIniciado = true;
+    definirModoVisitante(true);
+    if (!corpoVisitante) {
+        cancelarEdicao();
+        corpoVisitante = lerRascunho(new Date());
+        if (corpoVisitante) preencherWizardVisitante(corpoVisitante);
+    }
+    comboSelecionadoId = '';
+    renderizarChipsCombos();
+    document.getElementById('usarHistorico').checked = false;
+    document.getElementById('btn-submit-churras').innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Calcular meu churrasco';
+    showView('main-view');
+    try { history.replaceState({ secao: 'auth-view', idx: 0, visitante: true }, '', '#entrar'); } catch (e) { }
+    pilhaTelas = ['auth-view'];
+    navigate('calculator-section');
+    mostrarPasso(corpoVisitante ? 2 : 1, { historico: 'replace' });
+}
+
+function preencherWizardVisitante(corpo) {
+    document.getElementById('nomeEvento').value = corpo.nomeEvento;
+    document.getElementById('dataEvento').value = corpo.dataEvento || '';
+    document.getElementById('horarioEvento').value = corpo.horarioEvento || '';
+    definirDuracaoEvento(corpo.duracaoHoras);
+    for (const [campo, id] of Object.entries({ homens: 'qtdHomens', mulheres: 'qtdMulheres', criancas: 'qtdCriancas' })) document.getElementById(id).value = corpo.convidados[campo] || '';
+    const grupos = { bovino: 'cortesBovinos', suino: 'cortesSuinos', frango: 'cortesFrango', cordeiro: 'cortesCordeiro', petisco: 'petiscos', bebida: 'bebidas', outros: 'itensExtras', molho: 'molhos', tempero: 'temperos' };
+    for (const [prefixo, campo] of Object.entries(grupos)) {
+        document.querySelectorAll(`input[name="chk_${prefixo}"]`).forEach(cb => { cb.checked = corpo.configuracao[campo].includes(Number(cb.value)); });
+        atualizarContadorAccordion(prefixo);
+        definirAberturaAccordion(prefixo, corpo.configuracao[campo].length > 0);
+    }
+    document.getElementById('calcCarvao').checked = corpo.configuracao.calcularCarvao;
+    document.getElementById('margemExtra').value = corpo.configuracao.margemExtra;
+    atualizarMargemExtra(document.getElementById('margemExtra'));
+    prepararWizardParaEdicao(corpo.convidados);
+}
+
+function abrirPreviaVisitante() {
+    if (!previaVisitante || !modoVisitante) return;
+    const churras = previaVisitante;
+    document.getElementById('previa-titulo').textContent = churras.nomeEvento;
+    renderizarResumoCarnes('previa-resumo-carnes', churras, true);
+    document.getElementById('previa-lista').innerHTML = CHECKLIST_CATEGORIAS.map((categoria, indice) => {
+        const itens = churras.listaDeCompras.filter(i => i.categoria === indice);
+        if (!itens.length) return '';
+        return `<h4>${escapeHtml(categoria.label)}</h4>${itens.map(i => `<div class="item-row"><span class="item-row-nome">${escapeHtml(i.nome)} (${escapeHtml(textoQuantidadeItem(i, i.quantidade))})</span><strong>R$ ${formatarMoeda(i.valorAproximado)}</strong></div>`).join('')}`;
+    }).join('');
+    document.getElementById('previa-total').textContent = `R$ ${formatarMoeda(churras.valorTotal)}`;
+    const c = corpoVisitante.convidados;
+    document.getElementById('previa-por-pessoa').textContent = `R$ ${formatarMoeda(churras.valorTotal / (c.homens + c.mulheres + c.criancas))}`;
+    navigate('previa-section');
+}
+
+function editarPreviaVisitante() {
+    navigate('calculator-section');
+    mostrarPasso(2, { historico: 'replace' });
+}
+
+function salvarPreviaVisitante() {
+    if (!guardarRascunho(corpoVisitante, new Date())) {
+        showToast('Não consegui guardar o rascunho neste aparelho. Permita o armazenamento e tente novamente.', 'error');
+        return;
+    }
+    mostrarAuthVisitante();
+    switchAuthTab('register');
+    document.getElementById('auth-name').focus();
+}
+
+async function salvarRascunhoAposLogin() {
+    if (salvandoRascunhoVisitante) return;
+    const corpo = lerRascunho(new Date());
+    if (!corpo) return;
+    salvandoRascunhoVisitante = true;
+    const token = currentToken;
+    try {
+        const res = await fetch(`${API_URL}/churrasco`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo)
+        });
+        if (currentToken !== token) return;
+        if (!res.ok) {
+            if (res.status === 400) {
+                limparRascunho();
+                const erro = await res.json().catch(() => ({}));
+                showToast(erro.mensagem || 'Não foi possível salvar este churrasco. Revise os dados e calcule novamente.', 'error');
+                return;
+            }
+            throw new Error();
+        }
+        const churras = await res.json();
+        limparRascunho();
+        corpoVisitante = null;
+        previaVisitante = null;
+        cancelarEdicao();
+        await carregarHistorico();
+        abrirDetalhes(churras, true);
+        showToast('Churrasco salvo na sua conta.', 'success');
+    } catch (e) {
+        showToast('Não consegui salvar agora. Seu rascunho continua guardado.', 'error');
+    } finally {
+        salvandoRascunhoVisitante = false;
+        atualizarContextoRascunho();
+    }
+}

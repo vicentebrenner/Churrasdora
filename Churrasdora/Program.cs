@@ -231,6 +231,14 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    options.AddPolicy("calculoPublico", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
     // O lockout do Identity e o do Super Admin travam força bruta CONTRA UMA CONTA específica,
     // mas não limitam um mesmo IP testando muitas contas diferentes (credential stuffing).
     options.AddPolicy("login", contexto =>

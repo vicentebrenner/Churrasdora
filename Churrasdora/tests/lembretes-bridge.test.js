@@ -10,3 +10,16 @@ test('bridge agenda ids e datas aproximadas, sem pedir alarme exato',async()=>{c
 test('bridge cancela todos os lembretes anteriores sem tocar em outros avisos',async()=>{const {api,chamadas}=ambiente();assert.equal(await api.cancelar(),true);assert.deepEqual(puro(chamadas),[['cancelar',{notifications:[{id:10},{id:11}]}]]);});
 test('bridge aceita ids explícitos e não agenda lista vazia',async()=>{const {api,chamadas}=ambiente();await api.cancelar([1,2]);await api.agendar([]);assert.deepEqual(puro(chamadas),[['cancelar',{notifications:[{id:1},{id:2}]}]]);});
 test('falhas de plugin viram resultado falso sem rejeição não tratada',async()=>{const {api}=ambiente({falha:true});assert.equal(await api.permitido(),false);assert.equal(await api.pedirPermissao(),false);assert.equal(await api.agendar([{id:1}]),false);assert.equal(await api.cancelar(),false);});
+
+test('Voltar do Android no primeiro passo visitante vai à entrada, sem sair do app',()=>{
+ let voltar=0,sair=0,callback;
+ const contexto=vm.createContext({
+  window:{history:{state:{idx:1},back(){voltar++;}},location:{pathname:'/churrasdora/index.html'}},
+  document:{documentElement:{classList:{add(){}}},body:{classList:{contains:c=>c==='modo-visitante'}},querySelector:()=>null},
+  Capacitor:{isNativePlatform:()=>true,Plugins:{App:{addListener:(evento,fn)=>{if(evento==='backButton')callback=fn;},exitApp(){sair++;}}}}
+ });
+ vm.runInContext(fs.readFileSync('wwwroot/capacitor-bridge.js','utf8'),contexto);
+ callback();assert.equal(voltar,1);assert.equal(sair,0);
+ contexto.document.body.classList.contains=()=>false;
+ callback();assert.equal(voltar,1);assert.equal(sair,1);
+});

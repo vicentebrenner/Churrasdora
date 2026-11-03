@@ -18,7 +18,9 @@ namespace Churrasdora.Business.Services
         double QuantidadeComprada,
         bool AjustadoPeloUsuario,
         bool QuantidadeAjustadaPeloUsuario,
-        double? QuantidadeOriginal);
+        double? QuantidadeOriginal,
+        double? QuantidadeSobra = null,
+        bool Faltou = false);
 
     // Editar o churrasco recria a lista de compras; isto devolve ao item novo o que o usuário já tinha feito no antigo.
     public static class ChecklistEdicao
@@ -30,7 +32,8 @@ namespace Churrasdora.Business.Services
         public static List<ItemAnterior> Capturar(IEnumerable<ItemCompra> itens) =>
             itens.Select(i => new ItemAnterior(
                 i.Nome, i.Categoria, i.UnidadeMedida, i.Quantidade, i.ValorAproximado, i.Comprado,
-                i.QuantidadeComprada, i.AjustadoPeloUsuario, i.QuantidadeAjustadaPeloUsuario, i.QuantidadeOriginal)).ToList();
+                i.QuantidadeComprada, i.AjustadoPeloUsuario, i.QuantidadeAjustadaPeloUsuario, i.QuantidadeOriginal,
+                i.QuantidadeSobra, i.Faltou)).ToList();
 
         // Tirar um item da lista também tira da seleção, pra tela de editar mostrar ele desmarcado.
         // Produto genérico não está nessas listas (ver ResultadoRepository.RemoverItemCompraAsync).
@@ -75,6 +78,9 @@ namespace Churrasdora.Business.Services
                 if (mesmaUnidade != null)
                 {
                     ReaplicarAjustes(mesmaUnidade, item);
+                    item.QuantidadeSobra = mesmaUnidade.QuantidadeSobra.HasValue
+                        ? Math.Min(mesmaUnidade.QuantidadeSobra.Value, item.Quantidade) : null;
+                    item.Faltou = mesmaUnidade.Faltou;
                     comprada = QuantidadeCompradaDe(mesmaUnidade);
                 }
                 else

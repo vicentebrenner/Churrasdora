@@ -48,6 +48,7 @@ namespace Churrasdora.Interfaces.Repositorio
         /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
         /// </summary>
         Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
+        Task<(bool Existe, int Atualizados)> AtualizarItensCompradosAsync(Guid resultadoId, string userId, bool comprado, IReadOnlyCollection<Guid> ids);
         Task<(bool Existe, string? Erro)> AtualizarComoFoiAsync(Guid itemId, string userId, double? sobra, bool faltou);
         Task<Dictionary<string, Churrasdora.Business.Services.AjusteHistorico>> ObterAjusteHistoricoAsync(string userId, Guid? excluirId = null);
 

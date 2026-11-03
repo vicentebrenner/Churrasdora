@@ -242,6 +242,16 @@ namespace Churrasdora.Business.Repositorio
             return await _context.Database.CanConnectAsync();
         }
 
+        public async Task<(bool Existe, int Atualizados)> AtualizarItensCompradosAsync(Guid resultadoId, string userId, bool comprado, IReadOnlyCollection<Guid> ids)
+        {
+            if (!await _context.Resultados.AsNoTracking().AnyAsync(r => r.Id == resultadoId && r.UsuarioId == userId)) return (false, 0);
+            var atualizados = await _context.ItensCompra
+                .Where(i => i.ResultadoId == resultadoId && i.Resultado.UsuarioId == userId && ids.Contains(i.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Comprado, comprado)
+                    .SetProperty(i => i.QuantidadeComprada, i => comprado ? i.Quantidade : 0));
+            return (true, atualizados);
+        }
+
         public async Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado)
         {
             var itens = _context.ItensCompra.Where(i => i.Id == itemId && i.Resultado.UsuarioId == userId);

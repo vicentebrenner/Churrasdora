@@ -26,13 +26,10 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
-        private readonly IResultadoRepository _resultadoRepository;
         private readonly IMemoryCache _cache;
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AuthController> _logger;
-        private readonly IContaExcluidaRepository _contaExcluidaRepository;
-        private readonly IFeedbackRepository _feedbackRepository;
         private readonly AuditLogService _auditLogService;
         private readonly VerificadorTurnstile _turnstile;
 
@@ -43,23 +40,22 @@ namespace Churrasdora.Controllers
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
         private readonly ControleEnviosEmail _controleEnvios;
+        private readonly ExclusaoContaService _exclusaoConta;
 
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository, AuditLogService auditLogService, VerificadorTurnstile turnstile, ControleEnviosEmail controleEnvios)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, AuditLogService auditLogService, VerificadorTurnstile turnstile, ControleEnviosEmail controleEnvios, ExclusaoContaService exclusaoConta)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
-            _resultadoRepository = resultadoRepository;
             _cache = cache;
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
             _logger = logger;
-            _contaExcluidaRepository = contaExcluidaRepository;
-            _feedbackRepository = feedbackRepository;
             _auditLogService = auditLogService;
             _turnstile = turnstile;
             _controleEnvios = controleEnvios;
+            _exclusaoConta = exclusaoConta;
         }
 
         private string ObterIpCliente()
@@ -376,27 +372,14 @@ namespace Churrasdora.Controllers
                     if (loginNegado != null) return loginNegado;
                 }
 
-                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
-
-                // Precisa capturar antes do DeleteAsync — depois o registro do usuário não existe mais.
-                var nomeExcluido = user.Nome;
-                var emailExcluido = user.Email ?? string.Empty;
-
-                var result = await _userManager.DeleteAsync(user);
-                if (!result.Succeeded)
-                {
-                    return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
-                }
-
-                _cache.Remove($"sstamp_{userId}");
-                await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
-
-                await _feedbackRepository.AnonimizarPorUsuarioId(userId!);
+                var result = await _exclusaoConta.ExcluirContaCompleta(user);
+                if (!result.Succeeded) return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
 
                 return Ok(new { mensagem = "Conta excluída com sucesso." });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.LogError(ex, "Erro ao excluir a própria conta");
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }

@@ -133,15 +133,6 @@ namespace Churrasdora.Business.Repositorio
         public Task<ConvidadoPendente?> ObterAsync(Guid id, Guid resultadoId) =>
             _context.ConvidadosPendentes.FirstOrDefaultAsync(p => p.Id == id && p.ResultadoId == resultadoId);
 
-        public Task<ConvidadoPendente?> ObterPendentePorNomeAsync(Guid resultadoId, string nome)
-        {
-            var minusculo = nome.ToLower();
-            return _context.ConvidadosPendentes.FirstOrDefaultAsync(p =>
-                p.ResultadoId == resultadoId
-                && p.Status == StatusConvidadoPendente.Pendente
-                && p.Nome.ToLower() == minusculo);
-        }
-
         public async Task<bool> AdicionarSeHouverEspacoAsync(ConvidadoPendente nova, int limiteTotal, int limitePendentes)
         {
             await using var transacao = await _context.Database.BeginTransactionAsync();

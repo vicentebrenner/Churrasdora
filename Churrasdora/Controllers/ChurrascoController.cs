@@ -332,6 +332,18 @@ namespace Churrasdora.Controllers
         }
 
         public record ComoFoiRequest(double? Sobra, bool Faltou);
+        public record ItensCompradosRequest(bool Comprado, List<Guid>? Ids);
+
+        [HttpPatch("{id}/itens/comprado")]
+        public async Task<IActionResult> AtualizarItensComprados(Guid id, [FromBody] ItensCompradosRequest request)
+        {
+            if (request.Ids == null || request.Ids.Count > 500)
+                return BadRequest(new { mensagem = "Informe até 500 itens para marcar de uma vez." });
+            var (existe, atualizados) = await _resultadoRepository.AtualizarItensCompradosAsync(
+                id, User.FindFirstValue(ClaimTypes.NameIdentifier)!, request.Comprado, request.Ids.Distinct().ToArray());
+            if (!existe) return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+            return Ok(new { atualizados, ignorados = request.Ids.Count - atualizados });
+        }
 
         [HttpGet("ajuste-historico")]
         public async Task<IActionResult> ObterAjusteHistorico([FromQuery] Guid? excluirId = null) =>

@@ -249,51 +249,51 @@ namespace Churrasdora.Business.Services
                 if (nome == "Pao")
                 {
                     // Preço fixo de R$1,00 (não vem do scraper).
-                    double qtd = ((convidados.Homens * PaoPorHomem) +
+                    double qtd = ArredondarParaCima(((convidados.Homens * PaoPorHomem) +
                                   (convidados.Mulheres * PaoPorMulher) +
-                                  (convidados.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem;
+                                  (convidados.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem);
                     double valor = qtd * 1.00;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "AbacaxiAssado")
                 {
                     // 1 unidade serve 10 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 10.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 10.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
                 else if (nome == "PaoDeAlho")
                 {
                     // 1 pacote serve 4 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 4.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 4.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "QueijoCoalho")
                 {
                     // Pacote de espetos (~300g) vem com 5 palitos -- 1 palito por pessoa
-                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 5.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Maionese")
                 {
                     // 1 pote (500g) serve 10 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 10.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 10.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
                 }
                 else if (nome == "Farofa")
                 {
                     // 1 pacote (500g) serve 15 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 15.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Coxinha")
                 {
                     // Pacote congelado, não a granel -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 5.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
@@ -308,28 +308,28 @@ namespace Churrasdora.Business.Services
                 else if (nome == "Kibe")
                 {
                     // Pacote congelado -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 5.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "Croquete" || nome == "BolinhoDeQueijo" || nome == "BolinhoDeBacalhau")
                 {
                     // Pacotes congelados -- 1 pacote serve 5 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 5.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 5.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
                 else if (nome == "PimentaBiquinho")
                 {
                     // 1 pote serve 15 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 15.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
                 }
                 else if (nome == "AlhoFrito")
                 {
                     // 1 pacote serve 15 pessoas
-                    double qtd = Math.Ceiling((totalPessoas / 15.0) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(((totalPessoas / 15.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }
@@ -340,13 +340,13 @@ namespace Churrasdora.Business.Services
                     double qtd; double valor; string unidade;
                     if (totalArrozKg <= PesoPacoteArrozPequeno)
                     {
-                        qtd = fatorMargem;
+                        qtd = ArredondarParaCima(totalArrozKg / PesoPacoteArrozPequeno * fatorMargem);
                         valor = qtd * ObterPrecoMedio("Arroz1kg");
                         unidade = "pacote de 1kg";
                     }
                     else
                     {
-                        qtd = Math.Ceiling(totalArrozKg / PesoPacoteArroz) * fatorMargem;
+                        qtd = ArredondarParaCima((totalArrozKg / PesoPacoteArroz) * fatorMargem);
                         valor = qtd * precoMedio; // precoMedio = preço do pacote de 5kg (nome == "Arroz")
                         unidade = "pacote de 5kg";
                     }
@@ -558,61 +558,61 @@ namespace Churrasdora.Business.Services
                 else if (nomeExtra == "CopoDescartavel")
                 {
                     // 1 pacote (~50 unidades) serve 10 pessoas (2 copos/pessoa em média)
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PratoDescartavel")
                 {
                     // 1 pacote (~10 unidades) serve 7 pessoas (considera repetir prato)
-                    double qtd = Math.Ceiling(totalPessoas / 7.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 7.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "Guardanapo")
                 {
                     // 1 pacote (~50 unidades) serve 12 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 12.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 12.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PapelAluminio")
                 {
-                    double qtd = Math.Ceiling(totalPessoas / 20.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 20.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "rolo", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PalitoDeChurrasco")
                 {
                     // 1 pacote (~50 unidades) serve 10 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "Alcool")
                 {
-                    double qtd = Math.Ceiling(totalPessoas / 20.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 20.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "frasco", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "FosforoIsqueiro")
                 {
-                    double qtd = Math.Ceiling(totalPessoas / 30.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 30.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "unidade", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "SacoDeLixo")
                 {
                     // 1 pacote (10-20 unidades) serve 15 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 15.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 15.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "ToalhaDePapel")
                 {
                     // Mesma taxa do Guardanapo -- 1 pacote/rolo serve 12 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / 12.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 12.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "GarfoDescartavel" || nomeExtra == "FacaDescartavel")
                 {
                     // 1 pacote (~50 unidades) serve 25 pessoas (2 talheres/pessoa, considera reposição)
-                    double qtd = Math.Ceiling(totalPessoas / 25.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 25.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
             }
@@ -630,14 +630,14 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeMolho == "Maionese")
                 {
-                    double qtd = Math.Ceiling(totalPessoas / 10.0) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
                     double valor = qtd * precoMedioMolho;
                     AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "pote", valor);
                 }
                 else
                 {
                     // Condimento em garrafa (280-400g) -- 1 garrafa serve 12 pessoas
-                    double qtd = Math.Ceiling(totalPessoas / PessoasPorGarrafaMolho) * fatorMargem;
+                    double qtd = ArredondarParaCima((totalPessoas / PessoasPorGarrafaMolho) * fatorMargem);
                     double valor = qtd * precoMedioMolho;
                     AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "garrafa", valor);
                 }
@@ -675,7 +675,7 @@ namespace Churrasdora.Business.Services
                 else if (TemperosDeGuarnicaoPequena.Contains(nomeTempero))
                 {
                     // 1 unidade rende para ~25kg de carne (ver UnidadeTemperoPequeno)
-                    double qtd = Math.Ceiling(resultado.TotalCarneKg / KgCarnePorUnidadeTemperoPequeno) * fatorMargem;
+                    double qtd = ArredondarParaCima((resultado.TotalCarneKg / KgCarnePorUnidadeTemperoPequeno) * fatorMargem);
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, UnidadeTemperoPequeno[nomeTempero], valor);
                 }
@@ -734,7 +734,7 @@ namespace Churrasdora.Business.Services
         }
 
         // 10 / 3 * 1,2 dá 4,000000000000001 em ponto flutuante: sem arredondar antes, o Ceiling pediria uma unidade a mais.
-        private static double ArredondarParaCima(double valor) => Math.Ceiling(Math.Round(valor, 6));
+        private static double ArredondarParaCima(double valor) => Math.Ceiling(Math.Round(valor, 9));
 
         private async Task CarregarPrecosAsync()
         {

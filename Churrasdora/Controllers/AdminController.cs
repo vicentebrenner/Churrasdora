@@ -36,6 +36,7 @@ namespace Churrasdora.Controllers
         private readonly SentryMonitorService _sentryMonitorService;
         private readonly GitHubBackupMonitorService _gitHubBackupMonitorService;
         private readonly IMemoryCache _cache;
+        private readonly ExclusaoContaService _exclusaoConta;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -53,7 +54,7 @@ namespace Churrasdora.Controllers
             IEmailSender emailSender,
             SentryMonitorService sentryMonitorService,
             GitHubBackupMonitorService gitHubBackupMonitorService,
-            IMemoryCache cache)
+            IMemoryCache cache, ExclusaoContaService exclusaoConta)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -70,6 +71,7 @@ namespace Churrasdora.Controllers
             _sentryMonitorService = sentryMonitorService;
             _gitHubBackupMonitorService = gitHubBackupMonitorService;
             _cache = cache;
+            _exclusaoConta = exclusaoConta;
         }
 
         [HttpGet("logs")]
@@ -420,13 +422,9 @@ namespace Churrasdora.Controllers
                 var emailExcluido = user.Email;
                 var totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(id);
 
-                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
-
-                var result = await _userManager.DeleteAsync(user);
+                var result = await _exclusaoConta.ExcluirContaCompleta(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao excluir usuário.", errors = result.Errors });
-
-                _cache.Remove($"sstamp_{id}");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
                     $"Excluiu o usuário \"{nomeExcluido}\" ({emailExcluido}) e {totalChurrascos} churrasco(s) dele(a)");

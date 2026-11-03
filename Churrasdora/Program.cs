@@ -340,6 +340,7 @@ builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<AuditLogService>();
+builder.Services.AddScoped<ExclusaoContaService>();
 
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
 

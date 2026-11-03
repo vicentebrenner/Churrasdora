@@ -629,7 +629,7 @@ function atualizarAvatar() {
 }
 
 // Teclado virtual aberto: esconde a barra pra ela não subir junto com o teclado e roubar espaço.
-const INPUT_COM_TECLADO = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea';
+const INPUT_COM_TECLADO = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]):not([type=date]), textarea';
 document.addEventListener('focusin', e => {
     if (e.target.matches?.(INPUT_COM_TECLADO)) document.body.classList.add('teclado-aberto');
 });
@@ -1247,13 +1247,7 @@ function editarChurrasco(id) {
     document.getElementById('localEvento').value = textoDoLocal(churras.localEvento);
     definirPontoLocal(pontoDoChurrasco(churras));
     const dataEl = document.getElementById('dataEvento');
-    if (churras.dataEvento) {
-        dataEl.type = 'date';
-        dataEl.value = churras.dataEvento;
-    } else {
-        dataEl.type = 'text';
-        dataEl.value = '';
-    }
+    dataEl.value = churras.dataEvento || '';
     
     const horaEl = document.getElementById('horarioEvento');
     horaEl.value = churras.horarioEvento || '';
@@ -1340,7 +1334,6 @@ function cancelarEdicao() {
     definirPontoLocal(null);
     reiniciarBuscaDoLocal();
     limparErrosFormulario();
-    document.getElementById('dataEvento').type = 'text';
     atualizarMargemExtra(document.getElementById('margemExtra'));
     definirDuracaoEvento(4);
     definirSelecaoGenericos([]);

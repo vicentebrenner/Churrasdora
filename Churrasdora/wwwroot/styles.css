@@ -925,12 +925,9 @@ button.profile-item:hover {
     transform: translateX(-50%);
 }
 
-/* Depois que uma data é escolhida, o campo <input type="date"> some com o placeholder
-   "DD/MM/AAAA" e passa a mostrar o texto formatado pelo NAVEGADOR (ex: "18 de set. de
-   2026" no iOS) -- bem mais largo que o placeholder, e o campo nunca mais volta pra
-   type="text" enquanto tiver valor (ver onblur no index.html). Lado a lado, isso
-   sobrepõe/aperta demais os dois campos numa tela estreita (achado pelo dono via print).
-   Empilhar verticalmente resolve porque dá a largura inteira do card pro texto formatado. */
+/* O campo <input type="date"> mostra o texto formatado pelo NAVEGADOR (ex: "18 de set. de
+   2026" no iOS), mais largo que "DD/MM/AAAA". Lado a lado, isso aperta demais os dois campos
+   numa tela estreita; empilhar dá a largura inteira do card pro texto. */
 @media (max-width: 400px) {
     .data-horario-row {
         flex-direction: column;
@@ -3887,6 +3884,10 @@ body.light-theme .recent-empty-state {
 
     body.teclado-aberto .bottom-tabbar {
         display: none;
+    }
+
+    body.teclado-aberto .wizard-nav {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
     }
 
     .tabbar-indicador {

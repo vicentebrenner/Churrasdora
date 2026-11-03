@@ -152,6 +152,7 @@ window.addEventListener('churras-app-ativo', () => {
 });
 
 const FECHAR_MODAL_POR_ID = {
+    'modal-orcamento': () => fecharModalOrcamento(),
     'ajustar-preco-modal': () => fecharAjustarPreco(),
     'export-modal': () => fecharExportacao(),
     'confirm-modal': () => fecharConfirmacao(),

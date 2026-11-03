@@ -122,6 +122,7 @@ function gravarPassoNoHistorico(modo) {
 
 // historico: 'push' (padrão) cria uma entrada do Voltar, 'replace' troca a atual, false só mostra (usado ao voltar).
 function mostrarPasso(numero, { historico = 'push' } = {}) {
+    porIdDoWizard('orcamento-card').hidden = modoVisitante || !!churrascoEditandoId;
     const destino = Math.min(ULTIMO_PASSO, Math.max(primeiroPassoDoWizard(), numero));
     const mudou = destino !== passoAtual;
     passoAtual = destino;
@@ -287,6 +288,7 @@ function zerarRestricoesDoWizard() {
 }
 
 function reiniciarWizard() {
+    limparOpcoesOrcamento();
     historicoEscolhaManual = false;
     atualizarSugestaoHistorico();
     geracaoDoWizard++;
@@ -315,6 +317,8 @@ function limparErroDaRestricao(campo) {
 
 function ligarEventosDoWizard() {
     const formulario = porIdDoWizard('churrasco-form');
+    formulario.addEventListener('input', invalidarOpcoesOrcamento);
+    formulario.addEventListener('change', invalidarOpcoesOrcamento);
     formulario.addEventListener('input', evento => {
         const alvo = evento.target;
         if (GRUPO_CONVIDADOS.includes(alvo.id)) atualizarRestricoesDoWizard();
@@ -338,4 +342,121 @@ function ligarEventosDoWizard() {
         const botao = evento.target.closest('.wizard-editar');
         if (botao) tentarIrParaPasso(Number(botao.dataset.passo));
     });
+}
+
+let opcoesOrcamento = [];
+let assinaturaOrcamento = '';
+let versaoOrcamento = 0;
+let cardapioPendente = null;
+
+function corpoOrcamento() {
+    const dados = lerDadosDoWizard();
+    return {
+        convidados: { homens: dados.homens, mulheres: dados.mulheres, criancas: dados.criancas, ...restricoesNormalizadas(dados) },
+        duracaoHoras: duracaoDoSlider(),
+        margemExtra: Number(porIdDoWizard('margemExtra').value) || 0,
+        calcularCarvao: porIdDoWizard('calcCarvao').checked,
+        orcamentoPorPessoa: lerOrcamentoPorPessoa(porIdDoWizard('orcamento-valor').value)
+    };
+}
+
+function limparOpcoesOrcamento() {
+    versaoOrcamento++;
+    opcoesOrcamento = [];
+    assinaturaOrcamento = '';
+    porIdDoWizard('orcamento-opcoes').replaceChildren();
+    porIdDoWizard('orcamento-status').textContent = '';
+    porIdDoWizard('orcamento-valor').value = '';
+    porIdDoWizard('orcamento-card').open = false;
+    porIdDoWizard('orcamento-ver').disabled = false;
+}
+
+function invalidarOpcoesOrcamento() {
+    if (!assinaturaOrcamento || assinaturaOrcamento === JSON.stringify(corpoOrcamento())) return;
+    versaoOrcamento++;
+    assinaturaOrcamento = '';
+    opcoesOrcamento = [];
+    porIdDoWizard('orcamento-opcoes').replaceChildren();
+    porIdDoWizard('orcamento-status').textContent = 'Os dados mudaram. Veja as opções de novo.';
+    porIdDoWizard('orcamento-ver').disabled = false;
+}
+
+async function verOpcoesOrcamento() {
+    if (modoVisitante || !currentToken || churrascoEditandoId) return;
+    const corpo = corpoOrcamento();
+    if (Number.isNaN(corpo.orcamentoPorPessoa)) {
+        porIdDoWizard('orcamento-status').textContent = 'Informe um valor válido, como 50,00.';
+        porIdDoWizard('orcamento-valor').focus();
+        return;
+    }
+    const versao = ++versaoOrcamento;
+    const token = currentToken;
+    assinaturaOrcamento = JSON.stringify(corpo);
+    opcoesOrcamento = [];
+    porIdDoWizard('orcamento-opcoes').replaceChildren();
+    porIdDoWizard('orcamento-ver').disabled = true;
+    porIdDoWizard('orcamento-status').textContent = 'Calculando as opções…';
+    try {
+        const resposta = await fetch(`${API_URL}/churrasco/orcamento`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: assinaturaOrcamento
+        });
+        if (versao !== versaoOrcamento || token !== currentToken || modoVisitante) return;
+        if (resposta.status === 401) { logout(); return; }
+        const dados = await resposta.json().catch(() => ({}));
+        if (versao !== versaoOrcamento || token !== currentToken || modoVisitante) return;
+        if (!resposta.ok) throw new Error(dados.mensagem || 'Não consegui calcular as opções. Tente de novo.');
+        opcoesOrcamento = dados.opcoes;
+        porIdDoWizard('orcamento-opcoes').innerHTML = opcoesOrcamento.map((opcao, indice) => {
+            const texto = apresentacaoDoCardapio(opcao, corpo.orcamentoPorPessoa);
+            return `<article class="orcamento-opcao"><h4>${escapeHtml(opcao.nome)}</h4><p>${escapeHtml(opcao.descricao)}</p>
+                <strong>${escapeHtml(texto.total)}</strong><p>${escapeHtml(texto.porPessoa)}</p>
+                ${texto.selo ? `<p class="orcamento-selo">${escapeHtml(texto.selo)}</p>` : ''}
+                ${texto.aviso ? `<p>${escapeHtml(texto.aviso)}</p>` : ''}
+                <button type="button" class="btn primary-btn" aria-label="${escapeAttr(`Usar cardápio ${opcao.nome}`)}" onclick="escolherCardapioOrcamento(${indice})">Usar este cardápio</button></article>`;
+        }).join('');
+        porIdDoWizard('orcamento-status').textContent = 'Escolha uma opção e continue ajustando os itens se quiser.';
+    } catch (erro) {
+        if (versao === versaoOrcamento) porIdDoWizard('orcamento-status').textContent = erro instanceof TypeError
+            ? 'Não consegui calcular as opções. Confira sua conexão e tente de novo.' : erro.message;
+    } finally {
+        if (versao === versaoOrcamento) porIdDoWizard('orcamento-ver').disabled = false;
+    }
+}
+
+function escolherCardapioOrcamento(indice) {
+    if (modoVisitante || !currentToken) return;
+    const opcao = opcoesOrcamento[indice];
+    if (!opcao) return;
+    cardapioPendente = opcao;
+    if (document.querySelector('#churrasco-form input[name^="chk_"]:checked')) {
+        porIdDoWizard('orcamento-confirmar-texto').textContent = `Substituir os itens que você já marcou pelo cardápio ${opcao.nome}?`;
+        porIdDoWizard('modal-orcamento').classList.add('active');
+    } else aplicarCardapioOrcamento();
+}
+
+function fecharModalOrcamento() {
+    porIdDoWizard('modal-orcamento').classList.remove('active');
+    cardapioPendente = null;
+}
+
+function aplicarCardapioOrcamento() {
+    if (!cardapioPendente || modoVisitante || !currentToken) return;
+    const opcao = cardapioPendente;
+    fecharModalOrcamento();
+    CATALOGO_COMBO.forEach(grupo => {
+        const selecionados = new Set(opcao.selecao[grupo.campo] || []);
+        document.querySelectorAll(`input[name="chk_${grupo.prefixo}"]`).forEach(cb => { cb.checked = selecionados.has(Number(cb.value)); });
+    });
+    definirSelecaoGenericos([]);
+    ACCORDION_SECOES.forEach(nome => {
+        atualizarContadorAccordion(nome);
+        definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
+    });
+    porIdDoWizard('usarHistorico').checked = false;
+    historicoEscolhaManual = true;
+    comboSelecionadoId = '';
+    renderizarChipsCombos();
+    renderizarResumoDoWizard();
+    mostrarPasso(5);
+    showToast(`Cardápio ${opcao.nome} selecionado, sem ajuste pelo histórico.`);
 }

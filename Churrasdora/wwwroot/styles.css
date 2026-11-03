@@ -8328,3 +8328,16 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .previa-acoes .btn { flex: 1; white-space: normal; min-width: 120px; }
 #previa-section h2 { overflow-wrap: anywhere; }
 #visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-acoes button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+
+#orcamento-card summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.orcamento-conteudo { display: grid; gap: 12px; margin-top: 16px; min-width: 0; }
+#orcamento-valor { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: inherit; }
+#orcamento-card summary:focus-visible, #orcamento-card input:focus-visible, #orcamento-card button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.orcamento-nota, #orcamento-status { font-size: .875rem; color: var(--md-sys-color-secondary-text); margin: 0; }
+.orcamento-opcoes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); min-width: 0; }
+.orcamento-opcao { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--md-sys-color-outline); border-radius: 16px; overflow-wrap: anywhere; }
+.orcamento-opcao h4, .orcamento-opcao p { margin: 0; }
+.orcamento-opcao p { font-size: .875rem; }
+.orcamento-opcao button { margin-top: auto; white-space: normal; }
+.orcamento-selo { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); padding: 8px; border-radius: 8px; }
+.modo-visitante #orcamento-card { display: none; }

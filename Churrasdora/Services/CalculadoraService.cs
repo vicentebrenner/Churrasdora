@@ -135,6 +135,7 @@ namespace Churrasdora.Business.Services
             PrecosFallback.Itens.ToDictionary(item => item.Nome, item => (double)item.Valor);
 
         private Dictionary<string, double>? _precosCache;
+        private HashSet<string>? _semReferencia;
 
         public CalculadoraService(IPrecoProdutoRepository precoProdutoRepository, IProdutoGenericoRepository produtoGenericoRepository)
         {
@@ -154,6 +155,18 @@ namespace Churrasdora.Business.Services
         // Bebidas a mais no calor: de 30 °C até 34 °C = +10%; a partir de 35 °C = +20%.
         public static int AjusteBebidaPorCalor(int? temperatura) =>
             temperatura >= 35 ? 20 : temperatura >= 30 ? 10 : 0;
+
+        public async Task<CalculoReferenciado> CalcularComReferencias(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null)
+        {
+            _semReferencia = [];
+            try
+            {
+                var resultado = await Calcular(config, convidados, nomeEvento, duracaoHoras);
+                var nomes = resultado.ListaDeCompras.Select(i => i.Nome).ToHashSet();
+                return new(resultado, _semReferencia.Where(nomes.Contains).OrderBy(n => n).ToList());
+            }
+            finally { _semReferencia = null; }
+        }
 
         public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico = null)
         {
@@ -244,7 +257,7 @@ namespace Churrasdora.Business.Services
             foreach (var petisco in config.Petiscos)
             {
                 string nome = petisco.ToString();
-                double precoMedio = ObterPrecoMedio(nome);
+                double precoMedio = nome == "Pao" ? 1 : ObterPrecoMedio(nome);
 
                 if (nome == "Pao")
                 {
@@ -911,9 +924,13 @@ namespace Churrasdora.Business.Services
             if (_precosCache != null && _precosCache.TryGetValue(nomeItem, out double precoCache))
                 return precoCache;
 
-            return PrecosMediosFallback.TryGetValue(nomeItem, out double precoFallback)
-                ? precoFallback
-                : PrecoPadrao;
+            if (PrecosMediosFallback.TryGetValue(nomeItem, out double precoFallback)) return precoFallback;
+            if (_semReferencia != null)
+            {
+                _semReferencia.Add(CardapiosPorOrcamento.NomeDaReferencia(nomeItem));
+                return 0;
+            }
+            return PrecoPadrao;
         }
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -108,6 +109,25 @@ namespace Churrasdora.Controllers
         {
             var erro = RequisicaoChurrascoRegras.Validar(request);
             return erro == null ? null : BadRequest(new { mensagem = erro });
+        }
+
+        [HttpPost("orcamento")]
+        [RequestSizeLimit(65536)]
+        [EnableRateLimiting("orcamento")]
+        public async Task<IActionResult> CompararOrcamento([FromBody] RequisicaoOrcamento request)
+        {
+            var validacao = new RequisicaoChurrasco { Convidados = request.Convidados!, DuracaoHoras = request.DuracaoHoras,
+                Configuracao = new() { MargemExtra = request.MargemExtra, CalcularCarvao = request.CalcularCarvao } };
+            var erro = RequisicaoChurrascoRegras.Validar(validacao) ?? CardapiosPorOrcamento.Validar(request.OrcamentoPorPessoa);
+            if (erro != null) return BadRequest(new { mensagem = erro });
+            request.Convidados!.SincronizarTotais();
+            var opcoes = new List<OpcaoOrcamento>();
+            foreach (var faixa in CardapiosPorOrcamento.Faixas())
+            {
+                var calculo = await _calculadora.CalcularComReferencias(faixa.Selecao.Configuracao(request.MargemExtra, request.CalcularCarvao), request.Convidados, faixa.Nome, request.DuracaoHoras);
+                opcoes.Add(CardapiosPorOrcamento.Apresentar(faixa, calculo, request.Convidados.CalcularTotalPessoas(), request.OrcamentoPorPessoa));
+            }
+            return Ok(new { opcoes });
         }
 
         [HttpGet("dicas")]
@@ -608,6 +628,15 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
+    }
+
+    public class RequisicaoOrcamento
+    {
+        public Convidados? Convidados { get; set; }
+        public int? DuracaoHoras { get; set; }
+        public double MargemExtra { get; set; }
+        public bool CalcularCarvao { get; set; } = true;
+        public double? OrcamentoPorPessoa { get; set; }
     }
 
     public class RequisicaoChurrasco

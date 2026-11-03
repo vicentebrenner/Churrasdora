@@ -16,6 +16,7 @@ function consultaDeClima(churras) {
 
 // Devolve { temperatura, chuva } ou nulo (sem ponto, sem data, fora dos ~16 dias ou serviço fora do ar): nesses casos o app segue sem previsão.
 function buscarClima(churras) {
+    if (modoVisitante || !currentToken) return Promise.resolve(null);
     const consulta = consultaDeClima(churras);
     if (!consulta) return Promise.resolve(null);
     if (!climasBuscados.has(consulta)) {

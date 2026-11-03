@@ -72,7 +72,7 @@ namespace Churrasdora.Business.Repositorio
         /// <inheritdoc/>
         public async Task<IEnumerable<PrecoProduto>> ObterTodos()
         {
-            var todos = await _context.PrecosProdutos.ToListAsync();
+            var todos = await _context.PrecosProdutos.AsNoTracking().ToListAsync();
 
             return todos
                 .OrderBy(p => OrdemCategoria.TryGetValue(p.Categoria, out var ordem) ? ordem : 99)

@@ -20,7 +20,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { minify } = require('terser');
 
-const ARQUIVOS = ['como-foi.js', 'lembretes.js', 'acessibilidade.js', 'tema.js', 'dialogos.js', 'escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'api.js', 'pix.js', 'local-mapa.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite-opcoes.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'wizard.js', 'wizard-form.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
+const ARQUIVOS = ['rascunho-visitante.js', 'como-foi.js', 'lembretes.js', 'acessibilidade.js', 'tema.js', 'dialogos.js', 'escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'api.js', 'pix.js', 'local-mapa.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite-opcoes.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'wizard.js', 'wizard-form.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
 
 const opcoesTerser = {
     mangle: { toplevel: false },

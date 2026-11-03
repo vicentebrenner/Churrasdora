@@ -48,7 +48,7 @@
             var estado = window.history.state;
             var temHistoricoDoApp = estado && typeof estado.idx === 'number';
             // O app registra cada tela no histórico: voltar fecha o pop-up ou volta uma tela; só na tela inicial sai.
-            if (temHistoricoDoApp && (modalAberto || estado.idx > 1)) {
+            if (temHistoricoDoApp && (modalAberto || estado.idx > 1 || document.body.classList.contains('modo-visitante'))) {
                 window.history.back();
                 return;
             }

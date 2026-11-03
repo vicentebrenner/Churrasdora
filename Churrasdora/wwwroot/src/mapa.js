@@ -93,6 +93,7 @@ function iconeDoPino() {
 const enderecosBuscados = new Map();
 
 function buscarEnderecoDoPonto(ponto) {
+    if (modoVisitante || !currentToken) return Promise.resolve(null);
     const chave = `${ponto.latitude},${ponto.longitude}`;
     if (!enderecosBuscados.has(chave)) {
         const busca = fetch(`${API_URL}/geocodificar/reverso?lat=${ponto.latitude}&lng=${ponto.longitude}`, { headers: { 'Authorization': `Bearer ${currentToken}` } })
@@ -156,6 +157,7 @@ function criarMapa() {
 
 // Chamada quando o passo Evento aparece: só então baixa o Leaflet e monta o mapa (o contêiner precisa estar visível para ter tamanho).
 async function iniciarMapaInline() {
+    if (modoVisitante || !currentToken) return;
     if (!document.getElementById('mapa-leaflet')) return;
     try {
         await carregarLeaflet();
@@ -202,6 +204,7 @@ function acaoDoMapa() {
 }
 
 function usarMinhaLocalizacao() {
+    if (modoVisitante || !currentToken) return;
     if (!navigator.geolocation) {
         showToast('Este aparelho não informa a localização. Toque no mapa para marcar.', 'error');
         return;
@@ -282,6 +285,7 @@ async function buscarLugarNoMapa(forcar) {
 }
 
 async function chamarApiGeocodificar(consulta) {
+    if (modoVisitante || !currentToken) return [];
     let res;
     try {
         res = await fetch(`${API_URL}/geocodificar?q=${encodeURIComponent(consulta)}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });

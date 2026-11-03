@@ -8312,3 +8312,19 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .historico-interruptor input { flex-shrink: 0; width: 24px; height: 24px; accent-color: var(--md-sys-color-primary); }
 .historico-interruptor input:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
 #ajuste-historico-texto { line-height: 1.6; margin-bottom: 0; }
+
+#visitante-entrar { display: none; }
+#btn-calcular-visitante { width: 100%; margin-bottom: 20px; white-space: normal; min-height: 48px; }
+.auth-rascunho-contexto { line-height: 1.5; overflow-wrap: anywhere; }
+.auth-rascunho-contexto[hidden] { display: none; }
+.modo-visitante #visitante-entrar { display: inline-flex; min-height: 44px; }
+.modo-visitante .top-nav, .modo-visitante #bottom-tabbar, .modo-visitante .avatar-btn, .modo-visitante #sino-bell,
+.modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #ajuste-historico-bloco,
+.modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }
+.modo-visitante .main-content { padding-bottom: 24px; }
+.modo-visitante .wizard-nav { bottom: 0; }
+.modo-visitante #previa-section p { line-height: 1.6; }
+.previa-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.previa-acoes .btn { flex: 1; white-space: normal; min-width: 120px; }
+#previa-section h2 { overflow-wrap: anywhere; }
+#visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-acoes button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }

@@ -8294,7 +8294,7 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .comofoi-card p { line-height: 1.6; }
 .comofoi-totais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .comofoi-totais dd { margin: 4px 0 0; font-weight: 700; }
-.comofoi-item { padding: 16px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.comofoi-item { padding: 16px 0; border-bottom: 1px solid var(--md-sys-color-outline); }
 .comofoi-item h4 { margin: 0 0 12px; overflow-wrap: anywhere; }
 .comofoi-item h4 small { font-weight: 400; }
 .comofoi-opcoes { display: flex; gap: 4px; }

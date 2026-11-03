@@ -36,6 +36,7 @@ namespace Churrasdora.Controllers
         private readonly SentryMonitorService _sentryMonitorService;
         private readonly GitHubBackupMonitorService _gitHubBackupMonitorService;
         private readonly IMemoryCache _cache;
+        private readonly ExclusaoContaService _exclusaoConta;
         private static readonly DateTime _startTime = DateTime.UtcNow;
 
         public AdminController(
@@ -53,7 +54,7 @@ namespace Churrasdora.Controllers
             IEmailSender emailSender,
             SentryMonitorService sentryMonitorService,
             GitHubBackupMonitorService gitHubBackupMonitorService,
-            IMemoryCache cache)
+            IMemoryCache cache, ExclusaoContaService exclusaoConta)
         {
             _userManager = userManager;
             _resultadoRepository = resultadoRepository;
@@ -70,6 +71,7 @@ namespace Churrasdora.Controllers
             _sentryMonitorService = sentryMonitorService;
             _gitHubBackupMonitorService = gitHubBackupMonitorService;
             _cache = cache;
+            _exclusaoConta = exclusaoConta;
         }
 
         [HttpGet("logs")]
@@ -106,19 +108,13 @@ namespace Churrasdora.Controllers
             try
             {
                 var totalUsuarios = await _userManager.Users.CountAsync();
-                var churrascos = (await _resultadoRepository.ObterResultadosParaDashboardAsync()).ToList();
-
-                var totalChurrascos = churrascos.Count;
-
-                var hoje = DateTime.UtcNow.ToString("yyyy-MM-dd");
-                var churrascosFuturos = churrascos
-                    .Where(r => r.DataEvento != null && string.Compare(r.DataEvento, hoje) >= 0)
-                    .Count();
+                var resumo = await _resultadoRepository.ObterResultadosParaDashboardAsync();
+                var totalChurrascos = resumo.TotalChurrascos;
+                var churrascosFuturos = resumo.ChurrascosFuturos;
                 var churrascosPassados = totalChurrascos - churrascosFuturos;
-
-                var totalCarneKg = churrascos.Sum(r => r.TotalCarneKg);
-                var totalPessoas = churrascos.Sum(r => r.Convidados != null ? (r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas) : 0);
-                var valorTotalEstimado = churrascos.Sum(r => r.ListaDeCompras != null ? r.ListaDeCompras.Sum(c => c.ValorAproximado) : 0);
+                var totalCarneKg = resumo.TotalCarneKg;
+                var totalPessoas = resumo.TotalPessoas;
+                var valorTotalEstimado = resumo.ValorTotalEstimado;
 
                 return Ok(new
                 {
@@ -426,13 +422,9 @@ namespace Churrasdora.Controllers
                 var emailExcluido = user.Email;
                 var totalChurrascos = await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(id);
 
-                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(id);
-
-                var result = await _userManager.DeleteAsync(user);
+                var result = await _exclusaoConta.ExcluirContaCompleta(user);
                 if (!result.Succeeded)
                     return BadRequest(new { mensagem = "Erro ao excluir usuário.", errors = result.Errors });
-
-                _cache.Remove($"sstamp_{id}");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Usuarios",
                     $"Excluiu o usuário \"{nomeExcluido}\" ({emailExcluido}) e {totalChurrascos} churrasco(s) dele(a)");
@@ -970,7 +962,7 @@ namespace Churrasdora.Controllers
         [AllowAnonymous]
         [EnableRateLimiting("cron")]
         [HttpGet("/api/cron/scrape")]
-        public IActionResult CronScrape([FromQuery] string key)
+        public IActionResult CronScrape([FromQuery] string? key = null)
         {
             var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY");
             if (string.IsNullOrEmpty(expectedKey))
@@ -980,7 +972,9 @@ namespace Churrasdora.Controllers
             }
 
             // Comparação em tempo constante para evitar ataque de timing contra a chave do cron
-            var keyBytes = Encoding.UTF8.GetBytes(key ?? string.Empty);
+            if (!string.IsNullOrEmpty(key)) _logger.LogWarning("[Cron] chave na URL (obsoleto). Use X-Cron-Key.");
+            var recebida = Request.Headers.ContainsKey("X-Cron-Key") ? Request.Headers["X-Cron-Key"].ToString() : key;
+            var keyBytes = Encoding.UTF8.GetBytes(recebida ?? string.Empty);
             var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
             var chaveValida = keyBytes.Length == expectedBytes.Length && CryptographicOperations.FixedTimeEquals(keyBytes, expectedBytes);
             if (!chaveValida) return Unauthorized(new { mensagem = "Chave inválida." });

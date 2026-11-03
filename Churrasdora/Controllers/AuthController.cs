@@ -26,13 +26,10 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly SignInManager<Usuario> _signInManager;
         private readonly IConfiguration _configuration;
-        private readonly IResultadoRepository _resultadoRepository;
         private readonly IMemoryCache _cache;
         private readonly IPasswordResetService _passwordResetService;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AuthController> _logger;
-        private readonly IContaExcluidaRepository _contaExcluidaRepository;
-        private readonly IFeedbackRepository _feedbackRepository;
         private readonly AuditLogService _auditLogService;
         private readonly VerificadorTurnstile _turnstile;
 
@@ -42,25 +39,23 @@ namespace Churrasdora.Controllers
         private const int SUPERADMIN_MAX_CODIGOS_ERRADOS = 10;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
 
-        private const int DEFINIR_SENHA_LOGIN_RECENTE_SEGUNDOS = 600;
+        private readonly ControleEnviosEmail _controleEnvios;
+        private readonly ExclusaoContaService _exclusaoConta;
 
-        private const int ESQUECI_SENHA_MAX_TENTATIVAS = 3;
-        private static readonly TimeSpan ESQUECI_SENHA_JANELA = TimeSpan.FromMinutes(15);
 
-        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IResultadoRepository resultadoRepository, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, IContaExcluidaRepository contaExcluidaRepository, IFeedbackRepository feedbackRepository, AuditLogService auditLogService, VerificadorTurnstile turnstile)
+        public AuthController(UserManager<Usuario> userManager, SignInManager<Usuario> signInManager, IConfiguration configuration, IMemoryCache cache, IPasswordResetService passwordResetService, IEmailSender emailSender, ILogger<AuthController> logger, AuditLogService auditLogService, VerificadorTurnstile turnstile, ControleEnviosEmail controleEnvios, ExclusaoContaService exclusaoConta)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
-            _resultadoRepository = resultadoRepository;
             _cache = cache;
             _passwordResetService = passwordResetService;
             _emailSender = emailSender;
             _logger = logger;
-            _contaExcluidaRepository = contaExcluidaRepository;
-            _feedbackRepository = feedbackRepository;
             _auditLogService = auditLogService;
             _turnstile = turnstile;
+            _controleEnvios = controleEnvios;
+            _exclusaoConta = exclusaoConta;
         }
 
         private string ObterIpCliente()
@@ -70,8 +65,11 @@ namespace Churrasdora.Controllers
 
         private bool SuperAdminBloqueado(string ip) => _cache.TryGetValue($"superadmin_lockout_{ip}", out _);
 
-        private void RegistrarFalhaSuperAdmin(string ip)
+        private async Task RegistrarFalhaSuperAdmin(string ip)
         {
+            _logger.LogWarning("Falha de login do Super Admin. IP {Ip}; momento {Momento}", ip, DateTimeOffset.UtcNow);
+            try { await _auditLogService.RegistrarAsync(HttpContext, "Login", "Falha de login no painel administrativo", atorNomeOverride: "Super Admin"); }
+            catch (Exception ex) { _logger.LogError(ex, "Falha ao registrar auditoria de login do Super Admin"); }
             var chaveTentativas = $"superadmin_fails_{ip}";
             var tentativas = _cache.GetOrCreate(chaveTentativas, entry =>
             {
@@ -99,7 +97,7 @@ namespace Churrasdora.Controllers
         }
 
         // Retorna null quando o código confere (ou o 2FA não está ligado); senão, a resposta de erro do login.
-        private IActionResult? ExigirSegundoFator(string ip, string? codigo)
+        private async Task<IActionResult?> ExigirSegundoFator(string ip, string? codigo)
         {
             var segredo = _configuration["SuperAdmin:TotpSecret"];
             if (string.IsNullOrWhiteSpace(segredo)) return null;
@@ -116,7 +114,7 @@ namespace Churrasdora.Controllers
 
             if (!Totp.Validar(segredo, codigo, DateTime.UtcNow, out var passo) || _cache.TryGetValue($"superadmin_totp_passo_{passo}", out _))
             {
-                RegistrarFalhaSuperAdmin(ip);
+                await RegistrarFalhaSuperAdmin(ip);
                 RegistrarCodigoErradoSuperAdmin();
                 return Unauthorized(new { mensagem = "Código inválido.", requer2fa = true });
             }
@@ -130,25 +128,6 @@ namespace Churrasdora.Controllers
         {
             _cache.Remove($"superadmin_fails_{ip}");
             _cache.Remove($"superadmin_lockout_{ip}");
-        }
-
-        private bool EsqueciSenhaBloqueado(string ip) => _cache.TryGetValue($"esqueci_senha_lockout_{ip}", out _);
-
-        private void RegistrarTentativaEsqueciSenha(string ip)
-        {
-            var chaveTentativas = $"esqueci_senha_tentativas_{ip}";
-            var tentativas = _cache.GetOrCreate(chaveTentativas, entry =>
-            {
-                entry.AbsoluteExpirationRelativeToNow = ESQUECI_SENHA_JANELA;
-                return 0;
-            });
-            tentativas++;
-            _cache.Set(chaveTentativas, tentativas, ESQUECI_SENHA_JANELA);
-
-            if (tentativas >= ESQUECI_SENHA_MAX_TENTATIVAS)
-            {
-                _cache.Set($"esqueci_senha_lockout_{ip}", true, ESQUECI_SENHA_JANELA);
-            }
         }
 
         [HttpGet("seguranca")]
@@ -227,7 +206,7 @@ namespace Churrasdora.Controllers
 
                 if (!string.IsNullOrEmpty(superAdminPassword) && ComparacaoSegura(model.Password, superAdminPassword))
                 {
-                    var segundoFatorNegado = ExigirSegundoFator(ip, model.Codigo2fa);
+                    var segundoFatorNegado = await ExigirSegundoFator(ip, model.Codigo2fa);
                     if (segundoFatorNegado != null) return segundoFatorNegado;
 
                     LimparFalhasSuperAdmin(ip);
@@ -247,7 +226,7 @@ namespace Churrasdora.Controllers
                     return Ok(new { token = tokenAdmin, nome = "Super Admin", isSuperAdmin = true });
                 }
 
-                RegistrarFalhaSuperAdmin(ip);
+                await RegistrarFalhaSuperAdmin(ip);
                 return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
             }
 
@@ -387,27 +366,20 @@ namespace Churrasdora.Controllers
                     }
                 }
 
-                await _resultadoRepository.RemoverResultadosPorUsuarioIdAsync(userId!);
-
-                // Precisa capturar antes do DeleteAsync — depois o registro do usuário não existe mais.
-                var nomeExcluido = user.Nome;
-                var emailExcluido = user.Email ?? string.Empty;
-
-                var result = await _userManager.DeleteAsync(user);
-                if (!result.Succeeded)
+                if (!await _userManager.HasPasswordAsync(user))
                 {
-                    return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
+                    var loginNegado = ExigirLoginRecente();
+                    if (loginNegado != null) return loginNegado;
                 }
 
-                _cache.Remove($"sstamp_{userId}");
-                await _contaExcluidaRepository.Registrar(nomeExcluido, emailExcluido);
-
-                await _feedbackRepository.AnonimizarPorUsuarioId(userId!);
+                var result = await _exclusaoConta.ExcluirContaCompleta(user);
+                if (!result.Succeeded) return BadRequest(new { mensagem = "Erro ao excluir a conta.", errors = result.Errors });
 
                 return Ok(new { mensagem = "Conta excluída com sucesso." });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.LogError(ex, "Erro ao excluir a própria conta");
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
@@ -542,6 +514,10 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = "Senha alterada com sucesso.", token = GerarJwt(user) });
         }
 
+        private IActionResult? ExigirLoginRecente() =>
+            ProtecaoContaRegras.LoginRecente(ObterEmitidoEm(), DateTimeOffset.UtcNow.ToUnixTimeSeconds()) ? null
+                : BadRequest(new { mensagem = "Por segurança, saia e entre de novo com o Google e tente em seguida (vale por 10 minutos).", loginRecenteNecessario = true });
+
         private long? ObterEmitidoEm() => long.TryParse(User.FindFirstValue("emitido"), out var valor) ? valor : null;
 
         // Conta que só entra com Google não tem senha pra provar quem é: exige login recente (token emitido há
@@ -563,11 +539,9 @@ namespace Churrasdora.Controllers
                 return BadRequest(new { mensagem = "Sua conta já tem senha. Use a opção Alterar senha." });
             }
 
+            var loginNegado = ExigirLoginRecente();
+            if (loginNegado != null) return loginNegado;
             var emitidoEm = ObterEmitidoEm();
-            if (emitidoEm == null || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - emitidoEm.Value > DEFINIR_SENHA_LOGIN_RECENTE_SEGUNDOS)
-            {
-                return BadRequest(new { mensagem = "Por segurança, saia e entre de novo com o Google e tente em seguida (vale por 10 minutos).", loginRecenteNecessario = true });
-            }
 
             if (string.IsNullOrEmpty(model.NovaSenha))
             {
@@ -606,19 +580,10 @@ namespace Churrasdora.Controllers
             var mensagemGenerica = new { mensagem = "Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha." };
 
             var ip = ObterIpCliente();
-            if (EsqueciSenhaBloqueado(ip))
-            {
-                Console.Error.WriteLine($"[EsqueciSenha] Bloqueado por limite de tentativas (IP {ip}). E-mail informado: {model.Email}");
-                return Ok(mensagemGenerica);
-            }
-            RegistrarTentativaEsqueciSenha(ip);
-
+            if (!_controleEnvios.TentarReservar($"esqueci_senha_ip_{ip}", TimeSpan.FromMinutes(10), 30)) return Ok(mensagemGenerica);
             var user = await _userManager.FindByEmailAsync(model.Email);
-            if (user == null)
-            {
-                Console.Error.WriteLine($"[EsqueciSenha] E-mail não cadastrado: {model.Email}");
+            if (user == null || !_controleEnvios.TentarReservar($"esqueci_senha_conta_{user.Id}", TimeSpan.FromMinutes(10)))
                 return Ok(mensagemGenerica);
-            }
 
             try
             {

@@ -152,6 +152,7 @@ window.addEventListener('churras-app-ativo', () => {
 });
 
 const FECHAR_MODAL_POR_ID = {
+    'modal-orcamento': () => fecharModalOrcamento(),
     'ajustar-preco-modal': () => fecharAjustarPreco(),
     'export-modal': () => fecharExportacao(),
     'confirm-modal': () => fecharConfirmacao(),
@@ -558,6 +559,7 @@ function navigate(sectionId) {
     }
     
     atualizarNavegacao(sectionId);
+    if (telaAnterior === 'checklist-section' && sectionId !== telaAnterior) recarregarHistoricoSeNecessario();
     if (sectionId === 'profile-section') ajustarFonteEmail(document.getElementById('profile-email'));
     if (sectionId === 'calculator-section' && passoAtual === 2) iniciarMapaInline();
     if (sectionId === 'calculator-section' || sectionId === 'combos-section') carregarCombos();
@@ -4157,12 +4159,25 @@ function renderizarChecklist() {
 }
 
 let timerRecarregarHistorico = null;
-function agendarRecarregarHistorico() {
+let historicoDesatualizado = false;
+let salvamentosChecklistPendentes = 0;
+
+function recarregarHistoricoSeNecessario() {
+    if (!historicoDesatualizado || salvamentosChecklistPendentes > 0 || telaAtiva() === 'checklist-section' || !currentToken || modoVisitante) return;
     clearTimeout(timerRecarregarHistorico);
-    timerRecarregarHistorico = setTimeout(() => carregarHistorico(), 1500);
+    historicoDesatualizado = false;
+    carregarHistorico();
+}
+
+function agendarRecarregarHistorico() {
+    historicoDesatualizado = true;
+    clearTimeout(timerRecarregarHistorico);
+    if (telaAtiva() === 'checklist-section') return;
+    timerRecarregarHistorico = setTimeout(recarregarHistoricoSeNecessario, 1500);
 }
 
 async function alternarItemComprado(itemId, comprado) {
+    if (modoVisitante || !currentToken) return;
     const item = churrascoChecklistAtual?.listaDeCompras?.find(i => i.id === itemId);
     if (!item) return;
 
@@ -4175,14 +4190,16 @@ async function alternarItemComprado(itemId, comprado) {
         atualizarChecklistResumo();
     }
 
+    historicoDesatualizado = true;
+    salvamentosChecklistPendentes++;
     try {
         const res = await fetch(`/api/churrasco/item/${itemId}/comprado`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
             body: JSON.stringify({ comprado })
         });
+        if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.'); return; }
         if (!res.ok) throw new Error('Falha ao salvar');
-        agendarRecarregarHistorico();
     } catch (e) {
         item.comprado = anterior.comprado;
         item.quantidadeComprada = anterior.quantidadeComprada;
@@ -4192,43 +4209,41 @@ async function alternarItemComprado(itemId, comprado) {
             atualizarChecklistResumo();
         }
         showToast('Não consegui salvar. Tente marcar de novo.', 'error');
+    } finally {
+        salvamentosChecklistPendentes--;
+        recarregarHistoricoSeNecessario();
     }
 }
 
 async function alternarTodosItens() {
+    const itens = churrascoChecklistAtual?.listaDeCompras || [];
+    await alternarItensComprados(itens, !itens.every(i => i.comprado));
+}
+
+async function alternarItensComprados(itens, comprado) {
     const churras = churrascoChecklistAtual;
-    const itens = churras?.listaDeCompras || [];
-    if (itens.length === 0) return;
-
-    const novoEstado = !itens.every(i => i.comprado);
-    const estadoAnterior = itens.map(i => ({ comprado: i.comprado, quantidadeComprada: i.quantidadeComprada }));
-
-    itens.forEach(i => definirCompradoLocal(i, novoEstado));
+    if (!churras || !itens.length || modoVisitante || !currentToken) return;
+    const anteriores = itens.map(i => ({ comprado: i.comprado, quantidadeComprada: i.quantidadeComprada }));
+    itens.forEach(i => definirCompradoLocal(i, comprado));
     renderizarChecklist();
-
-    const resultados = await Promise.all(itens.map(item =>
-        fetch(`/api/churrasco/item/${item.id}/comprado`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
-            body: JSON.stringify({ comprado: novoEstado })
-        }).then(res => res.ok).catch(() => false)
-    ));
-
-    const falhas = resultados.filter(ok => !ok).length;
-    if (falhas > 0) {
-        itens.forEach((item, indice) => {
-            if (!resultados[indice]) {
-                item.comprado = estadoAnterior[indice].comprado;
-                item.quantidadeComprada = estadoAnterior[indice].quantidadeComprada;
-            }
+    historicoDesatualizado = true;
+    salvamentosChecklistPendentes++;
+    let mensagemErro = 'Não consegui salvar os itens. Tente marcar de novo.';
+    try {
+        const res = await fetch(`/api/churrasco/${churras.id}/itens/comprado`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentToken}` },
+            body: JSON.stringify({ comprado, ids: itens.map(i => i.id) })
         });
-        renderizarChecklist();
-        showToast(
-            falhas === 1 ? '1 item não foi salvo. Tente marcar de novo.' : `${falhas} itens não foram salvos. Tente marcar de novo.`,
-            'error'
-        );
+        if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.'); return; }
+        if (!res.ok) { mensagemErro = (await res.json().catch(() => ({}))).mensagem || mensagemErro; throw new Error(); }
+    } catch (e) {
+        itens.forEach((item, indice) => Object.assign(item, anteriores[indice]));
+        if (churrascoChecklistAtual?.id === churras.id) renderizarChecklist();
+        showToast(mensagemErro, 'error');
+    } finally {
+        salvamentosChecklistPendentes--;
+        recarregarHistoricoSeNecessario();
     }
-    agendarRecarregarHistorico();
 }
 
 function abrirExportacaoChecklist() {
@@ -4284,40 +4299,11 @@ function abrirExportacaoChecklist() {
 }
 
 async function alternarGrupoInteiro(categoriaClasse, marcar) {
-    const churras = churrascoChecklistAtual;
-    const itens = (churras?.listaDeCompras || []).filter(item => {
+    const itens = (churrascoChecklistAtual?.listaDeCompras || []).filter(item => {
         const categoria = CHECKLIST_CATEGORIAS[item.categoria] ?? CHECKLIST_CATEGORIAS.find(c => c.classe === 'outros');
         return categoria.classe === categoriaClasse;
     });
-    if (itens.length === 0) return;
-
-    const estadoAnterior = itens.map(i => ({ comprado: i.comprado, quantidadeComprada: i.quantidadeComprada }));
-    itens.forEach(i => definirCompradoLocal(i, marcar));
-    renderizarChecklist();
-
-    const resultados = await Promise.all(itens.map(item =>
-        fetch(`/api/churrasco/item/${item.id}/comprado`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
-            body: JSON.stringify({ comprado: marcar })
-        }).then(res => res.ok).catch(() => false)
-    ));
-
-    const falhas = resultados.filter(ok => !ok).length;
-    if (falhas > 0) {
-        itens.forEach((item, indice) => {
-            if (!resultados[indice]) {
-                item.comprado = estadoAnterior[indice].comprado;
-                item.quantidadeComprada = estadoAnterior[indice].quantidadeComprada;
-            }
-        });
-        renderizarChecklist();
-        showToast(
-            falhas === 1 ? '1 item não foi salvo. Tente marcar de novo.' : `${falhas} itens não foram salvos. Tente marcar de novo.`,
-            'error'
-        );
-    }
-    agendarRecarregarHistorico();
+    await alternarItensComprados(itens, marcar);
 }
 
 function aplicarEstiloItemComprado(itemId, comprado) {
@@ -5494,6 +5480,8 @@ async function handleAuthSubmit(event) {
 }
 
 function logout(mensagem = 'Sessão encerrada com sucesso.') {
+    historicoDesatualizado = false;
+    clearTimeout(timerRecarregarHistorico);
     currentToken = null;
     definirModoVisitante(false);
     limparRascunho();
@@ -6157,6 +6145,7 @@ function ajustarTitulosNotificacoes() {
 }
 
 async function carregarNotificacoes() {
+    if (telaAtiva() === 'checklist-section') return;
     if (!notificacoesDisponiveis()) return;
     // Uma remoção/leitura feita enquanto a resposta viaja deixaria essa resposta desatualizada.
     const versao = versaoNotificacoes;

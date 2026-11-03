@@ -123,6 +123,29 @@ function textoValorRestricao(valor, total) {
     return `${valor} de ${total}`;
 }
 
+function lerOrcamentoPorPessoa(texto) {
+    const valor = String(texto ?? '').trim();
+    if (!valor) return null;
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) return NaN;
+    const numero = Number(valor.replace(',', '.'));
+    return Number.isFinite(numero) ? numero : NaN;
+}
+
+function reaisDoCardapio(valor) {
+    return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function apresentacaoDoCardapio(opcao, orcamento) {
+    const disponivel = opcao.total != null && opcao.porPessoa != null && !(opcao.semPreco || []).length;
+    return {
+        total: disponivel ? reaisDoCardapio(opcao.total) : 'Preço indisponível',
+        porPessoa: disponivel ? `${reaisDoCardapio(opcao.porPessoa)} por pessoa` : '',
+        selo: !disponivel || opcao.cabeNoOrcamento == null ? '' : opcao.cabeNoOrcamento
+            ? 'Cabe no orçamento' : `Passa de ${reaisDoCardapio(orcamento)} por pessoa`,
+        aviso: (opcao.semPreco || []).length ? `Sem preço de referência para: ${opcao.semPreco.join(', ')}.` : ''
+    };
+}
+
 function listaEmTexto(itens) {
     if (itens.length <= 1) return itens.join('');
     return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;

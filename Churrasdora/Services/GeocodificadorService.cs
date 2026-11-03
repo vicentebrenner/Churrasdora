@@ -24,7 +24,7 @@ namespace Churrasdora.Business.Services
         private readonly IMemoryCache _cache;
         private readonly ILogger<GeocodificadorService> _logger;
 
-        public GeocodificadorService(HttpClient http, IMemoryCache cache, ILogger<GeocodificadorService> logger)
+        public GeocodificadorService(HttpClient http, CacheGeocodificacao cache, ILogger<GeocodificadorService> logger)
         {
             _http = http;
             _cache = cache;
@@ -41,7 +41,7 @@ namespace Churrasdora.Business.Services
             if (_cache.TryGetValue(chave, out string? guardado) && guardado != null) return guardado;
 
             var endereco = await EnderecoNoPhotonAsync(lat, lon, cancelamento) ?? await EnderecoNoNominatimAsync(lat, lon, cancelamento);
-            if (endereco != null) _cache.Set(chave, endereco, TimeSpan.FromHours(12));
+            if (endereco != null) _cache.Set(chave, endereco, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12), Size = 1 });
             return endereco;
         }
 
@@ -180,7 +180,7 @@ namespace Churrasdora.Business.Services
                 // Resultados do Brasil primeiro (o app é em português); os de fora completam a lista.
                 var lugares = doBrasil.Concat(deFora).Take(6).ToList();
 
-                _cache.Set(chave, lugares, TimeSpan.FromHours(12));
+                _cache.Set(chave, lugares, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12), Size = 1 });
                 return lugares;
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
@@ -239,7 +239,7 @@ namespace Churrasdora.Business.Services
                     lugares.Add(new LugarEncontrado(nome.Length > 160 ? nome.Substring(0, 160) : nome, latitude, longitude));
                 }
 
-                _cache.Set(chave, lugares, TimeSpan.FromHours(12));
+                _cache.Set(chave, lugares, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12), Size = 1 });
                 return lugares;
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)

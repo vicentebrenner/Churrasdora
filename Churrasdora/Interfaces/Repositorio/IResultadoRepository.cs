@@ -6,9 +6,11 @@ using Churrasdora.Business.Models;
 
 namespace Churrasdora.Interfaces.Repositorio
 {
+    public record ResumoDashboard(int TotalChurrascos, int ChurrascosFuturos, int TotalPessoas, double TotalCarneKg, double ValorTotalEstimado);
     public interface IResultadoRepository
     {
         Task AdicionarResultadoAsync(Resultado resultado);
+        Task<bool> AdicionarResultadoComLimiteAsync(Resultado resultado);
         Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId);
         Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
         Task RemoverResultadoAsync(Resultado resultado);
@@ -23,13 +25,7 @@ namespace Churrasdora.Interfaces.Repositorio
         /// </summary>
         Task<(List<Resultado> Itens, int TotalCount)> ObterResultadosPaginadosAsync(int pagina, int tamanhoPagina, string? usuarioId, string? status);
 
-        /// <summary>
-        /// Igual a ObterResultadosPaginadosAsync, mas sem paginação/filtro e sem os Includes que
-        /// o Dashboard nunca lê (Usuario, Configuracao) -- GetDashboard só soma agregados a partir
-        /// de Convidados e ListaDeCompras (confirmado lendo Models/Resultado.cs: TotalCarneKg e
-        /// ValorTotal só dependem de ListaDeCompras).
-        /// </summary>
-        Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync();
+        Task<ResumoDashboard> ObterResultadosParaDashboardAsync();
         Task<int> ContarChurrascosPorUsuarioIdAsync(string userId);
 
         /// <summary>
@@ -52,6 +48,7 @@ namespace Churrasdora.Interfaces.Repositorio
         /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
         /// </summary>
         Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado);
+        Task<(bool Existe, int Atualizados)> AtualizarItensCompradosAsync(Guid resultadoId, string userId, bool comprado, IReadOnlyCollection<Guid> ids);
         Task<(bool Existe, string? Erro)> AtualizarComoFoiAsync(Guid itemId, string userId, double? sobra, bool faltou);
         Task<Dictionary<string, Churrasdora.Business.Services.AjusteHistorico>> ObterAjusteHistoricoAsync(string userId, Guid? excluirId = null);
 

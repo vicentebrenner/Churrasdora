@@ -322,3 +322,79 @@ test('validação do passo 3 e restrições aguentam respostas ausentes', () => 
     assert.deepEqual(chaves(3, { nome: 'x', homens: 2, mulheres: 0, criancas: 0 }), []);
     assert.deepEqual(puro(restricoesNormalizadas({ homens: 2, mulheres: 1, criancas: 1 })), { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 });
 });
+
+const { lerOrcamentoPorPessoa, apresentacaoDoCardapio } = vm.runInContext('({ lerOrcamentoPorPessoa, apresentacaoDoCardapio })', contexto);
+test('orçamento opcional aceita vírgula e ponto, inclusive zero', () => {
+    assert.equal(lerOrcamentoPorPessoa(''), null);
+    assert.equal(lerOrcamentoPorPessoa(' 50,25 '), 50.25);
+    assert.equal(lerOrcamentoPorPessoa('50.25'), 50.25);
+    assert.equal(lerOrcamentoPorPessoa('0'), 0);
+    for (const valor of ['-1', 'abc', 'Infinity', '5,000', '1.000,00']) assert.ok(Number.isNaN(lerOrcamentoPorPessoa(valor)));
+});
+test('opções apresentam reais e selo conforme o orçamento', () => {
+    const opcao = { total: 500, porPessoa: 50, cabeNoOrcamento: true, semPreco: [] };
+    assert.equal(apresentacaoDoCardapio(opcao, 50).selo, 'Cabe no orçamento');
+    const acima = apresentacaoDoCardapio({ ...opcao, cabeNoOrcamento: false }, 40);
+    assert.match(acima.selo.replace(/\s/g, ' '), /^Passa de R\$ 40,00 por pessoa$/);
+    assert.match(acima.total.replace(/\s/g, ' '), /^R\$ 500,00$/);
+    assert.equal(apresentacaoDoCardapio({ ...opcao, cabeNoOrcamento: null }, null).selo, '');
+});
+test('referência ausente esconde totais parciais e selo, com aviso dos itens', () => {
+    const texto = apresentacaoDoCardapio({ total: 10, porPessoa: 1, cabeNoOrcamento: true, semPreco: ['Picanha', 'Farofa'] }, 50);
+    assert.equal(texto.total, 'Preço indisponível');
+    assert.equal(texto.porPessoa, '');
+    assert.equal(texto.selo, '');
+    assert.equal(texto.aviso, 'Sem preço de referência para: Picanha, Farofa.');
+    assert.equal(apresentacaoDoCardapio({ total: null, porPessoa: null, semPreco: [] }, 50).selo, '');
+    assert.equal(apresentacaoDoCardapio({ total: 10, porPessoa: 1, semPreco: [] }, null).aviso, '');
+});
+
+function ambienteOrcamento() {
+    const fonte = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard-form.js'), 'utf8');
+    const elementos = new Map();
+    const chamadas = [];
+    const obter = id => {
+        if (!elementos.has(id)) elementos.set(id, { value: id === 'orcamento-valor' ? '50,00' : '0', checked: true, textContent: '', innerHTML: '', replaceChildren() { this.innerHTML = ''; }, focus() {} });
+        return elementos.get(id);
+    };
+    const c = vm.createContext({
+        modoVisitante: false, currentToken: 'fictício', churrascoEditandoId: null, API_URL: '/api', TypeError,
+        porIdDoWizard: obter, lerDadosDoWizard: () => dados(), duracaoDoSlider: () => 4,
+        lerOrcamentoPorPessoa, restricoesNormalizadas, chamadas,
+        fetch: async (url, requisicao) => { chamadas.push({ url, requisicao }); return { ok: true, status: 200, json: async () => ({ opcoes: [] }) }; },
+        logout() { c.currentToken = null; }
+    });
+    vm.runInContext("let opcoesOrcamento=[]; let assinaturaOrcamento=''; let versaoOrcamento=0;", c);
+    for (const nome of ['corpoOrcamento', 'invalidarOpcoesOrcamento', 'verOpcoesOrcamento']) {
+        const inicio = fonte.search(new RegExp(`(?:async )?function ${nome}\\(`));
+        vm.runInContext(fonte.slice(inicio, fonte.indexOf('\n}', inicio) + 2), c);
+    }
+    return { c, obter, chamadas };
+}
+test('orçamento não envia chamada autenticada no visitante nem durante edição', async () => {
+    const { c, chamadas } = ambienteOrcamento();
+    c.modoVisitante = true;
+    await c.verOpcoesOrcamento();
+    c.modoVisitante = false; c.churrascoEditandoId = 'existente';
+    await c.verOpcoesOrcamento();
+    assert.equal(chamadas.length, 0);
+});
+test('orçamento apresenta mensagem 429 do servidor e recupera botão', async () => {
+    const { c, obter } = ambienteOrcamento();
+    c.fetch = async () => ({ ok: false, status: 429, json: async () => ({ mensagem: 'Muitas solicitações. Tente novamente em instantes.' }) });
+    await c.verOpcoesOrcamento();
+    assert.equal(obter('orcamento-status').textContent, 'Muitas solicitações. Tente novamente em instantes.');
+    assert.equal(obter('orcamento-ver').disabled, false);
+});
+test('resposta em voo não restaura opções depois de mudar os dados', async () => {
+    const { c, obter } = ambienteOrcamento();
+    let concluir;
+    c.fetch = () => new Promise(resolve => { concluir = resolve; });
+    const pendente = c.verOpcoesOrcamento();
+    obter('orcamento-valor').value = '60,00';
+    c.invalidarOpcoesOrcamento();
+    concluir({ ok: true, status: 200, json: async () => ({ opcoes: [] }) });
+    await pendente;
+    assert.equal(obter('orcamento-status').textContent, 'Os dados mudaram. Veja as opções de novo.');
+    assert.equal(obter('orcamento-opcoes').innerHTML, '');
+});

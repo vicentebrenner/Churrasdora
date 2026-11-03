@@ -55,6 +55,14 @@ namespace Churrasdora.Business.Repositorio
             }
         }
 
+        public Task<bool> AdicionarResultadoComLimiteAsync(Resultado resultado) => ExecutarEmTransacaoAsync(async () =>
+        {
+            await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({resultado.UsuarioId!}, 139))");
+            if (await ContarChurrascosPorUsuarioIdAsync(resultado.UsuarioId!) >= ProtecaoContaRegras.LimiteChurrascos) return false;
+            await AdicionarResultadoAsync(resultado);
+            return true;
+        });
+
         public async Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId)
         {
             return await _context.Resultados
@@ -172,14 +180,23 @@ namespace Churrasdora.Business.Repositorio
             return (itens, totalCount);
         }
 
-        // Só para o Dashboard -- não precisa de Usuario nem Configuracao.
-        public async Task<IEnumerable<Resultado>> ObterResultadosParaDashboardAsync()
+        public async Task<ResumoDashboard> ObterResultadosParaDashboardAsync()
         {
-            return await _context.Resultados
-                .Include(r => r.Convidados)
-                .Include(r => r.ListaDeCompras)
-                .OrderByDescending(r => r.DataCriacao)
-                .ToListAsync();
+            var hoje = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-3)).ToString("yyyy-MM-dd");
+            var eventos = await _context.Resultados.AsNoTracking().GroupBy(r => 1).Select(g => new
+            {
+                Total = g.Count(),
+                Futuros = g.Count(r => r.DataEvento != null && string.Compare(r.DataEvento, hoje) >= 0),
+                Pessoas = g.Sum(r => r.Convidados.Homens + r.Convidados.Mulheres + r.Convidados.Criancas)
+            }).SingleOrDefaultAsync();
+            var itens = _context.ItensCompra.AsNoTracking();
+            var valor = await itens.SumAsync(i => i.ValorAproximado);
+            var carne = await itens.Where(i => i.Categoria == CategoriaItem.CarneBovina || i.Categoria == CategoriaItem.CarneFrango
+                    || i.Categoria == CategoriaItem.CarneSuina || i.Categoria == CategoriaItem.CarneCordeiro)
+                .SumAsync(i => i.UnidadeMedida == "kg" ? i.Quantidade
+                    : i.Nome == "Frango Inteiro" || i.Nome == "FrangoInteiro" ? i.Quantidade * 1.8
+                    : i.Nome == "Leitão" || i.Nome == "Leitao" ? i.Quantidade * 7.0 : 0);
+            return new ResumoDashboard(eventos?.Total ?? 0, eventos?.Futuros ?? 0, eventos?.Pessoas ?? 0, carne, valor);
         }
 
         public async Task<int> ContarChurrascosPorUsuarioIdAsync(string userId)
@@ -223,6 +240,16 @@ namespace Churrasdora.Business.Repositorio
         public async Task<bool> CheckDatabaseConnectionAsync()
         {
             return await _context.Database.CanConnectAsync();
+        }
+
+        public async Task<(bool Existe, int Atualizados)> AtualizarItensCompradosAsync(Guid resultadoId, string userId, bool comprado, IReadOnlyCollection<Guid> ids)
+        {
+            if (!await _context.Resultados.AsNoTracking().AnyAsync(r => r.Id == resultadoId && r.UsuarioId == userId)) return (false, 0);
+            var atualizados = await _context.ItensCompra
+                .Where(i => i.ResultadoId == resultadoId && i.Resultado.UsuarioId == userId && ids.Contains(i.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Comprado, comprado)
+                    .SetProperty(i => i.QuantidadeComprada, i => comprado ? i.Quantidade : 0));
+            return (true, atualizados);
         }
 
         public async Task<bool> AtualizarItemCompradoAsync(Guid itemId, string userId, bool comprado)

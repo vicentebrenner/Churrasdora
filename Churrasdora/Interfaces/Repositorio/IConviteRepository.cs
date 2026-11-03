@@ -83,7 +83,6 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<bool> TentarTratarAsync(ConvidadoPendente pendente, StatusConvidadoPendente status);
         Task<bool> TentarConferirPagamentoAsync(ConvidadoPendente resposta, bool recebido);
 
-        Task<ConvidadoPendente?> ObterPendentePorNomeAsync(Guid resultadoId, string nome);
 
         Task<bool> AdicionarSeHouverEspacoAsync(ConvidadoPendente nova, int limiteTotal, int limitePendentes);
 

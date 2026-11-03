@@ -231,6 +231,14 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    options.AddPolicy("orcamento", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
     options.AddPolicy("calculoPublico", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -310,6 +318,8 @@ builder.Services.AddHttpContextAccessor();
 
 // Também usado pelo AuthController para limitar tentativas de login do Super Admin.
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ControleEnviosEmail>();
+builder.Services.AddSingleton<CacheGeocodificacao>();
 
 builder.Services.AddResponseCompression(options =>
 {
@@ -338,6 +348,7 @@ builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<AuditLogService>();
+builder.Services.AddScoped<ExclusaoContaService>();
 
 builder.Services.AddHttpClient<ScraperSupermercadoService>();
 

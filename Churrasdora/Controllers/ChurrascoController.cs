@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -110,6 +111,25 @@ namespace Churrasdora.Controllers
             return erro == null ? null : BadRequest(new { mensagem = erro });
         }
 
+        [HttpPost("orcamento")]
+        [RequestSizeLimit(65536)]
+        [EnableRateLimiting("orcamento")]
+        public async Task<IActionResult> CompararOrcamento([FromBody] RequisicaoOrcamento request)
+        {
+            var validacao = new RequisicaoChurrasco { Convidados = request.Convidados!, DuracaoHoras = request.DuracaoHoras,
+                Configuracao = new() { MargemExtra = request.MargemExtra, CalcularCarvao = request.CalcularCarvao } };
+            var erro = RequisicaoChurrascoRegras.Validar(validacao) ?? CardapiosPorOrcamento.Validar(request.OrcamentoPorPessoa);
+            if (erro != null) return BadRequest(new { mensagem = erro });
+            request.Convidados!.SincronizarTotais();
+            var opcoes = new List<OpcaoOrcamento>();
+            foreach (var faixa in CardapiosPorOrcamento.Faixas())
+            {
+                var calculo = await _calculadora.CalcularComReferencias(faixa.Selecao.Configuracao(request.MargemExtra, request.CalcularCarvao), request.Convidados, faixa.Nome, request.DuracaoHoras);
+                opcoes.Add(CardapiosPorOrcamento.Apresentar(faixa, calculo, request.Convidados.CalcularTotalPessoas(), request.OrcamentoPorPessoa));
+            }
+            return Ok(new { opcoes });
+        }
+
         [HttpGet("dicas")]
         public async Task<IActionResult> ListarDicas()
         {
@@ -144,6 +164,9 @@ namespace Churrasdora.Controllers
                 var requisicaoInvalida = ValidarRequisicao(request);
                 if (requisicaoInvalida != null) return requisicaoInvalida;
 
+                if (!User.IsInRole("SuperAdmin") && await _resultadoRepository.ContarChurrascosPorUsuarioIdAsync(userId!) >= ProtecaoContaRegras.LimiteChurrascos)
+                    return BadRequest(new { mensagem = ProtecaoContaRegras.LimiteChurrascosMensagem });
+
                 request.Convidados?.SincronizarTotais();
 
                 var (temperatura, _) = await TemperaturaPrevista(request);
@@ -169,7 +192,9 @@ namespace Churrasdora.Controllers
                 resultado.ConvidadosId = Guid.NewGuid();
                 resultado.Convidados.Id = resultado.ConvidadosId;
 
-                await _resultadoRepository.AdicionarResultadoAsync(resultado);
+                if (User.IsInRole("SuperAdmin")) await _resultadoRepository.AdicionarResultadoAsync(resultado);
+                else if (!await _resultadoRepository.AdicionarResultadoComLimiteAsync(resultado))
+                    return BadRequest(new { mensagem = ProtecaoContaRegras.LimiteChurrascosMensagem });
                 await AvisarChurrasco(userId, "Churrasco criado", resultado.NomeEvento, resultado.HorarioEvento, resultado.Id);
 
                 return Ok(resultado);
@@ -327,6 +352,18 @@ namespace Churrasdora.Controllers
         }
 
         public record ComoFoiRequest(double? Sobra, bool Faltou);
+        public record ItensCompradosRequest(bool Comprado, List<Guid>? Ids);
+
+        [HttpPatch("{id}/itens/comprado")]
+        public async Task<IActionResult> AtualizarItensComprados(Guid id, [FromBody] ItensCompradosRequest request)
+        {
+            if (request.Ids == null || request.Ids.Count > 500)
+                return BadRequest(new { mensagem = "Informe até 500 itens para marcar de uma vez." });
+            var (existe, atualizados) = await _resultadoRepository.AtualizarItensCompradosAsync(
+                id, User.FindFirstValue(ClaimTypes.NameIdentifier)!, request.Comprado, request.Ids.Distinct().ToArray());
+            if (!existe) return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
+            return Ok(new { atualizados, ignorados = request.Ids.Count - atualizados });
+        }
 
         [HttpGet("ajuste-historico")]
         public async Task<IActionResult> ObterAjusteHistorico([FromQuery] Guid? excluirId = null) =>
@@ -591,6 +628,15 @@ namespace Churrasdora.Controllers
                 return StatusCode(500, new { mensagem = "Erro interno no servidor." });
             }
         }
+    }
+
+    public class RequisicaoOrcamento
+    {
+        public Convidados? Convidados { get; set; }
+        public int? DuracaoHoras { get; set; }
+        public double MargemExtra { get; set; }
+        public bool CalcularCarvao { get; set; } = true;
+        public double? OrcamentoPorPessoa { get; set; }
     }
 
     public class RequisicaoChurrasco

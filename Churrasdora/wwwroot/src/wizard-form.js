@@ -12,8 +12,9 @@ const ULTIMO_PASSO = PASSOS_DO_WIZARD.length;
 
 const porIdDoWizard = id => document.getElementById(id);
 
+// Sem conta (ou editando) não há cardápio pronto para escolher: o único caminho do passo 1 é "Personalizado".
 function primeiroPassoDoWizard() {
-    return churrascoEditandoId ? 2 : 1;
+    return churrascoEditandoId || modoVisitante ? 2 : 1;
 }
 
 // Só os dígitos: este listener roda antes do que limpa o campo, então "a12" ou "1.000" já valem como 12 e 1000.

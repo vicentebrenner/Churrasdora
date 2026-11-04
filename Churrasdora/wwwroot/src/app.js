@@ -7771,7 +7771,7 @@ function entrarComoVisitante() {
     try { history.replaceState({ secao: 'auth-view', idx: 0, visitante: true }, '', '#entrar'); } catch (e) { }
     pilhaTelas = ['auth-view'];
     navigate('calculator-section');
-    mostrarPasso(corpoVisitante ? 2 : 1, { historico: 'replace' });
+    mostrarPasso(2, { historico: 'replace' });
 }
 
 function preencherWizardVisitante(corpo) {

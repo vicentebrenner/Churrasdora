@@ -23,7 +23,7 @@ function inteiroSeguroWizard(valor) {
     return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-// primeiro: 1 no fluxo novo; 2 ao editar (o passo "Início" não existe e a contagem começa no Evento).
+// primeiro: 1 no fluxo novo; 2 ao editar ou sem conta (o passo "Início" não existe e a contagem começa no Evento).
 function textoDoPasso(numero, primeiro = 1, editando = false) {
     const passo = PASSOS_DO_WIZARD.find(p => p.numero === numero);
     const total = PASSOS_DO_WIZARD.length - primeiro + 1;

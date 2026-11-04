@@ -525,7 +525,7 @@ using (var scope = app.Services.CreateScope())
 // form-action/frame-ancestors fecham os demais vetores. Origens externas: fontes do Google, login
 // com Google (GSI), Cloudflare Turnstile (cadastro) e Google Analytics (carregado pelo consent.js após o aceite de cookies). Violações vão pra /api/csp-report.
 const string politicaCsp =
-    "default-src 'self'; " +
+    "default-src 'self'; worker-src 'self'; " +
     "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://*.googletagmanager.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; " +
     "font-src 'self' https://fonts.gstatic.com; " +
@@ -610,7 +610,8 @@ app.UseStaticFiles(new StaticFileOptions
         // pode, pois é ele quem contém essas URLs versionadas.
         var isHtml = ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
         var redefinicaoSenha = ctx.File.Name.Equals("redefinir-senha.html", StringComparison.OrdinalIgnoreCase);
-        ctx.Context.Response.Headers.Append("Cache-Control", redefinicaoSenha ? "no-store" : isHtml
+        var worker = ctx.File.Name is "sw.js" or "sw.js.br";
+        ctx.Context.Response.Headers.Append("Cache-Control", redefinicaoSenha ? "no-store" : isHtml || worker
             ? "no-cache"
             : "public, max-age=31536000, immutable");
     }

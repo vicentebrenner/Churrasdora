@@ -18,9 +18,10 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('node:crypto');
 const { minify } = require('terser');
 
-const ARQUIVOS = ['rascunho-visitante.js', 'como-foi.js', 'lembretes.js', 'acessibilidade.js', 'tema.js', 'dialogos.js', 'escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'api.js', 'pix.js', 'local-mapa.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite-opcoes.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'wizard.js', 'wizard-form.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
+const ARQUIVOS = ['offline.js', 'rascunho-visitante.js', 'como-foi.js', 'lembretes.js', 'acessibilidade.js', 'tema.js', 'dialogos.js', 'escapar.js', 'divisao.js', 'divisao-textos.js', 'pixbr.js', 'api.js', 'pix.js', 'local-mapa.js', 'mapa.js', 'clima.js', 'exportacao.js', 'convite-opcoes.js', 'convite.js', 'historico-filtro.js', 'convidados-lote.js', 'wizard.js', 'wizard-form.js', 'convidado.js', 'app.js', 'c2lmbbva.js'];
 
 const opcoesTerser = {
     mangle: { toplevel: false },
@@ -58,6 +59,20 @@ function preComprimirEstaticos() {
     console.log(`brotli: ${antes} bytes -> ${depois} bytes (${arquivosParaPreComprimir(raiz).length} arquivos .js/.css)`);
 }
 
+function atualizarCascoOffline() {
+    const raiz = path.join(__dirname, 'wwwroot');
+    const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+    const arquivos = [...new Set([...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/g)]
+        .map(m => m[1]).filter(url => /^[\w./-]+\.(?:js|css|woff2?|png|json)\?v=[\w.-]+$/.test(url)
+            && !url.startsWith('/') && !url.startsWith('c2lmbbva.') && !url.includes('..') && fs.existsSync(path.join(raiz, url.split('?')[0]))))];
+    const versaoApp = arquivos.find(url => url.startsWith('app.js?v=')).split('=')[1];
+    const worker = path.join(raiz, 'sw.js');
+    const fonte = fs.readFileSync(worker, 'utf8');
+    const material = html + fonte.replace(/^const CASCO = .*;$/m, '');
+    const versao = versaoApp + '-' + crypto.createHash('sha256').update(material.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
+    fs.writeFileSync(worker, fonte.replace(/^const CASCO = .*;$/m, 'const CASCO = ' + JSON.stringify({ versao, arquivos }) + ';'));
+}
+
 async function main() {
     for (const nome of ARQUIVOS) {
         const destino = path.join(__dirname, 'wwwroot', nome);
@@ -75,6 +90,7 @@ async function main() {
         const tamanhoMinificado = Buffer.byteLength(resultado.code, 'utf8');
         console.log(`${nome}: ${tamanhoOriginal} bytes -> ${tamanhoMinificado} bytes (${destino})`);
     }
+    atualizarCascoOffline();
     preComprimirEstaticos();
 }
 

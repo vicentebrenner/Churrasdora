@@ -106,7 +106,7 @@ test('rascunho após login: resposta antiga não abre evento depois de sair da c
 test('login de superadmin descarta rascunho antes de redirecionar', async () => {
     let limpou = false;
     const c = vm.createContext({ esquecerSecaoSalva() {}, limparRascunhoAuth() {},
-        localStorage: storage, limparRascunho() { limpou = true; }, window: { location: {} } });
+        localStorage: storage, OfflineChecklist: { encerrar: async () => {} }, limparRascunho() { limpou = true; }, window: { location: {} } });
     const inicio = fonteApp.indexOf('async function processarLoginBemSucedido(');
     const fim = fonteApp.indexOf('function limparSegundoFator()', inicio);
     vm.runInContext(fonteApp.slice(inicio, fim), c);

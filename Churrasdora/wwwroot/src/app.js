@@ -12,10 +12,21 @@ const API_URL = '/api';
     window.fetch = function (entrada, opcoes) {
         const url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
         if (!url.includes('/api/')) return fetchOriginal(entrada, opcoes);
+        const token = currentToken;
+        const autentica = token && new Headers(opcoes?.headers || entrada?.headers).get('Authorization') === 'Bearer ' + token;
+        const metodo = (opcoes?.method || entrada?.method || 'GET').toUpperCase();
+        const marca = metodo === 'PATCH' && /\/(?:item\/[^/]+|[^/]+\/itens)\/comprado$/.test(url);
+        if (autentica && checklistSemConexao() && metodo !== 'GET' && !marca) {
+            showToast(AVISO_EDICAO_OFFLINE);
+            return Promise.reject(new TypeError(AVISO_EDICAO_OFFLINE));
+        }
 
         pendentes++;
         if (!timer) timer = setTimeout(() => aviso()?.classList.add('visivel'), ATRASO_MS);
-        return fetchOriginal(entrada, opcoes).finally(() => {
+        return fetchOriginal(entrada, opcoes).then(res => {
+            if (autentica && token === currentToken && res.status === 401) logout('Sua sessão expirou. Faça login novamente.', true);
+            return res;
+        }).finally(() => {
             pendentes--;
             if (pendentes > 0) return;
             clearTimeout(timer);
@@ -81,6 +92,8 @@ let telaVoltarChecklist = 'history-section';
 
 let currentToken = localStorage.getItem('churras_token') || null;
 let modoVisitante = false;
+let falhaDeConexaoChecklist = false;
+let timerSincronizarChecklist = null;
 let currentEmail = localStorage.getItem('churras_email') || null;
 let currentAuthMode = 'login';
 
@@ -196,6 +209,7 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    OfflineChecklist.configurarWorker();
     configurarAcordeoesAcessiveis();
     configurarLembretesDoPerfil();
     configurarNotificacoes();
@@ -447,6 +461,7 @@ function atualizarTelaAoVoltar(secao) {
 // Mostra a tela de uma entrada do histórico; telas de churrasco reabrem o churrasco da entrada se ele não for o que está na memória.
 function mostrarEntradaDoHistorico(estado) {
     let secao = estado.secao;
+    if (checklistSemConexao() && !['history-section', 'checklist-section', 'profile-section'].includes(secao)) secao = 'history-section';
     if (TELAS_DE_CHURRASCO.includes(secao)) {
         const atual = churrascoDaTela(secao);
         const listaDeOutroChurrasco = secao === 'divisao-section' && churrascoConvidadosAtual?.id !== estado.churrascoId;
@@ -524,6 +539,14 @@ window.addEventListener('popstate', evento => {
 function navigate(sectionId) {
     if (modoVisitante && !['calculator-section', 'previa-section'].includes(sectionId)) return;
     const telaAnterior = telaAtiva();
+    if (checklistSemConexao() && !['history-section', 'checklist-section', 'profile-section'].includes(sectionId)) {
+        if (telaAnterior === 'checklist-section' || telaAnterior === 'history-section') {
+            showToast(AVISO_EDICAO_OFFLINE);
+            return;
+        }
+        sectionId = 'history-section';
+    }
+    if (sectionId !== 'checklist-section') guardarChecklistAberto(null);
     console.log(`[navigate] navigating to section: ${sectionId}`);
     fecharMenusHistorico();
     const target = document.getElementById(sectionId);
@@ -811,6 +834,8 @@ function limparFiltroHistorico() {
 
 async function carregarHistorico() {
     if (modoVisitante || !currentToken) return false;
+    const token = currentToken;
+    const dono = OfflineChecklist.usuario(token);
     const listEl = document.getElementById('historico-list');
     listEl.innerHTML = '<div class="empty-state">Carregando histórico...</div>';
 
@@ -821,13 +846,18 @@ async function carregarHistorico() {
             }
         });
 
-        if (modoVisitante || !currentToken) return false;
+        if (modoVisitante || token !== currentToken) return false;
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return false;
         }
 
+        if (!res.ok) throw new Error('Histórico indisponível');
         const data = await res.json();
+        if (token !== currentToken) return false;
+        definirConexaoChecklist(false);
+        await OfflineChecklist.alterar(dono, dados => ({ ...dados, historico: data.map(OfflineChecklist.resumo) }));
+        if (token !== currentToken) return false;
         churrascosCarregados = data;
         atualizarLembretesNativos();
 
@@ -839,6 +869,15 @@ async function carregarHistorico() {
         return true;
 
     } catch (err) {
+        if (token !== currentToken) return false;
+        if (err instanceof TypeError || navigator.onLine === false) {
+            definirConexaoChecklist(true);
+            churrascosCarregados = OfflineChecklist.ler(dono).historico;
+            atualizarDashboardHome(churrascosCarregados);
+            renderizarHistorico();
+            reagendarSincronizacaoChecklist();
+            return true;
+        }
         listEl.innerHTML = '<div class="empty-state">Erro ao carregar histórico.</div>';
         atualizarDashboardHome([]);
         return true;
@@ -846,6 +885,7 @@ async function carregarHistorico() {
 }
 
 function abrirDoHistorico(abrir, id) {
+    if (checklistSemConexao() && abrir !== abrirChecklist) { showToast(AVISO_EDICAO_OFFLINE); return; }
     fecharMenusHistorico();
     const churras = churrascosCarregados.find(c => c.id === id);
     if (churras) abrir(churras);
@@ -1217,7 +1257,7 @@ async function criarChurrasco(e) {
         });
 
         if (res.status === 401 && !modoVisitante) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -1473,7 +1513,7 @@ async function carregarProdutosGenericos(forcar = false) {
         const res = await fetch(`${API_URL}/produtos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
         if (modoVisitante || !currentToken) return ;
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) return;
@@ -1527,7 +1567,7 @@ async function carregarCombos(forcar = false) {
         const res = await fetch(`${API_URL}/combos`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
         if (modoVisitante || !currentToken) return ;
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) return;
@@ -1797,7 +1837,7 @@ async function confirmarSalvarCombo(modo) {
             body: JSON.stringify({ nome, ...ctx.itens })
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) {
@@ -1961,7 +2001,7 @@ async function copiarComboDoApp(id) {
             body: JSON.stringify(corpo)
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) {
@@ -1994,7 +2034,7 @@ async function definirOcultoCombo(id, oculto) {
             body: JSON.stringify({ oculto })
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) throw new Error('falhou');
@@ -2049,7 +2089,7 @@ async function confirmarEditorCombo() {
             body: JSON.stringify({ nome, ...itens })
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) {
@@ -2094,7 +2134,7 @@ async function confirmarExcluirCombo() {
             headers: { 'Authorization': `Bearer ${currentToken}` }
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         fecharExcluirCombo();
@@ -2155,7 +2195,7 @@ async function alternarFavorito(id) {
             body: JSON.stringify({ favorito: novo })
         });
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
         if (!res.ok) throw new Error('falhou');
@@ -2214,7 +2254,7 @@ function confirmarDeletar() {
                 });
 
                 if (res.status === 401) {
-                    logout('Sua sessão expirou. Faça login novamente.');
+                    logout('Sua sessão expirou. Faça login novamente.', true);
                     return;
                 }
 
@@ -2429,7 +2469,7 @@ async function confirmarAjustarPeso() {
         });
 
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -2596,7 +2636,7 @@ async function confirmarRedefinirItem() {
         });
 
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -2699,7 +2739,7 @@ async function confirmarAjustarQuantidade() {
         });
 
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -2765,7 +2805,7 @@ async function confirmarAjustarPreco() {
         });
 
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -4096,12 +4136,218 @@ function confirmarLimparConvidados() {
 document.getElementById('convidado-editar-modal')?.addEventListener('input', limparErroConvidado);
 document.getElementById('convidado-adicionar-modal')?.addEventListener('input', limparErroConvidado);
 
+const AVISO_EDICAO_OFFLINE = 'Sem conexão: dá para marcar o que comprou. Para editar, volte a ficar online.';
+
+function checklistSemConexao() {
+    return !!currentToken && !modoVisitante && (falhaDeConexaoChecklist || navigator.onLine === false);
+}
+
+function definirConexaoChecklist(falhou) {
+    falhaDeConexaoChecklist = falhou;
+    atualizarAvisosChecklist();
+    if (!falhou || !checklistSemConexao() || !document.getElementById('main-view')?.classList.contains('active')) return;
+    const modal = Dialogos.atual();
+    if (modal) FECHAR_MODAL_POR_ID[modal.id]?.();
+    const tela = telaAtiva();
+    if (tela === 'checklist-section') renderizarChecklist();
+    else if (!['history-section', 'profile-section'].includes(tela)) {
+        navigate('history-section');
+        showToast(AVISO_EDICAO_OFFLINE);
+    }
+}
+
+function atualizarAvisosChecklist() {
+    const semConexao = checklistSemConexao();
+    document.body.classList.toggle('checklist-sem-conexao', semConexao);
+    document.querySelectorAll('button[data-section="calculator-section"], button[data-section="home-section"]').forEach(b => { b.disabled = semConexao; });
+    const iconesCarregados = [...(document.fonts || [])].some(f => f.family.includes('Material Symbols Outlined') && f.status === 'loaded');
+    document.body.classList.toggle('checklist-sem-icones', semConexao && !iconesCarregados);
+    const aviso = document.getElementById('checklist-aviso-offline');
+    if (aviso) aviso.hidden = !semConexao;
+    const pendentes = document.getElementById('checklist-marcas-pendentes');
+    if (!pendentes) return;
+    const { fila } = OfflineChecklist.ler(OfflineChecklist.usuario(currentToken));
+    const total = fila.length;
+    pendentes.hidden = total === 0;
+    pendentes.textContent = total === 1 ? '1 marca aguardando conexão' : total + ' marcas aguardando conexão';
+}
+
+function guardarChecklistAberto(id) {
+    try {
+        if (id) sessionStorage.setItem('churras_checklist_aberto', id);
+        else sessionStorage.removeItem('churras_checklist_aberto');
+    } catch {}
+}
+
+function lerChecklistAberto() {
+    try { return sessionStorage.getItem('churras_checklist_aberto'); } catch { return null; }
+}
+
+async function carregarCopiaChecklist(id) {
+    if (modoVisitante || !currentToken) return;
+    const token = currentToken;
+    const dono = OfflineChecklist.usuario(token);
+    if (!dono) return;
+    return OfflineChecklist.enviar(async () => {
+        if (token !== currentToken) return;
+        try {
+            const res = await fetch(API_URL + '/churrasco/' + encodeURIComponent(id), {
+                headers: { Authorization: 'Bearer ' + token }
+            });
+            if (token !== currentToken) return;
+            if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.', true); return; }
+            if (!res.ok) return;
+            const lista = await res.json();
+            if (token !== currentToken) return;
+            definirConexaoChecklist(false);
+            await OfflineChecklist.guardarLista(dono, lista);
+            if (token === currentToken && !salvamentosChecklistPendentes && churrascoChecklistAtual?.id === id && telaAtiva() === 'checklist-section') {
+                atualizarChurrascoNaMemoria(OfflineChecklist.aplicarMarcas(lista, OfflineChecklist.ler(dono).fila));
+            }
+        } catch (erro) {
+            if (erro instanceof TypeError && token === currentToken) {
+                definirConexaoChecklist(true);
+                reagendarSincronizacaoChecklist();
+            }
+        }
+    });
+}
+
+function reagendarSincronizacaoChecklist() {
+    clearTimeout(timerSincronizarChecklist);
+    if (navigator.onLine !== false && currentToken && !modoVisitante) {
+        timerSincronizarChecklist = setTimeout(sincronizarChecklist, 8000);
+    }
+}
+
+async function salvarMarcaChecklist(churras, itens, comprado, rota, corpo) {
+    const token = currentToken;
+    const dono = OfflineChecklist.usuario(token);
+    async function guardar() {
+        if (!dono || token !== currentToken) throw new Error(AVISO_EDICAO_OFFLINE);
+        const ids = itens.map(i => i.id);
+        const gravou = await OfflineChecklist.alterar(dono, dados => OfflineChecklist.coalescer(dados, churras.id, ids, comprado, Date.now()));
+        if (!gravou) throw new Error('Não consegui guardar a marca neste aparelho. Tente de novo com conexão.');
+        atualizarAvisosChecklist();
+        reagendarSincronizacaoChecklist();
+    }
+
+    if (checklistSemConexao()) return guardar();
+    return OfflineChecklist.enviar(async () => {
+        if (token !== currentToken || token !== localStorage.getItem('churras_token')) return;
+        if (checklistSemConexao() || OfflineChecklist.ler(dono).fila.length) {
+            await guardar();
+            return;
+        }
+        let res;
+        try {
+            res = await fetch(rota, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                body: JSON.stringify(corpo)
+            });
+        } catch (erro) {
+            if (!(erro instanceof TypeError)) throw erro;
+            definirConexaoChecklist(true);
+            await guardar();
+            return;
+        }
+        if (token !== currentToken) return;
+        if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.', true); return; }
+        if (!res.ok) {
+            const dados = await res.json().catch(() => null);
+            throw new Error(dados?.mensagem || 'Não consegui salvar. Tente marcar de novo.');
+        }
+        const marcas = itens.map(i => ({ churrascoId: churras.id, id: i.id, comprado }));
+        await OfflineChecklist.alterar(dono, dados => ({
+            ...dados, listas: dados.listas.map(lista => lista.id === churras.id ? OfflineChecklist.aplicarMarcas(lista, marcas) : lista)
+        }));
+    });
+}
+
+async function sincronizarChecklist() {
+    const token = currentToken;
+    const dono = OfflineChecklist.usuario(token);
+    if (!dono || modoVisitante || navigator.onLine === false) return;
+    let ignorados = false;
+    let enviou = false;
+    const eventosRemovidos = new Set();
+    const ativo = () => token === currentToken && token === localStorage.getItem('churras_token');
+    try {
+        await OfflineChecklist.enviar(async () => {
+            await OfflineChecklist.alterar(dono, dados => dados);
+            while (ativo()) {
+                const lote = OfflineChecklist.lote(OfflineChecklist.ler(dono).fila);
+                if (!lote.length) break;
+                const { churrascoId, comprado } = lote[0];
+                const res = await fetch(API_URL + '/churrasco/' + encodeURIComponent(churrascoId) + '/itens/comprado', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                    body: JSON.stringify({ comprado, ids: lote.map(m => m.id) })
+                });
+                if (!ativo()) return;
+                if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.', true); return; }
+                if (!res.ok && res.status !== 404) { reagendarSincronizacaoChecklist(); return; }
+                const resposta = res.ok ? await res.json() : null;
+                if (res.ok && resposta?.atualizados + resposta?.ignorados !== lote.length) { reagendarSincronizacaoChecklist(); return; }
+                if (res.status === 404) eventosRemovidos.add(churrascoId);
+                ignorados ||= res.status === 404 || resposta?.ignorados > 0;
+                enviou = true;
+                definirConexaoChecklist(false);
+                if (!await OfflineChecklist.alterar(dono, dados => OfflineChecklist.confirmar(dados, lote, res.status === 404))) return;
+            }
+        }, true);
+        if (!ativo()) return;
+        atualizarAvisosChecklist();
+        if (ignorados) showToast('Alguns itens não existem mais. As marcas desses itens foram descartadas.');
+        if (enviou || falhaDeConexaoChecklist) {
+            const id = churrascoChecklistAtual?.id;
+            if (id && telaAtiva() === 'checklist-section' && !eventosRemovidos.has(id)) await carregarCopiaChecklist(id);
+            else {
+                if (eventosRemovidos.has(id) && telaAtiva() === 'checklist-section') navigate('history-section');
+                await carregarHistorico();
+            }
+        }
+    } catch (erro) {
+        if (ativo()) {
+            if (erro instanceof TypeError) definirConexaoChecklist(true);
+            reagendarSincronizacaoChecklist();
+        }
+    }
+}
+
+document.fonts?.addEventListener('loadingdone', atualizarAvisosChecklist);
+window.addEventListener('offline', () => definirConexaoChecklist(true));
+window.addEventListener('online', sincronizarChecklist);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') sincronizarChecklist();
+});
+window.addEventListener('storage', evento => {
+    if (evento.key === 'churras_token' && evento.newValue !== currentToken) location.reload();
+    if (evento.key !== OfflineChecklist.CHAVE || !currentToken || modoVisitante) return;
+    const dados = OfflineChecklist.ler(OfflineChecklist.usuario(currentToken));
+    const lista = churrascoChecklistAtual && OfflineChecklist.copiar(dados, churrascoChecklistAtual.id);
+    if (lista && !salvamentosChecklistPendentes && telaAtiva() === 'checklist-section') {
+        atualizarChurrascoNaMemoria(lista);
+    }
+    atualizarAvisosChecklist();
+});
+
 function abrirChecklist(churras, voltarPara = telaAtiva()) {
-    telaVoltarChecklist = voltarPara;
-    churrascoChecklistAtual = churras;
+    if (modoVisitante || !currentToken) return;
+    const dono = OfflineChecklist.usuario(currentToken);
+    if (checklistSemConexao()) {
+        churras = OfflineChecklist.copiar(OfflineChecklist.ler(dono), churras.id);
+        if (!churras) { showToast('Esta lista ainda não foi salva neste aparelho. Abra-a com conexão.', 'error'); return; }
+    }
+    if (!Array.isArray(churras.listaDeCompras)) { showToast('A lista de compras não está disponível.', 'error'); return; }
+    telaVoltarChecklist = checklistSemConexao() ? 'history-section' : voltarPara;
+    churrascoChecklistAtual = OfflineChecklist.aplicarMarcas(churras, OfflineChecklist.ler(dono).fila);
     document.getElementById('checklist-titulo').innerText = churras.nomeEvento;
     renderizarChecklist();
     navigate('checklist-section');
+    guardarChecklistAberto(churras.id);
+    if (!checklistSemConexao()) carregarCopiaChecklist(churras.id);
 }
 
 // Item parcial: depois de editar o churrasco a quantidade cresceu e só parte já foi comprada.
@@ -4195,7 +4441,7 @@ let historicoDesatualizado = false;
 let salvamentosChecklistPendentes = 0;
 
 function recarregarHistoricoSeNecessario() {
-    if (!historicoDesatualizado || salvamentosChecklistPendentes > 0 || telaAtiva() === 'checklist-section' || !currentToken || modoVisitante) return;
+    if (checklistSemConexao() || !historicoDesatualizado || salvamentosChecklistPendentes > 0 || telaAtiva() === 'checklist-section' || !currentToken || modoVisitante) return;
     clearTimeout(timerRecarregarHistorico);
     historicoDesatualizado = false;
     carregarHistorico();
@@ -4225,13 +4471,7 @@ async function alternarItemComprado(itemId, comprado) {
     historicoDesatualizado = true;
     salvamentosChecklistPendentes++;
     try {
-        const res = await fetch(`/api/churrasco/item/${itemId}/comprado`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentToken}` },
-            body: JSON.stringify({ comprado })
-        });
-        if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.'); return; }
-        if (!res.ok) throw new Error('Falha ao salvar');
+        await salvarMarcaChecklist(churrascoChecklistAtual, [item], comprado, `/api/churrasco/item/${itemId}/comprado`, { comprado });
     } catch (e) {
         item.comprado = anterior.comprado;
         item.quantidadeComprada = anterior.quantidadeComprada;
@@ -4240,7 +4480,7 @@ async function alternarItemComprado(itemId, comprado) {
             aplicarEstiloItemComprado(itemId, anterior.comprado);
             atualizarChecklistResumo();
         }
-        showToast('Não consegui salvar. Tente marcar de novo.', 'error');
+        showToast(e.message || 'Não consegui salvar. Tente marcar de novo.', 'error');
     } finally {
         salvamentosChecklistPendentes--;
         recarregarHistoricoSeNecessario();
@@ -4260,18 +4500,12 @@ async function alternarItensComprados(itens, comprado) {
     renderizarChecklist();
     historicoDesatualizado = true;
     salvamentosChecklistPendentes++;
-    let mensagemErro = 'Não consegui salvar os itens. Tente marcar de novo.';
     try {
-        const res = await fetch(`/api/churrasco/${churras.id}/itens/comprado`, {
-            method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentToken}` },
-            body: JSON.stringify({ comprado, ids: itens.map(i => i.id) })
-        });
-        if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.'); return; }
-        if (!res.ok) { mensagemErro = (await res.json().catch(() => ({}))).mensagem || mensagemErro; throw new Error(); }
+        await salvarMarcaChecklist(churras, itens, comprado, `/api/churrasco/${churras.id}/itens/comprado`, { comprado, ids: itens.map(i => i.id) });
     } catch (e) {
         itens.forEach((item, indice) => Object.assign(item, anteriores[indice]));
         if (churrascoChecklistAtual?.id === churras.id) renderizarChecklist();
-        showToast(mensagemErro, 'error');
+        showToast(e.message || 'Não consegui salvar os itens. Tente marcar de novo.', 'error');
     } finally {
         salvamentosChecklistPendentes--;
         recarregarHistoricoSeNecessario();
@@ -4407,7 +4641,8 @@ function atualizarChecklistResumo() {
     const churras = churrascoChecklistAtual;
     if (!churras) return;
 
-    renderizarResumoCarnes('checklist-resumo-carnes', churras);
+    renderizarResumoCarnes('checklist-resumo-carnes', churras, checklistSemConexao());
+    atualizarAvisosChecklist();
 
     const itens = churras.listaDeCompras || [];
     const comprados = itens.filter(i => i.comprado);
@@ -5051,6 +5286,7 @@ async function checkAuth() {
     // Valida a sessão de verdade (chamada à API) ANTES de mostrar main-view -- um token presente
     // no localStorage não significa que ainda é válido. Se for inválido, carregarHistorico() já
     // chama logout(), que re-executa checkAuth() e cai no branch acima.
+    const checklistAberto = lerChecklistAberto();
     const sessaoValida = await carregarHistorico();
     if (!sessaoValida) return;
 
@@ -5086,8 +5322,12 @@ async function checkAuth() {
     atualizarTextoItemSenha();
 
     atualizarAvatar();
-    navigate(secaoSalva());
-    definirDicaDoDia();
+    if (checklistAberto) {
+        navigate('history-section');
+        abrirChecklist(churrascosCarregados.find(c => c.id === checklistAberto) || { id: checklistAberto }, 'history-section');
+    } else navigate(checklistSemConexao() ? 'history-section' : secaoSalva());
+    if (!checklistSemConexao()) definirDicaDoDia();
+    sincronizarChecklist();
     atualizarTextoFeedbackPerfil();
 }
 
@@ -5344,6 +5584,7 @@ async function processarLoginBemSucedido(data, email) {
     limparRascunhoAuth();
 
     if (data.isSuperAdmin) {
+        await OfflineChecklist.encerrar(null, false);
         limparRascunho();
         localStorage.setItem('isSuperAdmin', 'true');
         window.location.href = 'c2lmbbva.html';
@@ -5352,6 +5593,7 @@ async function processarLoginBemSucedido(data, email) {
         localStorage.removeItem('isSuperAdmin');
     }
 
+    await OfflineChecklist.alterar(OfflineChecklist.usuario(data.token), dados => dados);
     const authForm = document.getElementById('auth-form');
     if (authForm) authForm.reset();
 
@@ -5511,10 +5753,26 @@ async function handleAuthSubmit(event) {
     }
 }
 
-function logout(mensagem = 'Sessão encerrada com sucesso.') {
+function logout(mensagem = 'Sessão encerrada com sucesso.', expirada = false) {
+    if (!currentToken) return;
+    OfflineChecklist.encerrar(OfflineChecklist.usuario(currentToken), expirada);
+    guardarChecklistAberto(null);
+    churrascoChecklistAtual = null;
+    churrascoExibindoModal = null;
+    churrascoConvidadosAtual = null;
+    churrascoDivisaoAtual = null;
+    churrascoComoFoiAtual = null;
+    convidadosLista = [];
+    [
+        'checklist-titulo', 'checklist-grupos', 'checklist-resumo-carnes', 'detalhes-body',
+        'convidados-titulo', 'convidados-lista', 'convidados-convite', 'divisao-titulo',
+        'divisao-conteudo', 'comofoi-nome', 'comofoi-grupos', 'historico-list'
+    ].forEach(id => { document.getElementById(id).textContent = ''; });
+    clearTimeout(timerSincronizarChecklist);
     historicoDesatualizado = false;
     clearTimeout(timerRecarregarHistorico);
     currentToken = null;
+    definirConexaoChecklist(false);
     definirModoVisitante(false);
     limparRascunho();
     corpoVisitante = null;
@@ -5711,7 +5969,7 @@ async function confirmarAlterarNome() {
 
         if (res.status === 401) {
             fecharAlterarNome();
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -5867,7 +6125,7 @@ async function confirmarAlterarSenha() {
 
         if (res.status === 401) {
             fecharAlterarSenha();
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -6069,7 +6327,7 @@ async function enviarFeedback() {
         });
 
         if (res.status === 401) {
-            logout('Sua sessão expirou. Faça login novamente.');
+            logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
 
@@ -6177,7 +6435,7 @@ function ajustarTitulosNotificacoes() {
 }
 
 async function carregarNotificacoes() {
-    if (telaAtiva() === 'checklist-section') return;
+    if (telaAtiva() === 'checklist-section' || checklistSemConexao()) return;
     if (!notificacoesDisponiveis()) return;
     // Uma remoção/leitura feita enquanto a resposta viaja deixaria essa resposta desatualizada.
     const versao = versaoNotificacoes;

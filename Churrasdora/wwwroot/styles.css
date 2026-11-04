@@ -8367,10 +8367,10 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .modo-visitante .main-content { padding-bottom: 24px; }
 .modo-visitante .wizard-nav { bottom: 0; }
 .modo-visitante #previa-section p { line-height: 1.6; }
-.previa-cta { position: relative; }
-.previa-aviso { margin: 0 44px 20px 0; }
-.previa-editar { position: absolute; top: 8px; right: 8px; }
-.previa-salvar { width: 100%; min-height: 56px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
+.previa-aviso { margin: 0 0 20px; }
+.previa-acoes { display: flex; gap: 12px; align-items: stretch; }
+.previa-salvar { flex: 1; min-width: 0; min-height: 52px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
+.previa-editar { flex: 0 0 52px; min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
 #previa-section h2 { overflow-wrap: anywhere; }
 #visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-cta button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
 

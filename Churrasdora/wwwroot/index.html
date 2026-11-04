@@ -94,7 +94,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,login,logout,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.296">
+    <link rel="stylesheet" href="styles.css?v=1.1.297">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -858,9 +858,11 @@
                         <dl class="comofoi-totais"><div><dt>Total estimado</dt><dd id="previa-total"></dd></div><div><dt>Por pessoa</dt><dd id="previa-por-pessoa"></dd></div></dl>
                     </div>
                     <div class="material-card section-card previa-cta">
-                        <button type="button" class="icon-btn previa-editar" onclick="editarPreviaVisitante()" title="Editar" aria-label="Editar este churrasco"><span class="material-symbols-outlined" aria-hidden="true">edit</span></button>
                         <p class="previa-aviso">Esta é uma prévia. Crie uma conta para salvar, dividir a conta e chamar convidados.</p>
-                        <button type="button" class="btn primary-btn previa-salvar" onclick="salvarPreviaVisitante()">Salvar este churrasco</button>
+                        <div class="previa-acoes">
+                            <button type="button" class="btn primary-btn previa-salvar" onclick="salvarPreviaVisitante()">Salvar este churrasco</button>
+                            <button type="button" class="btn secondary-btn previa-editar" onclick="editarPreviaVisitante()" title="Editar" aria-label="Editar este churrasco"><span class="material-symbols-outlined" aria-hidden="true">edit</span></button>
+                        </div>
                     </div>
                 </section>
 

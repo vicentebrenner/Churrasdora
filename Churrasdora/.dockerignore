@@ -7,3 +7,9 @@ obj/
 .vs/
 .vscode/
 .idea/
+
+node_modules/
+mobile/
+tests/
+docs/
+.gradle-build-cache/

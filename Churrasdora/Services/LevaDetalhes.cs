@@ -20,7 +20,7 @@ namespace Churrasdora.Business.Services
 
         private static string Montar(int modo, long centavos, string chave) => $"{modo}|{centavos}|{chave}";
 
-        private static (int Modo, long Centavos, string Chave)? Ler(string guardado)
+        internal static (int Modo, long Centavos, string Chave)? Ler(string guardado)
         {
             var partes = guardado.Split('|', 3);
             if (partes.Length != 3 || !int.TryParse(partes[0], out var modo) || !long.TryParse(partes[1], out var centavos)) return null;

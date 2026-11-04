@@ -291,7 +291,8 @@ namespace Churrasdora.Controllers
 
                     await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
-                    var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor, ajusteHistorico);
+                    var porcoes = PorcaoRegras.Calcular(request.Convidados, convidadosAnteriores);
+                    var novoResultado = await _calculadora.Calcular(request.Configuracao, request.Convidados, request.NomeEvento, request.DuracaoHoras, ajusteCalor, ajusteHistorico, porcoes);
                     novoResultado.TemperaturaNoCalculo = temperatura;
                     ChecklistEdicao.Aplicar(itensAnteriores, novoResultado.ListaDeCompras);
                     foreach (var avulso in avulsos)

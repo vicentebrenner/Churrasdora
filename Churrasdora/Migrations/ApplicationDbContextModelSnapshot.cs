@@ -239,6 +239,9 @@ namespace Churrasdora.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("Porcao")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("ResultadoId")
                         .HasColumnType("uuid");
 

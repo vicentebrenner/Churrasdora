@@ -12,6 +12,9 @@ function ambiente(falha = false, status = 200) {
     const chamadas = [];
     const itens = Array.from({ length: 5 }, (_, n) => ({ id: 'item-' + n, quantidade: n + 1, comprado: false, quantidadeComprada: 0, quantidadeSobra: .1, faltou: false }));
     const c = vm.createContext({
+        TypeError, navigator: { onLine: true }, localStorage: { getItem: () => 'fictício' },
+        OfflineChecklist: { usuario: () => 'conta', ler: () => ({ fila: [] }), enviar: fn => fn(), alterar: async () => !falha },
+        AVISO_EDICAO_OFFLINE: 'Sem conexão', checklistSemConexao: () => false, definirConexaoChecklist() {},
         chamadas, itens, tela: 'checklist-section', currentToken: 'fictício', modoVisitante: false,
         churrascoChecklistAtual: { id: 'churrasco', listaDeCompras: itens },
         telaAtiva() { return c.tela; }, renderizarChecklist() {}, aplicarEstiloItemComprado() {}, atualizarChecklistResumo() {}, ehItemParcial: () => false,
@@ -21,7 +24,7 @@ function ambiente(falha = false, status = 200) {
         carregarHistorico() { c.fetch('/api/churrasco'); c.fetch('/api/notificacoes'); }
     });
     vm.runInContext('let historicoDesatualizado = false; let salvamentosChecklistPendentes = 0; let timerRecarregarHistorico = null;', c);
-    for (const nome of ['definirCompradoLocal', 'recarregarHistoricoSeNecessario', 'agendarRecarregarHistorico', 'alternarItemComprado', 'alternarItensComprados', 'alternarTodosItens']) vm.runInContext(funcao(nome), c);
+    for (const nome of ['salvarMarcaChecklist', 'definirCompradoLocal', 'recarregarHistoricoSeNecessario', 'agendarRecarregarHistorico', 'alternarItemComprado', 'alternarItensComprados', 'alternarTodosItens']) vm.runInContext(funcao(nome), c);
     return c;
 }
 test('cinco itens não recarregam durante o checklist; sair atualiza uma vez', async () => {
@@ -42,11 +45,12 @@ test('marcar todos envia um PATCH com todos os IDs e preserva as sobras', async 
     assert.equal(JSON.parse(c.chamadas[0].opcoes.body).ids.length, 5);
     assert.ok(c.itens.every(i => i.comprado && i.quantidadeComprada === i.quantidade && i.quantidadeSobra === .1));
 });
-test('erro de rede reverte todo o lote com aviso em português', async () => {
+test('falha de rede e armazenamento indisponível revertem o lote sem logout', async () => {
     const c = ambiente(true);
     await c.alternarTodosItens();
     assert.ok(c.itens.every(i => !i.comprado && i.quantidadeComprada === 0));
-    assert.ok(c.chamadas.some(x => x.texto === 'Não consegui salvar os itens. Tente marcar de novo.'));
+    assert.ok(c.chamadas.some(x => x.texto === 'Não consegui guardar a marca neste aparelho. Tente de novo com conexão.'));
+    assert.ok(!c.chamadas.some(x => x.logout));
 });
 test('401 encerra sessão; modo visitante não dispara o lote', async () => {
     const c = ambiente(false, 401);

@@ -3,6 +3,9 @@
 // Ordem de exibição; os números são o ordinal de CategoriaItem (C#): bovina, suína, frango, cordeiro.
 const CATEGORIAS_CARNE = [0, 2, 1, 8];
 const CATEGORIA_PETISCO = 3;
+const CATEGORIA_BEBIDA = 5;
+
+const fatorPorcao = g => g.porcao === 0 ? 0.75 : g.porcao === 2 ? 1.25 : 1;
 
 // Bebidas alcoólicas hoje (Business/Enums/Bebida.cs) -- Cerveja Sem Álcool fica de fora de propósito.
 const NOMES_BEBIDA_ALCOOLICA = ['Cerveja', 'Vinho', 'Ice', 'Chopp', 'Beats'];
@@ -77,28 +80,43 @@ function calcularDivisao(churras, nomeados = []) {
     const somaAlcool = somar(itens.filter(ehBebidaAlcoolica));
     const ajudaTotal = nomeados.reduce((soma, g) => soma + (g.ajuda || 0), 0);
 
+    const pagam = nomeados.filter(g => !g.naoPaga && !ehCriancaFora(g, churras));
+    const ponderar = pagam.some(g => fatorPorcao(g) !== 1);
+    const peso = (quantidade, aceita) => pagam.reduce((soma, g) => soma + (aceita(g) ? fatorPorcao(g) - 1 : 0), quantidade);
+    const somaConsumo = ponderar ? somar(itens.filter(i =>
+        (i.categoria === CATEGORIA_PETISCO || i.categoria === CATEGORIA_BEBIDA) && !ehBebidaAlcoolica(i))) : 0;
+    const pesos = {
+        geral: peso(pagantes, () => true),
+        carne: peso(comemCarne, g => !g.naoComeCarne),
+        alcool: peso(bebedores, g => g.tipo !== 2 && !g.naoBebeAlcool)
+    };
+
     const partesDaConta = fator => {
         const valorCarne = somaCarne * fator;
         const valorAlcool = somaAlcool * fator;
-        const resto = valorTotal * fator - valorCarne - valorAlcool;
+        const valorConsumo = somaConsumo * fator;
+        const resto = valorTotal * fator - valorCarne - valorAlcool - valorConsumo;
         const carneSoParaQuemCome = valorCarne > 0 && comemCarne > 0 && vegetarianos > 0;
         const alcoolSoParaQuemBebe = valorAlcool > 0 && bebedores > 0 && bebedores < pagantes;
         const base = pagantes > 0 ? resto / pagantes : 0;
-        const parteCarne = valorCarne / (comemCarne > 0 ? comemCarne : pagantes || 1);
-        const parteAlcool = valorAlcool / (bebedores > 0 ? bebedores : pagantes || 1);
+        const parteCarne = valorCarne / ((ponderar ? (carneSoParaQuemCome ? pesos.carne : pesos.geral) : (comemCarne || pagantes)) || 1);
+        const parteAlcool = valorAlcool / ((ponderar ? (alcoolSoParaQuemBebe ? pesos.alcool : pesos.geral) : (bebedores || pagantes)) || 1);
+        const parteConsumo = valorConsumo / (pesos.geral || 1);
         return {
             carneSoParaQuemCome,
             alcoolSoParaQuemBebe,
-            valorPara: ({ bebe, come }) => base
-                + (come || !carneSoParaQuemCome ? parteCarne : 0)
-                + (bebe || !alcoolSoParaQuemBebe ? parteAlcool : 0)
+            valorPara: ({ bebe, come, porcao }) => {
+                const carne = come || !carneSoParaQuemCome ? parteCarne : 0;
+                const alcool = bebe || !alcoolSoParaQuemBebe ? parteAlcool : 0;
+                return ponderar ? base + fatorPorcao({ porcao }) * (carne + alcool + parteConsumo) : base + carne + alcool;
+            }
         };
     };
 
     const fatorSem = absorvida => valorTotal > 0 ? Math.max(0, valorTotal - ajudaTotal - absorvida) / valorTotal : 1;
     const valorDoGrupo = (partes, g) => g.naoPaga || ehCriancaFora(g, churras)
         ? null
-        : partes.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne });
+        : partes.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne, porcao: g.porcao });
 
     // O que sobra do crédito "sem troco" além da parte da própria pessoa vira ajuda e abate a parte dos outros (que muda a parte dela: ponto fixo).
     const semTroco = nomeados
@@ -123,6 +141,7 @@ function calcularDivisao(churras, nomeados = []) {
 
     const d = {
         pagantes,
+        porcoesAtivas: ponderar,
         bebedores,
         comemCarne,
         vegetarianos,
@@ -177,7 +196,7 @@ function valorDoConvidado(d, g, churras) {
     let motivo = '';
     if (g.naoPaga) motivo = g.motivoNaoPaga ? `não paga · ${g.motivoNaoPaga}` : 'não paga';
     else if (ehCriancaFora(g, churras)) motivo = 'criança · não paga, fora da conta';
-    else valor = d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne });
+    else valor = d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne, porcao: g.porcao });
 
     const excesso = credito - ((valor ?? 0) + ajuda);
     return {

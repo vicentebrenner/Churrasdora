@@ -351,6 +351,23 @@ namespace Churrasdora.Controllers
                     };
 
                 var pix = !string.IsNullOrEmpty(conta.Chave);
+                var individual = conta.Nomeados.Any(c => c.Porcao != PorcaoConvidado.Media && !c.NaoPaga
+                    && (conta.CobrarCriancas || c.Tipo != TipoConvidado.Crianca));
+                var pessoa = nomeado ?? new ConvidadoNomeado
+                {
+                    Tipo = resposta.Tipo, NaoBebeAlcool = resposta.NaoBebeAlcool,
+                    NaoComeCarne = resposta.NaoComeCarne, LevaDetalhes = resposta.LevaDetalhes
+                };
+                if (individual)
+                {
+                    return Ok(new
+                    {
+                        dividir = true, pix, chave = pix ? conta.Chave : null, recebedor = pix ? conta.Recebedor : null,
+                        status = NomeDoPagamento(resposta.PagamentoStatus), valorInformado = resposta.PagamentoValor,
+                        meuValor = DivisaoPorcaoPublica.Calcular(conta, pessoa)
+                    });
+                }
+
                 return Ok(new
                 {
                     dividir = true,

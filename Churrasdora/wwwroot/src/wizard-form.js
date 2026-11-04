@@ -401,7 +401,7 @@ async function verOpcoesOrcamento() {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: assinaturaOrcamento
         });
         if (versao !== versaoOrcamento || token !== currentToken || modoVisitante) return;
-        if (resposta.status === 401) { logout(); return; }
+        if (resposta.status === 401) { logout('Sua sessão expirou. Faça login novamente.', true); return; }
         const dados = await resposta.json().catch(() => ({}));
         if (versao !== versaoOrcamento || token !== currentToken || modoVisitante) return;
         if (!resposta.ok) throw new Error(dados.mensagem || 'Não consegui calcular as opções. Tente de novo.');

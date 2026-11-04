@@ -67,6 +67,7 @@ namespace Churrasdora.Controllers
                 string? motivo = null;
                 var erro = ConvidadoNomeadoValidacao.ValidarNome(dados.Nome, out var nome)
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
+                    ?? ConvidadoNomeadoValidacao.ValidarPorcao(dados.Porcao)
                     ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
                     ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva)
@@ -81,6 +82,7 @@ namespace Churrasdora.Controllers
                     ResultadoId = churrascoId,
                     Nome = nome,
                     Tipo = dados.Tipo,
+                    Porcao = dados.Porcao ?? PorcaoConvidado.Media,
                     NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool),
                     NaoComeCarne = dados.NaoComeCarne,
                     ConfirmouPresenca = dados.ConfirmouPresenca,
@@ -178,6 +180,7 @@ namespace Churrasdora.Controllers
                 string? motivo = null;
                 var erro = ConvidadoNomeadoValidacao.ValidarNome(dados.Nome, out var nome)
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo)
+                    ?? ConvidadoNomeadoValidacao.ValidarPorcao(dados.Porcao)
                     ?? ConvidadoNomeadoValidacao.ValidarMotivo(dados.NaoPaga, dados.MotivoNaoPaga, out motivo)
                     ?? ConvidadoNomeadoValidacao.ValidarValores(dados.JaPagou, dados.ValorPago, dados.Ajuda, out valorPago, out ajuda)
                     ?? ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chaves, out leva)
@@ -186,6 +189,7 @@ namespace Churrasdora.Controllers
 
                 convidado.Nome = nome;
                 convidado.Tipo = dados.Tipo;
+                convidado.Porcao = dados.Porcao ?? convidado.Porcao;
                 convidado.NaoBebeAlcool = NaoBebe(dados.Tipo, dados.NaoBebeAlcool);
                 convidado.NaoComeCarne = dados.NaoComeCarne;
                 convidado.ConfirmouPresenca = dados.ConfirmouPresenca;

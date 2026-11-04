@@ -13,7 +13,7 @@ async function chamarApi(prefixo, caminho, metodo = 'GET', corpo = null) {
         throw new Error('Sem conexão. Tente de novo.');
     }
     if (res.status === 401) {
-        logout('Sua sessão expirou. Faça login novamente.');
+        logout('Sua sessão expirou. Faça login novamente.', true);
         return null;
     }
     const resposta = await res.json().catch(() => null);

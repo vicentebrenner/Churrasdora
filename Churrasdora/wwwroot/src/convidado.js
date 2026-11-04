@@ -531,6 +531,7 @@
     }
 
     function calcularMeuValor(dados) {
+        if (dados.meuValor) return dados.meuValor;
         const c = dados.conta;
         const churras = { convidados: c.convidados, cobrarCriancas: c.cobrarCriancas, listaDeCompras: c.itens };
         const divisao = calcularDivisao(churras, [...c.nomeados, c.eu]);

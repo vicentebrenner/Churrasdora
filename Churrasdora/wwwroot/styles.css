@@ -8362,3 +8362,21 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .checklist-sem-conexao #sino-bell { display: none; }
 
 .checklist-sem-conexao button[data-section]:disabled { opacity: .55; cursor: default; }
+
+.historico-compartilhados { margin-top: 24px; }
+.colaboracao-papeis { margin: 0 0 16px; border: 0; padding: 0; }
+.colaboracao-papeis label { display: flex; align-items: start; gap: 8px; padding: 8px 0; }
+.colaboracao-papeis input:focus-visible, #colaboracao-modal :is(button, input):focus-visible, #colaboracao-confirmar-modal button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.colaboracao-link, .colaboracao-linha, .colaboracao-contexto { display: grid; gap: 8px; margin-block: 12px; overflow-wrap: anywhere; }
+.colaboracao-link input { width: 100%; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container); padding: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
+.colaboracao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.colaboracao-contexto { background: var(--md-sys-color-surface-container); padding: 12px; border-radius: 12px; }
+.colaboracao-contexto p, .colaboracao-linha p { margin: 0; }
+.colaboracao-contexto button, .colaboracao-linha button { justify-self: start; }
+.checklist-sem-conexao .colaboracao-contexto button { display: none; }
+
+.checklist-ajudante :is(.abas-churrasco, .item-row-acoes, .legenda-acoes-item, [onclick="abrirExportacaoChecklist()"]) { display: none; }
+
+.colaboracao-link[hidden] { display: none; }
+
+.checklist-ajudante .checklist-dica-edicao { display: none; }

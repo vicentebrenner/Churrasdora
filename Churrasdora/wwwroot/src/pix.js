@@ -11,6 +11,7 @@ async function carregarPixPadrao() {
 
 // A chave Pix de cada churrasco é escolhida na Divisão; a padrão da conta só entra se a pessoa responder "sim".
 function chaveEfetivaDoChurrasco(churras) {
+    if (churras.meuPapel && churras.meuPapel !== 'dono') return null;
     const r = churras.chavePix ? normalizarChavePix(churras.chavePix) : null;
     return r?.chave ? { chave: r.chave, tipo: r.tipo } : null;
 }

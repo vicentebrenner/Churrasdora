@@ -16,6 +16,7 @@ async function chamarApi(prefixo, caminho, metodo = 'GET', corpo = null) {
         logout('Sua sessão expirou. Faça login novamente.', true);
         return null;
     }
+    if (res.status === 403) throw new Error('Você não tem permissão para isso neste churrasco.');
     const resposta = await res.json().catch(() => null);
     if (!res.ok) throw new Error(resposta?.mensagem || 'Não consegui concluir. Tente de novo.');
     return resposta;

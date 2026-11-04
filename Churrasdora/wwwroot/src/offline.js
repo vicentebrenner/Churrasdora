@@ -15,7 +15,7 @@ const OfflineChecklist = (() => {
     }
 
     function novo(dono) {
-        return { dono, historico: [], listas: [], fila: [], ordem: 0 };
+        return { dono, historico: [], compartilhados: [], listas: [], fila: [], ordem: 0 };
     }
 
     function ler(dono, agora = Date.now()) {
@@ -94,27 +94,36 @@ const OfflineChecklist = (() => {
     }
 
     function resumo(c) {
-        const { id, nomeEvento, dataEvento, horarioEvento, duracaoHoras, valorTotal, totalCarneKg, convidados } = c;
-        return { id, nomeEvento, dataEvento, horarioEvento, duracaoHoras, valorTotal, totalCarneKg, convidados };
+        const { id, nomeEvento, dataEvento, horarioEvento, duracaoHoras, valorTotal, totalCarneKg, convidados, localEvento, meuPapel, donoPrimeiroNome } = c;
+        return { id, nomeEvento, dataEvento, horarioEvento, duracaoHoras, valorTotal, totalCarneKg, convidados, localEvento, meuPapel, donoPrimeiroNome };
     }
 
     function guardarLista(dono, churrasco) {
         if (!Array.isArray(churrasco?.listaDeCompras)) return Promise.resolve(false);
-        const lista = { ...resumo(churrasco), listaDeCompras: churrasco.listaDeCompras };
+        const compartilhado = churrasco.meuPapel === 'ajudante' || churrasco.meuPapel === 'editor';
+        const listaDeCompras = compartilhado ? churrasco.listaDeCompras.map(i => {
+            const { id, nome, categoria, quantidade, unidadeMedida, valorAproximado, comprado, quantidadeComprada, avulso } = i;
+            return { id, nome, categoria, quantidade, unidadeMedida, valorAproximado, comprado, quantidadeComprada, avulso };
+        }) : churrasco.listaDeCompras;
+        const lista = { ...resumo(churrasco), listaDeCompras };
         return alterar(dono, dados => ({
             ...dados, listas: [lista, ...dados.listas.filter(c => c.id !== lista.id)].slice(0, LIMITE_LISTAS)
         }));
     }
 
+    function remover(dados, id) {
+        return { ...dados, listas: dados.listas.filter(c => c.id !== id), historico: dados.historico.filter(c => c.id !== id),
+            compartilhados: (dados.compartilhados || []).filter(c => c.id !== id), fila: dados.fila.filter(m => m.churrascoId !== id) };
+    }
+
     function confirmar(dados, enviadas, desapareceu) {
         const ordens = new Set(enviadas.map(m => m.ordem));
         const churrascoId = enviadas[0].churrascoId;
+        if (desapareceu) return remover(dados, churrascoId);
         return {
             ...dados,
             fila: dados.fila.filter(m => !ordens.has(m.ordem)),
-            historico: desapareceu ? dados.historico.filter(c => c.id !== churrascoId) : dados.historico,
-            listas: desapareceu ? dados.listas.filter(c => c.id !== churrascoId)
-                : dados.listas.map(c => c.id === churrascoId ? aplicarMarcas(c, enviadas) : c)
+            listas: dados.listas.map(c => c.id === churrascoId ? aplicarMarcas(c, enviadas) : c)
         };
     }
 
@@ -144,6 +153,6 @@ const OfflineChecklist = (() => {
 
     return {
         CHAVE, usuario, novo, ler, coalescer, lote, copiar, aplicarMarcas, alterar, encerrar, resumo,
-        guardarLista, confirmar, configurarWorker, enviar, disponivel
+        guardarLista, confirmar, remover, configurarWorker, enviar, disponivel
     };
 })();

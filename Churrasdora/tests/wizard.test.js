@@ -8,8 +8,8 @@ const vm = require('vm');
 const contexto = { console };
 vm.createContext(contexto);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard.js'), 'utf8'), contexto);
-const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada } =
-    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada })', contexto);
+const { PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, valorDoControleRestrito, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada } =
+    vm.runInContext('({ PASSOS_DO_WIZARD, textoDoPasso, validarPasso, restricoesNormalizadas, restricoesIniciais, textoValorRestricao, valorDoControleRestrito, listaEmTexto, resumoDoWizard, dicaDaRestricao, iconeDoCombo, passoParaEntrada })', contexto);
 
 const puro = x => JSON.parse(JSON.stringify(x));
 const NINGUEM = { sim: false, homens: 0, mulheres: 0 };
@@ -397,4 +397,14 @@ test('resposta em voo não restaura opções depois de mudar os dados', async ()
     await pendente;
     assert.equal(obter('orcamento-status').textContent, 'Os dados mudaram. Veja as opções de novo.');
     assert.equal(obter('orcamento-opcoes').innerHTML, '');
+});
+
+test('valorDoControleRestrito: lembra a escolha quando o grupo encolhe e volta', () => {
+    assert.equal(valorDoControleRestrito(2, 12), 2);
+    assert.equal(valorDoControleRestrito(2, 0), 0);
+    assert.equal(valorDoControleRestrito(2, 1), 1);
+    assert.equal(valorDoControleRestrito(2, 14), 2);
+    assert.equal(valorDoControleRestrito(undefined, 5), 0);
+    assert.equal(valorDoControleRestrito(-3, 5), 0);
+    assert.equal(valorDoControleRestrito('4', 9), 4);
 });

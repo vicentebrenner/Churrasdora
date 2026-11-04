@@ -3406,7 +3406,7 @@ body.light-theme .recent-empty-state {
 
 .toast-container {
     position: fixed;
-    top: 24px;
+    top: calc(var(--topbar-h, 72px) + env(safe-area-inset-top, 0px) + 12px);
     right: 24px;
     z-index: 9999;
     display: flex;
@@ -3418,7 +3418,7 @@ body.light-theme .recent-empty-state {
 @media (max-width: 600px) {
     .toast-container {
         top: auto;
-        bottom: calc(24px + env(safe-area-inset-bottom));
+        bottom: calc(var(--tabbar-altura, 64px) + env(safe-area-inset-bottom, 0px) + 16px);
         left: 24px;
         right: 24px;
     }

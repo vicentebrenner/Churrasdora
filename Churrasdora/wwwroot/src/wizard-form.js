@@ -61,7 +61,7 @@ function atualizarRestricoesDoWizard() {
             const range = porIdDoWizard(`wz-${prefixo}-${grupo}`);
             range.closest('.wizard-controle').hidden = totais[grupo] === 0;
             range.max = totais[grupo];
-            if (Number(range.value) > totais[grupo]) range.value = totais[grupo];
+            range.value = valorDoControleRestrito(range.dataset.escolhido ?? range.value, totais[grupo]);
             atualizarValorDoControle(range);
         });
     });
@@ -283,7 +283,7 @@ function definirRespostaDoWizard(prefixo, sim) {
 function zerarRestricoesDoWizard() {
     definirRespostaDoWizard('alcool', false);
     definirRespostaDoWizard('carne', false);
-    document.querySelectorAll('#churrasco-form .wizard-controle input[type="range"]').forEach(range => { range.value = 0; });
+    document.querySelectorAll('#churrasco-form .wizard-controle input[type="range"]').forEach(range => { range.value = 0; delete range.dataset.escolhido; });
     atualizarRestricoesDoWizard();
 }
 
@@ -303,8 +303,8 @@ function prepararWizardParaEdicao(convidados) {
     definirRespostaDoWizard('alcool', iniciais.naoBebe.sim);
     definirRespostaDoWizard('carne', iniciais.semCarne.sim);
     atualizarRestricoesDoWizard();
-    GRUPOS_DA_RESTRICAO.alcool.forEach(grupo => { porIdDoWizard(`wz-alcool-${grupo}`).value = iniciais.naoBebe[grupo]; });
-    GRUPOS_DA_RESTRICAO.carne.forEach(grupo => { porIdDoWizard(`wz-carne-${grupo}`).value = iniciais.semCarne[grupo]; });
+    GRUPOS_DA_RESTRICAO.alcool.forEach(grupo => { const r = porIdDoWizard(`wz-alcool-${grupo}`); r.value = iniciais.naoBebe[grupo]; r.dataset.escolhido = r.value; });
+    GRUPOS_DA_RESTRICAO.carne.forEach(grupo => { const r = porIdDoWizard(`wz-carne-${grupo}`); r.value = iniciais.semCarne[grupo]; r.dataset.escolhido = r.value; });
     atualizarRestricoesDoWizard();
     passoMaisAlto = ULTIMO_PASSO;
     mostrarPasso(2, { historico: 'replace' });
@@ -323,6 +323,7 @@ function ligarEventosDoWizard() {
         const alvo = evento.target;
         if (GRUPO_CONVIDADOS.includes(alvo.id)) atualizarRestricoesDoWizard();
         if (alvo.matches('.wizard-controle input[type="range"]')) {
+            alvo.dataset.escolhido = alvo.value;
             atualizarValorDoControle(alvo);
             limparErroDaRestricao(alvo);
         }

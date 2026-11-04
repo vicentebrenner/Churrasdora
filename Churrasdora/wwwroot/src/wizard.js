@@ -123,6 +123,11 @@ function textoValorRestricao(valor, total) {
     return `${valor} de ${total}`;
 }
 
+function valorDoControleRestrito(escolhido, total) {
+    const limite = Math.max(0, Number(total) || 0);
+    return Math.min(Math.max(0, Number(escolhido) || 0), limite);
+}
+
 function lerOrcamentoPorPessoa(texto) {
     const valor = String(texto ?? '').trim();
     if (!valor) return null;

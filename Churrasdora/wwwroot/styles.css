@@ -8323,6 +8323,7 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .modo-visitante .top-nav, .modo-visitante #bottom-tabbar, .modo-visitante .avatar-btn, .modo-visitante #sino-bell,
 .modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #ajuste-historico-bloco,
 .modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }
+.modo-visitante .top-bar-right { grid-column: 3; justify-self: end; margin-left: auto; }
 .modo-visitante .main-content { padding-bottom: 24px; }
 .modo-visitante .wizard-nav { bottom: 0; }
 .modo-visitante #previa-section p { line-height: 1.6; }

@@ -8316,7 +8316,18 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 #ajuste-historico-texto { line-height: 1.6; margin-bottom: 0; }
 
 #visitante-entrar { display: none; }
-#btn-calcular-visitante { width: 100%; margin-bottom: 20px; white-space: normal; min-height: 48px; }
+#btn-calcular-visitante {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--md-sys-color-primary);
+    color: var(--md-sys-color-primary);
+    font-weight: 600;
+}
+#btn-calcular-visitante:hover { background: var(--md-sys-color-primary-container); }
+#btn-calcular-visitante .material-symbols-outlined { font-size: 20px; }
 .auth-rascunho-contexto { line-height: 1.5; overflow-wrap: anywhere; }
 .auth-rascunho-contexto[hidden] { display: none; }
 .modo-visitante #visitante-entrar { display: inline-flex; min-height: 44px; }

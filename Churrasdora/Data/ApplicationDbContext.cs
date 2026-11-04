@@ -11,6 +11,8 @@ namespace Churrasdora.Data
         }
 
         public DbSet<Resultado> Resultados { get; set; }
+        public DbSet<ColaboradorChurrasco> ColaboradoresChurrasco { get; set; }
+        public DbSet<ConviteColaboracao> ConvitesColaboracao { get; set; }
         public DbSet<ItemCompra> ItensCompra { get; set; }
         public DbSet<Configuracao> Configuracoes { get; set; }
         public DbSet<Convidados> Convidados { get; set; }
@@ -31,6 +33,17 @@ namespace Churrasdora.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            var colaboradores = builder.Entity<ColaboradorChurrasco>();
+            colaboradores.HasOne<Resultado>().WithMany().HasForeignKey(c => c.ResultadoId).OnDelete(DeleteBehavior.Cascade);
+            colaboradores.HasOne<Usuario>().WithMany().HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            colaboradores.HasIndex(c => new { c.ResultadoId, c.UsuarioId }).IsUnique();
+
+            var convitesColaboracao = builder.Entity<ConviteColaboracao>();
+            convitesColaboracao.HasOne<Resultado>().WithMany().HasForeignKey(c => c.ResultadoId).OnDelete(DeleteBehavior.Cascade);
+            convitesColaboracao.HasOne<Usuario>().WithMany().HasForeignKey(c => c.UsadoPor).OnDelete(DeleteBehavior.Cascade);
+            convitesColaboracao.HasIndex(c => c.TokenHash).IsUnique();
+            convitesColaboracao.Property(c => c.TokenHash).HasMaxLength(64);
 
             builder.Entity<FeedbackHistorico>()
                 .HasOne(h => h.Feedback)

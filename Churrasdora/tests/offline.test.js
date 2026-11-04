@@ -74,3 +74,28 @@ test('401 reserva só a fila por 30 dias para o mesmo ID, troca e logout limpam'
     await offline.encerrar('conta-2', false);
     assert.equal(localStorage.getItem(offline.CHAVE), null);
 });
+
+test('cópia compartilhada conserva o papel e omite dados de acerto', async () => {
+    const { offline } = ambiente();
+    await offline.guardarLista('conta-1', {
+        id: 'A', meuPapel: 'editor', donoPrimeiroNome: 'Ana', chavePix: 'privada',
+        listaDeCompras: [{ id: '1', nome: 'Pão', quantidade: 3, quantidadeSobra: 2, faltou: false }]
+    });
+    const lista = offline.copiar(offline.ler('conta-1'), 'A');
+    assert.equal(lista.meuPapel, 'editor');
+    assert.equal(lista.donoPrimeiroNome, 'Ana');
+    assert.equal(lista.chavePix, undefined);
+    assert.equal(lista.listaDeCompras[0].quantidadeSobra, undefined);
+    assert.equal(lista.listaDeCompras[0].quantidade, 3);
+});
+
+test('perder acesso retira a cópia e todas as marcas do mesmo churrasco', () => {
+    const { offline } = ambiente();
+    const d = { ...offline.novo('conta-1'), compartilhados: [{ id: 'A' }, { id: 'B' }], listas: [{ id: 'A' }, { id: 'B' }] };
+    const a = offline.coalescer(d, 'A', ['1', '2'], true, Date.now());
+    const b = offline.coalescer(a, 'B', ['3'], false, Date.now());
+    const atual = offline.confirmar(b, b.fila.slice(0, 1), true);
+    assert.deepEqual(puro(atual.listas.map(c => c.id)), ['B']);
+    assert.deepEqual(puro(atual.compartilhados.map(c => c.id)), ['B']);
+    assert.deepEqual(puro(atual.fila.map(m => m.id)), ['3']);
+});

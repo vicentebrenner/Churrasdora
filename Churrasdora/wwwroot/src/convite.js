@@ -561,7 +561,8 @@ function ocultarLinkNaExportacao() {
 // Ao abrir a exportação do evento: se o link já existe, a linha vem incluída; senão a caixa começa desmarcada.
 async function prepararLinkNaExportacao(churras) {
     const caixa = document.getElementById('export-incluir-link');
-    document.querySelector('.export-convite').hidden = false;
+    document.querySelector('.export-convite').hidden = !Colaboracao.podeGerenciar(churras);
+    if (!Colaboracao.podeGerenciar(churras)) { caixa.checked = false; churrascoDaExportacao = null; return; }
     churrascoDaExportacao = churras;
     caixa.checked = false;
     try {
@@ -577,5 +578,5 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !currentToken) return;
     if (typeof telaAtiva !== 'function' || !['convidados-section', 'divisao-section'].includes(telaAtiva())) return;
     const churras = churrascoDaTela(telaAtiva());
-    if (churras) carregarConvite(churras.id).then(() => atualizarTelasDoConvite(churras.id)).catch(() => {});
+    if (Colaboracao.podeGerenciar(churras)) carregarConvite(churras.id).then(() => atualizarTelasDoConvite(churras.id)).catch(() => {});
 });

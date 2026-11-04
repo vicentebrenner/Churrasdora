@@ -24,6 +24,8 @@ namespace Churrasdora.Controllers
     public class ChurrascoController : ControllerBase
     {
         private readonly ICalculadoraService _calculadora;
+        private readonly ApplicationDbContext _db;
+        private readonly AcessoChurrascoService _acesso;
         private readonly ClimaService _clima;
         private readonly IResultadoRepository _resultadoRepository;
         private readonly IConvidadoNomeadoRepository _convidadoRepository;
@@ -33,9 +35,11 @@ namespace Churrasdora.Controllers
         private readonly UserManager<Usuario> _userManager;
         private readonly ILogger<ChurrascoController> _logger;
 
-        public ChurrascoController(ICalculadoraService calculadora, ClimaService clima, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IConviteRepository conviteRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger)
+        public ChurrascoController(ICalculadoraService calculadora, ClimaService clima, IResultadoRepository resultadoRepository, IConvidadoNomeadoRepository convidadoRepository, IConviteRepository conviteRepository, IDicaRepository dicaRepository, INotificacaoRepository notificacaoRepository, UserManager<Usuario> userManager, ILogger<ChurrascoController> logger, ApplicationDbContext db, AcessoChurrascoService acesso)
         {
             _calculadora = calculadora;
+            _db = db;
+            _acesso = acesso;
             _clima = clima;
             _resultadoRepository = resultadoRepository;
             _convidadoRepository = convidadoRepository;
@@ -230,12 +234,22 @@ namespace Churrasdora.Controllers
             }
         }
 
+        private async Task<object> DadosDoChurrasco(Resultado resultado)
+        {
+            var acesso = _acesso.Atual!;
+            var nome = acesso.Papel == AcessoChurrasco.Dono ? null : await _db.Users.AsNoTracking()
+                .Where(u => u.Id == acesso.DonoId).Select(u => u.Nome).SingleOrDefaultAsync();
+            return ChurrascoColaboracaoDto.De(resultado, acesso.Papel,
+                acesso.Papel == AcessoChurrasco.Dono ? null : ChurrascoColaboracaoDto.PrimeiroNome(nome));
+        }
+
         [HttpGet("{id}")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Ajudante)]
         public async Task<ActionResult<Resultado>> ObterChurrasco(Guid id)
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var resultado = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
 
@@ -244,7 +258,7 @@ namespace Churrasdora.Controllers
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
                 }
 
-                return Ok(resultado);
+                return Ok(await DadosDoChurrasco(resultado));
             }
             catch (Exception ex)
             {
@@ -254,6 +268,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPut("{id}")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor)]
         [RequestSizeLimit(65536)]
         public async Task<ActionResult<Resultado>> AtualizarChurrasco(Guid id, [FromBody] RequisicaoChurrasco request)
         {
@@ -264,30 +279,33 @@ namespace Churrasdora.Controllers
 
                 request.Convidados?.SincronizarTotais();
 
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-                var churrascoExistente = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
-
-                if (churrascoExistente == null)
-                {
-                    return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
-                }
-
+                var usuario = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 var (temperatura, climaFalhou) = await TemperaturaPrevista(request);
                 var ajusteCalor = CalculadoraService.AjusteBebidaPorCalor(temperatura);
-                if (climaFalhou && churrascoExistente.TemperaturaNoCalculo.HasValue)
+                AcessoAoChurrasco? acesso = null;
+                var resultadoAtualizado = await _resultadoRepository.ExecutarEmTransacaoAsync<Resultado?>(async () =>
                 {
-                    temperatura = churrascoExistente.TemperaturaNoCalculo;
-                    ajusteCalor = churrascoExistente.AjusteCalorPercentual;
-                }
+                    await _acesso.BloquearEdicaoAsync(id);
+                    acesso = await _acesso.ObterAcessoAsync(id, usuario);
+                    if (acesso == null || !AcessoChurrascoRegras.Permite(acesso.Papel, AcessoChurrasco.Editor)) return null;
+                    var churrascoExistente = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, acesso.DonoId);
+                    if (churrascoExistente == null) { acesso = null; return null; }
 
-                var ajusteHistorico = request.Configuracao.UsarHistorico ? await _resultadoRepository.ObterAjusteHistoricoAsync(userId!, id) : null;
-                var resultadoAtualizado = await _resultadoRepository.ExecutarEmTransacaoAsync(async () =>
-                {
+                    if (climaFalhou && churrascoExistente.TemperaturaNoCalculo.HasValue)
+                    {
+                        temperatura = churrascoExistente.TemperaturaNoCalculo;
+                        ajusteCalor = churrascoExistente.AjusteCalorPercentual;
+                    }
+                    var ajusteHistorico = request.Configuracao.UsarHistorico
+                        ? await _resultadoRepository.ObterAjusteHistoricoAsync(acesso.DonoId, id) : null;
+
                     var itensAnteriores = ChecklistEdicao.Capturar(churrascoExistente.ListaDeCompras.Where(i => !i.Avulso));
                     var avulsos = churrascoExistente.ListaDeCompras.Where(i => i.Avulso).Select(CopiarAvulso).ToList();
                     var convidadosAnteriores = await _convidadoRepository.ListarSemRastreioAsync(id);
                     var respostasAnteriores = await _conviteRepository.ListarTodosSemRastreioAsync(id);
+
+                    var colaboradores = await _db.ColaboradoresChurrasco.AsNoTracking().Where(c => c.ResultadoId == id).ToListAsync();
+                    var convites = await _db.ConvitesColaboracao.AsNoTracking().Where(c => c.ResultadoId == id).ToListAsync();
 
                     await _resultadoRepository.RemoverResultadoAsync(churrascoExistente);
 
@@ -301,7 +319,7 @@ namespace Churrasdora.Controllers
                         novoResultado.ListaDeCompras.Add(avulso);
                     }
 
-                    novoResultado.UsuarioId = userId;
+                    novoResultado.UsuarioId = acesso.DonoId;
                     novoResultado.Configuracao = request.Configuracao;
                     novoResultado.Convidados = request.Convidados;
                     novoResultado.LocalEvento = request.LocalEvento;
@@ -338,12 +356,17 @@ namespace Churrasdora.Controllers
                     await _resultadoRepository.AdicionarResultadoAsync(novoResultado);
                     await RestaurarConvidadosNomeados(convidadosAnteriores, novoResultado);
                     if (respostasAnteriores.Count > 0) await _conviteRepository.AdicionarAsync(respostasAnteriores);
+                    _db.ColaboradoresChurrasco.AddRange(colaboradores);
+                    _db.ConvitesColaboracao.AddRange(convites);
+                    await _db.SaveChangesAsync();
                     return novoResultado;
                 });
-                await LimparLembretes(userId, id);
-                await AvisarChurrasco(userId, "Churrasco atualizado", resultadoAtualizado.NomeEvento, resultadoAtualizado.HorarioEvento, id);
+                if (resultadoAtualizado == null) return AcessoChurrascoService.Negar(acesso);
+                _acesso.Atual = acesso;
+                await LimparLembretes(acesso!.DonoId, id);
+                await AvisarChurrasco(acesso.DonoId, "Churrasco atualizado", resultadoAtualizado.NomeEvento, resultadoAtualizado.HorarioEvento, id);
 
-                return Ok(resultadoAtualizado);
+                return Ok(await DadosDoChurrasco(resultadoAtualizado));
             }
             catch (Exception ex)
             {
@@ -356,12 +379,13 @@ namespace Churrasdora.Controllers
         public record ItensCompradosRequest(bool Comprado, List<Guid>? Ids);
 
         [HttpPatch("{id}/itens/comprado")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Ajudante)]
         public async Task<IActionResult> AtualizarItensComprados(Guid id, [FromBody] ItensCompradosRequest request)
         {
             if (request.Ids == null || request.Ids.Count > 500)
                 return BadRequest(new { mensagem = "Informe até 500 itens para marcar de uma vez." });
             var (existe, atualizados) = await _resultadoRepository.AtualizarItensCompradosAsync(
-                id, User.FindFirstValue(ClaimTypes.NameIdentifier)!, request.Comprado, request.Ids.Distinct().ToArray());
+                id, AcessoChurrascoService.DonoAutorizado(HttpContext)!, request.Comprado, request.Ids.Distinct().ToArray());
             if (!existe) return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
             return Ok(new { atualizados, ignorados = request.Ids.Count - atualizados });
         }
@@ -370,22 +394,29 @@ namespace Churrasdora.Controllers
         public async Task<IActionResult> ObterAjusteHistorico([FromQuery] Guid? excluirId = null) =>
             Ok(await _resultadoRepository.ObterAjusteHistoricoAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, excluirId));
 
+        [HttpGet("{id:guid}/ajuste-historico")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor)]
+        public async Task<IActionResult> ObterAjusteHistoricoDoChurrasco(Guid id) =>
+            Ok(await _resultadoRepository.ObterAjusteHistoricoAsync(AcessoChurrascoService.DonoAutorizado(HttpContext), id));
+
         [HttpPatch("item/{itemId}/como-foi")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "itemId", item: true)]
         public async Task<IActionResult> AtualizarComoFoi(Guid itemId, [FromBody] ComoFoiRequest request)
         {
             var (existe, erro) = await _resultadoRepository.AtualizarComoFoiAsync(
-                itemId, User.FindFirstValue(ClaimTypes.NameIdentifier)!, request.Sobra, request.Faltou);
+                itemId, AcessoChurrascoService.DonoAutorizado(HttpContext)!, request.Sobra, request.Faltou);
             if (!existe) return NotFound(new { mensagem = "Item não encontrado ou não pertence a você." });
             if (erro != null) return BadRequest(new { mensagem = erro });
             return Ok(new { mensagem = "Resposta salva." });
         }
 
         [HttpPatch("item/{itemId}/comprado")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Ajudante, "itemId", item: true)]
         public async Task<IActionResult> AlternarItemComprado(Guid itemId, [FromBody] AlternarCompradoRequest request)
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var atualizado = await _resultadoRepository.AtualizarItemCompradoAsync(itemId, userId, request.Comprado);
 
@@ -404,6 +435,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPatch("item/{itemId}/preco")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "itemId", item: true)]
         public async Task<IActionResult> AjustarPrecoItem(Guid itemId, [FromBody] AjustarPrecoRequest request)
         {
             try
@@ -413,7 +445,7 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = "O preço não pode ser negativo." });
                 }
 
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var atualizado = await _resultadoRepository.AjustarPrecoItemAsync(itemId, userId, request.NovoValor);
 
@@ -432,11 +464,12 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPatch("item/{itemId}/quantidade")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "itemId", item: true)]
         public async Task<IActionResult> AjustarQuantidadeItem(Guid itemId, [FromBody] AjustarQuantidadeRequest request)
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var (item, erro) = await _resultadoRepository.AjustarQuantidadeItemAsync(itemId, userId, request.Quantidade);
 
@@ -460,11 +493,12 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPatch("item/{itemId}/redefinir")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "itemId", item: true)]
         public async Task<IActionResult> RedefinirItem(Guid itemId)
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var (item, erro) = await _resultadoRepository.RedefinirItemAsync(itemId, userId);
 
@@ -488,6 +522,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPatch("{id}/carne/{categoria}")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor)]
         public async Task<ActionResult<Resultado>> AjustarPesoCarneCategoria(Guid id, CategoriaItem categoria, [FromBody] AjustarPesoRequest request)
         {
             try
@@ -502,7 +537,7 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = "Informe uma quantidade entre 0,1 kg e 1.000 kg." });
                 }
 
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var ajustado = await _resultadoRepository.AjustarPesoCategoriaAsync(id, userId, categoria, request.PesoKg);
 
@@ -512,7 +547,7 @@ namespace Churrasdora.Controllers
                 }
 
                 var atualizado = await _resultadoRepository.ObterResultadoComDetalhesAsync(id, userId);
-                return Ok(atualizado);
+                return Ok(atualizado == null ? null : await DadosDoChurrasco(atualizado));
             }
             catch (Exception ex)
             {
@@ -540,6 +575,7 @@ namespace Churrasdora.Controllers
         };
 
         [HttpPost("{id}/avulsos")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor)]
         public async Task<IActionResult> AdicionarItemAvulso(Guid id, [FromBody] ItemAvulsoRequest request)
         {
             try
@@ -560,7 +596,7 @@ namespace Churrasdora.Controllers
                     return BadRequest(new { mensagem = "Informe um valor entre R$ 0,01 e R$ 100.000,00." });
                 }
 
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
                 var (item, erro) = await _resultadoRepository.AdicionarItemAvulsoAsync(id, userId, nome, valor);
                 if (erro != null)
                 {
@@ -581,11 +617,12 @@ namespace Churrasdora.Controllers
         }
 
         [HttpDelete("item/{itemId}")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "itemId", item: true)]
         public async Task<IActionResult> RemoverItemCompra(Guid itemId)
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
                 var removido = await _resultadoRepository.RemoverItemCompraAsync(itemId, userId);
 
@@ -604,6 +641,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpDelete("{id}")]
+        [ExigirAcessoChurrasco(AcessoChurrasco.Dono)]
         public async Task<IActionResult> DeletarChurrasco(Guid id)
         {
             try

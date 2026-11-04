@@ -60,6 +60,10 @@ namespace Churrasdora.Business.Models
 
         public double ValorTotal => ListaDeCompras?.Sum(item => item.ValorAproximado) ?? 0;
 
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MeuPapel { get; set; }
+
         public string? UsuarioId { get; set; }
         [JsonIgnore]
         public Usuario? Usuario { get; set; }

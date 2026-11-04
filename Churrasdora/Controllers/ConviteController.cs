@@ -15,6 +15,7 @@ namespace Churrasdora.Controllers
     [ApiController]
     [Route("api/churrasco/{churrascoId:guid}/convite")]
     [Authorize]
+    [ExigirAcessoChurrasco(AcessoChurrasco.Dono, "churrascoId")]
     public class ConviteController : ControllerBase
     {
         private const string NaoEncontrado = "Churrasco não encontrado ou não pertence a você.";

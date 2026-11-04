@@ -25,6 +25,7 @@ const API_URL = '/api';
         if (!timer) timer = setTimeout(() => aviso()?.classList.add('visivel'), ATRASO_MS);
         return fetchOriginal(entrada, opcoes).then(res => {
             if (autentica && token === currentToken && res.status === 401) logout('Sua sessão expirou. Faça login novamente.', true);
+            if (autentica && token === currentToken && (res.status === 403 || res.status === 404)) verificarAcessoCompartilhado(url, res.status);
             return res;
         }).finally(() => {
             pendentes--;
@@ -165,6 +166,8 @@ window.addEventListener('churras-app-ativo', () => {
 });
 
 const FECHAR_MODAL_POR_ID = {
+    'colaboracao-modal': fecharColaboracao,
+    'colaboracao-confirmar-modal': fecharConfirmacaoColaboracao,
     'modal-orcamento': () => fecharModalOrcamento(),
     'ajustar-preco-modal': () => fecharAjustarPreco(),
     'export-modal': () => fecharExportacao(),
@@ -466,7 +469,8 @@ function mostrarEntradaDoHistorico(estado) {
         const atual = churrascoDaTela(secao);
         const listaDeOutroChurrasco = secao === 'divisao-section' && churrascoConvidadosAtual?.id !== estado.churrascoId;
         if (!atual || atual.id !== estado.churrascoId || listaDeOutroChurrasco) {
-            const churras = churrascosCarregados.find(c => c.id === estado.churrascoId);
+            const churras = churrascoPorId(estado.churrascoId);
+            if (Colaboracao.compartilhado(churras) && !churras.listaDeCompras) { abrirCompartilhado(churras.id); return; }
             if (!churras) {
                 secao = 'history-section';
             } else {
@@ -750,6 +754,7 @@ function htmlCartaoHistorico(churras) {
                     </button>
                 </div>
                 <div class="history-menu" id="history-menu-${churras.id}" hidden>
+                    <button type="button" class="history-menu-item" onclick="abrirColaboracao('${escapeAttr(churras.id)}')">Convidar ajudantes</button>
                     <button type="button" class="history-menu-item divisao-btn" onclick="abrirDoHistorico(abrirDivisao, '${churras.id}')">
                         <span class="material-symbols-outlined" aria-hidden="true">payments</span>Divisão
                     </button>
@@ -865,14 +870,18 @@ async function carregarHistorico() {
         carregarNotificacoes();
 
         renderizarHistorico();
+        await carregarCompartilhados();
 
-        return true;
+        return token === currentToken;
 
     } catch (err) {
         if (token !== currentToken) return false;
         if (err instanceof TypeError || navigator.onLine === false) {
             definirConexaoChecklist(true);
-            churrascosCarregados = OfflineChecklist.ler(dono).historico;
+            const dadosOffline = OfflineChecklist.ler(dono);
+            churrascosCarregados = dadosOffline.historico;
+            churrascosCompartilhados = dadosOffline.compartilhados || [];
+            renderizarCompartilhados();
             atualizarDashboardHome(churrascosCarregados);
             renderizarHistorico();
             reagendarSincronizacaoChecklist();
@@ -882,6 +891,322 @@ async function carregarHistorico() {
         atualizarDashboardHome([]);
         return true;
     }
+}
+
+let churrascosCompartilhados = [];
+const detalhesCompartilhados = new Map();
+const acessosEmVerificacao = new Set();
+let modalColaboracaoId = null;
+let acaoColaboracao = null;
+let aceitandoColaboracao = false;
+
+function churrascoPorId(id) {
+    return churrascosCarregados.find(c => c.id === id)
+        || detalhesCompartilhados.get(id)
+        || churrascosCompartilhados.find(c => c.id === id);
+}
+
+function conviteColaboracaoGuardado() {
+    try { return sessionStorage.getItem(Colaboracao.CHAVE); } catch { return null; }
+}
+
+function mostrarContextoColaboracao() {
+    document.getElementById('auth-contexto-colaboracao').hidden = !conviteColaboracaoGuardado();
+}
+
+async function aceitarColaboracaoGuardada() {
+    const convite = conviteColaboracaoGuardado();
+    if (!convite || !currentToken || modoVisitante || aceitandoColaboracao) return;
+    const token = currentToken;
+    aceitandoColaboracao = true;
+    try {
+        const res = await fetch(API_URL + '/colaboracao/aceitar', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: convite })
+        });
+        if (token !== currentToken || res.status === 401) return;
+        const dados = await res.json().catch(() => null);
+        if (conviteColaboracaoGuardado() === convite) sessionStorage.removeItem(Colaboracao.CHAVE);
+        mostrarContextoColaboracao();
+        if (!res.ok) {
+            showToast(dados?.mensagem || 'Não consegui aceitar o convite. Tente novamente.', 'error');
+            return;
+        }
+        showToast('Você entrou na colaboração.');
+        await carregarCompartilhados();
+        await abrirCompartilhado(dados.id);
+    } catch {
+        showToast('Sem conexão para aceitar o convite. Tente novamente ao voltar.', 'error');
+    } finally {
+        aceitandoColaboracao = false;
+    }
+}
+
+window.addEventListener('online', aceitarColaboracaoGuardada);
+window.addEventListener('convite-colaboracao-capturado', () => {
+    mostrarContextoColaboracao();
+    if (modoVisitante) mostrarAuthVisitante(false);
+    aceitarColaboracaoGuardada();
+});
+
+function renderizarCompartilhados() {
+    const secao = document.getElementById('historico-compartilhados');
+    secao.hidden = churrascosCompartilhados.length === 0;
+    document.getElementById('historico-compartilhados-lista').innerHTML = churrascosCompartilhados.map(c => {
+        const dia = formatarDataEvento(c.dataEvento)?.toLocaleDateString('pt-BR') || 'Data a definir';
+        return `<div class="history-item"><div class="history-info"><h4>${escapeHtml(c.nomeEvento)}</h4>
+            <p>${escapeHtml(dia)}${c.horarioEvento ? ' · ' + escapeHtml(c.horarioEvento) : ''} · Organizador: ${escapeHtml(c.donoPrimeiroNome)}</p>
+            <span class="convidado-tag">${escapeHtml(Colaboracao.rotulo(c.meuPapel))}</span></div>
+            <button type="button" class="btn secondary-btn" aria-label="Abrir ${escapeAttr(c.nomeEvento)}" onclick="abrirCompartilhado('${escapeAttr(c.id)}')">Abrir</button></div>`;
+    }).join('');
+}
+
+async function carregarCompartilhados() {
+    const token = currentToken;
+    if (!token || modoVisitante) return;
+    const usuario = OfflineChecklist.usuario(token);
+    try {
+        const res = await fetch(API_URL + '/churrasco/compartilhados', { headers: { Authorization: 'Bearer ' + token } });
+        if (token !== currentToken || !res.ok) return;
+        const lista = await res.json();
+        if (token !== currentToken) return;
+        churrascosCompartilhados = lista;
+        renderizarCompartilhados();
+        const ids = new Set(lista.map(c => c.id));
+        await OfflineChecklist.alterar(usuario, dados => ({ ...dados, compartilhados: lista,
+            listas: dados.listas.filter(c => !Colaboracao.compartilhado(c) || ids.has(c.id)) }));
+    } catch {
+        if (token !== currentToken) return;
+        churrascosCompartilhados = OfflineChecklist.ler(usuario).compartilhados || [];
+        renderizarCompartilhados();
+    }
+}
+
+async function abrirCompartilhado(id) {
+    if (!currentToken || modoVisitante) return;
+    if (checklistSemConexao()) {
+        abrirChecklist({ id }, 'history-section');
+        return;
+    }
+    try {
+        const c = await chamarApiChurrasco('/' + encodeURIComponent(id));
+        if (!c) return;
+        if (Colaboracao.compartilhado(c)) detalhesCompartilhados.set(id, c);
+        if (Colaboracao.papel(c) === 'ajudante') abrirChecklist(c, 'history-section');
+        else abrirDetalhes(c);
+    } catch (erro) { showToast(erro.message, 'error'); }
+}
+
+function contextoColaboracao(c) {
+    if (!Colaboracao.compartilhado(c)) return '';
+    return `<div class="colaboracao-contexto"><p><strong>${escapeHtml(Colaboracao.selo(c))}</strong> · Organizador: ${escapeHtml(c.donoPrimeiroNome)}</p>
+        <button type="button" class="btn text-btn" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair deste churrasco</button></div>`;
+}
+
+async function retirarCompartilhado(id, avisar = true) {
+    const token = currentToken;
+    if (!token) return;
+    churrascosCompartilhados = churrascosCompartilhados.filter(c => c.id !== id);
+    detalhesCompartilhados.delete(id);
+    cacheConvidados.delete(id);
+    const visivel = churrascoDaTela(telaAtiva())?.id === id || churrascoEditandoId === id;
+    if (visivel) {
+        const modal = Dialogos.atual();
+        if (modal) FECHAR_MODAL_POR_ID[modal.id]?.();
+        if (churrascoEditandoId === id) cancelarEdicao();
+        navigate('history-section');
+    }
+    if (churrascoChecklistAtual?.id === id) {
+        churrascoChecklistAtual = null;
+        guardarChecklistAberto(null);
+        ['checklist-grupos', 'checklist-colaboracao', 'checklist-resumo-carnes'].forEach(i => {
+            document.getElementById(i).textContent = '';
+        });
+    }
+    if (churrascoExibindoModal?.id === id) {
+        churrascoExibindoModal = null;
+        document.getElementById('detalhes-body').textContent = '';
+        document.getElementById('detalhes-colaboracao').textContent = '';
+    }
+    if (churrascoConvidadosAtual?.id === id) {
+        churrascoConvidadosAtual = null;
+        convidadosLista = [];
+        document.getElementById('convidados-lista').textContent = '';
+    }
+    if (churrascoDivisaoAtual?.id === id) {
+        churrascoDivisaoAtual = null;
+        document.getElementById('divisao-conteudo').textContent = '';
+    }
+    if (churrascoComoFoiAtual?.id === id) {
+        churrascoComoFoiAtual = null;
+        document.getElementById('comofoi-grupos').textContent = '';
+    }
+    renderizarCompartilhados();
+    await OfflineChecklist.alterar(OfflineChecklist.usuario(token), dados => OfflineChecklist.remover(dados, id));
+    atualizarAvisosChecklist();
+    if (avisar && token === currentToken) showToast('Você não tem mais acesso a este churrasco.', 'error');
+}
+
+async function verificarAcessoCompartilhado(url, status) {
+    const rota = /\/api\/churrasco\/(item\/)?([0-9a-f-]{36})(?:[/?]|$)/i.exec(url);
+    if (!rota || !currentToken || modoVisitante) return;
+    const c = rota[1]
+        ? [...detalhesCompartilhados.values(), churrascoChecklistAtual].find(x => x?.listaDeCompras?.some(i => i.id === rota[2]))
+        : churrascoPorId(rota[2]);
+    if (!Colaboracao.compartilhado(c) || acessosEmVerificacao.has(c.id)) return;
+    const token = currentToken;
+    acessosEmVerificacao.add(c.id);
+    try {
+        const exata = !rota[1] && url.endsWith('/churrasco/' + c.id);
+        if (exata && status === 404) { await retirarCompartilhado(c.id); return; }
+        const res = await fetch(API_URL + '/churrasco/' + encodeURIComponent(c.id), { headers: { Authorization: 'Bearer ' + token } });
+        if (token !== currentToken) return;
+        if (res.status === 404 || res.status === 403) {
+            await retirarCompartilhado(c.id);
+            return;
+        }
+        if (res.ok) {
+            const atual = await res.json();
+            if (token !== currentToken || atual.meuPapel === c.meuPapel) return;
+            detalhesCompartilhados.set(c.id, atual);
+            await OfflineChecklist.guardarLista(OfflineChecklist.usuario(token), atual);
+            if (churrascoDaTela(telaAtiva())?.id === c.id || churrascoEditandoId === c.id) {
+                if (churrascoEditandoId === c.id) cancelarEdicao();
+                if (Colaboracao.papel(atual) === 'ajudante') abrirChecklist(atual, 'history-section');
+                else abrirDetalhes(atual);
+            }
+            await carregarCompartilhados();
+        }
+    } catch {} finally { acessosEmVerificacao.delete(c.id); }
+}
+
+function fecharColaboracao() {
+    modalColaboracaoId = null;
+    document.getElementById('colaboracao-link').value = '';
+    document.getElementById('colaboracao-link-gerado').hidden = true;
+    document.getElementById('colaboracao-modal').classList.remove('active');
+}
+
+async function abrirColaboracao(id) {
+    if (modoVisitante || !currentToken || checklistSemConexao() || !Colaboracao.podeGerenciar(churrascoPorId(id))) return;
+    fecharMenusHistorico();
+    fecharColaboracao();
+    modalColaboracaoId = id;
+    document.querySelector('[name="colaboracao-papel"][value="ajudante"]').checked = true;
+    document.getElementById('colaboracao-gerar').disabled = false;
+    document.getElementById('colaboracao-pessoas').textContent = '';
+    document.getElementById('colaboracao-pendentes').textContent = '';
+    document.getElementById('colaboracao-modal').classList.add('active');
+    await carregarGestaoColaboracao(id);
+}
+
+async function carregarGestaoColaboracao(id) {
+    const status = document.getElementById('colaboracao-status');
+    status.textContent = 'Carregando acessos…';
+    try {
+        const dados = await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao');
+        if (!dados || modalColaboracaoId !== id) return;
+        status.textContent = '';
+        document.getElementById('colaboracao-pessoas').innerHTML = dados.colaboradores.map(c =>
+            `<div class="colaboracao-linha"><p><strong>${escapeHtml(c.nome)}</strong> · ${escapeHtml(Colaboracao.rotulo(c.papel))}</p>
+            <p>${escapeHtml(c.email || '')}</p>
+            <button type="button" class="btn text-btn" aria-label="Remover acesso de ${escapeAttr(c.nome)}" onclick="perguntarRevogarColaboracao('${escapeAttr(c.id)}')">Remover acesso</button></div>`
+        ).join('') || '<p>Nenhuma pessoa com acesso.</p>';
+        document.getElementById('colaboracao-pendentes').innerHTML = dados.convites.map(c =>
+            `<div class="colaboracao-linha"><p>${escapeHtml(Colaboracao.rotulo(c.papel))} · válido até ${escapeHtml(Colaboracao.validade(c.expiraEm))}</p>
+            <button type="button" class="btn text-btn" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar link</button></div>`
+        ).join('') || '<p>Nenhum link pendente.</p>';
+    } catch (erro) { if (modalColaboracaoId === id) status.textContent = erro.message; }
+}
+
+async function gerarConviteColaboracao() {
+    const id = modalColaboracaoId;
+    if (!id) return;
+    const botao = document.getElementById('colaboracao-gerar');
+    const papel = document.querySelector('[name="colaboracao-papel"]:checked').value;
+    botao.disabled = true;
+    try {
+        const link = await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/convites', 'POST', { papel });
+        if (!link || modalColaboracaoId !== id) return;
+        document.getElementById('colaboracao-link').value = link.link;
+        document.getElementById('colaboracao-link-gerado').hidden = false;
+        document.getElementById('colaboracao-validade').textContent = 'Válido até ' + Colaboracao.validade(link.expiraEm);
+        document.getElementById('colaboracao-compartilhar').hidden = typeof navigator.share !== 'function';
+        await carregarGestaoColaboracao(id);
+    } catch (erro) { if (modalColaboracaoId === id) document.getElementById('colaboracao-status').textContent = erro.message; }
+    finally { botao.disabled = false; }
+}
+
+async function copiarLinkColaboracao() {
+    const campo = document.getElementById('colaboracao-link');
+    if (!campo.value) return;
+    try {
+        await navigator.clipboard.writeText(campo.value);
+        showToast('Link copiado.');
+    } catch {
+        campo.focus();
+        campo.select();
+        showToast('Selecione e copie o link.');
+    }
+}
+
+async function compartilharLinkColaboracao() {
+    const url = document.getElementById('colaboracao-link').value;
+    if (!url || !navigator.share) return;
+    try { await navigator.share({ title: 'Convite para colaborar no churrasco', url }); }
+    catch (erro) { if (erro.name !== 'AbortError') showToast('Não consegui compartilhar. Você pode copiar o link.', 'error'); }
+}
+
+function abrirConfirmacaoColaboracao(texto, acao) {
+    acaoColaboracao = acao;
+    document.getElementById('colaboracao-confirmar-texto').textContent = texto;
+    document.getElementById('colaboracao-confirmar-modal').classList.add('active');
+}
+
+function fecharConfirmacaoColaboracao() {
+    acaoColaboracao = null;
+    document.getElementById('colaboracao-confirmar-modal').classList.remove('active');
+}
+
+async function confirmarAcaoColaboracao() {
+    const acao = acaoColaboracao;
+    fecharConfirmacaoColaboracao();
+    if (!acao) return;
+    try { await acao(); } catch (erro) { showToast(erro.message, 'error'); }
+}
+
+function perguntarRevogarColaboracao(colaboradorId) {
+    const id = modalColaboracaoId;
+    if (!id) return;
+    abrirConfirmacaoColaboracao('Remover o acesso desta pessoa ao churrasco?', async () => {
+        await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/colaboradores/' + encodeURIComponent(colaboradorId), 'DELETE');
+        if (currentToken && modalColaboracaoId === id) await carregarGestaoColaboracao(id);
+    });
+}
+
+function perguntarSairColaboracao(id) {
+    if (checklistSemConexao() || !Colaboracao.compartilhado(churrascoPorId(id) || churrascoChecklistAtual)) return;
+    abrirConfirmacaoColaboracao('Sair deste churrasco e perder o acesso?', async () => {
+        await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/sair', 'DELETE');
+        if (currentToken) {
+            await retirarCompartilhado(id, false);
+            showToast('Você saiu deste churrasco.');
+        }
+    });
+}
+
+async function cancelarLinkColaboracao(conviteId) {
+    const id = modalColaboracaoId;
+    if (!id) return;
+    try {
+        await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/convites/' + encodeURIComponent(conviteId), 'DELETE');
+        if (currentToken && modalColaboracaoId === id) {
+            document.getElementById('colaboracao-link').value = '';
+            document.getElementById('colaboracao-link-gerado').hidden = true;
+            await carregarGestaoColaboracao(id);
+        }
+    } catch (erro) { showToast(erro.message, 'error'); }
 }
 
 function abrirDoHistorico(abrir, id) {
@@ -1274,6 +1599,7 @@ async function criarChurrasco(e) {
                 comboBaseDoChurrasco[churras.id] = comboBaseId;
                 registrarUsoCombo(comboBaseId);
             }
+            if (Colaboracao.compartilhado(churras)) detalhesCompartilhados.set(churras.id, churras);
             cancelarEdicao();
             if (!isEditing) reiniciarFiltroHistorico();
             carregarHistorico();
@@ -1309,8 +1635,8 @@ async function criarChurrasco(e) {
 }
 
 function editarChurrasco(id) {
-    const churras = churrascosCarregados.find(c => c.id === id);
-    if (!churras) return;
+    const churras = churrascoPorId(id);
+    if (!Colaboracao.podeEditar(churras) || !churras.configuracao || checklistSemConexao()) return;
 
     navigate('calculator-section');
     reiniciarBuscaDoLocal();
@@ -2275,10 +2601,14 @@ function confirmarDeletar() {
 }
 
 function abrirDetalhes(churras, avisarClima = false) {
+    if (Colaboracao.papel(churras) === 'ajudante') { abrirChecklist(churras, 'history-section'); return; }
     telaVoltarDetalhes = telaAtiva();
     churrascoExibindoModal = churras;
     
     document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
+    document.getElementById('detalhes-colaboracao').innerHTML = Colaboracao.podeGerenciar(churras)
+        ? '<button type="button" class="btn secondary-btn" onclick="abrirColaboracao(churrascoExibindoModal.id)">Convidar ajudantes</button>'
+        : contextoColaboracao(churras);
 
     const dataEventoObj = formatarDataEvento(churras.dataEvento);
     let html = `
@@ -2943,6 +3273,7 @@ function convidadosEmCache(churrascoId) {
 }
 
 function abrirConvidados(churras, voltarPara = telaAtiva()) {
+    if (!Colaboracao.podeEditar(churras)) return;
     telaVoltarConvidados = voltarPara;
     churrascoConvidadosAtual = churras;
     const emCache = convidadosEmCache(churras.id);
@@ -2953,7 +3284,10 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     restricoesAbertas = {};
     document.getElementById('convidados-restricoes').hidden = true;
     document.getElementById('convidados-restricoes').open = false;
-    conviteDe(churras.id).menuAberto = false;
+    const painelConvite = document.getElementById('convidados-convite');
+    painelConvite.hidden = !Colaboracao.podeGerenciar(churras);
+    painelConvite.textContent = '';
+    if (Colaboracao.podeGerenciar(churras)) conviteDe(churras.id).menuAberto = false;
     document.getElementById('convidados-titulo').innerText = churras.nomeEvento;
     limparErroConvidado();
     reiniciarFiltroConvidados();
@@ -2965,7 +3299,7 @@ function abrirConvidados(churras, voltarPara = telaAtiva()) {
     navigate('convidados-section');
     if (emCache) renderizarConvidados();
     carregarConvidados();
-    atualizarConviteDaTela(churras.id);
+    if (Colaboracao.podeGerenciar(churras)) atualizarConviteDaTela(churras.id);
 }
 
 let filtroConvidados = 'todos';
@@ -3208,7 +3542,7 @@ function excessosDoCalculo(listaAntes, listaDepois) {
 }
 
 function atualizarChurrascoNaMemoria(fresco) {
-    [churrascoConvidadosAtual, churrascoChecklistAtual, churrascoDivisaoAtual, churrascoExibindoModal, ...churrascosCarregados].forEach(c => {
+    [detalhesCompartilhados.get(fresco.id), churrascoConvidadosAtual, churrascoChecklistAtual, churrascoDivisaoAtual, churrascoExibindoModal, ...churrascosCarregados].forEach(c => {
         if (c?.id === fresco.id) Object.assign(c, fresco);
     });
     if (churrascoExibindoModal?.id === fresco.id) detalhesDesatualizados = true;
@@ -4287,17 +4621,19 @@ async function sincronizarChecklist() {
                 });
                 if (!ativo()) return;
                 if (res.status === 401) { logout('Sua sessão expirou. Faça login novamente.', true); return; }
-                if (!res.ok && res.status !== 404) { reagendarSincronizacaoChecklist(); return; }
+                const perdeuAcesso = res.status === 404 || res.status === 403;
+                if (!res.ok && !perdeuAcesso) { reagendarSincronizacaoChecklist(); return; }
                 const resposta = res.ok ? await res.json() : null;
                 if (res.ok && resposta?.atualizados + resposta?.ignorados !== lote.length) { reagendarSincronizacaoChecklist(); return; }
-                if (res.status === 404) eventosRemovidos.add(churrascoId);
-                ignorados ||= res.status === 404 || resposta?.ignorados > 0;
+                if (perdeuAcesso) eventosRemovidos.add(churrascoId);
+                ignorados ||= perdeuAcesso || resposta?.ignorados > 0;
                 enviou = true;
                 definirConexaoChecklist(false);
-                if (!await OfflineChecklist.alterar(dono, dados => OfflineChecklist.confirmar(dados, lote, res.status === 404))) return;
+                if (!await OfflineChecklist.alterar(dono, dados => OfflineChecklist.confirmar(dados, lote, perdeuAcesso))) return;
             }
         }, true);
         if (!ativo()) return;
+        for (const id of eventosRemovidos) if (Colaboracao.compartilhado(churrascoPorId(id))) await retirarCompartilhado(id, false);
         atualizarAvisosChecklist();
         if (ignorados) showToast('Alguns itens não existem mais. As marcas desses itens foram descartadas.');
         if (enviou || falhaDeConexaoChecklist) {
@@ -4388,6 +4724,11 @@ function renderizarChecklist() {
     const churras = churrascoChecklistAtual;
     const container = document.getElementById('checklist-grupos');
     if (!churras || !container) return;
+    const ajudante = Colaboracao.papel(churras) === 'ajudante';
+    document.getElementById('checklist-section').classList.toggle('checklist-ajudante', ajudante);
+    const total = (churras.convidados?.homens || 0) + (churras.convidados?.mulheres || 0) + (churras.convidados?.criancas || 0);
+    const resumo = ajudante ? [formatarDataEvento(churras.dataEvento)?.toLocaleDateString('pt-BR'), churras.horarioEvento, churras.localEvento, total + ' pessoas'].filter(Boolean).join(' · ') : '';
+    document.getElementById('checklist-colaboracao').innerHTML = contextoColaboracao(churras) + (resumo ? '<p>' + escapeHtml(resumo) + '</p>' : '');
 
     const grupos = {};
     (churras.listaDeCompras || []).forEach(item => {
@@ -4420,7 +4761,7 @@ function renderizarChecklist() {
                     <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b></span>
                     <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
                     <span class="item-row-acoes">
-                        ${htmlBotoesAjusteItem(item, true)}
+                        ${ajudante ? '' : htmlBotoesAjusteItem(item, true)}
                         <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeHtml(item.nome)}"
                             onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
                             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -4641,7 +4982,7 @@ function atualizarChecklistResumo() {
     const churras = churrascoChecklistAtual;
     if (!churras) return;
 
-    renderizarResumoCarnes('checklist-resumo-carnes', churras, checklistSemConexao());
+    renderizarResumoCarnes('checklist-resumo-carnes', churras, checklistSemConexao() || !Colaboracao.podeEditar(churras));
     atualizarAvisosChecklist();
 
     const itens = churras.listaDeCompras || [];
@@ -4730,6 +5071,7 @@ async function convidadosParaDivisao(churrascoId) {
 }
 
 function abrirDivisao(churras, voltarPara = telaAtiva()) {
+    if (!Colaboracao.podeEditar(churras)) return;
     telaVoltarDivisao = voltarPara;
     churrascoDivisaoAtual = churras;
     churrascoConvidadosAtual = churras;
@@ -4742,12 +5084,12 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
     renderizarDivisao();
     navigate('divisao-section');
     carregarConvidados();
-    if (!pixPadrao || pixPadrao.falhou) {
+    if (Colaboracao.podeGerenciar(churras) && (!pixPadrao || pixPadrao.falhou)) {
         carregarPixPadrao()
             .catch(() => { pixPadrao = { chave: null, tipo: null, falhou: true }; })
             .then(() => { if (churrascoDivisaoAtual === churras && telaAtiva() === 'divisao-section') renderizarDivisao(); });
     }
-    atualizarConviteDaTela(churras.id);
+    if (Colaboracao.podeGerenciar(churras)) atualizarConviteDaTela(churras.id);
 }
 
 async function salvarDivisao(alteracoes) {
@@ -4921,7 +5263,7 @@ function htmlNotaLeva(d) {
 function htmlQuemJaPagou(churras, d, faltam) {
     if (erroDosConvidados && convidadosLista.length === 0) return `<div class="empty-state">${escapeHtml(erroDosConvidados)}</div>`;
     if (!convidadosListaPronta) return '<div class="empty-state">Carregando convidados...</div>';
-    const avisos = htmlPagamentosConvite(churras.id);
+    const avisos = Colaboracao.podeGerenciar(churras) ? htmlPagamentosConvite(churras.id) : '';
     if (convidadosLista.length === 0) {
         return `${avisos}<p class="divisao-nota">Adicione os convidados na aba Convidados para ver quanto cada um paga e marcar quem já pagou.</p>
             <button type="button" class="btn secondary-btn" onclick="irParaAba('convidados')">Ir para Convidados</button>`;
@@ -5020,7 +5362,7 @@ function renderizarDivisao() {
     const d = calcularDivisao(churras, convidadosListaPronta ? convidadosLista : []);
     congelarPagosAntigos(churras, d);
     const faltam = convidadosListaPronta ? faltaGenteNaLista(d, convidadosLista, churras) : { semNome: 0, valorSemNome: 0 };
-    const pix = htmlPixDivisao(churras);
+    const pix = Colaboracao.podeGerenciar(churras) ? htmlPixDivisao(churras) : '';
     const dicaPix = chaveEfetivaDoChurrasco(churras) ? 'Mostre a chave para os convidados pagarem.'
         : pixPadrao?.chave ? 'Confirme a chave Pix que os convidados vão usar para pagar.'
         : 'Adicione uma chave Pix para os convidados pagarem por ela.';
@@ -5032,8 +5374,8 @@ function renderizarDivisao() {
             ${htmlNotaAjuda()}
             ${htmlFaltamNomes(faltam)}
             ${htmlAjustarConta(churras)}`)}
-        ${htmlPassoDivisao(2, 'Como receber', pix ? `<p class="divisao-nota">${dicaPix}</p>${pix}` : '<p class="divisao-nota">Carregando...</p>')}
-        ${htmlPassoDivisao(3, 'Quem já pagou', htmlQuemJaPagou(churras, d, faltam))}
+        ${Colaboracao.podeGerenciar(churras) ? htmlPassoDivisao(2, 'Como receber', pix ? `<p class="divisao-nota">${dicaPix}</p>${pix}` : '<p class="divisao-nota">Carregando...</p>') : ''}
+        ${htmlPassoDivisao(Colaboracao.podeGerenciar(churras) ? 3 : 2, 'Quem já pagou', htmlQuemJaPagou(churras, d, faltam))}
     `;
 }
 
@@ -5268,6 +5610,7 @@ async function checkAuth() {
     currentEmail = localStorage.getItem('churras_email');
     const currentName = localStorage.getItem('churras_name') || 'Churrasqueiro';
 
+    mostrarContextoColaboracao();
     if (!currentToken) {
         definirModoVisitante(false);
         atualizarContextoRascunho();
@@ -5324,11 +5667,14 @@ async function checkAuth() {
     atualizarAvatar();
     if (checklistAberto) {
         navigate('history-section');
-        abrirChecklist(churrascosCarregados.find(c => c.id === checklistAberto) || { id: checklistAberto }, 'history-section');
+        const compartilhado = churrascosCompartilhados.find(c => c.id === checklistAberto);
+        if (compartilhado && !checklistSemConexao()) await abrirCompartilhado(checklistAberto);
+        else abrirChecklist(churrascoPorId(checklistAberto) || { id: checklistAberto }, 'history-section');
     } else navigate(checklistSemConexao() ? 'history-section' : secaoSalva());
     if (!checklistSemConexao()) definirDicaDoDia();
     sincronizarChecklist();
     atualizarTextoFeedbackPerfil();
+    await aceitarColaboracaoGuardada();
 }
 
 function definirHintCadastro(visivel) {
@@ -5790,6 +6136,12 @@ function logout(mensagem = 'Sessão encerrada com sucesso.', expirada = false) {
     limparPersonalizacoesQr();
 
     churrascosCarregados = [];
+    churrascosCompartilhados = [];
+    detalhesCompartilhados.clear();
+    acessosEmVerificacao.clear();
+    fecharColaboracao();
+    fecharConfirmacaoColaboracao();
+    renderizarCompartilhados();
     atualizarLembretesNativos();
     reiniciarFiltroHistorico();
     cacheConvidados.clear();
@@ -7195,6 +7547,7 @@ function htmlResumoComoFoi(resumo) {
 }
 
 function abrirComoFoi(churras) {
+    if (!Colaboracao.podeEditar(churras)) return;
     churrascoComoFoiAtual = churras;
     document.getElementById('comofoi-nome').textContent = churras.nomeEvento;
     renderizarComoFoi();
@@ -7304,10 +7657,10 @@ async function carregarAjusteHistorico() {
     if (modoVisitante || !currentToken) return;
     const consulta = ++consultaHistoricoAtual;
     const token = currentToken;
-    const excluir = churrascoEditandoId ? `?excluirId=${encodeURIComponent(churrascoEditandoId)}` : '';
+    const rota = churrascoEditandoId ? `/${encodeURIComponent(churrascoEditandoId)}/ajuste-historico` : '/ajuste-historico';
     let ajustes = {};
     try {
-        const res = await fetch(`/api/churrasco/ajuste-historico${excluir}`, { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch(`/api/churrasco${rota}`, { headers: { Authorization: `Bearer ${token}` } });
         if (res.ok) ajustes = await res.json();
     } catch (e) { ajustes = {}; }
     if (consulta !== consultaHistoricoAtual || token !== currentToken) return;

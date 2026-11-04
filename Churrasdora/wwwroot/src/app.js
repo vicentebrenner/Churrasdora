@@ -6626,6 +6626,8 @@ function idFeedbackAnonimo() {
     }
 }
 
+// Tempo para a pessoa ler o resultado antes de pedirem a avaliação; quem sai da prévia nesse intervalo não é interrompido.
+const ATRASO_POPUP_AVALIACAO_VISITANTE_MS = 12000;
 let timerPopupAvaliacaoVisitante = null;
 
 function visitantePodeSerConvidadoAAvaliar() {
@@ -6646,7 +6648,7 @@ function considerarPopupAvaliacaoVisitante() {
     timerPopupAvaliacaoVisitante = setTimeout(() => {
         const aindaNaPrevia = document.getElementById('previa-section')?.classList.contains('active');
         if (aindaNaPrevia && visitantePodeSerConvidadoAAvaliar() && !document.getElementById('feedback-modal').classList.contains('active')) abrirFeedbackAutomatico();
-    }, 1500);
+    }, ATRASO_POPUP_AVALIACAO_VISITANTE_MS);
 }
 
 let feedbackObrigadoTimeoutId = null;

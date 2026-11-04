@@ -9,6 +9,7 @@ namespace Churrasdora.Business.Services
 {
     public class DadosConvidado
     {
+        public PorcaoConvidado? Porcao { get; set; }
         public string? Nome { get; set; }
         public TipoConvidado Tipo { get; set; }
         public bool NaoBebeAlcool { get; set; }
@@ -103,6 +104,9 @@ namespace Churrasdora.Business.Services
             pago = jaPagou && valorPago.HasValue ? Math.Round(valorPago.Value, 2) : null;
             return null;
         }
+
+        public static string? ValidarPorcao(PorcaoConvidado? porcao) =>
+            porcao.HasValue && !Enum.IsDefined(porcao.Value) ? "Porção de convidado inválida." : null;
 
         public static string? ValidarTipo(TipoConvidado tipo) =>
             Enum.IsDefined(tipo) ? null : "Tipo de convidado inválido.";

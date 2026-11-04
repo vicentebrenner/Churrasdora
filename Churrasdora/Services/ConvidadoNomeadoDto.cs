@@ -13,6 +13,7 @@ namespace Churrasdora.Business.Services
             id = c.Id,
             nome = c.Nome,
             tipo = (int)c.Tipo,
+            porcao = (int)c.Porcao,
             naoBebeAlcool = NaoBebe(c.Tipo, c.NaoBebeAlcool),
             naoComeCarne = c.NaoComeCarne,
             confirmouPresenca = c.ConfirmouPresenca,

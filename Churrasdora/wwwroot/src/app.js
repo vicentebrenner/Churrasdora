@@ -2880,6 +2880,7 @@ function dadosDoConvidado(c) {
     return {
         nome: c.nome,
         tipo: c.tipo,
+        porcao: c.porcao ?? 1,
         naoBebeAlcool: c.naoBebeAlcool,
         naoComeCarne: c.naoComeCarne,
         confirmouPresenca: c.confirmouPresenca,
@@ -3085,7 +3086,9 @@ function htmlTagsConvidado(c) {
         c.naoComeCarne ? { classe: 'carne', icone: 'grass', texto: 'Não come carne' } : null,
         c.naoPaga && c.motivoNaoPaga ? { classe: 'naopaga', icone: 'money_off', texto: `Não paga · ${escapeHtml(c.motivoNaoPaga)}` } : null
     ].filter(Boolean);
-    return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + restricoes.map(r =>
+    const porcao = c.porcao === 0 ? 'Porção pequena' : c.porcao === 2 ? 'Porção grande' : '';
+    const selo = porcao ? `<span class="convidado-tag">${porcao}</span>` : '';
+    return `<span class="convidado-tag">${TIPOS_CONVIDADO[c.tipo] ?? 'Convidado'}</span>` + selo + restricoes.map(r =>
         `<span class="convidado-tag convidado-tag-${r.classe}"><span class="material-symbols-outlined" aria-hidden="true">${r.icone}</span>${r.texto}</span>`).join('');
 }
 
@@ -3221,7 +3224,8 @@ async function executarAplicarNoCalculo(churrascoId, ajustar) {
             molhos: c.molhos || [],
             temperos: c.temperos || [],
             produtosGenericos: c.produtosGenericos || [],
-            margemExtra: c.margemExtra || 0
+            margemExtra: c.margemExtra || 0,
+            usarHistorico: c.usarHistorico === true
         }
     };
     const salvo = await chamarApiChurrasco(`/${churrascoId}`, 'PUT', corpo);
@@ -3527,7 +3531,23 @@ function textoCabecalhoConvidados() {
     return partes.join(' · ');
 }
 
+async function atualizarComprasPorPorcao() {
+    const id = churrascoConvidadosAtual?.id;
+    if (!id || modoVisitante) return;
+    const botao = document.getElementById('convidados-atualizar-porcao');
+    botao.disabled = true;
+    try {
+        const salvo = await aplicarNoCalculo(id, () => {});
+        if (salvo) showToast('Lista de compras atualizada.');
+    } catch (erro) {
+        showToast(erro.message, 'error');
+    } finally {
+        botao.disabled = false;
+    }
+}
+
 function atualizarResumoConvidados() {
+    document.getElementById('convidados-aviso-porcao').hidden = !convidadosLista.some(c => c.porcao === 0 || c.porcao === 2);
     const total = convidadosLista.length;
     document.getElementById('convidados-cabecalho').hidden = total === 0;
     if (total > 0) document.getElementById('convidados-cabecalho-texto').textContent = textoCabecalhoConvidados();
@@ -3900,10 +3920,21 @@ function lerDetalhesLeva() {
     return resultado;
 }
 
+function selecionarPorcaoConvidado(porcao) {
+    document.querySelectorAll('#convidado-porcoes button').forEach(botao => {
+        botao.setAttribute('aria-pressed', String(Number(botao.dataset.porcao) === porcao));
+    });
+    document.getElementById('convidado-porcao-ajuda').textContent = [
+        'Come menos que a média', 'Come na média', 'Come mais que a média'
+    ][porcao];
+}
+
 function abrirEditarConvidado(id) {
     const c = convidadosLista.find(x => x.id === id);
     if (!c) return;
     convidadoEditandoId = id;
+    document.getElementById('convidado-mais-opcoes').open = false;
+    selecionarPorcaoConvidado(c.porcao ?? 1);
     limparErroConvidado();
 
     const crianca = c.tipo === 2;
@@ -3955,6 +3986,7 @@ async function salvarEdicaoConvidado() {
     const dados = {
         nome,
         tipo: c.tipo,
+        porcao: Number(document.querySelector('#convidado-porcoes [aria-pressed="true"]').dataset.porcao),
         naoBebeAlcool: c.tipo === 2 || document.getElementById('convidado-editar-nao-bebe').checked,
         naoComeCarne: document.getElementById('convidado-editar-nao-come-carne').checked,
         confirmouPresenca: c.confirmouPresenca,
@@ -4567,9 +4599,9 @@ function htmlPerfisDivisao(d, perfis) {
             <div class="divisao-perfil-info">
                 <div class="divisao-perfil-tags">${htmlTagsPerfil(p, d)}</div>
                 <strong class="divisao-perfil-valor">${reais(p.valor)}</strong>
-                <span class="divisao-perfil-sub">por pessoa</span>
+                <span class="divisao-perfil-sub">${d.porcoesAtivas ? 'para porção média' : 'por pessoa'}</span>
             </div>
-            ${efetiva ? `<button type="button" class="convidado-marca divisao-perfil-qr" onclick="abrirQrPerfil('${p.bebe ? 1 : 0}${p.come ? 1 : 0}')" aria-label="QR Code do Pix: ${escapeHtml(p.rotulo)}">
+            ${efetiva && !d.porcoesAtivas ? `<button type="button" class="convidado-marca divisao-perfil-qr" onclick="abrirQrPerfil('${p.bebe ? 1 : 0}${p.come ? 1 : 0}')" aria-label="QR Code do Pix: ${escapeHtml(p.rotulo)}">
                 <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span><span class="divisao-perfil-qr-texto">QR Code</span>
             </button>` : ''}
         </div>`).join('')}</div>`;
@@ -6536,9 +6568,9 @@ async function abrirExportacaoWhatsApp() {
     } else {
         const perfis = perfisDaDivisao(divisao);
         if (perfis.length === 1) {
-            texto += `🧾 Valor estimado por pessoa (${divisao.pagantes} ${divisao.pagantes === 1 ? 'pessoa' : 'pessoas'}): ${reais(perfis[0].valor).replace('\u00A0', ' ')}\n`;
+            texto += `🧾 Valor estimado ${divisao.porcoesAtivas ? 'para porção média' : 'por pessoa'} (${divisao.pagantes} ${divisao.pagantes === 1 ? 'pessoa' : 'pessoas'}): ${reais(perfis[0].valor).replace('\u00A0', ' ')}\n`;
         } else {
-            perfis.forEach(p => { texto += `${p.bebe && divisao.alcoolSoParaQuemBebe ? '🍺' : '🧾'} ${p.rotulo} (valor por pessoa): ${reais(p.valor).replace('\u00A0', ' ')}\n`; });
+            perfis.forEach(p => { texto += `${p.bebe && divisao.alcoolSoParaQuemBebe ? '🍺' : '🧾'} ${p.rotulo} (${divisao.porcoesAtivas ? 'porção média' : 'valor por pessoa'}): ${reais(p.valor).replace('\u00A0', ' ')}\n`; });
         }
         if (divisao.criancasFora > 0) texto += `👶 ${divisao.criancasFora === 1 ? 'A criança não paga' : `As ${divisao.criancasFora} crianças não pagam`} e não entra${divisao.criancasFora === 1 ? '' : 'm'} nessa divisão.\n`;
     }

@@ -168,7 +168,7 @@ namespace Churrasdora.Business.Services
             finally { _semReferencia = null; }
         }
 
-        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico = null)
+        public async Task<Resultado> Calcular(Configuracao config, Convidados convidados, string nomeEvento, int? duracaoHoras = null, int ajusteCalorPercentual = 0, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico = null, QuantidadesPorPorcao? porcoes = null)
         {
             await CarregarPrecosAsync();
 
@@ -178,6 +178,7 @@ namespace Churrasdora.Business.Services
                 AjusteCalorPercentual = ajusteCalorPercentual
             };
 
+            var consumo = porcoes ?? PorcaoRegras.SemAjuste(convidados);
             double redutorPetisco = config.Petiscos.Count > 3 ? RedutorPetisco : 1.0;
 
             double fatorMargem = 1.0 + (Math.Clamp(config.MargemExtra, 0, 100) / 100.0);
@@ -188,7 +189,7 @@ namespace Churrasdora.Business.Services
 
             // pesoTotalCarne é o orçamento teórico baseado em convidados; o carvão mais abaixo usa
             // resultado.TotalCarneKg (carne realmente selecionada), não este valor.
-            double pesoTotalCarne = CalcularPesoTotal(convidados) * FracaoQueComeCarne(convidados) * redutorPetisco * fatorCarnes * fatorMargem * fatorDuracao;
+            double pesoTotalCarne = CalcularPesoTotal(consumo) * FracaoQueComeCarne(convidados) * redutorPetisco * fatorCarnes * fatorMargem * fatorDuracao;
 
             if (FracaoQueComeCarne(convidados) > 0)
             {
@@ -253,7 +254,7 @@ namespace Churrasdora.Business.Services
                 }
             }
 
-            int totalPessoas = convidados.CalcularTotalPessoas();
+            double totalPessoas = consumo.Total;
             foreach (var petisco in config.Petiscos)
             {
                 string nome = petisco.ToString();
@@ -262,9 +263,9 @@ namespace Churrasdora.Business.Services
                 if (nome == "Pao")
                 {
                     // Preço fixo de R$1,00 (não vem do scraper).
-                    double qtd = ArredondarParaCima(((convidados.Homens * PaoPorHomem) +
-                                  (convidados.Mulheres * PaoPorMulher) +
-                                  (convidados.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem);
+                    double qtd = ArredondarParaCima(((consumo.Homens * PaoPorHomem) +
+                                  (consumo.Mulheres * PaoPorMulher) +
+                                  (consumo.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem);
                     double valor = qtd * 1.00;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
@@ -405,7 +406,7 @@ namespace Churrasdora.Business.Services
 
                 if (nomeBebida == "Cerveja")
                 {
-                    int publico = PublicoAlcool(convidados, totalPessoas);
+                    double publico = PublicoAlcool(consumo);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoCervejaPorAdultoMl * fatorBebida;
@@ -417,8 +418,8 @@ namespace Churrasdora.Business.Services
                     if (totalPessoas == 0) continue;
 
                     // Taxa reduzida pra quem já bebe álcool; taxa cheia pro resto.
-                    int adultosQueBebem = convidados.CalcularBebedores();
-                    int restante = totalPessoas - adultosQueBebem;
+                    double adultosQueBebem = consumo.Bebedores;
+                    double restante = totalPessoas - adultosQueBebem;
                     double totalMl = ((adultosQueBebem * ConsumoAguaReduzidoPorPessoaMl) +
                                        (restante * ConsumoAguaPorPessoaMl)) * fatorBebida;
 
@@ -436,7 +437,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Refrigerante")
                 {
-                    int publico = convidados.Criancas + convidados.NaoBebemAlcool;
+                    double publico = consumo.Criancas + consumo.NaoBebemAlcool;
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
@@ -448,7 +449,7 @@ namespace Churrasdora.Business.Services
                 {
                     // Fallback: sem isso, marcar a bebida sem ninguém no público específico faria
                     // o item nunca aparecer na lista.
-                    int publico = convidados.Criancas;
+                    double publico = consumo.Criancas;
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
@@ -458,7 +459,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Vinho")
                 {
-                    int publico = PublicoAlcool(convidados, totalPessoas);
+                    double publico = PublicoAlcool(consumo);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoVinhoPorAdultoMl * fatorBebida;
@@ -502,7 +503,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "CervejaSemAlcool")
                 {
-                    int publico = convidados.Homens + convidados.Mulheres;
+                    double publico = consumo.Homens + consumo.Mulheres;
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
@@ -520,7 +521,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Ice")
                 {
-                    int publico = PublicoAlcool(convidados, totalPessoas);
+                    double publico = PublicoAlcool(consumo);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoIcePorAdultoMl * fatorBebida;
@@ -537,7 +538,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Chopp")
                 {
-                    int publico = PublicoAlcool(convidados, totalPessoas);
+                    double publico = PublicoAlcool(consumo);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoChoppPorAdultoMl * fatorBebida;
@@ -546,7 +547,7 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Beats")
                 {
-                    int publico = PublicoAlcool(convidados, totalPessoas);
+                    double publico = PublicoAlcool(consumo);
                     if (publico == 0) continue;
 
                     double totalMl = publico * ConsumoBeatsPorAdultoMl * fatorBebida;
@@ -555,6 +556,7 @@ namespace Churrasdora.Business.Services
                 }
             }
 
+            var totalConvidados = convidados.CalcularTotalPessoas();
             foreach (var itemExtra in config.ItensExtras)
             {
                 string nomeExtra = itemExtra.ToString();
@@ -562,70 +564,70 @@ namespace Churrasdora.Business.Services
 
                 if (nomeExtra == "Gelo")
                 {
-                    if (totalPessoas == 0) continue;
+                    if (totalConvidados == 0) continue;
 
-                    double totalKg = totalPessoas * ConsumoGeloPorPessoaKg * fatorMargem;
+                    double totalKg = totalConvidados * ConsumoGeloPorPessoaKg * fatorMargem;
                     double qtd = Math.Ceiling(totalKg / PesoSacoGeloKg);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "saco de 5kg", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "CopoDescartavel")
                 {
                     // 1 pacote (~50 unidades) serve 10 pessoas (2 copos/pessoa em média)
-                    double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 10.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PratoDescartavel")
                 {
                     // 1 pacote (~10 unidades) serve 7 pessoas (considera repetir prato)
-                    double qtd = ArredondarParaCima((totalPessoas / 7.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 7.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "Guardanapo")
                 {
                     // 1 pacote (~50 unidades) serve 12 pessoas
-                    double qtd = ArredondarParaCima((totalPessoas / 12.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 12.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PapelAluminio")
                 {
-                    double qtd = ArredondarParaCima((totalPessoas / 20.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 20.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "rolo", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "PalitoDeChurrasco")
                 {
                     // 1 pacote (~50 unidades) serve 10 pessoas
-                    double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 10.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "Alcool")
                 {
-                    double qtd = ArredondarParaCima((totalPessoas / 20.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 20.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "frasco", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "FosforoIsqueiro")
                 {
-                    double qtd = ArredondarParaCima((totalPessoas / 30.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 30.0) * fatorMargem);
                     if (qtd < 1) qtd = 1;
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "unidade", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "SacoDeLixo")
                 {
                     // 1 pacote (10-20 unidades) serve 15 pessoas
-                    double qtd = ArredondarParaCima((totalPessoas / 15.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 15.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "ToalhaDePapel")
                 {
                     // Mesma taxa do Guardanapo -- 1 pacote/rolo serve 12 pessoas
-                    double qtd = ArredondarParaCima((totalPessoas / 12.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 12.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
                 else if (nomeExtra == "GarfoDescartavel" || nomeExtra == "FacaDescartavel")
                 {
                     // 1 pacote (~50 unidades) serve 25 pessoas (2 talheres/pessoa, considera reposição)
-                    double qtd = ArredondarParaCima((totalPessoas / 25.0) * fatorMargem);
+                    double qtd = ArredondarParaCima((totalConvidados / 25.0) * fatorMargem);
                     AdicionarItemCompra(resultado, nomeExtra, CategoriaItem.Outros, qtd, "pacote", qtd * precoMedioExtra);
                 }
             }
@@ -694,13 +696,13 @@ namespace Churrasdora.Business.Services
                 }
             }
 
-            await AdicionarProdutosGenericos(config, convidados, resultado, totalPessoas, fatorMargem, fatorBebida, ajusteHistorico);
+            await AdicionarProdutosGenericos(config, consumo, resultado, fatorMargem, fatorBebida, ajusteHistorico);
 
             return resultado;
         }
 
         // Produtos cadastrados pelo admin. Id desconhecido, inativo ou repetido é descartado (e some da Configuracao salva).
-        private async Task AdicionarProdutosGenericos(Configuracao config, Convidados convidados, Resultado resultado, int totalPessoas, double fatorMargem, double fatorBebida, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico)
+        private async Task AdicionarProdutosGenericos(Configuracao config, QuantidadesPorPorcao consumo, Resultado resultado, double fatorMargem, double fatorBebida, IReadOnlyDictionary<string, AjusteHistorico>? ajusteHistorico)
         {
             var ids = (config.ProdutosGenericos ?? new List<Guid>()).Distinct().Take(LimiteProdutosGenericos).ToList();
             var produtos = ids.Count == 0 ? new List<ProdutoGenerico>() : await _produtoGenericoRepository.ObterAtivosPorIds(ids);
@@ -711,11 +713,11 @@ namespace Churrasdora.Business.Services
             {
                 double pessoas = produto.Publico switch
                 {
-                    PublicoProduto.Adultos => produto.Alcoolico ? convidados.CalcularBebedores() : convidados.Homens + convidados.Mulheres,
-                    PublicoProduto.CriancasESemAlcool => convidados.Criancas + convidados.NaoBebemAlcool,
-                    _ => totalPessoas
+                    PublicoProduto.Adultos => produto.Alcoolico ? consumo.Bebedores : consumo.Adultos,
+                    PublicoProduto.CriancasESemAlcool => consumo.Criancas + consumo.NaoBebemAlcool,
+                    _ => consumo.Total
                 };
-                if (pessoas == 0) pessoas = totalPessoas;
+                if (pessoas == 0) pessoas = consumo.Total;
                 if (pessoas == 0) continue;
 
                 double fator = produto.Categoria == CategoriaItem.Bebida ? fatorBebida : fatorMargem * AjusteHistoricoRegras.Fator(ajusteHistorico, AjusteHistoricoRegras.Grupo(produto.Categoria));
@@ -774,11 +776,11 @@ namespace Churrasdora.Business.Services
             }
         }
 
-        private static int PublicoAlcool(Convidados c, int totalPessoas)
+        private static double PublicoAlcool(QuantidadesPorPorcao consumo)
         {
-            int bebedores = c.CalcularBebedores();
+            var bebedores = consumo.Bebedores;
             if (bebedores > 0) return bebedores;
-            return c.NaoBebemAlcool > 0 ? 0 : totalPessoas;
+            return consumo.NaoBebemAlcool > 0 ? 0 : consumo.Total;
         }
 
         private static double FracaoQueComeCarne(Convidados c)
@@ -788,7 +790,7 @@ namespace Churrasdora.Business.Services
             return 1.0 - (Math.Clamp(c.NaoComemCarne, 0, total) / (double)total);
         }
 
-        private double CalcularPesoTotal(Convidados c)
+        private double CalcularPesoTotal(QuantidadesPorPorcao c)
         {
             return ((c.Homens * ConsumoHomem) +
                     (c.Mulheres * ConsumoMulher) +

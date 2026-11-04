@@ -10,6 +10,7 @@ namespace Churrasdora.Business.Models
 
         public string Nome { get; set; } = string.Empty;
         public TipoConvidado Tipo { get; set; }
+        public PorcaoConvidado Porcao { get; set; } = PorcaoConvidado.Media;
         public bool NaoBebeAlcool { get; set; }
         public bool NaoComeCarne { get; set; }
         public bool NaoPaga { get; set; }

@@ -240,3 +240,31 @@ test('criança fora da conta que leva item recebe o troco e não entra no valor 
     assert.equal(de(crianca).valor, null);
     assert.equal(de(crianca).aReceber, 20);
 });
+
+test('dez porções médias preservam a divisão anterior', () => {
+    const grupo = turma(10);
+    const antigas = grupo.map(conta(churrasco(), grupo).de);
+    const medias = grupo.map(g => ({ ...g, porcao: 1 }));
+    assert.deepEqual(medias.map(conta(churrasco(), medias).de), antigas);
+});
+
+test('porções pesam consumo e dividem carvão e avulsos igualmente', () => {
+    const grupo = turma(10).map((g, i) => ({ ...g, porcao: i < 2 ? 2 : i === 5 ? 0 : 1 }));
+    const evento = churrasco({ listaDeCompras: [PICANHA, CERVEJA, CARVAO, OUTROS,
+        { categoria: 3, nome: 'Pão', valorAproximado: 40 }, { categoria: 5, nome: 'Água', valorAproximado: 60 }] });
+    const { d, de } = conta(evento, grupo);
+    assert.equal(de(grupo[0]).valor, 45 + 1.25 * 650 / 10.25);
+    assert.equal(de(grupo[5]).valor, 45 + .75 * 650 / 10.25);
+    assert.ok(Math.abs(grupo.reduce((soma, g) => soma + de(g).devido, 0) - d.valorTotal) < 1e-9);
+});
+
+test('porção respeita quem não come carne, não bebe, não paga ou é criança', () => {
+    const evento = churrasco({ convidados: { homens: 3, mulheres: 0, criancas: 1, naoBebemAlcool: 1, naoComemCarne: 1 }, listaDeCompras: [PICANHA, CERVEJA, CARVAO] });
+    const grupo = [convidado('A', { porcao: 2 }), convidado('B', { porcao: 0, naoBebeAlcool: true, naoComeCarne: true }),
+        convidado('C', { porcao: 2, naoPaga: true }), convidado('D', { tipo: 2, porcao: 2 })];
+    const { d, de } = conta(evento, grupo);
+    assert.equal(de(grupo[1]).valor, 10);
+    assert.equal(de(grupo[2]).valor, null);
+    assert.equal(de(grupo[3]).valor, null);
+    assert.equal(de(grupo[0]).valor + de(grupo[1]).valor, d.valorTotal);
+});

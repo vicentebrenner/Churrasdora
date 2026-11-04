@@ -2246,8 +2246,10 @@ function atualizarMediaFeedback(feedbacks) {
     }
 
     const media = feedbacks.reduce((soma, f) => soma + f.estrelas, 0) / feedbacks.length;
+    const semConta = feedbacks.filter(f => f.semConta).length;
+    const sufixoSemConta = semConta ? `, ${semConta} sem conta` : '';
     document.getElementById('feedbackMediaValor').textContent =
-        `${media.toFixed(1)} ★ (${feedbacks.length} avaliaç${feedbacks.length === 1 ? 'ão' : 'ões'})`;
+        `${media.toFixed(1)} ★ (${feedbacks.length} avaliaç${feedbacks.length === 1 ? 'ão' : 'ões'}${sufixoSemConta})`;
     card.style.display = '';
 }
 
@@ -2294,10 +2296,10 @@ function renderizarTabelaFeedbacks(feedbacks) {
         <tr>
             <td data-label="Usuário">
                 <div class="user-cell">
-                    <div class="user-avatar">${f.nome ? f.nome.charAt(0).toUpperCase() : '?'}</div>
+                    <div class="user-avatar">${f.semConta ? '?' : (f.nome ? f.nome.charAt(0).toUpperCase() : '?')}</div>
                     <div class="user-details">
                         <span class="user-name">${escapeHtml(f.nome)}</span>
-                        <span class="user-email">${escapeHtml(f.email)}</span>
+                        <span class="user-email">${f.semConta ? 'Não criou conta' : escapeHtml(f.email)}</span>
                     </div>
                 </div>
             </td>

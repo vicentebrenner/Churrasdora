@@ -225,7 +225,8 @@ namespace Churrasdora.Controllers
                     mensagem = f.Mensagem,
                     dataCriacao = DateTime.SpecifyKind(f.DataCriacao, DateTimeKind.Utc),
                     dataAtualizacao = f.DataAtualizacao.HasValue ? (DateTime?)DateTime.SpecifyKind(f.DataAtualizacao.Value, DateTimeKind.Utc) : null,
-                    foiEditado = f.FoiEditado
+                    foiEditado = f.FoiEditado,
+                    semConta = f.UsuarioId.StartsWith(FeedbackController.PrefixoSemConta, StringComparison.Ordinal)
                 }));
             }
             catch (Exception ex)

@@ -23,6 +23,11 @@ namespace Churrasdora.Controllers
 
         private const string EmailNotificacaoFeedback = "avisos@example.com";
 
+        // Quem avalia sem ter conta usa um id aleatório que o próprio aparelho guarda; o prefixo
+        // separa esses registros dos de usuários reais (e o admin conta quantos vieram assim).
+        public const string PrefixoSemConta = "anonimo:";
+        public const string NomeSemConta = "Usuário sem conta";
+
         public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger, Churrasdora.Business.Services.ControleEnviosEmail controleEnvios)
         {
             _feedbackRepository = feedbackRepository;
@@ -96,6 +101,41 @@ namespace Churrasdora.Controllers
             }
         }
 
+        [HttpPost("anonimo")]
+        [AllowAnonymous]
+        [EnableRateLimiting("feedback")]
+        public async Task<IActionResult> EnviarSemConta([FromBody] FeedbackSemContaModel model)
+        {
+            try
+            {
+                if (!Guid.TryParseExact(model.IdAnonimo, "D", out var idAnonimo) || idAnonimo == Guid.Empty)
+                    return BadRequest(new { mensagem = "Identificação inválida." });
+                if (model.Estrelas < 3 && string.IsNullOrWhiteSpace(model.Mensagem))
+                    return BadRequest(new { mensagem = "Conte o motivo: a descrição é obrigatória para menos de 3 estrelas." });
+
+                var userId = PrefixoSemConta + idAnonimo.ToString("D");
+                var feedbackExistente = await _feedbackRepository.ObterPorUsuarioId(userId);
+                bool eEdicao = feedbackExistente != null;
+
+                if (feedbackExistente != null
+                    && feedbackExistente.Estrelas == model.Estrelas
+                    && MensagemNormalizada(feedbackExistente.Mensagem) == MensagemNormalizada(model.Mensagem))
+                    return Ok(new { mensagem = "Nada foi alterado no seu feedback.", editado = false, semAlteracao = true });
+
+                await _feedbackRepository.AdicionarOuAtualizar(userId, NomeSemConta, string.Empty, model.Estrelas, model.Mensagem?.Trim());
+
+                if (_controleEnvios.TentarReservar($"feedback_email_{userId}", TimeSpan.FromHours(1)))
+                    NotificarNovoFeedback(NomeSemConta, "(sem conta)", model.Estrelas, model.Mensagem, eEdicao);
+
+                return Ok(new { mensagem = eEdicao ? "Feedback atualizado com sucesso!" : "Feedback enviado. Obrigado!", editado = eEdicao });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao registrar feedback sem conta");
+                return StatusCode(500, new { mensagem = "Não foi possível salvar seu feedback." });
+            }
+        }
+
         private static string? MensagemNormalizada(string? mensagem) =>
             string.IsNullOrWhiteSpace(mensagem) ? null : mensagem.Trim();
 
@@ -143,5 +183,11 @@ namespace Churrasdora.Controllers
 
         [StringLength(2000, ErrorMessage = "Mensagem muito longa (máximo 2000 caracteres).")]
         public string? Mensagem { get; set; }
+    }
+
+    public class FeedbackSemContaModel : FeedbackModel
+    {
+        [Required, StringLength(36)]
+        public string IdAnonimo { get; set; } = string.Empty;
     }
 }

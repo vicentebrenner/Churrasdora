@@ -6608,6 +6608,37 @@ async function considerarPopupAvaliacao(totalChurrascosAntesDeCriar) {
     setTimeout(abrirFeedbackAutomatico, 1500);
 }
 
+// Quem calcula sem conta também pode avaliar: o aparelho guarda um id aleatório e o servidor
+// registra o feedback como "Usuário sem conta" (sem e-mail, sem nome).
+const CHAVE_FEEDBACK_ANONIMO_ID = 'churras_feedback_anonimo_id';
+const CHAVE_FEEDBACK_ANONIMO_ENVIADO = 'churras_feedback_anonimo_enviado';
+
+function idFeedbackAnonimo() {
+    try {
+        let id = localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ID);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id || '')) {
+            id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+            localStorage.setItem(CHAVE_FEEDBACK_ANONIMO_ID, id);
+        }
+        return id;
+    } catch (e) {
+        return null;
+    }
+}
+
+function considerarPopupAvaliacaoVisitante() {
+    if (!modoVisitante || currentToken) return;
+    try {
+        if (localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ENVIADO) === '1') return;
+        const cooldownAte = parseInt(localStorage.getItem('churras_feedback_popup_adiado_ate') || '0', 10);
+        if (Date.now() < cooldownAte) return;
+    } catch (e) { return; }
+    setTimeout(() => {
+        const aindaNaPrevia = modoVisitante && document.getElementById('previa-section')?.classList.contains('active');
+        if (aindaNaPrevia && !document.getElementById('feedback-modal').classList.contains('active')) abrirFeedbackAutomatico();
+    }, 1500);
+}
+
 let feedbackObrigadoTimeoutId = null;
 
 function fecharObrigadoFeedback() {
@@ -6657,7 +6688,8 @@ async function enviarFeedback() {
         document.getElementById('feedback-mensagem').focus();
         return;
     }
-    const anterior = feedbackJaExiste ? meuFeedbackCache : null;
+    const semConta = !currentToken;
+    const anterior = feedbackJaExiste && !semConta ? meuFeedbackCache : null;
     if (anterior?.existe && anterior.estrelas === feedbackEstrelasSelecionadas && ((anterior.mensagem || '').trim() || null) === (mensagem || null)) {
         fecharFeedback();
         showToast('Nada foi alterado no seu feedback.');
@@ -6669,16 +6701,21 @@ async function enviarFeedback() {
     btn.disabled = true;
 
     try {
-        const res = await fetch(`${API_URL}/feedback`, {
+        const idAnonimo = semConta ? idFeedbackAnonimo() : null;
+        if (semConta && !idAnonimo) {
+            errorMsg.textContent = 'Não consegui guardar a avaliação neste aparelho. Permita o armazenamento e tente novamente.';
+            return;
+        }
+        const res = await fetch(`${API_URL}/feedback${semConta ? '/anonimo' : ''}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${currentToken}`
+                ...(semConta ? {} : { 'Authorization': `Bearer ${currentToken}` })
             },
-            body: JSON.stringify({ estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null })
+            body: JSON.stringify({ estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null, ...(semConta ? { idAnonimo } : {}) })
         });
 
-        if (res.status === 401) {
+        if (res.status === 401 && !semConta) {
             logout('Sua sessão expirou. Faça login novamente.', true);
             return;
         }
@@ -6696,8 +6733,12 @@ async function enviarFeedback() {
                     ? 'Sua avaliação foi atualizada! Obrigado por nos contar como está sendo sua experiência agora.'
                     : 'Recebemos seu feedback! Ele nos ajuda a melhorar o Churrasdora.';
             }
-            meuFeedbackCache = { existe: true, estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null };
-            atualizarTextoFeedbackPerfil();
+            if (semConta) {
+                try { localStorage.setItem(CHAVE_FEEDBACK_ANONIMO_ENVIADO, '1'); } catch (e) { }
+            } else {
+                meuFeedbackCache = { existe: true, estrelas: feedbackEstrelasSelecionadas, mensagem: mensagem || null };
+                atualizarTextoFeedbackPerfil();
+            }
             document.getElementById('feedback-obrigado-modal').classList.add('active');
             clearTimeout(feedbackObrigadoTimeoutId);
             feedbackObrigadoTimeoutId = setTimeout(fecharObrigadoFeedback, 5000);
@@ -7755,6 +7796,7 @@ function abrirPreviaVisitante() {
     const c = corpoVisitante.convidados;
     document.getElementById('previa-por-pessoa').textContent = `R$ ${formatarMoeda(churras.valorTotal / (c.homens + c.mulheres + c.criancas))}`;
     navigate('previa-section');
+    considerarPopupAvaliacaoVisitante();
 }
 
 function editarPreviaVisitante() {

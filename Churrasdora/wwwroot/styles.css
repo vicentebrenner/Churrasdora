@@ -8338,10 +8338,12 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .modo-visitante .main-content { padding-bottom: 24px; }
 .modo-visitante .wizard-nav { bottom: 0; }
 .modo-visitante #previa-section p { line-height: 1.6; }
-.previa-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
-.previa-acoes .btn { flex: 1; white-space: normal; min-width: 120px; }
+.previa-cta { position: relative; }
+.previa-aviso { margin: 0 44px 20px 0; }
+.previa-editar { position: absolute; top: 8px; right: 8px; }
+.previa-salvar { width: 100%; min-height: 56px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
 #previa-section h2 { overflow-wrap: anywhere; }
-#visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-acoes button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+#visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-cta button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
 
 #orcamento-card summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .orcamento-conteudo { display: grid; gap: 12px; margin-top: 16px; min-width: 0; }

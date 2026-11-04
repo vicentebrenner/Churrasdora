@@ -3417,10 +3417,12 @@ body.light-theme .recent-empty-state {
 
 @media (max-width: 600px) {
     .toast-container {
-        top: auto;
-        bottom: calc(var(--tabbar-altura, 64px) + env(safe-area-inset-bottom, 0px) + 16px);
-        left: 24px;
-        right: 24px;
+        left: 16px;
+        right: 16px;
+    }
+
+    .toast {
+        max-width: none;
     }
 }
 

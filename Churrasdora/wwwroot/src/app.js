@@ -6626,16 +6626,26 @@ function idFeedbackAnonimo() {
     }
 }
 
-function considerarPopupAvaliacaoVisitante() {
-    if (!modoVisitante || currentToken) return;
+let timerPopupAvaliacaoVisitante = null;
+
+function visitantePodeSerConvidadoAAvaliar() {
+    if (!modoVisitante || currentToken) return false;
     try {
-        if (localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ENVIADO) === '1') return;
+        if (localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ENVIADO) === '1') return false;
         const cooldownAte = parseInt(localStorage.getItem('churras_feedback_popup_adiado_ate') || '0', 10);
-        if (Date.now() < cooldownAte) return;
-    } catch (e) { return; }
-    setTimeout(() => {
-        const aindaNaPrevia = modoVisitante && document.getElementById('previa-section')?.classList.contains('active');
-        if (aindaNaPrevia && !document.getElementById('feedback-modal').classList.contains('active')) abrirFeedbackAutomatico();
+        return Date.now() >= cooldownAte;
+    } catch (e) {
+        return false;
+    }
+}
+
+// Um só agendamento por vez (calcular de novo não empilha pop-ups) e a conferência se repete na hora de abrir.
+function considerarPopupAvaliacaoVisitante() {
+    if (!visitantePodeSerConvidadoAAvaliar()) return;
+    clearTimeout(timerPopupAvaliacaoVisitante);
+    timerPopupAvaliacaoVisitante = setTimeout(() => {
+        const aindaNaPrevia = document.getElementById('previa-section')?.classList.contains('active');
+        if (aindaNaPrevia && visitantePodeSerConvidadoAAvaliar() && !document.getElementById('feedback-modal').classList.contains('active')) abrirFeedbackAutomatico();
     }, 1500);
 }
 

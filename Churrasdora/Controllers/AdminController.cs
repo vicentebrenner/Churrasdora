@@ -962,7 +962,7 @@ namespace Churrasdora.Controllers
         [AllowAnonymous]
         [EnableRateLimiting("cron")]
         [HttpGet("/api/cron/scrape")]
-        public IActionResult CronScrape([FromQuery] string? key = null)
+        public IActionResult CronScrape()
         {
             var expectedKey = Environment.GetEnvironmentVariable("CRON_SECRET_KEY");
             if (string.IsNullOrEmpty(expectedKey))
@@ -972,9 +972,7 @@ namespace Churrasdora.Controllers
             }
 
             // Comparação em tempo constante para evitar ataque de timing contra a chave do cron
-            if (!string.IsNullOrEmpty(key)) _logger.LogWarning("[Cron] chave na URL (obsoleto). Use X-Cron-Key.");
-            var recebida = Request.Headers.ContainsKey("X-Cron-Key") ? Request.Headers["X-Cron-Key"].ToString() : key;
-            var keyBytes = Encoding.UTF8.GetBytes(recebida ?? string.Empty);
+            var keyBytes = Encoding.UTF8.GetBytes(Request.Headers["X-Cron-Key"].ToString());
             var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
             var chaveValida = keyBytes.Length == expectedBytes.Length && CryptographicOperations.FixedTimeEquals(keyBytes, expectedBytes);
             if (!chaveValida) return Unauthorized(new { mensagem = "Chave inválida." });

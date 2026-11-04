@@ -2606,9 +2606,9 @@ function abrirDetalhes(churras, avisarClima = false) {
     churrascoExibindoModal = churras;
     
     document.getElementById('detalhes-titulo').innerText = churras.nomeEvento;
-    document.getElementById('detalhes-colaboracao').innerHTML = Colaboracao.podeGerenciar(churras)
-        ? '<button type="button" class="btn secondary-btn" onclick="abrirColaboracao(churrascoExibindoModal.id)">Convidar ajudantes</button>'
-        : contextoColaboracao(churras);
+    const gerencia = Colaboracao.podeGerenciar(churras);
+    document.getElementById('detalhes-convidar-ajudantes').hidden = !gerencia;
+    document.getElementById('detalhes-colaboracao').innerHTML = gerencia ? '' : contextoColaboracao(churras);
 
     const dataEventoObj = formatarDataEvento(churras.dataEvento);
     let html = `

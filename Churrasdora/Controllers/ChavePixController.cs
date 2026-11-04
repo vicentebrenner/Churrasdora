@@ -11,6 +11,7 @@ namespace Churrasdora.Controllers
     [ApiController]
     [Route("api/churrasco/{churrascoId:guid}/chave-pix")]
     [Authorize]
+    [ExigirAcessoChurrasco(AcessoChurrasco.Dono, "churrascoId")]
     public class ChavePixController : ControllerBase
     {
         private readonly IResultadoRepository _repositorio;

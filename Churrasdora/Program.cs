@@ -231,6 +231,14 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    options.AddPolicy("colaboracao", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
     options.AddPolicy("orcamento", contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
@@ -347,6 +355,7 @@ builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
 builder.Services.AddScoped<IContaExcluidaRepository, ContaExcluidaRepository>();
 builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
+builder.Services.AddScoped<AcessoChurrascoService>();
 builder.Services.AddScoped<AuditLogService>();
 builder.Services.AddScoped<ExclusaoContaService>();
 

@@ -15,6 +15,7 @@ namespace Churrasdora.Controllers
     [ApiController]
     [Route("api/churrasco/{churrascoId:guid}/convidados")]
     [Authorize]
+    [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "churrascoId")]
     public class ConvidadosNomeadosController : ControllerBase
     {
         private const string NaoEncontrado = "Churrasco não encontrado ou não pertence a você.";
@@ -28,7 +29,7 @@ namespace Churrasdora.Controllers
             _logger = logger;
         }
 
-        private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+        private string? UserId => AcessoChurrascoService.DonoAutorizado(HttpContext);
 
         private static bool NaoBebe(TipoConvidado tipo, bool marcado) => ConvidadoNomeadoDto.NaoBebe(tipo, marcado);
 

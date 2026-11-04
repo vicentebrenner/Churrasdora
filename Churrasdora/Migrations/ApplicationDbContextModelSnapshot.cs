@@ -197,6 +197,36 @@ namespace Churrasdora.Migrations
                     b.ToTable("ContasExcluidas");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.ColaboradorChurrasco", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<DateTime>("DataCriacao").HasColumnType("timestamp without time zone");
+                    b.Property<int>("Papel").HasColumnType("integer");
+                    b.Property<Guid>("ResultadoId").HasColumnType("uuid");
+                    b.Property<string>("UsuarioId").IsRequired().HasColumnType("text");
+                    b.HasKey("Id");
+                    b.HasIndex("UsuarioId");
+                    b.HasIndex("ResultadoId", "UsuarioId").IsUnique();
+                    b.ToTable("ColaboradoresChurrasco");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ConviteColaboracao", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<DateTime>("CriadoEm").HasColumnType("timestamp without time zone");
+                    b.Property<DateTime>("ExpiraEm").HasColumnType("timestamp without time zone");
+                    b.Property<int>("Papel").HasColumnType("integer");
+                    b.Property<Guid>("ResultadoId").HasColumnType("uuid");
+                    b.Property<string>("TokenHash").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)");
+                    b.Property<DateTime?>("UsadoEm").HasColumnType("timestamp without time zone");
+                    b.Property<string>("UsadoPor").HasColumnType("text");
+                    b.HasKey("Id");
+                    b.HasIndex("ResultadoId");
+                    b.HasIndex("TokenHash").IsUnique();
+                    b.HasIndex("UsadoPor");
+                    b.ToTable("ConvitesColaboracao");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.ConvidadoNomeado", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1018,6 +1048,35 @@ namespace Churrasdora.Migrations
                     b.HasOne("Churrasdora.Business.Models.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ColaboradorChurrasco", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Resultado", null)
+                        .WithMany()
+                        .HasForeignKey("ResultadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.ConviteColaboracao", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Resultado", null)
+                        .WithMany()
+                        .HasForeignKey("ResultadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsadoPor")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 

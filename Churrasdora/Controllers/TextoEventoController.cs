@@ -1,3 +1,4 @@
+using Churrasdora.Business.Services;
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -10,6 +11,7 @@ namespace Churrasdora.Controllers
     [ApiController]
     [Route("api/churrasco/{churrascoId:guid}/texto-evento")]
     [Authorize]
+    [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "churrascoId")]
     public class TextoEventoController : ControllerBase
     {
         public const int LimiteCaracteres = 4000;
@@ -32,7 +34,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
                 if (userId == null) return NotFound(new { mensagem = NaoEncontrado });
 
                 var (existe, texto, textoBase) = await _repositorio.ObterTextoEventoAsync(churrascoId, userId);
@@ -59,7 +61,7 @@ namespace Churrasdora.Controllers
                 if (texto.Length > LimiteCaracteres || textoBase.Length > LimiteCaracteres)
                     return BadRequest(new { mensagem = $"A mensagem pode ter até {LimiteCaracteres} caracteres." });
 
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
                 if (userId == null || !await _repositorio.AtualizarTextoEventoAsync(churrascoId, userId, texto, textoBase))
                     return NotFound(new { mensagem = NaoEncontrado });
 
@@ -77,7 +79,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
                 if (userId == null || !await _repositorio.AtualizarTextoEventoAsync(churrascoId, userId, null, null))
                     return NotFound(new { mensagem = NaoEncontrado });
 

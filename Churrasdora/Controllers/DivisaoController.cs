@@ -1,3 +1,4 @@
+using Churrasdora.Business.Services;
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -10,6 +11,7 @@ namespace Churrasdora.Controllers
     [ApiController]
     [Route("api/churrasco/{churrascoId:guid}/divisao")]
     [Authorize]
+    [ExigirAcessoChurrasco(AcessoChurrasco.Editor, "churrascoId")]
     public class DivisaoController : ControllerBase
     {
         private readonly IResultadoRepository _repositorio;
@@ -26,7 +28,7 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
                 if (userId == null || !await _repositorio.AtualizarDivisaoAsync(churrascoId, userId, dados.DividirConta, dados.CobrarCriancas))
                     return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
 

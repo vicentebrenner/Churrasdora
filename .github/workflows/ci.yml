@@ -1,0 +1,41 @@
+name: Build e testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build-e-testes:
+    name: Compilar, testar e conferir os arquivos gerados
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Churrasdora
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Churrasdora/package-lock.json
+      - name: Compilar o servidor
+        run: dotnet build Churrasdora.csproj -c Release -p:UseAppHost=false
+      - name: Instalar dependências do front
+        run: npm ci
+      - name: Testes
+        run: npm test
+      - name: Arquivos gerados em dia com wwwroot/src
+        run: |
+          npm run build:js
+          if ! git diff --exit-code --stat -- . ':(exclude)*.br'; then
+            echo "::error::Há arquivos gerados fora de sincronia com wwwroot/src. Rode npm run build:js e comite o resultado."
+            exit 1
+          fi

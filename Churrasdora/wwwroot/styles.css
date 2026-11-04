@@ -8330,7 +8330,8 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 #btn-calcular-visitante .material-symbols-outlined { font-size: 20px; }
 .auth-rascunho-contexto { line-height: 1.5; overflow-wrap: anywhere; }
 .auth-rascunho-contexto[hidden] { display: none; }
-.modo-visitante #visitante-entrar { display: inline-flex; min-height: 44px; }
+.modo-visitante #visitante-entrar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+#visitante-entrar .material-symbols-outlined { font-size: 20px; }
 .modo-visitante .top-nav, .modo-visitante #bottom-tabbar, .modo-visitante .avatar-btn, .modo-visitante #sino-bell,
 .modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #ajuste-historico-bloco,
 .modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }

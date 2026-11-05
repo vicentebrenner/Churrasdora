@@ -926,8 +926,8 @@ function pintarContextoColaboracao(detalhes) {
         return;
     }
     avatar.textContent = (detalhes.donoPrimeiroNome || '?').charAt(0).toUpperCase();
-    document.getElementById('auth-convite-titulo').textContent = `${detalhes.donoPrimeiroNome} convidou você`;
-    document.getElementById('auth-convite-detalhe').textContent = `para ajudar no churrasco “${detalhes.nomeEvento}”`;
+    document.getElementById('auth-convite-titulo').textContent = detalhes.donoPrimeiroNome;
+    document.getElementById('auth-convite-detalhe').textContent = `convidou você para ajudar no churrasco “${detalhes.nomeEvento}”`;
     selo.textContent = Colaboracao.rotulo(detalhes.papel);
     selo.hidden = false;
 }
@@ -1146,22 +1146,22 @@ function htmlVazioColaboracao(icone, texto) {
     return `<div class="colab-vazio"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${texto}</div>`;
 }
 
-async function carregarGestaoColaboracao(id) {
+async function carregarGestaoColaboracao(id, silencioso = false) {
     const status = document.getElementById('colaboracao-status');
-    status.textContent = 'Carregando acessos…';
+    if (!silencioso) status.textContent = 'Carregando acessos…';
     try {
         const dados = await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao');
         if (!dados || modalColaboracaoId !== id) return;
         status.textContent = '';
         document.getElementById('colaboracao-pessoas').innerHTML = dados.colaboradores.map(c =>
-            `<div class="colaboracao-linha"><div class="colaboracao-linha-info"><p><strong>${escapeHtml(c.nome)}</strong> <span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
+            `<div class="colaboracao-linha" data-id="${escapeAttr(c.id)}"><div class="colaboracao-linha-info"><p><strong>${escapeHtml(c.nome)}</strong> <span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
             ${c.email ? `<p class="colab-sub">${escapeHtml(c.email)}</p>` : ''}</div>
             <button type="button" class="btn text-btn colab-perigo" aria-label="Remover acesso de ${escapeAttr(c.nome)}" onclick="perguntarRevogarColaboracao('${escapeAttr(c.id)}')">Remover</button></div>`
         ).join('') || htmlVazioColaboracao('group', 'Ninguém ainda.');
         document.getElementById('colaboracao-pendentes').innerHTML = (dados.convites.length
             ? '<p class="colab-dica">Por segurança, o link só pode ser copiado enquanto esta página estiver aberta. Se precisar de outro, cancele e gere um novo.</p>'
             : '') + (dados.convites.map(c =>
-            `<div class="colaboracao-linha"><div class="colaboracao-linha-info"><p><span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
+            `<div class="colaboracao-linha" data-id="${escapeAttr(c.id)}"><div class="colaboracao-linha-info"><p><span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
             <p class="colab-sub">Válido até ${escapeHtml(Colaboracao.validade(c.expiraEm))}</p></div>
             <div class="colaboracao-linha-acoes">${linksGeradosColaboracao.has(String(c.id).toLowerCase()) ? `<button type="button" class="btn text-btn" onclick="copiarLinkPendenteColaboracao('${escapeAttr(c.id)}')">Copiar</button>` : ''}
             <button type="button" class="btn text-btn colab-perigo" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar</button></div></div>`
@@ -1183,7 +1183,7 @@ async function gerarConviteColaboracao() {
         document.getElementById('colaboracao-link-gerado').hidden = false;
         document.getElementById('colaboracao-validade').textContent = 'Válido até ' + Colaboracao.validade(link.expiraEm);
         document.getElementById('colaboracao-compartilhar').hidden = typeof navigator.share !== 'function';
-        await carregarGestaoColaboracao(id);
+        await carregarGestaoColaboracao(id, true);
     } catch (erro) { if (modalColaboracaoId === id) document.getElementById('colaboracao-status').textContent = erro.message; }
     finally { botao.disabled = false; }
 }
@@ -1244,8 +1244,12 @@ function perguntarRevogarColaboracao(colaboradorId) {
     const id = modalColaboracaoId;
     if (!id) return;
     abrirConfirmacaoColaboracao('Remover o acesso desta pessoa ao churrasco?', async () => {
-        await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/colaboradores/' + encodeURIComponent(colaboradorId), 'DELETE');
-        if (currentToken && modalColaboracaoId === id) await carregarGestaoColaboracao(id);
+        const linha = linhaColaboracao(colaboradorId);
+        linha?.classList.add('colab-removendo');
+        try {
+            await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/colaboradores/' + encodeURIComponent(colaboradorId), 'DELETE');
+        } catch (erro) { linha?.classList.remove('colab-removendo'); throw erro; }
+        if (currentToken && modalColaboracaoId === id) { linha?.remove(); atualizarVaziosColaboracao(); }
     });
 }
 
@@ -1263,14 +1267,36 @@ function perguntarSairColaboracao(id) {
 async function cancelarLinkColaboracao(conviteId) {
     const id = modalColaboracaoId;
     if (!id) return;
+    const linha = linhaColaboracao(conviteId);
+    linha?.classList.add('colab-removendo');
     try {
         await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/convites/' + encodeURIComponent(conviteId), 'DELETE');
-        if (currentToken && modalColaboracaoId === id) {
-            document.getElementById('colaboracao-link').value = '';
+        if (!currentToken || modalColaboracaoId !== id) return;
+        const chave = String(conviteId).toLowerCase();
+        const campo = document.getElementById('colaboracao-link');
+        if (campo.value && linksGeradosColaboracao.get(chave) === campo.value) {
+            campo.value = '';
             document.getElementById('colaboracao-link-gerado').hidden = true;
-            await carregarGestaoColaboracao(id);
         }
-    } catch (erro) { showToast(erro.message, 'error'); }
+        linksGeradosColaboracao.delete(chave);
+        linha?.remove();
+        atualizarVaziosColaboracao();
+    } catch (erro) {
+        linha?.classList.remove('colab-removendo');
+        showToast(erro.message, 'error');
+    }
+}
+
+function linhaColaboracao(id) {
+    return [...document.querySelectorAll('#colaboracao-modal .colaboracao-linha')].find(l => l.dataset.id === String(id));
+}
+
+// Depois de tirar uma linha sem recarregar: lista vazia volta ao quadro "ninguém ainda" e some o aviso dos links.
+function atualizarVaziosColaboracao() {
+    const pessoas = document.getElementById('colaboracao-pessoas');
+    if (!pessoas.querySelector('.colaboracao-linha')) pessoas.innerHTML = htmlVazioColaboracao('group', 'Ninguém ainda.');
+    const pendentes = document.getElementById('colaboracao-pendentes');
+    if (!pendentes.querySelector('.colaboracao-linha')) pendentes.innerHTML = htmlVazioColaboracao('link', 'Nenhum link pendente.');
 }
 
 function abrirDoHistorico(abrir, id) {

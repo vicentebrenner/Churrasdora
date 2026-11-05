@@ -1037,8 +1037,9 @@ async function abrirCompartilhado(id) {
 
 function contextoColaboracao(c) {
     if (!Colaboracao.compartilhado(c)) return '';
-    return `<div class="colaboracao-contexto"><p><strong>${escapeHtml(Colaboracao.selo(c))}</strong> · Organizador: ${escapeHtml(c.donoPrimeiroNome)}</p>
-        <button type="button" class="btn text-btn" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair deste churrasco</button></div>`;
+    return `<div class="colaboracao-contexto"><div class="colaboracao-contexto-info"><strong>${escapeHtml(Colaboracao.selo(c))}</strong>
+        <span>Organizador: ${escapeHtml(c.donoPrimeiroNome)}</span></div>
+        <button type="button" class="btn text-btn colaboracao-sair" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair deste churrasco</button></div>`;
 }
 
 async function retirarCompartilhado(id, avisar = true) {

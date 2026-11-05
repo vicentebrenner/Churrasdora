@@ -8464,9 +8464,10 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .colaboracao-link input { width: 100%; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); padding: 10px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
 .colaboracao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .colaboracao-acoes .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 12px; }
-.colaboracao-contexto { background: var(--md-sys-color-surface-container); padding: 12px; border-radius: 12px; }
-.colaboracao-contexto p { margin: 0; }
-.colaboracao-contexto button { justify-self: start; }
+.colaboracao-contexto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; background: var(--md-sys-color-surface-container); padding: 12px 14px; border-radius: 12px; }
+.colaboracao-contexto-info { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
+.colaboracao-contexto-info span { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.colaboracao-contexto .colaboracao-sair { flex: 0 0 auto; margin-left: auto; }
 .checklist-sem-conexao .colaboracao-contexto button { display: none; }
 
 .checklist-ajudante :is(.abas-churrasco, .item-row-acoes, .legenda-acoes-item, [onclick="abrirExportacaoChecklist()"]) { display: none; }

@@ -8409,15 +8409,45 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .checklist-sem-conexao button[data-section]:disabled { opacity: .55; cursor: default; }
 
 .historico-compartilhados { margin-top: 24px; }
-.colaboracao-papeis { margin: 0 0 16px; border: 0; padding: 0; }
-.colaboracao-papeis label { display: flex; align-items: start; gap: 8px; padding: 8px 0; }
+.colaboracao-papeis { margin: 0 0 4px; border: 0; padding: 0; min-width: 0; }
+.colaboracao-papeis legend { padding: 0; margin-bottom: 10px; font-size: .875rem; color: var(--md-sys-color-secondary-text); }
+.colab-opcao { display: block; position: relative; margin-bottom: 10px; cursor: pointer; }
+.colab-opcao input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.colab-opcao-corpo { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--md-sys-color-outline); border-radius: 14px; background: var(--md-sys-color-surface); transition: border-color .15s, background-color .15s; }
+.colab-opcao:hover .colab-opcao-corpo { border-color: var(--md-sys-color-primary); }
+.colab-opcao input:checked + .colab-opcao-corpo { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); }
+#colaboracao-modal .colab-opcao input:focus-visible { outline: none; }
+#colaboracao-modal .colab-opcao input:focus-visible + .colab-opcao-corpo { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.colab-opcao-icone { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 78, 0, 0.14); color: var(--md-sys-color-primary); }
+.colab-opcao-icone .material-symbols-outlined { font-size: 20px; }
+.colab-opcao input:checked + .colab-opcao-corpo .colab-opcao-icone { background: var(--md-sys-color-primary); color: #fff; }
+.colab-opcao-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.colab-opcao-texto strong { font-size: 1rem; }
+.colab-opcao-texto small { font-size: .8125rem; line-height: 1.4; color: var(--md-sys-color-secondary-text); }
+.colab-opcao-check { margin-left: auto; flex: 0 0 auto; color: var(--md-sys-color-primary); opacity: 0; }
+.colab-opcao input:checked + .colab-opcao-corpo .colab-opcao-check { opacity: 1; }
+#colaboracao-gerar { width: 100%; margin: 6px 0 0; }
+#colaboracao-status { margin: 8px 0 0; font-size: .875rem; }
+#colaboracao-status:empty { display: none; }
+.colab-secao { margin: 24px 0 8px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--md-sys-color-secondary-text); }
+.colab-vazio { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--md-sys-color-outline); border-radius: 10px; font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.colab-vazio .material-symbols-outlined { font-size: 18px; }
+.colaboracao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-block: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; overflow-wrap: anywhere; }
+.colaboracao-linha-info { display: grid; gap: 2px; min-width: 0; }
+.colaboracao-linha p { margin: 0; }
+.colab-sub { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.colab-selo { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-primary); font-size: .75rem; font-weight: 600; }
+.colaboracao-linha .colab-perigo { flex: 0 0 auto; color: var(--md-sys-color-error); }
 .colaboracao-papeis input:focus-visible, #colaboracao-modal :is(button, input):focus-visible, #colaboracao-confirmar-modal button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
-.colaboracao-link, .colaboracao-linha, .colaboracao-contexto { display: grid; gap: 8px; margin-block: 12px; overflow-wrap: anywhere; }
-.colaboracao-link input { width: 100%; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container); padding: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
+.colaboracao-link, .colaboracao-contexto { display: grid; gap: 8px; margin-block: 12px; overflow-wrap: anywhere; }
+.colaboracao-link { padding: 14px; border: 1px solid var(--md-sys-color-outline); border-radius: 14px; background: var(--md-sys-color-surface-container); }
+.colaboracao-link p { margin: 0; font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.colaboracao-link input { width: 100%; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); padding: 10px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
 .colaboracao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.colaboracao-acoes .btn { flex: 1; min-width: 120px; }
 .colaboracao-contexto { background: var(--md-sys-color-surface-container); padding: 12px; border-radius: 12px; }
-.colaboracao-contexto p, .colaboracao-linha p { margin: 0; }
-.colaboracao-contexto button, .colaboracao-linha button { justify-self: start; }
+.colaboracao-contexto p { margin: 0; }
+.colaboracao-contexto button { justify-self: start; }
 .checklist-sem-conexao .colaboracao-contexto button { display: none; }
 
 .checklist-ajudante :is(.abas-churrasco, .item-row-acoes, .legenda-acoes-item, [onclick="abrirExportacaoChecklist()"]) { display: none; }

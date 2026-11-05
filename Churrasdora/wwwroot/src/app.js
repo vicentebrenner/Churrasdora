@@ -1101,6 +1101,10 @@ async function abrirColaboracao(id) {
     await carregarGestaoColaboracao(id);
 }
 
+function htmlVazioColaboracao(icone, texto) {
+    return `<div class="colab-vazio"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${texto}</div>`;
+}
+
 async function carregarGestaoColaboracao(id) {
     const status = document.getElementById('colaboracao-status');
     status.textContent = 'Carregando acessos…';
@@ -1109,14 +1113,15 @@ async function carregarGestaoColaboracao(id) {
         if (!dados || modalColaboracaoId !== id) return;
         status.textContent = '';
         document.getElementById('colaboracao-pessoas').innerHTML = dados.colaboradores.map(c =>
-            `<div class="colaboracao-linha"><p><strong>${escapeHtml(c.nome)}</strong> · ${escapeHtml(Colaboracao.rotulo(c.papel))}</p>
-            <p>${escapeHtml(c.email || '')}</p>
-            <button type="button" class="btn text-btn" aria-label="Remover acesso de ${escapeAttr(c.nome)}" onclick="perguntarRevogarColaboracao('${escapeAttr(c.id)}')">Remover acesso</button></div>`
-        ).join('') || '<p>Nenhuma pessoa com acesso.</p>';
+            `<div class="colaboracao-linha"><div class="colaboracao-linha-info"><p><strong>${escapeHtml(c.nome)}</strong> <span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
+            ${c.email ? `<p class="colab-sub">${escapeHtml(c.email)}</p>` : ''}</div>
+            <button type="button" class="btn text-btn colab-perigo" aria-label="Remover acesso de ${escapeAttr(c.nome)}" onclick="perguntarRevogarColaboracao('${escapeAttr(c.id)}')">Remover</button></div>`
+        ).join('') || htmlVazioColaboracao('group', 'Ninguém ainda.');
         document.getElementById('colaboracao-pendentes').innerHTML = dados.convites.map(c =>
-            `<div class="colaboracao-linha"><p>${escapeHtml(Colaboracao.rotulo(c.papel))} · válido até ${escapeHtml(Colaboracao.validade(c.expiraEm))}</p>
-            <button type="button" class="btn text-btn" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar link</button></div>`
-        ).join('') || '<p>Nenhum link pendente.</p>';
+            `<div class="colaboracao-linha"><div class="colaboracao-linha-info"><p><span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
+            <p class="colab-sub">Válido até ${escapeHtml(Colaboracao.validade(c.expiraEm))}</p></div>
+            <button type="button" class="btn text-btn colab-perigo" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar</button></div>`
+        ).join('') || htmlVazioColaboracao('link', 'Nenhum link pendente.');
     } catch (erro) { if (modalColaboracaoId === id) status.textContent = erro.message; }
 }
 

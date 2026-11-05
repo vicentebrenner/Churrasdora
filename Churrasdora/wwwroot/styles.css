@@ -8435,9 +8435,11 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .colaboracao-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-block: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; overflow-wrap: anywhere; }
 .colaboracao-linha-info { display: grid; gap: 2px; min-width: 0; }
 .colaboracao-linha p { margin: 0; }
+.colaboracao-linha-acoes { display: flex; align-items: center; flex: 0 0 auto; }
+.colab-dica { margin: 0 0 4px; font-size: .75rem; line-height: 1.4; color: var(--md-sys-color-secondary-text); }
 .colab-sub { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
 .colab-selo { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-primary); font-size: .75rem; font-weight: 600; }
-.colaboracao-linha .colab-perigo { flex: 0 0 auto; color: var(--md-sys-color-error); }
+.colaboracao-linha .colab-perigo { color: var(--md-sys-color-error); }
 .colaboracao-papeis input:focus-visible, #colaboracao-modal :is(button, input):focus-visible, #colaboracao-confirmar-modal button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .colaboracao-link, .colaboracao-contexto { display: grid; gap: 8px; margin-block: 12px; overflow-wrap: anywhere; }
 .colaboracao-link { padding: 14px; border: 1px solid var(--md-sys-color-outline); border-radius: 14px; background: var(--md-sys-color-surface-container); }

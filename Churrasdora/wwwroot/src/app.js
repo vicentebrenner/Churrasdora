@@ -754,7 +754,9 @@ function htmlCartaoHistorico(churras) {
                     </button>
                 </div>
                 <div class="history-menu" id="history-menu-${churras.id}" hidden>
-                    <button type="button" class="history-menu-item" onclick="abrirColaboracao('${escapeAttr(churras.id)}')">Convidar ajudantes</button>
+                    <button type="button" class="history-menu-item" onclick="abrirColaboracao('${escapeAttr(churras.id)}')">
+                        <span class="material-symbols-outlined" aria-hidden="true">person_add</span>Convidar ajudantes
+                    </button>
                     <button type="button" class="history-menu-item divisao-btn" onclick="abrirDoHistorico(abrirDivisao, '${churras.id}')">
                         <span class="material-symbols-outlined" aria-hidden="true">payments</span>Divisão
                     </button>
@@ -1081,6 +1083,10 @@ async function verificarAcessoCompartilhado(url, status) {
     } catch {} finally { acessosEmVerificacao.delete(c.id); }
 }
 
+// Links gerados enquanto esta página está aberta, por id do convite. O servidor guarda só o hash do link,
+// então depois de recarregar a página ou sair da conta o link não existe mais em lugar nenhum.
+const linksGeradosColaboracao = new Map();
+
 function fecharColaboracao() {
     modalColaboracaoId = null;
     document.getElementById('colaboracao-link').value = '';
@@ -1117,11 +1123,14 @@ async function carregarGestaoColaboracao(id) {
             ${c.email ? `<p class="colab-sub">${escapeHtml(c.email)}</p>` : ''}</div>
             <button type="button" class="btn text-btn colab-perigo" aria-label="Remover acesso de ${escapeAttr(c.nome)}" onclick="perguntarRevogarColaboracao('${escapeAttr(c.id)}')">Remover</button></div>`
         ).join('') || htmlVazioColaboracao('group', 'Ninguém ainda.');
-        document.getElementById('colaboracao-pendentes').innerHTML = dados.convites.map(c =>
+        document.getElementById('colaboracao-pendentes').innerHTML = (dados.convites.length
+            ? '<p class="colab-dica">Por segurança, o link só pode ser copiado enquanto esta página estiver aberta. Se precisar de outro, cancele e gere um novo.</p>'
+            : '') + (dados.convites.map(c =>
             `<div class="colaboracao-linha"><div class="colaboracao-linha-info"><p><span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.papel))}</span></p>
             <p class="colab-sub">Válido até ${escapeHtml(Colaboracao.validade(c.expiraEm))}</p></div>
-            <button type="button" class="btn text-btn colab-perigo" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar</button></div>`
-        ).join('') || htmlVazioColaboracao('link', 'Nenhum link pendente.');
+            <div class="colaboracao-linha-acoes">${linksGeradosColaboracao.has(String(c.id).toLowerCase()) ? `<button type="button" class="btn text-btn" onclick="copiarLinkPendenteColaboracao('${escapeAttr(c.id)}')">Copiar</button>` : ''}
+            <button type="button" class="btn text-btn colab-perigo" onclick="cancelarLinkColaboracao('${escapeAttr(c.id)}')">Cancelar</button></div></div>`
+        ).join('') || htmlVazioColaboracao('link', 'Nenhum link pendente.'));
     } catch (erro) { if (modalColaboracaoId === id) status.textContent = erro.message; }
 }
 
@@ -1134,6 +1143,7 @@ async function gerarConviteColaboracao() {
     try {
         const link = await chamarApiChurrasco('/' + encodeURIComponent(id) + '/colaboracao/convites', 'POST', { papel });
         if (!link || modalColaboracaoId !== id) return;
+        if (link.id) linksGeradosColaboracao.set(String(link.id).toLowerCase(), link.link);
         document.getElementById('colaboracao-link').value = link.link;
         document.getElementById('colaboracao-link-gerado').hidden = false;
         document.getElementById('colaboracao-validade').textContent = 'Válido até ' + Colaboracao.validade(link.expiraEm);
@@ -1152,6 +1162,20 @@ async function copiarLinkColaboracao() {
     } catch {
         campo.focus();
         campo.select();
+        showToast('Selecione e copie o link.');
+    }
+}
+
+async function copiarLinkPendenteColaboracao(conviteId) {
+    const link = linksGeradosColaboracao.get(String(conviteId).toLowerCase());
+    if (!link) { showToast('Esse link só ficava disponível enquanto a página estava aberta. Cancele e gere outro.', 'error'); return; }
+    try {
+        await navigator.clipboard.writeText(link);
+        showToast('Link copiado.');
+    } catch {
+        document.getElementById('colaboracao-link').value = link;
+        document.getElementById('colaboracao-link-gerado').hidden = false;
+        document.getElementById('colaboracao-link').select();
         showToast('Selecione e copie o link.');
     }
 }
@@ -6108,6 +6132,7 @@ async function handleAuthSubmit(event) {
 }
 
 function logout(mensagem = 'Sessão encerrada com sucesso.', expirada = false) {
+    linksGeradosColaboracao.clear();
     if (!currentToken) return;
     OfflineChecklist.encerrar(OfflineChecklist.usuario(currentToken), expirada);
     guardarChecklistAberto(null);

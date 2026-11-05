@@ -136,6 +136,35 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // Quem avaliou sem conta e depois entrou (ou criou a conta) no mesmo aparelho: a avaliação passa a ser da conta.
+        // Só quem tem o código guardado no aparelho consegue reivindicá-la; se a conta já avaliou, nada muda.
+        [HttpPost("vincular-anonimo")]
+        [EnableRateLimiting("feedback")]
+        public async Task<IActionResult> VincularSemConta([FromBody] FeedbackVinculoModel model)
+        {
+            try
+            {
+                if (!Guid.TryParseExact(model.IdAnonimo, "D", out var idAnonimo) || idAnonimo == Guid.Empty)
+                    return BadRequest(new { mensagem = "Identificação inválida." });
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+                if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+                if (await _feedbackRepository.ObterPorUsuarioId(userId) != null)
+                    return Ok(new { vinculado = false });
+
+                var nome = User.FindFirstValue("nome") ?? "Usuário";
+                var email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+                var vinculado = await _feedbackRepository.VincularAUsuario(PrefixoSemConta + idAnonimo.ToString("D"), userId, nome, email);
+                return Ok(new { vinculado });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao vincular feedback sem conta");
+                return StatusCode(500, new { mensagem = "Não foi possível vincular seu feedback." });
+            }
+        }
+
         private static string? MensagemNormalizada(string? mensagem) =>
             string.IsNullOrWhiteSpace(mensagem) ? null : mensagem.Trim();
 
@@ -186,6 +215,12 @@ namespace Churrasdora.Controllers
     }
 
     public class FeedbackSemContaModel : FeedbackModel
+    {
+        [Required, StringLength(36)]
+        public string IdAnonimo { get; set; } = string.Empty;
+    }
+
+    public class FeedbackVinculoModel
     {
         [Required, StringLength(36)]
         public string IdAnonimo { get; set; } = string.Empty;

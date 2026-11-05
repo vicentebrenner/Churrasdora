@@ -5958,7 +5958,10 @@ async function processarLoginBemSucedido(data, email) {
     pilhaTelas = [];
     try { history.replaceState({ secao: '__base', idx: 0 }, '', location.pathname); } catch (e) { }
     await checkAuth();
-    if (currentToken) await salvarRascunhoAposLogin();
+    if (currentToken) {
+        await salvarRascunhoAposLogin();
+        vincularFeedbackAnonimoAConta();
+    }
 }
 
 function limparSegundoFator() {
@@ -6628,6 +6631,29 @@ function idFeedbackAnonimo() {
 
 // Tempo para a pessoa ler o resultado antes de pedirem a avaliação; quem sai da prévia nesse intervalo não é interrompido.
 const ATRASO_POPUP_AVALIACAO_VISITANTE_MS = 12000;
+// Depois de entrar ou criar a conta, a avaliação feita sem conta neste aparelho passa a ser da conta (uma por pessoa).
+// O aviso de "enviado" fica, para este aparelho não pedir de novo no modo sem conta.
+async function vincularFeedbackAnonimoAConta() {
+    let id;
+    try {
+        if (localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ENVIADO) !== '1') return;
+        id = localStorage.getItem(CHAVE_FEEDBACK_ANONIMO_ID);
+    } catch (e) { return; }
+    const token = currentToken;
+    if (!id || !token) return;
+    try {
+        const res = await fetch(`${API_URL}/feedback/vincular-anonimo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ idAnonimo: id })
+        });
+        if (!res.ok) return;
+        try { localStorage.removeItem(CHAVE_FEEDBACK_ANONIMO_ID); } catch (e) { }
+        meuFeedbackCache = null;
+        if (currentToken === token) atualizarTextoFeedbackPerfil();
+    } catch (e) { /* sem rede: tenta de novo no próximo login */ }
+}
+
 let timerPopupAvaliacaoVisitante = null;
 
 function visitantePodeSerConvidadoAAvaliar() {

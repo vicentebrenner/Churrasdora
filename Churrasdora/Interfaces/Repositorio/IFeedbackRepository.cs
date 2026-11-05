@@ -23,6 +23,9 @@ namespace Churrasdora.Interfaces.Repositorio
         /// <summary>Remove um feedback. Retorna false se não encontrado.</summary>
         Task<bool> Remover(Guid id);
 
+        /// <summary>Passa o feedback de quem avaliou sem conta para o usuário que acabou de entrar. Retorna false se não houver.</summary>
+        Task<bool> VincularAUsuario(string usuarioIdAtual, string novoUsuarioId, string nomeUsuario, string emailUsuario);
+
         /// <summary>Remove nome/e-mail dos feedbacks de um usuário que excluiu a conta, mantendo nota e mensagem.</summary>
         Task AnonimizarPorUsuarioId(string usuarioId);
     }

@@ -109,6 +109,19 @@ namespace Churrasdora.Business.Repositorio
         }
 
         /// <inheritdoc/>
+        public async Task<bool> VincularAUsuario(string usuarioIdAtual, string novoUsuarioId, string nomeUsuario, string emailUsuario)
+        {
+            var feedback = await _context.Feedbacks.FirstOrDefaultAsync(f => f.UsuarioId == usuarioIdAtual);
+            if (feedback == null) return false;
+
+            feedback.UsuarioId = novoUsuarioId;
+            feedback.NomeUsuario = nomeUsuario;
+            feedback.EmailUsuario = emailUsuario;
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        /// <inheritdoc/>
         public async Task AnonimizarPorUsuarioId(string usuarioId)
         {
             var feedbacks = await _context.Feedbacks

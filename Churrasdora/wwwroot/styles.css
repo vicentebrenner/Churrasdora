@@ -8444,7 +8444,7 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .colaboracao-link p { margin: 0; font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
 .colaboracao-link input { width: 100%; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); padding: 10px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; }
 .colaboracao-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.colaboracao-acoes .btn { flex: 1; min-width: 120px; }
+.colaboracao-acoes .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 12px; }
 .colaboracao-contexto { background: var(--md-sys-color-surface-container); padding: 12px; border-radius: 12px; }
 .colaboracao-contexto p { margin: 0; }
 .colaboracao-contexto button { justify-self: start; }

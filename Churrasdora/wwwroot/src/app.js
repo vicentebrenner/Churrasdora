@@ -1039,7 +1039,7 @@ function contextoColaboracao(c) {
     if (!Colaboracao.compartilhado(c)) return '';
     return `<div class="colaboracao-contexto"><div class="colaboracao-contexto-info"><strong>${escapeHtml(Colaboracao.selo(c))}</strong>
         <span>Organizador: ${escapeHtml(c.donoPrimeiroNome)}</span></div>
-        <button type="button" class="btn text-btn colaboracao-sair" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair deste churrasco</button></div>`;
+        <button type="button" class="btn text-btn colaboracao-sair" aria-label="Sair deste churrasco" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair<span class="colaboracao-sair-resto"> deste churrasco</span></button></div>`;
 }
 
 async function retirarCompartilhado(id, avisar = true) {

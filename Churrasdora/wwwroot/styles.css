@@ -8467,7 +8467,12 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .colaboracao-contexto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; background: var(--md-sys-color-surface-container); padding: 12px 14px; border-radius: 12px; }
 .colaboracao-contexto-info { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
 .colaboracao-contexto-info span { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
-.colaboracao-contexto .colaboracao-sair { flex: 0 0 auto; margin-left: auto; }
+.colaboracao-contexto .colaboracao-sair { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+@media (max-width: 420px) {
+    .colaboracao-contexto { flex-wrap: nowrap; }
+    .colaboracao-contexto-info { flex: 1; }
+    .colaboracao-sair-resto { display: none; }
+}
 .checklist-sem-conexao .colaboracao-contexto button { display: none; }
 
 .checklist-ajudante :is(.abas-churrasco, .item-row-acoes, .legenda-acoes-item, [onclick="abrirExportacaoChecklist()"]) { display: none; }

@@ -2772,9 +2772,14 @@ function abrirDetalhes(churras, avisarClima = false) {
 
     if (churrascoRealizado(churras.dataEvento, churras.horarioEvento, churras.duracaoHoras, new Date())) {
         const resumo = resumoComoFoi(churras.listaDeCompras);
-        html += `<div class="material-card section-card comofoi-card${resumo.respondidos ? '' : ' comofoi-card-vazio'}"><h3>Como foi?</h3>
-            ${resumo.respondidos ? htmlResumoComoFoi(resumo) : '<p>Conte o que sobrou e o que faltou. Isso ajuda a acertar o próximo churrasco.</p>'}
-            <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">${resumo.respondidos ? 'Ajustar respostas' : 'Contar como foi'}</button></div>`;
+        html += resumo.respondidos
+            ? `<div class="material-card section-card comofoi-card"><h3>Como foi?</h3>
+            ${htmlResumoComoFoi(resumo)}
+            <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">Ajustar respostas</button></div>`
+            : `<div class="material-card section-card comofoi-card comofoi-card-vazio">
+            <div class="comofoi-cabeca"><span class="comofoi-icone"><span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span></span>
+            <div><h3>Como foi o churrasco?</h3><p>Conte o que sobrou e o que faltou: leva 1 minuto e deixa a próxima lista mais certeira.</p></div></div>
+            <button type="button" class="btn primary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">Contar como foi</button></div>`;
     }
     document.getElementById('detalhes-body').innerHTML = html;
     navigate('detalhes-section');

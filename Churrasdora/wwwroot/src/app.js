@@ -7828,6 +7828,12 @@ function renderizarComoFoi() {
     atualizarProgressoComoFoi();
     const alvo = comofoiPopoverId ? document.querySelector('.comofoi-popover [data-foco]') || document.querySelector('.comofoi-popover .comofoi-nivel') : (foco ? document.getElementById(foco) : null);
     alvo?.focus({ preventScroll: true });
+    // Balão perto da borda da tela (ou sob o botão Confirmar fixo): rola até ele aparecer inteiro.
+    const balao = document.querySelector('.comofoi-popover');
+    if (balao) {
+        const r = balao.getBoundingClientRect();
+        if (r.bottom > innerHeight - 150 || r.top < 80) balao.scrollIntoView({ block: 'center' });
+    }
 }
 
 function responderComoFoi(id, tipo) {

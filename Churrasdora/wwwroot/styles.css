@@ -8331,6 +8331,7 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .comofoi-card > .btn { justify-self: start; }
 /* Ainda sem respostas: cartão em destaque, para trazer o dado que melhora as próximas listas. */
 .comofoi-card-vazio { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); gap: 16px; }
+body.light-theme .comofoi-card-vazio { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); }
 .comofoi-cabeca { display: flex; align-items: center; gap: 14px; }
 .comofoi-cabeca > div { min-width: 0; display: grid; gap: 2px; }
 .comofoi-icone { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--md-sys-color-primary); color: #fff; }

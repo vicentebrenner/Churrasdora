@@ -1410,6 +1410,8 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     right: 0;
     z-index: 20;
     min-width: 190px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -1435,6 +1437,8 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     gap: 10px;
     min-height: 44px;
     padding: 0 14px;
+    white-space: nowrap;
+    text-align: left;
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.06);
     background: rgba(255, 255, 255, 0.02);

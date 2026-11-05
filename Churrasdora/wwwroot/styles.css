@@ -8375,6 +8375,8 @@ body.light-theme .comofoi-leg-sobrou .material-symbols-outlined { color: #9A6B00
 body.light-theme .comofoi-leg-medida .material-symbols-outlined { color: #1B6B2A; }
 body.light-theme .comofoi-leg-faltou .material-symbols-outlined { color: #A32138; }
 .comofoi-item button:focus-visible, .comofoi-item input:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+/* O card com o balão aberto passa por cima do card de baixo (cada card cria a sua própria camada). */
+.comofoi-grupo:has(.comofoi-popover) { position: relative; z-index: 10; }
 .comofoi-popover { position: absolute; right: 0; top: calc(100% - 6px); z-index: 6; display: grid; gap: 8px; width: min(320px, 100%); padding: 12px; border: 1px solid #F5B301; border-radius: 12px; background: var(--md-sys-color-surface); box-shadow: var(--md-sys-elevation-2); }
 .comofoi-popover label { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
 .comofoi-popover-linha { display: flex; align-items: center; gap: 8px; }

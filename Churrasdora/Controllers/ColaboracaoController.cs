@@ -166,6 +166,34 @@ public sealed class ColaboracaoController(ApplicationDbContext db, AcessoChurras
         });
     }
 
+    // Para a tela de entrada mostrar "Fulano convidou você para ajudar no churrasco X". Exige o token completo do link
+    // (que só o organizador e quem recebeu têm) e devolve só o primeiro nome de quem convidou, o nome do evento e o papel.
+    [HttpPost("/api/colaboracao/consultar")]
+    [AllowAnonymous]
+    [EnableRateLimiting("colaboracao")]
+    [RequestSizeLimit(512)]
+    public async Task<IActionResult> Consultar(PedidoAceite pedido)
+    {
+        if (pedido.Token is not { Length: 43 } token || token.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
+            return BadRequest(new { mensagem = ConviteInvalido });
+
+        var hash = Hash(token);
+        var agora = DateTime.UtcNow;
+        var dados = await (from c in db.ConvitesColaboracao.AsNoTracking()
+                           join r in db.Resultados.AsNoTracking() on c.ResultadoId equals r.Id
+                           where c.TokenHash == hash && c.UsadoEm == null && c.ExpiraEm > agora
+                           select new { r.NomeEvento, Nome = r.Usuario!.Nome, c.Papel }).FirstOrDefaultAsync();
+        if (dados == null || !Enum.IsDefined(dados.Papel))
+            return BadRequest(new { mensagem = ConviteInvalido });
+
+        return Ok(new
+        {
+            donoPrimeiroNome = ChurrascoColaboracaoDto.PrimeiroNome(dados.Nome),
+            nomeEvento = dados.NomeEvento,
+            papel = Papel(dados.Papel)
+        });
+    }
+
     [HttpGet("/api/churrasco/compartilhados")]
     public async Task<IActionResult> Compartilhados()
     {

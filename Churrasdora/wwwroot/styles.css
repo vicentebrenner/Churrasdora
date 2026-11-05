@@ -8358,6 +8358,17 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 #btn-calcular-visitante .material-symbols-outlined { font-size: 20px; }
 .auth-rascunho-contexto { line-height: 1.5; overflow-wrap: anywhere; }
 .auth-rascunho-contexto[hidden] { display: none; }
+.auth-convite { display: flex; align-items: center; gap: 12px; padding: 12px; margin: 0 0 14px; border: 1px solid var(--md-sys-color-primary); border-radius: 12px; background: var(--md-sys-color-primary-container); }
+.auth-convite[hidden] { display: none; }
+.auth-convite-avatar { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--md-sys-color-primary); color: #fff; font-weight: 700; }
+.auth-convite-avatar .material-symbols-outlined { font-size: 22px; }
+.auth-convite-texto { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.auth-convite-texto strong { font-size: .9375rem; }
+.auth-convite-texto span { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.auth-convite-selo { flex: 0 0 auto; padding: 2px 10px; border: 1px solid var(--md-sys-color-primary); border-radius: 999px; color: var(--md-sys-color-primary); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.auth-convite-selo[hidden] { display: none; }
+/* Quem chega por um convite tem um caminho só: criar a conta (ou entrar) e aceitar. */
+body.auth-por-convite #btn-calcular-visitante { display: none; }
 .modo-visitante #visitante-entrar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 #visitante-entrar .material-symbols-outlined { font-size: 20px; }
 .modo-visitante .top-nav, .modo-visitante #bottom-tabbar, .modo-visitante .avatar-btn, .modo-visitante #sino-bell,

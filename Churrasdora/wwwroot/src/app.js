@@ -912,8 +912,42 @@ function conviteColaboracaoGuardado() {
     try { return sessionStorage.getItem(Colaboracao.CHAVE); } catch { return null; }
 }
 
-function mostrarContextoColaboracao() {
-    document.getElementById('auth-contexto-colaboracao').hidden = !conviteColaboracaoGuardado();
+// Detalhes do convite (quem convidou, qual churrasco, qual acesso), consultados uma vez por link.
+const detalhesConviteColaboracao = new Map();
+
+function pintarContextoColaboracao(detalhes) {
+    const avatar = document.getElementById('auth-convite-avatar');
+    const selo = document.getElementById('auth-convite-selo');
+    if (!detalhes) {
+        avatar.innerHTML = '<span class="material-symbols-outlined">group</span>';
+        document.getElementById('auth-convite-titulo').textContent = 'Você foi convidado para ajudar';
+        document.getElementById('auth-convite-detalhe').textContent = 'Entre ou crie sua conta para aceitar.';
+        selo.hidden = true;
+        return;
+    }
+    avatar.textContent = (detalhes.donoPrimeiroNome || '?').charAt(0).toUpperCase();
+    document.getElementById('auth-convite-titulo').textContent = `${detalhes.donoPrimeiroNome} convidou você`;
+    document.getElementById('auth-convite-detalhe').textContent = `para ajudar no churrasco “${detalhes.nomeEvento}”`;
+    selo.textContent = Colaboracao.rotulo(detalhes.papel);
+    selo.hidden = false;
+}
+
+async function mostrarContextoColaboracao() {
+    const convite = conviteColaboracaoGuardado();
+    document.getElementById('auth-contexto-colaboracao').hidden = !convite;
+    document.body.classList.toggle('auth-por-convite', !!convite);
+    if (!convite) return;
+    pintarContextoColaboracao(detalhesConviteColaboracao.get(convite) || null);
+    if (detalhesConviteColaboracao.has(convite)) return;
+    try {
+        const res = await fetch(API_URL + '/colaboracao/consultar', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: convite })
+        });
+        if (!res.ok) return;
+        const detalhes = await res.json();
+        detalhesConviteColaboracao.set(convite, detalhes);
+        if (conviteColaboracaoGuardado() === convite) pintarContextoColaboracao(detalhes);
+    } catch { /* sem rede: fica o aviso genérico */ }
 }
 
 async function aceitarColaboracaoGuardada() {
@@ -949,6 +983,7 @@ window.addEventListener('online', aceitarColaboracaoGuardada);
 window.addEventListener('convite-colaboracao-capturado', () => {
     mostrarContextoColaboracao();
     if (modoVisitante) mostrarAuthVisitante(false);
+    if (!currentToken) switchAuthTab('register');
     aceitarColaboracaoGuardada();
 });
 
@@ -5646,6 +5681,7 @@ async function checkAuth() {
         atualizarLembretesNativos();
         restaurarRascunhoAuth();
         showView('auth-view');
+        if (conviteColaboracaoGuardado()) switchAuthTab('register');
         return;
     }
 

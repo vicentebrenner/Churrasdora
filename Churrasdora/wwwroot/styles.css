@@ -8340,17 +8340,52 @@ body.light-theme .comofoi-card-vazio { background: var(--md-sys-color-primary-co
 .comofoi-card-vazio > .btn { width: 100%; min-height: 48px; justify-self: stretch; }
 .comofoi-totais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .comofoi-totais dd { margin: 4px 0 0; font-weight: 700; }
-.comofoi-item { padding: 16px 0; border-bottom: 1px solid var(--md-sys-color-outline); }
-.comofoi-item h4 { margin: 0 0 12px; overflow-wrap: anywhere; }
-.comofoi-item h4 small { font-weight: 400; }
-.comofoi-opcoes { display: flex; gap: 4px; }
-.comofoi-opcoes button { flex: 1; min-height: 44px; padding: 8px 4px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: inherit; cursor: pointer; }
-.comofoi-opcoes button[aria-pressed="true"] { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); border-color: var(--md-sys-color-primary); }
+.comofoi-barra { height: 6px; margin: 8px 0 4px; border-radius: 3px; background: var(--md-sys-color-outline); overflow: hidden; }
+.comofoi-barra i { display: block; height: 100%; width: 0; background: var(--md-sys-color-primary); border-radius: 3px; transition: width .25s; }
+.comofoi-progresso { margin: 0 0 12px; font-size: .875rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-legenda { display: none; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; font-size: .75rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-legenda > span { display: inline-flex; align-items: center; gap: 4px; }
+.comofoi-legenda .material-symbols-outlined { font-size: 16px; }
+.comofoi-leg-sobrou .material-symbols-outlined { color: #F5C542; }
+.comofoi-leg-medida .material-symbols-outlined { color: #7FD68A; }
+.comofoi-leg-faltou .material-symbols-outlined { color: #F08A9A; }
+.comofoi-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comofoi-grupo-cab h3 { margin: 0; }
+.comofoi-contador { padding: 1px 10px; border-radius: 999px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-secondary-text); font-size: .75rem; font-weight: 600; }
+.comofoi-item { position: relative; padding: 12px 0; border-top: 1px solid var(--md-sys-color-outline); }
+.comofoi-grupo-cab + .comofoi-item { margin-top: 6px; border-top: 0; }
+.comofoi-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comofoi-nome { display: grid; gap: 2px; min-width: 0; }
+.comofoi-nome strong { overflow-wrap: anywhere; }
+.comofoi-nome small { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-estado { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.comofoi-sobra, .comofoi-limpar { padding: 2px 0; border: 0; background: none; font: inherit; font-size: .8125rem; cursor: pointer; }
+.comofoi-sobra { color: #F5C542; font-weight: 600; }
+.comofoi-limpar { color: var(--md-sys-color-secondary-text); text-decoration: underline; }
+.comofoi-opcoes { display: flex; flex: 0 0 auto; gap: 6px; }
+.comofoi-op { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 10px; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: inherit; font-size: .8125rem; cursor: pointer; }
+.comofoi-op .material-symbols-outlined { font-size: 18px; }
+.comofoi-op-sobrou[aria-pressed="true"] { background: rgba(245, 179, 1, .16); border-color: #F5B301; color: #F5C542; }
+.comofoi-op-medida[aria-pressed="true"] { background: rgba(76, 175, 80, .16); border-color: #4CAF50; color: #7FD68A; }
+.comofoi-op-faltou[aria-pressed="true"] { background: rgba(207, 102, 121, .18); border-color: #CF6679; color: #F08A9A; }
+body.light-theme .comofoi-op-sobrou[aria-pressed="true"], body.light-theme .comofoi-sobra { color: #7A5600; }
+body.light-theme .comofoi-op-medida[aria-pressed="true"] { color: #1B6B2A; }
+body.light-theme .comofoi-op-faltou[aria-pressed="true"] { color: #A32138; }
+body.light-theme .comofoi-leg-sobrou .material-symbols-outlined { color: #9A6B00; }
+body.light-theme .comofoi-leg-medida .material-symbols-outlined { color: #1B6B2A; }
+body.light-theme .comofoi-leg-faltou .material-symbols-outlined { color: #A32138; }
 .comofoi-item button:focus-visible, .comofoi-item input:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
-.comofoi-quantidade { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.comofoi-quantidade label { flex-basis: 100%; }
-.comofoi-quantidade input { width: 100px; min-height: 44px; padding: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); font: inherit; }
-.comofoi-quantidade input[aria-invalid="true"] { border-color: var(--md-sys-color-error); }
+.comofoi-popover { position: absolute; right: 0; top: calc(100% - 6px); z-index: 6; display: grid; gap: 8px; width: min(320px, 100%); padding: 12px; border: 1px solid #F5B301; border-radius: 12px; background: var(--md-sys-color-surface); box-shadow: var(--md-sys-elevation-2); }
+.comofoi-popover label { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-popover-linha { display: flex; align-items: center; gap: 8px; }
+.comofoi-popover input { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); font: inherit; }
+.comofoi-popover input[aria-invalid="true"] { border-color: var(--md-sys-color-error); }
+.comofoi-popover .btn { min-height: 44px; padding-inline: 14px; }
+@media (max-width: 600px) {
+    .comofoi-legenda { display: flex; }
+    .comofoi-op-texto { display: none; }
+    .comofoi-op { width: 44px; height: 44px; padding: 0; }
+}
 @media (min-width: 600px) { .comofoi-totais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 #ajuste-historico-bloco[hidden] { display: none; }

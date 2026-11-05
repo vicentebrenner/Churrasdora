@@ -7738,14 +7738,48 @@ function htmlResumoComoFoi(resumo) {
 function abrirComoFoi(churras) {
     if (!Colaboracao.podeEditar(churras)) return;
     churrascoComoFoiAtual = churras;
+    comofoiPopoverId = null;
     document.getElementById('comofoi-nome').textContent = churras.nomeEvento;
     renderizarComoFoi();
     navigate('comofoi-section');
 }
 
+const OPCOES_COMO_FOI = [
+    ['sobrou', 'Sobrou', 'trending_up'],
+    ['medida', 'Na medida', 'check'],
+    ['faltou', 'Faltou', 'trending_down']
+];
+// Item cujo balão "Quanto sobrou?" está aberto (um só por vez).
+let comofoiPopoverId = null;
+
+function tipoRespostaComoFoi(item) {
+    return item.faltou ? 'faltou' : item.quantidadeSobra == null ? '' : item.quantidadeSobra > 0 ? 'sobrou' : 'medida';
+}
+
 function atualizarProgressoComoFoi() {
     const r = resumoComoFoi(churrascoComoFoiAtual?.listaDeCompras);
     document.getElementById('comofoi-progresso').textContent = `${r.respondidos} de ${r.total} itens respondidos`;
+    document.getElementById('comofoi-barra-preenchida').style.width = (r.total ? Math.round(r.respondidos / r.total * 100) : 0) + '%';
+}
+
+function htmlItemComoFoi(item) {
+    const tipo = tipoRespostaComoFoi(item);
+    const id = escapeAttr(item.id);
+    const nome = escapeHtml(item.nome);
+    const unidade = escapeHtml(item.unidadeMedida);
+    const sobra = tipo === 'sobrou' ? String(item.quantidadeSobra).replace('.', ',') : '';
+    const estado = tipo
+        ? `<small class="comofoi-estado">${tipo === 'sobrou' ? `<button type="button" class="comofoi-sobra" onclick="abrirSobraComoFoi('${id}')" aria-label="Alterar quanto sobrou de ${nome}">Sobrou ${sobra} ${unidade}</button>` : ''}<button type="button" class="comofoi-limpar" onclick="responderComoFoi('${id}', 'limpar')" aria-label="Limpar resposta de ${nome}">Limpar</button></small>`
+        : '';
+    const botoes = OPCOES_COMO_FOI.map(([valor, texto, icone]) =>
+        `<button type="button" class="comofoi-op comofoi-op-${valor}" id="comofoi-${id}-${valor}" aria-pressed="${tipo === valor}" aria-label="${texto}" title="${texto}" onclick="responderComoFoi('${id}', '${valor}')"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span><span class="comofoi-op-texto">${texto}</span></button>`).join('');
+    const balao = tipo === 'sobrou' && comofoiPopoverId === item.id
+        ? `<div class="comofoi-popover" role="dialog" aria-label="Quanto sobrou de ${nome}"><label for="comofoi-q-${id}">Quanto sobrou (${unidade})?</label>
+            <div class="comofoi-popover-linha"><input id="comofoi-q-${id}" type="text" inputmode="decimal" value="${sobra}" aria-label="Quanto sobrou de ${nome}, em ${unidade}" oninput="digitarSobra('${id}', this)" onkeydown="teclaSobraComoFoi(event, '${id}')"><button type="button" class="btn secondary-btn" onclick="responderComoFoi('${id}', 'tudo')">Tudo</button><button type="button" class="btn primary-btn" onclick="fecharSobraComoFoi('${id}')">OK</button></div></div>`
+        : '';
+    return `<div class="comofoi-item" data-item="${id}"><div class="comofoi-linha">
+        <div class="comofoi-nome"><strong>${nome}</strong><small>${escapeHtml(textoQuantidadeItem(item, item.quantidade))}</small>${estado}</div>
+        <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${nome}?">${botoes}</div></div>${balao}</div>`;
 }
 
 function renderizarComoFoi() {
@@ -7754,28 +7788,48 @@ function renderizarComoFoi() {
     document.getElementById('comofoi-grupos').innerHTML = CHECKLIST_CATEGORIAS.map(categoria => {
         const grupo = itens.filter(i => i.categoria === CHECKLIST_CATEGORIAS.indexOf(categoria));
         if (!grupo.length) return '';
-        return `<div class="material-card section-card"><h3>${escapeHtml(categoria.label)}</h3>${grupo.map(item => {
-            const tipo = item.faltou ? 'faltou' : item.quantidadeSobra == null ? '' : item.quantidadeSobra > 0 ? 'sobrou' : 'medida';
-            return `<div class="comofoi-item"><h4>${escapeHtml(item.nome)} <small>(${escapeHtml(textoQuantidadeItem(item, item.quantidade))})</small></h4>
-                <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${escapeHtml(item.nome)}?">
-                    ${[['sobrou', 'Sobrou'], ['medida', 'Na medida'], ['faltou', 'Faltou']].map(([valor, texto]) => `<button type="button" id="comofoi-${item.id}-${valor}" aria-pressed="${tipo === valor}" onclick="responderComoFoi('${escapeAttr(item.id)}', '${valor}')">${texto}</button>`).join('')}
-                </div>
-                ${tipo === 'sobrou' ? `<div class="comofoi-quantidade"><label for="comofoi-q-${item.id}">Quanto sobrou (${escapeHtml(item.unidadeMedida)})?</label><input id="comofoi-q-${item.id}" type="text" inputmode="decimal" value="${String(item.quantidadeSobra).replace('.', ',')}" aria-label="Quanto sobrou de ${escapeHtml(item.nome)}, em ${escapeHtml(item.unidadeMedida)}" oninput="digitarSobra('${escapeAttr(item.id)}', this)"><button type="button" class="btn secondary-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'tudo')">Sobrou tudo</button></div>` : ''}
-                ${tipo ? `<button type="button" class="btn text-btn" onclick="responderComoFoi('${escapeAttr(item.id)}', 'limpar')" aria-label="Limpar resposta de ${escapeHtml(item.nome)}">Limpar</button>` : ''}</div>`;
-        }).join('')}</div>`;
+        const respondidos = grupo.filter(i => tipoRespostaComoFoi(i)).length;
+        return `<div class="material-card section-card comofoi-grupo"><div class="comofoi-grupo-cab"><h3>${escapeHtml(categoria.label)}</h3><span class="comofoi-contador">${respondidos}/${grupo.length}</span></div>${grupo.map(htmlItemComoFoi).join('')}</div>`;
     }).join('');
     atualizarProgressoComoFoi();
-    if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
+    const alvo = comofoiPopoverId ? `comofoi-q-${comofoiPopoverId}` : foco;
+    if (alvo) document.getElementById(alvo)?.focus({ preventScroll: true });
 }
 
 function responderComoFoi(id, tipo) {
     const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
     if (!item) return;
+    if (tipo === 'sobrou' && tipoRespostaComoFoi(item) === 'sobrou') { abrirSobraComoFoi(id); return; }
     const sobra = tipo === 'tudo' ? item.quantidade : tipo === 'sobrou' ? Math.min(1, item.quantidade) : tipo === 'medida' ? 0 : null;
     guardarRespostaComoFoi(item, sobra, tipo === 'faltou');
+    comofoiPopoverId = tipo === 'sobrou' ? id : null;
     renderizarComoFoi();
-    if (tipo === 'sobrou') document.getElementById(`comofoi-q-${id}`)?.focus();
 }
+
+function abrirSobraComoFoi(id) {
+    comofoiPopoverId = id;
+    renderizarComoFoi();
+}
+
+// forcar: Esc e clique fora fecham mesmo com texto inválido (vale a última sobra válida, que já está salva).
+function fecharSobraComoFoi(id, devolverFoco = true, forcar = false) {
+    const campo = document.getElementById(`comofoi-q-${id}`);
+    if (!forcar && campo?.getAttribute('aria-invalid') === 'true') { campo.reportValidity?.(); return; }
+    comofoiPopoverId = null;
+    renderizarComoFoi();
+    if (devolverFoco) document.getElementById(`comofoi-${id}-sobrou`)?.focus({ preventScroll: true });
+}
+
+function teclaSobraComoFoi(evento, id) {
+    if (evento.key === 'Escape') { evento.preventDefault(); fecharSobraComoFoi(id, true, true); }
+    else if (evento.key === 'Enter') { evento.preventDefault(); fecharSobraComoFoi(id); }
+}
+
+document.addEventListener('click', evento => {
+    if (!comofoiPopoverId) return;
+    if (evento.target.closest?.('.comofoi-popover, .comofoi-op-sobrou, .comofoi-sobra')) return;
+    fecharSobraComoFoi(comofoiPopoverId, false, true);
+});
 
 function digitarSobra(id, campo) {
     const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);

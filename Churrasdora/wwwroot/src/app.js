@@ -7738,8 +7738,6 @@ function htmlResumoComoFoi(resumo) {
 function abrirComoFoi(churras) {
     if (!Colaboracao.podeEditar(churras)) return;
     churrascoComoFoiAtual = churras;
-    comofoiPopoverId = null;
-    comofoiExatoId = null;
     document.getElementById('comofoi-nome').textContent = churras.nomeEvento;
     renderizarComoFoi();
     navigate('comofoi-section');
@@ -7750,30 +7748,11 @@ const OPCOES_COMO_FOI = [
     ['medida', 'Na medida', 'check'],
     ['faltou', 'Faltou', 'trending_down']
 ];
-// Quanto do planejado sobrou, em níveis. Tocar em "Sobrou" registra "um pouco" (¼) e o ajuste é opcional.
-const NIVEIS_SOBRA_COMO_FOI = [
-    ['pouco', 'Pouco', '¼', 0.25],
-    ['metade', 'Metade', '½', 0.5],
-    ['muito', 'Muito', '¾', 0.75],
-    ['tudo', 'Tudo', '', 1]
-];
-// Item cujo balão "Quanto sobrou?" está aberto (um só por vez) e se ele já mostra o campo do valor exato.
-let comofoiPopoverId = null;
-let comofoiExatoId = null;
+// "Sobrou" não pergunta quanto: vale uma sobra padrão (15% do planejado), do mesmo jeito que "Faltou" vale 10% no ajuste do histórico.
+const SOBRA_PADRAO_COMO_FOI = 0.15;
 
 function tipoRespostaComoFoi(item) {
     return item.faltou ? 'faltou' : item.quantidadeSobra == null ? '' : item.quantidadeSobra > 0 ? 'sobrou' : 'medida';
-}
-
-function nivelSobraComoFoi(item) {
-    const fracao = item.quantidade > 0 ? item.quantidadeSobra / item.quantidade : 0;
-    return NIVEIS_SOBRA_COMO_FOI.find(n => Math.abs(fracao - n[3]) < 0.011) || null;
-}
-
-function textoSobraComoFoi(item) {
-    const nivel = nivelSobraComoFoi(item);
-    if (nivel) return nivel[3] === 1 ? 'Sobrou tudo' : `Sobrou ~${nivel[2]}`;
-    return `Sobrou ${String(item.quantidadeSobra).replace('.', ',')} ${item.unidadeMedida}`;
 }
 
 function atualizarProgressoComoFoi() {
@@ -7790,30 +7769,14 @@ function htmlItemComoFoi(item) {
     const tipo = tipoRespostaComoFoi(item);
     const id = escapeAttr(item.id);
     const nome = escapeHtml(item.nome);
-    const unidade = escapeHtml(item.unidadeMedida);
-    const estado = tipo
-        ? `<small class="comofoi-estado">${tipo === 'sobrou' ? `<span class="comofoi-sobra">${escapeHtml(textoSobraComoFoi(item))}</span><button type="button" class="comofoi-ajustar" onclick="abrirSobraComoFoi('${id}')" aria-label="Ajustar quanto sobrou de ${nome}">ajustar</button>` : ''}<button type="button" class="comofoi-limpar" onclick="responderComoFoi('${id}', 'limpar')" aria-label="Limpar resposta de ${nome}">Limpar</button></small>`
+    const limpar = tipo
+        ? `<small class="comofoi-estado"><button type="button" class="comofoi-limpar" onclick="responderComoFoi('${id}', 'limpar')" aria-label="Limpar resposta de ${nome}">Limpar</button></small>`
         : '';
     const botoes = OPCOES_COMO_FOI.map(([valor, texto, icone]) =>
         `<button type="button" class="comofoi-op comofoi-op-${valor}" id="comofoi-${id}-${valor}" aria-pressed="${tipo === valor}" aria-label="${texto}" title="${texto}" onclick="responderComoFoi('${id}', '${valor}')"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span><span class="comofoi-op-texto">${texto}</span></button>`).join('');
-    let balao = '';
-    if (tipo === 'sobrou' && comofoiPopoverId === item.id) {
-        const nivelAtual = nivelSobraComoFoi(item);
-        const exato = comofoiExatoId === item.id || !nivelAtual;
-        const niveis = NIVEIS_SOBRA_COMO_FOI.map(([valor, texto, simbolo]) =>
-            `<button type="button" class="comofoi-nivel" ${!exato && nivelAtual?.[0] === valor ? 'data-foco ' : ''}aria-pressed="${nivelAtual?.[0] === valor}" onclick="responderComoFoi('${id}', '${valor}')">${texto}${simbolo ? ' · ' + simbolo : ''}</button>`).join('');
-        const valorExato = String(item.quantidadeSobra).replace('.', ',');
-        balao = `<div class="comofoi-popover" role="dialog" aria-label="Quanto sobrou de ${nome}" onkeydown="teclaSobraComoFoi(event, '${id}')">
-            <div class="comofoi-popover-topo"><span>Quanto sobrou de ${nome}?</span><button type="button" class="comofoi-fechar" onclick="fecharSobraComoFoi('${id}', true, true)" aria-label="Fechar"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
-            <div class="comofoi-niveis" role="group" aria-label="Quanto sobrou">${niveis}</div>
-            ${exato
-                ? `<div class="comofoi-popover-linha"><label for="comofoi-q-${id}">Valor exato (${unidade})</label><input id="comofoi-q-${id}" data-foco type="text" inputmode="decimal" value="${valorExato}" aria-label="Quanto sobrou de ${nome}, em ${unidade}" oninput="digitarSobra('${id}', this)"><button type="button" class="btn primary-btn" onclick="fecharSobraComoFoi('${id}')">OK</button></div>`
-                : `<button type="button" class="comofoi-exato-link" onclick="mostrarExatoComoFoi('${id}')">Digitar em ${unidade}</button>`}
-        </div>`;
-    }
     return `<div class="comofoi-item" data-item="${id}"><div class="comofoi-linha">
-        <div class="comofoi-nome"><strong>${nome}</strong><small>${escapeHtml(textoQuantidadeItem(item, item.quantidade))}</small>${estado}</div>
-        <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${nome}?">${botoes}</div></div>${balao}</div>`;
+        <div class="comofoi-nome"><strong>${nome}</strong><small>${escapeHtml(textoQuantidadeItem(item, item.quantidade))}</small>${limpar}</div>
+        <div class="comofoi-opcoes" role="group" aria-label="Como foi com ${nome}?">${botoes}</div></div></div>`;
 }
 
 function renderizarComoFoi() {
@@ -7826,67 +7789,22 @@ function renderizarComoFoi() {
         return `<div class="material-card section-card comofoi-grupo"><div class="comofoi-grupo-cab"><h3>${escapeHtml(categoria.label)}</h3><span class="comofoi-contador">${respondidos}/${grupo.length}</span></div>${grupo.map(htmlItemComoFoi).join('')}</div>`;
     }).join('');
     atualizarProgressoComoFoi();
-    const alvo = comofoiPopoverId ? document.querySelector('.comofoi-popover [data-foco]') || document.querySelector('.comofoi-popover .comofoi-nivel') : (foco ? document.getElementById(foco) : null);
-    alvo?.focus({ preventScroll: true });
-    // Balão perto da borda da tela (ou sob o botão Confirmar fixo): rola até ele aparecer inteiro.
-    const balao = document.querySelector('.comofoi-popover');
-    if (balao) {
-        const r = balao.getBoundingClientRect();
-        if (r.bottom > innerHeight - 150 || r.top < 80) balao.scrollIntoView({ block: 'center' });
-    }
+    if (foco) document.getElementById(foco)?.focus({ preventScroll: true });
 }
 
 function responderComoFoi(id, tipo) {
     const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
     if (!item) return;
-    if (tipo === 'sobrou' && tipoRespostaComoFoi(item) === 'sobrou') { abrirSobraComoFoi(id); return; }
-    const nivel = NIVEIS_SOBRA_COMO_FOI.find(n => n[0] === tipo);
-    const sobra = tipo === 'sobrou' ? Math.round(item.quantidade * 0.25 * 100) / 100
-        : nivel ? (nivel[3] === 1 ? item.quantidade : Math.round(item.quantidade * nivel[3] * 100) / 100)
+    if (tipo === 'sobrou' && tipoRespostaComoFoi(item) === 'sobrou') return;
+    const sobra = tipo === 'sobrou' ? Math.min(item.quantidade, Math.max(0.01, Math.round(item.quantidade * SOBRA_PADRAO_COMO_FOI * 100) / 100))
         : tipo === 'medida' ? 0 : null;
     guardarRespostaComoFoi(item, sobra, tipo === 'faltou');
-    comofoiPopoverId = null;
-    comofoiExatoId = null;
     renderizarComoFoi();
 }
-
-function abrirSobraComoFoi(id) {
-    comofoiPopoverId = id;
-    comofoiExatoId = null;
-    renderizarComoFoi();
-}
-
-function mostrarExatoComoFoi(id) {
-    comofoiExatoId = id;
-    renderizarComoFoi();
-}
-
-// forcar: Esc, ✕ e clique fora fecham mesmo com texto inválido (vale a última sobra válida, que já está salva).
-function fecharSobraComoFoi(id, devolverFoco = true, forcar = false) {
-    const campo = document.getElementById(`comofoi-q-${id}`);
-    if (!forcar && campo?.getAttribute('aria-invalid') === 'true') { campo.reportValidity?.(); return; }
-    comofoiPopoverId = null;
-    comofoiExatoId = null;
-    renderizarComoFoi();
-    if (devolverFoco) document.getElementById(`comofoi-${id}-sobrou`)?.focus({ preventScroll: true });
-}
-
-function teclaSobraComoFoi(evento, id) {
-    if (evento.key === 'Escape') { evento.preventDefault(); fecharSobraComoFoi(id, true, true); }
-    else if (evento.key === 'Enter' && evento.target.tagName === 'INPUT') { evento.preventDefault(); fecharSobraComoFoi(id); }
-}
-
-document.addEventListener('click', evento => {
-    if (!comofoiPopoverId) return;
-    if (evento.target.closest?.('.comofoi-popover, .comofoi-op-sobrou, .comofoi-ajustar')) return;
-    fecharSobraComoFoi(comofoiPopoverId, false, true);
-});
 
 // As respostas já são salvas a cada toque; confirmar espera os últimos salvamentos e volta aos detalhes do churrasco.
 async function confirmarComoFoi() {
     const botao = document.getElementById('comofoi-confirmar');
-    comofoiPopoverId = null;
-    comofoiExatoId = null;
     botao.disabled = true;
     botao.textContent = 'Salvando…';
     const limite = Date.now() + 8000;
@@ -7896,16 +7814,6 @@ async function confirmarComoFoi() {
     if (respostasComoFoiPendentes.size) { showToast('Ainda estou salvando as respostas. Tente confirmar de novo em instantes.', 'error'); return; }
     showToast('Respostas salvas.', 'success');
     voltarPara('detalhes-section');
-}
-
-function digitarSobra(id, campo) {
-    const item = churrascoComoFoiAtual?.listaDeCompras.find(i => i.id === id);
-    const texto = campo.value.trim().replace(',', '.');
-    const sobra = Number(texto);
-    const valida = item && /^\d+(\.\d+)?$/.test(texto) && Number.isFinite(sobra) && sobra >= 0 && sobra <= item.quantidade;
-    campo.setAttribute('aria-invalid', String(!valida));
-    campo.setCustomValidity(valida ? '' : 'Informe uma sobra entre zero e a quantidade planejada.');
-    if (valida) guardarRespostaComoFoi(item, sobra, false);
 }
 
 function guardarRespostaComoFoi(item, sobra, faltou) {

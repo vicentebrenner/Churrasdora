@@ -8325,7 +8325,16 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline-offset: 3px;
 }
 
+.comofoi-card { display: grid; gap: 12px; }
+.comofoi-card :is(h3, p, dl) { margin: 0; }
 .comofoi-card p { line-height: 1.6; }
+.comofoi-card > .btn { justify-self: start; }
+/* Ainda sem respostas: o texto à esquerda e o botão à direita, na mesma linha. */
+@media (min-width: 600px) {
+    .comofoi-card-vazio { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+    .comofoi-card-vazio :is(h3, p) { grid-column: 1; }
+    .comofoi-card-vazio > .btn { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+}
 .comofoi-totais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .comofoi-totais dd { margin: 4px 0 0; font-weight: 700; }
 .comofoi-item { padding: 16px 0; border-bottom: 1px solid var(--md-sys-color-outline); }

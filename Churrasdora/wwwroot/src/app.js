@@ -2772,7 +2772,7 @@ function abrirDetalhes(churras, avisarClima = false) {
 
     if (churrascoRealizado(churras.dataEvento, churras.horarioEvento, churras.duracaoHoras, new Date())) {
         const resumo = resumoComoFoi(churras.listaDeCompras);
-        html += `<div class="material-card section-card comofoi-card"><h3>Como foi?</h3>
+        html += `<div class="material-card section-card comofoi-card${resumo.respondidos ? '' : ' comofoi-card-vazio'}"><h3>Como foi?</h3>
             ${resumo.respondidos ? htmlResumoComoFoi(resumo) : '<p>Conte o que sobrou e o que faltou. Isso ajuda a acertar o próximo churrasco.</p>'}
             <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">${resumo.respondidos ? 'Ajustar respostas' : 'Contar como foi'}</button></div>`;
     }

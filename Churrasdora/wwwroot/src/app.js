@@ -992,10 +992,22 @@ function renderizarCompartilhados() {
     secao.hidden = churrascosCompartilhados.length === 0;
     document.getElementById('historico-compartilhados-lista').innerHTML = churrascosCompartilhados.map(c => {
         const dia = formatarDataEvento(c.dataEvento)?.toLocaleDateString('pt-BR') || 'Data a definir';
-        return `<div class="history-item"><div class="history-info"><h4>${escapeHtml(c.nomeEvento)}</h4>
-            <p>${escapeHtml(dia)}${c.horarioEvento ? ' · ' + escapeHtml(c.horarioEvento) : ''} · Organizador: ${escapeHtml(c.donoPrimeiroNome)}</p>
-            <span class="convidado-tag">${escapeHtml(Colaboracao.rotulo(c.meuPapel))}</span></div>
-            <button type="button" class="btn secondary-btn" aria-label="Abrir ${escapeAttr(c.nomeEvento)}" onclick="abrirCompartilhado('${escapeAttr(c.id)}')">Abrir</button></div>`;
+        return `<div class="history-item">
+            <div class="history-left">
+                <div class="history-icon-badge"><span class="material-symbols-outlined" aria-hidden="true">group</span></div>
+                <div class="history-info">
+                    <h4>${escapeHtml(c.nomeEvento)}</h4>
+                    <div class="history-meta">
+                        <span class="meta-item"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span> ${escapeHtml(dia)}${c.horarioEvento ? ' · ' + escapeHtml(c.horarioEvento) : ''}</span>
+                        <span class="meta-item"><span class="material-symbols-outlined" aria-hidden="true">person</span> ${escapeHtml(c.donoPrimeiroNome)}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="compartilhado-acoes">
+                <span class="colab-selo">${escapeHtml(Colaboracao.rotulo(c.meuPapel))}</span>
+                <button type="button" class="btn secondary-btn" aria-label="Abrir ${escapeAttr(c.nomeEvento)}" onclick="abrirCompartilhado('${escapeAttr(c.id)}')">Abrir</button>
+            </div>
+        </div>`;
     }).join('');
 }
 
@@ -1039,7 +1051,7 @@ function contextoColaboracao(c) {
     if (!Colaboracao.compartilhado(c)) return '';
     return `<div class="colaboracao-contexto"><div class="colaboracao-contexto-info"><strong>${escapeHtml(Colaboracao.selo(c))}</strong>
         <span>Organizador: ${escapeHtml(c.donoPrimeiroNome)}</span></div>
-        <button type="button" class="btn text-btn colaboracao-sair" aria-label="Sair deste churrasco" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')">Sair<span class="colaboracao-sair-resto"> deste churrasco</span></button></div>`;
+        <button type="button" class="btn text-btn colaboracao-sair" aria-label="Sair deste churrasco" onclick="perguntarSairColaboracao('${escapeAttr(c.id)}')"><span>Sair<span class="colaboracao-sair-resto"> deste churrasco</span></span></button></div>`;
 }
 
 async function retirarCompartilhado(id, avisar = true) {

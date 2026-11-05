@@ -8424,6 +8424,10 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .checklist-sem-conexao button[data-section]:disabled { opacity: .55; cursor: default; }
 
 .historico-compartilhados { margin-top: 24px; }
+.compartilhado-acoes { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+@media (max-width: 768px) {
+    .compartilhado-acoes { justify-content: space-between; }
+}
 .colaboracao-papeis { margin: 0 0 4px; border: 0; padding: 0; min-width: 0; }
 .colaboracao-papeis legend { padding: 0; margin-bottom: 10px; font-size: .875rem; color: var(--md-sys-color-secondary-text); }
 .colab-opcao { display: block; position: relative; margin-bottom: 10px; cursor: pointer; }

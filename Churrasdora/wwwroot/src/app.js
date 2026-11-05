@@ -2773,7 +2773,7 @@ function abrirDetalhes(churras, avisarClima = false) {
     if (churrascoRealizado(churras.dataEvento, churras.horarioEvento, churras.duracaoHoras, new Date())) {
         const resumo = resumoComoFoi(churras.listaDeCompras);
         html += resumo.respondidos
-            ? `<div class="material-card section-card comofoi-card"><h3>Como foi?</h3>
+            ? `<div class="material-card section-card comofoi-card"><div class="comofoi-card-topo"><h3>Como foi?</h3><span class="comofoi-selo">${resumo.respondidos} de ${resumo.total} respondidos</span></div>
             ${htmlResumoComoFoi(resumo)}
             <button type="button" class="btn secondary-btn" onclick="abrirComoFoi(churrascoExibindoModal)">Ajustar respostas</button></div>`
             : `<div class="material-card section-card comofoi-card comofoi-card-vazio">
@@ -7724,15 +7724,29 @@ const respostasComoFoiPendentes = new Map();
 
 function htmlResumoComoFoi(resumo) {
     const dinheiro = valor => `R$ ${formatarMoeda(valor)}`;
+    const numero = valor => String(Math.round(valor * 100) / 100).replace('.', ',');
+    const pct = resumo.planejado > 0 ? resumo.sobrou / resumo.planejado * 100 : 0;
+    const fracao = resumo.sobrou <= 0 ? 'Nada sobrou do que foi planejado'
+        : pct < 1 ? 'Menos de 1% do que foi planejado' : `${Math.round(pct)}% do que foi planejado`;
+    const faltou = resumo.faltou > 0
+        ? `<span class="comofoi-faltou">faltou ${resumo.faltou} ${resumo.faltou === 1 ? 'item' : 'itens'}</span>` : 'nada faltou';
     const linha = (nome, r) => {
-        const valores = r.quantidades
-            ? ['planejado', 'comprado', 'sobrou'].map(k => `${String(Math.round(r.quantidades[k] * 100) / 100).replace('.', ',')} ${escapeHtml(r.unidade)}`)
-            : ['planejado', 'comprado', 'sobrou'].map(k => dinheiro(r[k]));
-        return `<p><strong>${nome}</strong>: planejado ${valores[0]} · comprado ${valores[1]} · sobrou ${valores[2]}</p>`;
+        const unidade = r.quantidades ? escapeHtml(r.unidade) : '';
+        const fmt = r.quantidades ? valor => `${numero(valor)} ${unidade}` : dinheiro;
+        const [planejado, comprado, sobrou] = r.quantidades
+            ? [r.quantidades.planejado, r.quantidades.comprado, r.quantidades.sobrou]
+            : [r.planejado, r.comprado, r.sobrou];
+        const partes = [sobrou > 0 ? `sobrou ${fmt(sobrou)} de ${fmt(planejado)}` : `nada sobrou de ${fmt(planejado)}`];
+        if (comprado > 0) partes.push(`comprado ${fmt(comprado)}`);
+        return `<div class="comofoi-grupo-linha"><strong>${nome}</strong><span>${partes.join(' · ')}</span></div>`;
     };
-    return `<dl class="comofoi-totais"><div><dt>Planejado</dt><dd>${dinheiro(resumo.planejado)}</dd></div><div><dt>Comprado</dt><dd>${dinheiro(resumo.comprado)}</dd></div><div><dt>Sobrou</dt><dd>${dinheiro(resumo.sobrou)}</dd></div><div><dt>Faltou</dt><dd>${resumo.faltou} ${resumo.faltou === 1 ? 'item' : 'itens'}</dd></div></dl>
-        <p>${resumo.respondidos} de ${resumo.total} itens respondidos. A sobra considera apenas as respostas.</p>
-        ${resumo.carnes.total ? linha('Carnes', resumo.carnes) : ''}${resumo.bebidas.total ? linha('Bebidas', resumo.bebidas) : ''}`;
+    const grupos = (resumo.carnes.total ? linha('Carnes', resumo.carnes) : '') + (resumo.bebidas.total ? linha('Bebidas', resumo.bebidas) : '');
+    return `<div class="comofoi-resumo">
+        <div class="comofoi-destaque"><span>Sobrou</span><strong>${dinheiro(resumo.sobrou)}</strong><small>${fracao} · ${faltou}</small></div>
+        <p class="comofoi-valores"><span>Planejado <b>${dinheiro(resumo.planejado)}</b></span>${resumo.comprado > 0 ? `<span>Comprado <b>${dinheiro(resumo.comprado)}</b></span>` : ''}</p>
+        ${grupos ? `<h4 class="comofoi-secao">Por grupo</h4>${grupos}` : ''}
+        ${resumo.respondidos < resumo.total ? '<p class="comofoi-nota">A sobra considera apenas os itens respondidos.</p>' : ''}
+    </div>`;
 }
 
 function abrirComoFoi(churras) {

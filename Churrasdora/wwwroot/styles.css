@@ -8329,6 +8329,23 @@ body :where(button, a, input, select, textarea, [tabindex]):focus-visible {
 .comofoi-card :is(h3, p, dl) { margin: 0; }
 .comofoi-card p { line-height: 1.6; }
 .comofoi-card > .btn { justify-self: start; }
+.comofoi-card-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.comofoi-selo { padding: 2px 10px; border-radius: 999px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-secondary-text); font-size: .75rem; white-space: nowrap; }
+.comofoi-resumo { display: grid; gap: 12px; }
+.comofoi-destaque { display: grid; gap: 2px; padding: 14px; border: 1px solid rgba(245, 179, 1, .35); border-radius: 12px; background: rgba(245, 179, 1, .1); }
+.comofoi-destaque > span { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-destaque strong { font-size: 1.75rem; line-height: 1.2; color: #F5C542; }
+.comofoi-destaque small { font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+body.light-theme .comofoi-destaque { background: rgba(245, 179, 1, .16); }
+body.light-theme .comofoi-destaque strong { color: #7A5600; }
+.comofoi-faltou { color: var(--md-sys-color-error); font-weight: 600; }
+.comofoi-valores { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .875rem; color: var(--md-sys-color-secondary-text); }
+.comofoi-valores b { color: var(--md-sys-color-on-surface); font-weight: 600; }
+.comofoi-secao { margin: 4px 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--md-sys-color-secondary-text); }
+.comofoi-grupo-linha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--md-sys-color-outline); font-size: .875rem; }
+.comofoi-secao + .comofoi-grupo-linha { border-top: 0; }
+.comofoi-grupo-linha span { color: var(--md-sys-color-secondary-text); }
+.comofoi-nota { font-size: .75rem !important; line-height: 1.4 !important; color: var(--md-sys-color-secondary-text); }
 /* Ainda sem respostas: cartão em destaque, para trazer o dado que melhora as próximas listas. */
 .comofoi-card-vazio { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); gap: 16px; }
 body.light-theme .comofoi-card-vazio { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); }

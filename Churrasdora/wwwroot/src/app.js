@@ -7731,8 +7731,7 @@ function htmlResumoComoFoi(resumo) {
     const faltou = resumo.faltou > 0
         ? `<span class="comofoi-faltou">faltou ${resumo.faltou} ${resumo.faltou === 1 ? 'item' : 'itens'}</span>` : 'nada faltou';
     const linha = (nome, r) => {
-        const unidade = r.quantidades ? escapeHtml(r.unidade) : '';
-        const fmt = r.quantidades ? valor => `${numero(valor)} ${unidade}` : dinheiro;
+        const fmt = r.quantidades ? valor => `${numero(valor)} ${escapeHtml(formatarUnidade(valor, r.unidade))}` : dinheiro;
         const [planejado, comprado, sobrou] = r.quantidades
             ? [r.quantidades.planejado, r.quantidades.comprado, r.quantidades.sobrou]
             : [r.planejado, r.comprado, r.sobrou];

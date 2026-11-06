@@ -8411,7 +8411,7 @@ body.light-theme .comofoi-leg-faltou .material-symbols-outlined { color: #A32138
 .margem-modo:hover { border-color: var(--md-sys-color-primary); }
 .margem-modo.ativo { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); }
 .margem-modo:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
-.margem-historico-detalhe { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--md-sys-color-secondary-text); }
+.margem-historico-detalhe { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--md-sys-color-secondary-text); text-wrap: balance; }
 .margem-historico-detalhe[hidden] { display: none; }
 #margem-manual[hidden], #margem-manual-ajuda[hidden] { display: none; }
 

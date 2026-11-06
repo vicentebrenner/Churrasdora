@@ -94,7 +94,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,login,logout,trending_down,trending_up,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.320">
+    <link rel="stylesheet" href="styles.css?v=1.1.321">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -736,10 +736,7 @@
                             </div>
                         </div>
 
-                        <div class="material-card section-card" id="ajuste-historico-bloco" hidden>
-                            <label class="historico-interruptor" for="usarHistorico"><input type="checkbox" id="usarHistorico" role="switch" onchange="historicoEscolhaManual = true"><span>Ajustar pelas sobras dos meus últimos churrascos</span></label>
-                            <p id="ajuste-historico-texto"></p>
-                        </div>
+                        
                         <div class="material-card section-card accordion-card" id="accordion-margem">
                             <button type="button" class="accordion-header" onclick="toggleAccordionSection('margem')">
                                 <h3 class="card-title">
@@ -764,7 +761,17 @@
                                 </span>
                             </button>
                             <div class="accordion-body">
-                                <div class="input-field" style="margin-bottom: 4px;">
+                                <input type="checkbox" id="usarHistorico" hidden aria-hidden="true" tabindex="-1">
+                                <div id="margem-modos" class="margem-modos" role="radiogroup" aria-label="Como calcular a margem" hidden>
+                                    <button type="button" role="radio" id="margem-modo-manual" class="margem-modo ativo" aria-checked="true" onclick="escolherModoMargem(false)">
+                                        <span class="material-symbols-outlined" aria-hidden="true">tune</span><strong>Manual</strong><small>Você escolhe</small>
+                                    </button>
+                                    <button type="button" role="radio" id="margem-modo-historico" class="margem-modo" aria-checked="false" onclick="escolherModoMargem(true)">
+                                        <span class="material-symbols-outlined" aria-hidden="true">history</span><strong>Meu histórico</strong><small id="margem-historico-curto"></small>
+                                    </button>
+                                </div>
+                                <p id="margem-historico-detalhe" class="margem-historico-detalhe" role="status" hidden></p>
+                                <div id="margem-manual" class="input-field" style="margin-bottom: 4px;">
                                     <label for="margemExtra">
                                         Quero comprar quanto a mais?
                                         <span id="margemExtraValor" style="color: var(--md-sys-color-primary); font-weight: 700;">0%</span>
@@ -2202,7 +2209,7 @@
     <script defer src="convite.js?v=1.0.28"></script>
     <script defer src="convidados-lote.js?v=1.0.0"></script>
     <script defer src="wizard.js?v=1.0.10"></script>
-    <script defer src="wizard-form.js?v=1.0.15"></script>
+    <script defer src="wizard-form.js?v=1.0.16"></script>
     <script defer src="local-mapa.js?v=1.0.6"></script>
     <script defer src="historico-filtro.js?v=1.0.2"></script>
     <script defer src="acessibilidade.js?v=1.0.0"></script>
@@ -2211,7 +2218,7 @@
     <script defer src="como-foi.js?v=1.0.1"></script>
     <script defer src="rascunho-visitante.js?v=1.0.0"></script>
     <script defer src="offline.js?v=1.0.1"></script>
-    <script defer src="app.js?v=1.1.331"></script>
+    <script defer src="app.js?v=1.1.332"></script>
     <script defer src="capacitor-bridge.js?v=12"></script>
 </body>
 

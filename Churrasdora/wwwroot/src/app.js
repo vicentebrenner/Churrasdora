@@ -1816,6 +1816,7 @@ function editarChurrasco(id) {
     definirAberturaAccordion('margem', (churras.configuracao.margemExtra || 0) > 0);
     prepararWizardParaEdicao(churras.convidados);
     document.getElementById('usarHistorico').checked = churras.configuracao.usarHistorico === true;
+    atualizarModoMargem();
 
     const btn = document.getElementById('btn-submit-churras');
     if (btn) btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">update</span> Atualizar Evento';
@@ -2071,6 +2072,7 @@ function selecionarCombo(id) {
         definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
     });
     comboSelecionadoId = id;
+    if (id) limparOpcoesOrcamento();
     sincronizarSelecaoGenericos();
     renderizarChipsCombos();
 }
@@ -7875,13 +7877,56 @@ let ajusteHistoricoSugerido = {};
 let historicoEscolhaManual = false;
 let consultaHistoricoAtual = 0;
 
+// Margem de sobra: "Manual" (a bolinha) ou "Meu histórico" (sobras dos últimos churrascos). Quem não tem histórico só vê a bolinha.
+// Começa sempre em Manual, com 0%; o histórico só vale se a pessoa escolher. A caixa escondida #usarHistorico guarda a escolha.
+let textoHistoricoDetalhe = '';
+
 function atualizarSugestaoHistorico() {
     const texto = textoAjusteHistorico(ajusteHistoricoSugerido);
-    const bloco = document.getElementById('ajuste-historico-bloco');
-    if (!bloco) return;
-    bloco.hidden = !texto;
-    document.getElementById('ajuste-historico-texto').textContent = texto;
-    if (!churrascoEditandoId && !historicoEscolhaManual) document.getElementById('usarHistorico').checked = !!texto;
+    const modos = document.getElementById('margem-modos');
+    if (!modos) return;
+    const apareceuAgora = !!texto && modos.hidden;
+    modos.hidden = !texto;
+    const [curto, base] = texto.replace(/\.$/, '').split(', com base em');
+    document.getElementById('margem-historico-curto').textContent = curto ? curto.charAt(0).toUpperCase() + curto.slice(1) : '';
+    textoHistoricoDetalhe = base ? `Com base em${base}.` : '';
+    if (!texto) document.getElementById('usarHistorico').checked = false;
+    if (apareceuAgora && !churrascoEditandoId) definirAberturaAccordion('margem', true);
+    atualizarModoMargem();
+}
+
+function atualizarModoMargem() {
+    const historico = document.getElementById('usarHistorico').checked;
+    const manual = document.getElementById('margem-modo-manual');
+    const modoHistorico = document.getElementById('margem-modo-historico');
+    if (!manual) return;
+    manual.classList.toggle('ativo', !historico);
+    manual.setAttribute('aria-checked', String(!historico));
+    modoHistorico.classList.toggle('ativo', historico);
+    modoHistorico.setAttribute('aria-checked', String(historico));
+    const detalhe = document.getElementById('margem-historico-detalhe');
+    detalhe.hidden = !historico || !textoHistoricoDetalhe;
+    detalhe.textContent = textoHistoricoDetalhe;
+    const margem = document.getElementById('margemExtra');
+    margem.disabled = historico;
+    document.getElementById('margem-manual').classList.toggle('apagado', historico);
+    document.getElementById('count-margem').textContent = historico ? 'Histórico' : `${margem.value}%`;
+}
+
+function escolherModoMargem(historico) {
+    const caixa = document.getElementById('usarHistorico');
+    if (caixa.checked === historico) return;
+    const margem = document.getElementById('margemExtra');
+    if (historico) {
+        margem.dataset.manual = margem.value;
+        margem.value = 0;
+    } else {
+        margem.value = margem.dataset.manual || 0;
+    }
+    caixa.checked = historico;
+    historicoEscolhaManual = true;
+    margem.dispatchEvent(new Event('input', { bubbles: true }));
+    atualizarModoMargem();
 }
 
 async function carregarAjusteHistorico() {
@@ -7946,6 +7991,7 @@ function entrarComoVisitante() {
     comboSelecionadoId = '';
     renderizarChipsCombos();
     document.getElementById('usarHistorico').checked = false;
+    atualizarModoMargem();
     document.getElementById('btn-submit-churras').innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Calcular meu churrasco';
     showView('main-view');
     try { history.replaceState({ secao: 'auth-view', idx: 0, visitante: true }, '', '#entrar'); } catch (e) { }

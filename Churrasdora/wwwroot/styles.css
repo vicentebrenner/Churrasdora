@@ -8402,11 +8402,18 @@ body.light-theme .comofoi-leg-faltou .material-symbols-outlined { color: #A32138
 }
 @media (min-width: 600px) { .comofoi-totais { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-#ajuste-historico-bloco[hidden] { display: none; }
-.historico-interruptor { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; line-height: 1.5; }
-.historico-interruptor input { flex-shrink: 0; width: 24px; height: 24px; accent-color: var(--md-sys-color-primary); }
-.historico-interruptor input:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
-#ajuste-historico-texto { line-height: 1.6; margin-bottom: 0; }
+.margem-modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.margem-modos[hidden] { display: none; }
+.margem-modo { display: grid; gap: 2px; justify-items: start; min-width: 0; padding: 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: inherit; text-align: left; cursor: pointer; }
+.margem-modo .material-symbols-outlined { margin-bottom: 4px; font-size: 20px; color: var(--md-sys-color-primary); }
+.margem-modo strong { font-size: .875rem; font-weight: 600; }
+.margem-modo small { font-size: .75rem; color: var(--md-sys-color-secondary-text); overflow-wrap: anywhere; }
+.margem-modo:hover { border-color: var(--md-sys-color-primary); }
+.margem-modo.ativo { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); }
+.margem-modo:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.margem-historico-detalhe { margin: 0 0 12px; font-size: .8125rem; color: var(--md-sys-color-secondary-text); }
+.margem-historico-detalhe[hidden] { display: none; }
+#margem-manual.apagado { opacity: .45; }
 
 #visitante-entrar { display: none; }
 #btn-calcular-visitante {
@@ -8437,7 +8444,7 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .modo-visitante #visitante-entrar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 #visitante-entrar .material-symbols-outlined { font-size: 20px; }
 .modo-visitante .top-nav, .modo-visitante #bottom-tabbar, .modo-visitante .avatar-btn, .modo-visitante #sino-bell,
-.modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #ajuste-historico-bloco,
+.modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #margem-modos,
 .modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }
 .modo-visitante .top-bar-right { grid-column: 3; justify-self: end; margin-left: auto; }
 .modo-visitante .main-content { padding-bottom: 24px; }

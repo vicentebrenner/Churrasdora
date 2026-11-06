@@ -123,7 +123,8 @@ function gravarPassoNoHistorico(modo) {
 
 // historico: 'push' (padrão) cria uma entrada do Voltar, 'replace' troca a atual, false só mostra (usado ao voltar).
 function mostrarPasso(numero, { historico = 'push' } = {}) {
-    porIdDoWizard('orcamento-card').hidden = modoVisitante || !!churrascoEditandoId;
+    // O orçamento só faz sentido em "Personalizado": com um combo escolhido, ele trocaria o que a pessoa já selecionou.
+    porIdDoWizard('orcamento-card').hidden = modoVisitante || !!churrascoEditandoId || !!comboSelecionadoId;
     const destino = Math.min(ULTIMO_PASSO, Math.max(primeiroPassoDoWizard(), numero));
     const mudou = destino !== passoAtual;
     passoAtual = destino;
@@ -291,6 +292,7 @@ function zerarRestricoesDoWizard() {
 function reiniciarWizard() {
     limparOpcoesOrcamento();
     historicoEscolhaManual = false;
+    porIdDoWizard('usarHistorico').checked = false;
     atualizarSugestaoHistorico();
     geracaoDoWizard++;
     passoAtual = 1;
@@ -533,6 +535,7 @@ function aplicarCardapioOrcamento() {
         definirAberturaAccordion(nome, obterSelecionados(nome).length > 0);
     });
     porIdDoWizard('usarHistorico').checked = false;
+    atualizarModoMargem();
     historicoEscolhaManual = true;
     comboSelecionadoId = '';
     renderizarChipsCombos();

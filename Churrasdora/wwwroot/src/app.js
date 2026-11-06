@@ -4315,20 +4315,7 @@ async function aoMudarItemLeva(evento) {
 function atualizarContagemLeva() {
     const n = document.querySelectorAll('#convidado-editar-leva .convidado-leva-check:checked').length;
     document.getElementById('convidado-editar-leva-contagem').textContent = n === 0 ? 'nenhum item' : n === 1 ? '1 item' : `${n} itens`;
-    document.getElementById('convidado-editar-leva-ir').hidden = n === 0;
     renderizarDetalhesLeva();
-}
-
-function irParaAcertoDoGasto() {
-    const alvo = document.getElementById('convidado-editar-leva-detalhes');
-    const titulo = alvo.querySelector('.convidado-leva-grupo');
-    if (!titulo) return;
-    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    titulo.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' });
-    alvo.classList.remove('leva-destaque');
-    void alvo.offsetWidth;
-    alvo.classList.add('leva-destaque');
-    alvo.querySelector('input[type="radio"]:checked')?.focus({ preventScroll: true });
 }
 
 // Como cada item levado entra na conta: o que foi escolhido fica aqui até salvar (itens desmarcados guardam a escolha, mas não são enviados).

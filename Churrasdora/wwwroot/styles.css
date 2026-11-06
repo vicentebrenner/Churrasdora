@@ -8485,10 +8485,10 @@ body.light-theme .orcamento-tag.no { color: #7A5600; }
 .modo-visitante #orcamento-card { display: none; }
 
 /* Porção do convidado: três opções em um só controle, sempre visível. */
-#convidado-porcoes { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--md-sys-color-surface-container); }
-#convidado-porcoes .btn.text-btn { flex: 1; min-height: 40px; padding-inline: 8px; border-radius: 9px; background: transparent; color: var(--md-sys-color-secondary-text); font-weight: 600; }
-#convidado-porcoes .btn.text-btn[aria-pressed="true"] { background: var(--md-sys-color-primary); color: #fff; font-weight: 700; }
-#convidado-porcoes :focus-visible, #convidados-atualizar-porcao:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.convidado-porcoes { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--md-sys-color-surface-container); }
+.convidado-porcoes .btn.text-btn { flex: 1; min-height: 40px; padding-inline: 8px; border-radius: 9px; background: transparent; color: var(--md-sys-color-secondary-text); font-weight: 600; }
+.convidado-porcoes .btn.text-btn[aria-pressed="true"] { background: var(--md-sys-color-primary); color: #fff; font-weight: 700; }
+.convidado-porcoes :focus-visible, #convidados-atualizar-porcao:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 
 .checklist-aviso-offline { padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: .875rem; }
 .checklist-aviso-offline p { margin: 0; }
@@ -8570,3 +8570,4 @@ body.light-theme .orcamento-tag.no { color: #7A5600; }
 #detalhes-convidar-ajudantes[hidden] {
     display: none;
 }
+.convidados-lote-aviso[hidden], #convidado-novo-porcao-bloco[hidden] { display: none; }

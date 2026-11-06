@@ -3471,6 +3471,8 @@ function limparMarcasNovoConvidado() {
 function definirModoLoteConvidado(ativo) {
     document.getElementById('convidado-novo-nome-campo').hidden = ativo;
     document.getElementById('convidados-lote').hidden = !ativo;
+    document.getElementById('convidado-novo-porcao-bloco').hidden = ativo;
+    document.getElementById('convidado-lote-porcao-aviso').hidden = !ativo;
     const alternar = document.getElementById('btn-lote-convidados');
     alternar.setAttribute('aria-expanded', String(ativo));
     alternar.textContent = ativo ? 'Adicionar um nome só' : 'Colar vários nomes de uma vez';
@@ -3479,6 +3481,15 @@ function definirModoLoteConvidado(ativo) {
     const rotulos = rotulosRestricaoDoNovo(ativo);
     document.getElementById('convidado-novo-nao-bebe-texto').textContent = rotulos.naoBebe;
     document.getElementById('convidado-novo-nao-come-texto').textContent = rotulos.naoCome;
+}
+
+function selecionarPorcaoNovoConvidado(porcao) {
+    document.querySelectorAll('#convidado-novo-porcoes button').forEach(botao => {
+        botao.setAttribute('aria-pressed', String(Number(botao.dataset.porcao) === porcao));
+    });
+    document.getElementById('convidado-novo-porcao-ajuda').textContent = [
+        'Come menos que a média', 'Come na média', 'Come mais que a média'
+    ][porcao];
 }
 
 function abrirAdicionarConvidado(lote = false) {
@@ -3490,6 +3501,7 @@ function abrirAdicionarConvidado(lote = false) {
     document.getElementById('convidado-novo-nome').value = '';
     document.getElementById('convidado-lote-nomes').value = '';
     limparMarcasNovoConvidado();
+    selecionarPorcaoNovoConvidado(1);
     definirModoLoteConvidado(lote === true);
     document.querySelectorAll('input[name="convidado-novo-tipo"]').forEach(radio => {
         radio.checked = filtroConvidados !== 'todos' && radio.value === filtroConvidados;
@@ -4170,7 +4182,8 @@ async function adicionarConvidado() {
         const marcas = marcasNovoConvidado(tipo);
         const excessos = excessosDoCalculo(convidadosLista, [...convidadosLista, { tipo, ...marcas }]);
 
-        const novo = await executarNaFila(() => chamarConvidados(churras.id, '', 'POST', { nome, tipo, ...marcas }));
+        const porcao = Number(document.querySelector('#convidado-novo-porcoes [aria-pressed="true"]').dataset.porcao);
+        const novo = await executarNaFila(() => chamarConvidados(churras.id, '', 'POST', { nome, tipo, porcao, ...marcas }));
         if (novo && churras === churrascoConvidadosAtual) {
             convidadosLista.push(novo);
             fecharAdicionarConvidado();

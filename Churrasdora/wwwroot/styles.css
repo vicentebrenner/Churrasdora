@@ -5056,12 +5056,6 @@ body.light-theme .input-field input.input-erro {
     white-space: nowrap;
 }
 
-@media (min-width: 601px) {
-    .convidados-novo-botao {
-        flex: 0 0 auto;
-        min-width: 260px;
-    }
-}
 
 .convidados-filtro {
     margin-bottom: 16px;

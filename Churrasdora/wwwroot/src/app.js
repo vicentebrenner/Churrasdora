@@ -4417,7 +4417,6 @@ function abrirEditarConvidado(id) {
     const c = convidadosLista.find(x => x.id === id);
     if (!c) return;
     convidadoEditandoId = id;
-    document.getElementById('convidado-mais-opcoes').open = false;
     selecionarPorcaoConvidado(c.porcao ?? 1);
     limparErroConvidado();
 

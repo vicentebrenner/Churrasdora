@@ -58,3 +58,12 @@ test('aviso de histórico não atribui a todos os grupos uma base diferente', ()
     assert.equal(contexto.textoAjusteHistorico({ carnes: { percentual: -20, baseadoEm: 5 }, bebidas: { percentual: 5, baseadoEm: 2 } }), 'carnes −20% (com base em 5 churrascos) e bebidas +5% (com base em 2 churrascos).');
     assert.equal(contexto.textoAjusteHistorico({ carnes: { percentual: -15, baseadoEm: 1 } }), '');
 });
+
+test('explicação do histórico: quanto comprar a menos ou a mais e por quê', () => {
+    assert.equal(contexto.explicacaoAjusteHistorico({}), '');
+    assert.equal(contexto.explicacaoAjusteHistorico({ carnes: { percentual: -1, baseadoEm: 1 } }), '');
+    assert.equal(contexto.explicacaoAjusteHistorico({ carnes: { percentual: -15, baseadoEm: 4 } }), 'Com base no seu histórico, recomendamos comprar 15% menos de carnes: sobrou nos seus últimos 4 churrascos.');
+    assert.equal(contexto.explicacaoAjusteHistorico({ carnes: { percentual: 10, baseadoEm: 3 } }), 'Com base no seu histórico, recomendamos comprar 10% mais de carnes: faltou nos seus últimos 3 churrascos.');
+    assert.equal(contexto.explicacaoAjusteHistorico({ carnes: { percentual: -15, baseadoEm: 3 }, bebidas: { percentual: -10, baseadoEm: 3 } }), 'Com base no seu histórico, recomendamos comprar 15% menos de carnes e 10% menos de bebidas: sobrou nos seus últimos 3 churrascos.');
+    assert.equal(contexto.explicacaoAjusteHistorico({ carnes: { percentual: -20, baseadoEm: 5 }, bebidas: { percentual: 5, baseadoEm: 2 } }), 'Com base no seu histórico, recomendamos comprar 20% menos de carnes e 5% mais de bebidas, com base nos seus churrascos anteriores.');
+});

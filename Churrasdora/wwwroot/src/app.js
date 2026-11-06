@@ -7887,9 +7887,9 @@ function atualizarSugestaoHistorico() {
     if (!modos) return;
     const apareceuAgora = !!texto && modos.hidden;
     modos.hidden = !texto;
-    const [curto, base] = texto.replace(/\.$/, '').split(', com base em');
+    const [curto] = texto.replace(/\.$/, '').split(', com base em');
     document.getElementById('margem-historico-curto').textContent = curto ? curto.charAt(0).toUpperCase() + curto.slice(1) : '';
-    textoHistoricoDetalhe = base ? `Com base em${base}.` : '';
+    textoHistoricoDetalhe = explicacaoAjusteHistorico(ajusteHistoricoSugerido);
     if (!texto) document.getElementById('usarHistorico').checked = false;
     if (apareceuAgora && !churrascoEditandoId) definirAberturaAccordion('margem', true);
     atualizarModoMargem();
@@ -7909,7 +7909,8 @@ function atualizarModoMargem() {
     detalhe.textContent = textoHistoricoDetalhe;
     const margem = document.getElementById('margemExtra');
     margem.disabled = historico;
-    document.getElementById('margem-manual').classList.toggle('apagado', historico);
+    document.getElementById('margem-manual').hidden = historico;
+    document.getElementById('margem-manual-ajuda').hidden = historico;
     document.getElementById('count-margem').textContent = historico ? 'Histórico' : `${margem.value}%`;
 }
 

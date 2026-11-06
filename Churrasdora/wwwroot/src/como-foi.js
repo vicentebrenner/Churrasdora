@@ -55,3 +55,18 @@ function textoAjusteHistorico(ajustes) {
     const texto = lista.length === 1 ? lista[0] : `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`;
     return `${texto}${bases.size === 1 ? `, com base em ${ajustes[grupos[0]].baseadoEm} churrascos` : ''}.`;
 }
+
+// Frase curta para quem escolheu "Meu histórico": quanto comprar a menos/mais e por quê.
+// Ex.: "Com base no seu histórico, recomendamos comprar 15% menos de carnes: sobrou nos seus últimos 4 churrascos."
+function explicacaoAjusteHistorico(ajustes) {
+    const grupos = ['carnes', 'bebidas', 'petiscos'].filter(g => Number.isInteger(ajustes?.[g]?.percentual)
+        && ajustes[g].percentual !== 0 && ajustes[g].baseadoEm >= 2);
+    if (!grupos.length) return '';
+    const partes = grupos.map(g => `${Math.abs(ajustes[g].percentual)}% ${ajustes[g].percentual < 0 ? 'menos' : 'mais'} de ${g}`);
+    const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
+    const bases = new Set(grupos.map(g => ajustes[g].baseadoEm));
+    const sinais = new Set(grupos.map(g => Math.sign(ajustes[g].percentual)));
+    const churrascos = bases.size === 1 ? `seus últimos ${[...bases][0]} churrascos` : 'seus churrascos anteriores';
+    const motivo = sinais.size > 1 ? `com base nos ${churrascos}` : `${sinais.has(-1) ? 'sobrou' : 'faltou'} nos ${churrascos}`;
+    return `Com base no seu histórico, recomendamos comprar ${lista}${sinais.size > 1 ? ', ' : ': '}${motivo}.`;
+}

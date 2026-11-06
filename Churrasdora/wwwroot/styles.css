@@ -7774,16 +7774,14 @@ body.light-theme .pix-qr-cor {
     color: var(--md-sys-color-on-surface);
 }
 
+/* Voltar/Próximo ficam no fim do passo, depois de todo o conteúdo: a pessoa precisa rolar até o fim
+   (e ver tudo, como os outros cortes que aparecem ao abrir um grupo) antes de avançar. */
 .wizard-nav {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 24px -4px 0;
-    padding: 12px 4px;
-    background: linear-gradient(to top, var(--md-sys-color-surface-container) 78%, transparent);
+    margin: 24px 0 0;
+    padding: 12px 0 8px;
 }
 
 .wizard-proximo,
@@ -8443,7 +8441,6 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }
 .modo-visitante .top-bar-right { grid-column: 3; justify-self: end; margin-left: auto; }
 .modo-visitante .main-content { padding-bottom: 24px; }
-.modo-visitante .wizard-nav { bottom: 0; }
 .modo-visitante #previa-section p { line-height: 1.6; }
 .previa-aviso { margin: 0 0 20px; }
 .previa-acoes { display: flex; gap: 12px; align-items: stretch; }

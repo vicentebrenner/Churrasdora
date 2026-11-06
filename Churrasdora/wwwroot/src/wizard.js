@@ -151,6 +151,66 @@ function apresentacaoDoCardapio(opcao, orcamento) {
     };
 }
 
+// Orçamento por pessoa: a bolinha parte de "sem valor" (0), vai a R$ 10, de 5 em 5 até 50, de 10 em 10 até 200 e fecha em 250.
+function passosDoOrcamento() {
+    const passos = [0];
+    for (let valor = 10; valor <= 50; valor += 5) passos.push(valor);
+    for (let valor = 60; valor <= 200; valor += 10) passos.push(valor);
+    passos.push(250);
+    return passos;
+}
+
+// Cardápios devolvidos pelo servidor, só os com preço, do mais barato ao mais caro e sem repetir preço.
+function escadaDoOrcamento(opcoes) {
+    const validas = (opcoes || []).filter(o => o && o.total != null && o.porPessoa != null && !(o.semPreco || []).length)
+        .sort((a, b) => a.porPessoa - b.porPessoa);
+    return validas.filter((o, i) => i === 0 || o.porPessoa - validas[i - 1].porPessoa > 0.005);
+}
+
+const ORCAMENTO_SEM_ECONOMICO = 120;
+
+// Escolhe, na escada, os cardápios que fazem sentido para o orçamento: Econômico (perto ou abaixo), Tradicional (uns 40% acima)
+// e Caprichado (perto do dobro; a proporção cai nos orçamentos altos). Orçamento alto não mostra Econômico; orçamento
+// acima do cardápio mais completo mostra só ele; opções absurdas para o valor (mais de 2,3 ou 2,6 vezes) somem.
+function opcoesDoOrcamento(escada, orcamento) {
+    if (!(orcamento > 0) || !escada || !escada.length) return [];
+    const maisPerto = (lista, alvo) => lista.reduce((melhor, c) =>
+        melhor === null || Math.abs(c.porPessoa - alvo) < Math.abs(melhor.porPessoa - alvo) - 1e-9 ? c : melhor, null);
+    const ultimo = escada[escada.length - 1];
+    let base = escada[0];
+    for (const cardapio of escada) if (cardapio.porPessoa <= orcamento * 1.05) base = cardapio;
+    const opcoes = [];
+    if (orcamento < ORCAMENTO_SEM_ECONOMICO) {
+        opcoes.push({ papel: 'Econômico', cardapio: base });
+        const medios = escada.filter(c => c.porPessoa > base.porPessoa && c.porPessoa <= orcamento * 2.3);
+        const tradicional = medios.length ? maisPerto(medios, orcamento * 1.4) : null;
+        if (tradicional) {
+            opcoes.push({ papel: 'Tradicional', cardapio: tradicional });
+            const fator = Math.max(1.5, 1.95 - orcamento / 300);
+            const altos = escada.filter(c => c.porPessoa > tradicional.porPessoa && c.porPessoa <= orcamento * 2.6);
+            const caprichado = altos.length ? maisPerto(altos, orcamento * fator) : null;
+            if (caprichado) opcoes.push({ papel: 'Caprichado', cardapio: caprichado });
+        }
+    } else if (base === ultimo) {
+        opcoes.push({ papel: 'Caprichado', cardapio: base });
+    } else {
+        opcoes.push({ papel: 'Tradicional', cardapio: base });
+        opcoes.push({ papel: 'Caprichado', cardapio: maisPerto(escada.filter(c => c.porPessoa > base.porPessoa), orcamento * 1.5) });
+    }
+    const recomendada = maisPerto(opcoes.map(o => ({ porPessoa: o.cardapio.porPessoa, o })), orcamento).o;
+    return opcoes.map(o => ({ ...o, diferenca: Math.round((o.cardapio.porPessoa - orcamento) * 100) / 100, recomendada: o === recomendada }));
+}
+
+function textoRecomendacaoOrcamento(escada, orcamento, opcao) {
+    const diferenca = opcao.diferenca;
+    const quanto = Math.abs(diferenca) < 0.005 ? 'no valor que você quer gastar'
+        : `${reaisDoCardapio(Math.abs(diferenca))} ${diferenca > 0 ? 'mais caro' : 'mais barato'} do que você quer gastar`;
+    let extra = '';
+    if (opcao.cardapio === escada[escada.length - 1] && diferenca < 0 && orcamento > opcao.cardapio.porPessoa * 1.3) extra = ' Esse é o nosso cardápio mais completo.';
+    else if (opcao.cardapio === escada[0] && diferenca > 0 && orcamento < opcao.cardapio.porPessoa * 0.8) extra = ' É o mais barato que temos.';
+    return `Nossa recomendação para R$ ${orcamento}: ${opcao.papel}, ${quanto}.${extra}`;
+}
+
 function listaEmTexto(itens) {
     if (itens.length <= 1) return itens.join('');
     return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;

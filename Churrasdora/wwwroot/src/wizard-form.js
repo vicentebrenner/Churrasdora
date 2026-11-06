@@ -344,13 +344,20 @@ function ligarEventosDoWizard() {
         const botao = evento.target.closest('.wizard-editar');
         if (botao) tentarIrParaPasso(Number(botao.dataset.passo));
     });
+    pintarOrcamento();
 }
 
-let opcoesOrcamento = [];
+let opcoesOrcamento = [];        // escada de cardápios com preço, do mais barato ao mais caro
 let assinaturaOrcamento = '';
 let versaoOrcamento = 0;
 let cardapioPendente = null;
+let orcamentoMarcado = null;     // { papel, cardapio } marcado na lista
+let orcamentoUsado = null;       // { papel, cardapio, orcamento } já aplicado aos itens
+let carregandoOrcamento = false;
+let erroOrcamento = '';
+let timerOrcamento = null;
 
+// O orçamento não entra aqui: mexer na bolinha não refaz o cálculo, só escolhe entre os cardápios já calculados.
 function corpoOrcamento() {
     const dados = lerDadosDoWizard();
     return {
@@ -358,46 +365,121 @@ function corpoOrcamento() {
         duracaoHoras: duracaoDoSlider(),
         margemExtra: Number(porIdDoWizard('margemExtra').value) || 0,
         calcularCarvao: porIdDoWizard('calcCarvao').checked,
-        orcamentoPorPessoa: lerOrcamentoPorPessoa(porIdDoWizard('orcamento-valor').value)
+        orcamentoPorPessoa: null
     };
+}
+
+function orcamentoDoControle() {
+    return passosDoOrcamento()[Number(porIdDoWizard('orcamento-slider').value)] || 0;
+}
+
+function recomendadaDoOrcamento() {
+    return opcoesDoOrcamento(opcoesOrcamento, orcamentoDoControle()).find(o => o.recomendada) || null;
+}
+
+function marcarRecomendadaDoOrcamento() {
+    const recomendada = recomendadaDoOrcamento();
+    orcamentoMarcado = recomendada ? { papel: recomendada.papel, cardapio: recomendada.cardapio } : null;
+}
+
+function pintarOrcamento() {
+    const valor = orcamentoDoControle();
+    const slider = porIdDoWizard('orcamento-slider');
+    porIdDoWizard('orcamento-valor-texto').textContent = valor > 0 ? `R$ ${valor}` : 'R$ 0';
+    slider.setAttribute('aria-valuetext', valor > 0 ? `R$ ${valor} por pessoa` : 'sem valor');
+    const recomendacao = porIdDoWizard('orcamento-recomendacao');
+    const lista = porIdDoWizard('orcamento-opcoes');
+    const botao = porIdDoWizard('orcamento-usar');
+    const opcoes = opcoesDoOrcamento(opcoesOrcamento, valor);
+    const icone = nome => `<span class="material-symbols-outlined" aria-hidden="true">${nome}</span>`;
+    const mensagem = (texto, vazio) => { recomendacao.className = `orcamento-rec${vazio ? ' vazio' : ''}`; recomendacao.innerHTML = `${icone(vazio ? 'info' : 'lightbulb')}<span></span>`; recomendacao.lastChild.textContent = texto; };
+    lista.replaceChildren();
+    if (valor === 0) mensagem('Arraste a bolinha para ver o cardápio mais perto do seu orçamento.', true);
+    else if (carregandoOrcamento) mensagem('Calculando as opções…', true);
+    else if (erroOrcamento) mensagem(erroOrcamento, true);
+    else if (!opcoes.length) mensagem('Não encontrei cardápios com preço de referência agora.', true);
+    else {
+        const recomendada = opcoes.find(o => o.recomendada);
+        mensagem(textoRecomendacaoOrcamento(opcoesOrcamento, valor, recomendada), false);
+        lista.innerHTML = opcoes.map((opcao, indice) => {
+            const marcada = orcamentoMarcado?.cardapio === opcao.cardapio;
+            const etiqueta = opcao.diferenca > 0.005 ? `<span class="orcamento-tag no">${escapeHtml(reaisDoCardapio(opcao.diferenca))} acima</span>` : '<span class="orcamento-tag ok">cabe no orçamento</span>';
+            return `<button type="button" role="radio" aria-checked="${marcada}" class="orcamento-opcao${marcada ? ' marcada' : ''}" onclick="marcarOpcaoOrcamento(${indice})">
+                <span class="orcamento-radio" aria-hidden="true"></span>
+                <span class="orcamento-opcao-texto"><strong>${escapeHtml(opcao.papel)}${opcao.recomendada ? '<span class="orcamento-recomendado">recomendado</span>' : ''}</strong><span>${escapeHtml(opcao.cardapio.descricao)}</span>${etiqueta}</span>
+                <span class="orcamento-preco"><strong>${escapeHtml(reaisDoCardapio(opcao.cardapio.porPessoa))}</strong><span>por pessoa</span></span></button>`;
+        }).join('');
+    }
+    botao.disabled = !orcamentoMarcado;
+    botao.textContent = orcamentoMarcado ? `Usar o cardápio ${orcamentoMarcado.papel}` : 'Escolha um cardápio';
+}
+
+function pintarResumoOrcamento() {
+    porIdDoWizard('orcamento-corpo').hidden = !!orcamentoUsado;
+    porIdDoWizard('orcamento-resumo').hidden = !orcamentoUsado;
+    if (!orcamentoUsado) return;
+    porIdDoWizard('orcamento-resumo-titulo').textContent = `Cardápio ${orcamentoUsado.papel} · ${reaisDoCardapio(orcamentoUsado.cardapio.porPessoa)} por pessoa`;
+    porIdDoWizard('orcamento-resumo-detalhe').textContent = `Seu orçamento: R$ ${orcamentoUsado.orcamento} por pessoa`;
+}
+
+function aoMoverOrcamento() {
+    if (orcamentoDoControle() > 0 && !opcoesOrcamento.length && !carregandoOrcamento) carregarEscadaOrcamento();
+    marcarRecomendadaDoOrcamento();
+    pintarOrcamento();
+}
+
+function marcarOpcaoOrcamento(indice) {
+    const opcao = opcoesDoOrcamento(opcoesOrcamento, orcamentoDoControle())[indice];
+    if (!opcao) return;
+    orcamentoMarcado = { papel: opcao.papel, cardapio: opcao.cardapio };
+    pintarOrcamento();
+}
+
+function alterarOrcamento() {
+    orcamentoUsado = null;
+    pintarResumoOrcamento();
+    porIdDoWizard('orcamento-slider').focus();
 }
 
 function limparOpcoesOrcamento() {
     versaoOrcamento++;
+    clearTimeout(timerOrcamento);
     opcoesOrcamento = [];
     assinaturaOrcamento = '';
-    porIdDoWizard('orcamento-opcoes').replaceChildren();
-    porIdDoWizard('orcamento-status').textContent = '';
-    porIdDoWizard('orcamento-valor').value = '';
-    porIdDoWizard('orcamento-card').open = false;
-    porIdDoWizard('orcamento-ver').disabled = false;
+    orcamentoMarcado = null;
+    orcamentoUsado = null;
+    carregandoOrcamento = false;
+    erroOrcamento = '';
+    porIdDoWizard('orcamento-slider').value = 0;
+    pintarOrcamento();
+    pintarResumoOrcamento();
 }
 
+// Hóspedes, duração, margem ou carvão mudaram: os preços calculados não valem mais; refaz sozinho se já havia um orçamento.
 function invalidarOpcoesOrcamento() {
     if (!assinaturaOrcamento || assinaturaOrcamento === JSON.stringify(corpoOrcamento())) return;
     versaoOrcamento++;
+    clearTimeout(timerOrcamento);
     assinaturaOrcamento = '';
     opcoesOrcamento = [];
-    porIdDoWizard('orcamento-opcoes').replaceChildren();
-    porIdDoWizard('orcamento-status').textContent = 'Os dados mudaram. Veja as opções de novo.';
-    porIdDoWizard('orcamento-ver').disabled = false;
+    orcamentoMarcado = null;
+    orcamentoUsado = null;
+    carregandoOrcamento = false;
+    erroOrcamento = '';
+    pintarResumoOrcamento();
+    pintarOrcamento();
+    if (orcamentoDoControle() > 0) timerOrcamento = setTimeout(carregarEscadaOrcamento, 500);
 }
 
-async function verOpcoesOrcamento() {
+async function carregarEscadaOrcamento() {
     if (modoVisitante || !currentToken || churrascoEditandoId) return;
     const corpo = corpoOrcamento();
-    if (Number.isNaN(corpo.orcamentoPorPessoa)) {
-        porIdDoWizard('orcamento-status').textContent = 'Informe um valor válido, como 50,00.';
-        porIdDoWizard('orcamento-valor').focus();
-        return;
-    }
     const versao = ++versaoOrcamento;
     const token = currentToken;
     assinaturaOrcamento = JSON.stringify(corpo);
-    opcoesOrcamento = [];
-    porIdDoWizard('orcamento-opcoes').replaceChildren();
-    porIdDoWizard('orcamento-ver').disabled = true;
-    porIdDoWizard('orcamento-status').textContent = 'Calculando as opções…';
+    carregandoOrcamento = true;
+    erroOrcamento = '';
+    pintarOrcamento();
     try {
         const resposta = await fetch(`${API_URL}/churrasco/orcamento`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: assinaturaOrcamento
@@ -407,31 +489,27 @@ async function verOpcoesOrcamento() {
         const dados = await resposta.json().catch(() => ({}));
         if (versao !== versaoOrcamento || token !== currentToken || modoVisitante) return;
         if (!resposta.ok) throw new Error(dados.mensagem || 'Não consegui calcular as opções. Tente de novo.');
-        opcoesOrcamento = dados.opcoes;
-        porIdDoWizard('orcamento-opcoes').innerHTML = opcoesOrcamento.map((opcao, indice) => {
-            const texto = apresentacaoDoCardapio(opcao, corpo.orcamentoPorPessoa);
-            return `<article class="orcamento-opcao"><h4>${escapeHtml(opcao.nome)}</h4><p>${escapeHtml(opcao.descricao)}</p>
-                <strong>${escapeHtml(texto.total)}</strong><p>${escapeHtml(texto.porPessoa)}</p>
-                ${texto.selo ? `<p class="orcamento-selo">${escapeHtml(texto.selo)}</p>` : ''}
-                ${texto.aviso ? `<p>${escapeHtml(texto.aviso)}</p>` : ''}
-                <button type="button" class="btn primary-btn" aria-label="${escapeAttr(`Usar cardápio ${opcao.nome}`)}" onclick="escolherCardapioOrcamento(${indice})">Usar este cardápio</button></article>`;
-        }).join('');
-        porIdDoWizard('orcamento-status').textContent = 'Escolha uma opção e continue ajustando os itens se quiser.';
+        opcoesOrcamento = escadaDoOrcamento(dados.opcoes);
+        marcarRecomendadaDoOrcamento();
     } catch (erro) {
-        if (versao === versaoOrcamento) porIdDoWizard('orcamento-status').textContent = erro instanceof TypeError
-            ? 'Não consegui calcular as opções. Confira sua conexão e tente de novo.' : erro.message;
+        if (versao === versaoOrcamento) {
+            assinaturaOrcamento = '';
+            erroOrcamento = erro instanceof TypeError ? 'Não consegui calcular as opções. Confira sua conexão e mexa na barra para tentar de novo.' : erro.message;
+        }
     } finally {
-        if (versao === versaoOrcamento) porIdDoWizard('orcamento-ver').disabled = false;
+        if (versao === versaoOrcamento) { carregandoOrcamento = false; pintarOrcamento(); }
     }
 }
 
-function escolherCardapioOrcamento(indice) {
-    if (modoVisitante || !currentToken) return;
-    const opcao = opcoesOrcamento[indice];
-    if (!opcao) return;
-    cardapioPendente = opcao;
+function usarOrcamentoMarcado() {
+    escolherCardapioOrcamento(orcamentoMarcado);
+}
+
+function escolherCardapioOrcamento(marcado) {
+    if (modoVisitante || !currentToken || !marcado) return;
+    cardapioPendente = { ...marcado.cardapio, nome: marcado.papel, papel: marcado.papel, orcamento: orcamentoDoControle() };
     if (document.querySelector('#churrasco-form input[name^="chk_"]:checked')) {
-        porIdDoWizard('orcamento-confirmar-texto').textContent = `Substituir os itens que você já marcou pelo cardápio ${opcao.nome}?`;
+        porIdDoWizard('orcamento-confirmar-texto').textContent = `Substituir os itens que você já marcou pelo cardápio ${marcado.papel}?`;
         porIdDoWizard('modal-orcamento').classList.add('active');
     } else aplicarCardapioOrcamento();
 }
@@ -459,6 +537,7 @@ function aplicarCardapioOrcamento() {
     comboSelecionadoId = '';
     renderizarChipsCombos();
     renderizarResumoDoWizard();
-    mostrarPasso(5);
+    orcamentoUsado = { papel: opcao.papel, cardapio: opcao, orcamento: opcao.orcamento };
+    pintarResumoOrcamento();
     showToast(`Cardápio ${opcao.nome} selecionado, sem ajuste pelo histórico.`);
 }

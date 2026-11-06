@@ -354,18 +354,23 @@ function ambienteOrcamento() {
     const elementos = new Map();
     const chamadas = [];
     const obter = id => {
-        if (!elementos.has(id)) elementos.set(id, { value: id === 'orcamento-valor' ? '50,00' : '0', checked: true, textContent: '', innerHTML: '', replaceChildren() { this.innerHTML = ''; }, focus() {} });
+        if (!elementos.has(id)) {
+            const valor = id === 'orcamento-slider' ? '9' : '0';
+            elementos.set(id, { value: valor, checked: true, textContent: '', innerHTML: '', className: '', hidden: false, disabled: false,
+                replaceChildren() { this.innerHTML = ''; }, focus() {}, setAttribute() {},
+                get lastChild() { return this._ultimo || (this._ultimo = { textContent: '' }); } });
+        }
         return elementos.get(id);
     };
     const c = vm.createContext({
-        modoVisitante: false, currentToken: 'fictício', churrascoEditandoId: null, API_URL: '/api', TypeError,
-        porIdDoWizard: obter, lerDadosDoWizard: () => dados(), duracaoDoSlider: () => 4,
-        lerOrcamentoPorPessoa, restricoesNormalizadas, chamadas,
+        modoVisitante: false, currentToken: 'fictício', churrascoEditandoId: null, API_URL: '/api', TypeError, setTimeout, clearTimeout,
+        porIdDoWizard: obter, lerDadosDoWizard: () => dados(), duracaoDoSlider: () => 4, restricoesNormalizadas, chamadas,
+        passosDoOrcamento, escadaDoOrcamento, opcoesDoOrcamento, textoRecomendacaoOrcamento, reaisDoCardapio: contexto.reaisDoCardapio, escapeHtml: x => String(x),
         fetch: async (url, requisicao) => { chamadas.push({ url, requisicao }); return { ok: true, status: 200, json: async () => ({ opcoes: [] }) }; },
         logout() { c.currentToken = null; }
     });
-    vm.runInContext("let opcoesOrcamento=[]; let assinaturaOrcamento=''; let versaoOrcamento=0;", c);
-    for (const nome of ['corpoOrcamento', 'invalidarOpcoesOrcamento', 'verOpcoesOrcamento']) {
+    vm.runInContext("let opcoesOrcamento=[]; let assinaturaOrcamento=''; let versaoOrcamento=0; let cardapioPendente=null; let orcamentoMarcado=null; let orcamentoUsado=null; let carregandoOrcamento=false; let erroOrcamento=''; let timerOrcamento=null;", c);
+    for (const nome of ['corpoOrcamento', 'orcamentoDoControle', 'recomendadaDoOrcamento', 'marcarRecomendadaDoOrcamento', 'pintarOrcamento', 'pintarResumoOrcamento', 'aoMoverOrcamento', 'invalidarOpcoesOrcamento', 'carregarEscadaOrcamento']) {
         const inicio = fonte.search(new RegExp(`(?:async )?function ${nome}\\(`));
         vm.runInContext(fonte.slice(inicio, fonte.indexOf('\n}', inicio) + 2), c);
     }
@@ -374,29 +379,49 @@ function ambienteOrcamento() {
 test('orçamento não envia chamada autenticada no visitante nem durante edição', async () => {
     const { c, chamadas } = ambienteOrcamento();
     c.modoVisitante = true;
-    await c.verOpcoesOrcamento();
+    await c.carregarEscadaOrcamento();
     c.modoVisitante = false; c.churrascoEditandoId = 'existente';
-    await c.verOpcoesOrcamento();
+    await c.carregarEscadaOrcamento();
     assert.equal(chamadas.length, 0);
 });
-test('orçamento apresenta mensagem 429 do servidor e recupera botão', async () => {
+test('orçamento apresenta mensagem 429 do servidor e deixa tentar de novo', async () => {
     const { c, obter } = ambienteOrcamento();
     c.fetch = async () => ({ ok: false, status: 429, json: async () => ({ mensagem: 'Muitas solicitações. Tente novamente em instantes.' }) });
-    await c.verOpcoesOrcamento();
-    assert.equal(obter('orcamento-status').textContent, 'Muitas solicitações. Tente novamente em instantes.');
-    assert.equal(obter('orcamento-ver').disabled, false);
+    await c.carregarEscadaOrcamento();
+    assert.equal(obter('orcamento-recomendacao').lastChild.textContent, 'Muitas solicitações. Tente novamente em instantes.');
+    assert.equal(vm.runInContext('carregandoOrcamento', c), false);
+    assert.equal(vm.runInContext("assinaturaOrcamento", c), '');
 });
 test('resposta em voo não restaura opções depois de mudar os dados', async () => {
     const { c, obter } = ambienteOrcamento();
     let concluir;
     c.fetch = () => new Promise(resolve => { concluir = resolve; });
-    const pendente = c.verOpcoesOrcamento();
-    obter('orcamento-valor').value = '60,00';
+    const pendente = c.carregarEscadaOrcamento();
+    obter('orcamento-slider').value = '0';
+    obter('margemExtra').value = '20';
     c.invalidarOpcoesOrcamento();
-    concluir({ ok: true, status: 200, json: async () => ({ opcoes: [] }) });
+    concluir({ ok: true, status: 200, json: async () => ({ opcoes: [{ id: 'a', total: 100, porPessoa: 10, semPreco: [] }] }) });
     await pendente;
-    assert.equal(obter('orcamento-status').textContent, 'Os dados mudaram. Veja as opções de novo.');
+    assert.equal(vm.runInContext('opcoesOrcamento.length', c), 0);
     assert.equal(obter('orcamento-opcoes').innerHTML, '');
+});
+test('mexer na bolinha calcula a escada uma vez e já marca o cardápio mais perto', async () => {
+    const { c, obter, chamadas } = ambienteOrcamento();
+    const opcoes = [17.13, 38.35, 52.29, 68.09, 81.52, 100.41, 121.39, 151].map((porPessoa, i) => ({ id: `nivel-${i + 1}`, nome: `Nível ${i + 1}`, descricao: `d${i + 1}`, total: porPessoa * 16, porPessoa, semPreco: [], selecao: {} }));
+    c.fetch = async (url, requisicao) => { chamadas.push({ url, requisicao }); return { ok: true, status: 200, json: async () => ({ opcoes }) }; };
+    c.aoMoverOrcamento();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(chamadas.length, 1);
+    assert.equal(JSON.parse(chamadas[0].requisicao.body).orcamentoPorPessoa, null);
+    assert.equal(vm.runInContext('orcamentoMarcado.papel', c), 'Econômico');
+    assert.match(obter('orcamento-recomendacao').lastChild.textContent.replace(/\s/g, ' '), /^Nossa recomendação para R\$ 50: Econômico, R\$ 2,29 mais caro do que você quer gastar\.$/);
+    assert.equal(obter('orcamento-usar').textContent, 'Usar o cardápio Econômico');
+    assert.equal(obter('orcamento-usar').disabled, false);
+    obter('orcamento-slider').value = '12';
+    c.aoMoverOrcamento();
+    assert.equal(chamadas.length, 1, 'mexer de novo não chama o servidor');
+    assert.equal(vm.runInContext('orcamentoMarcado.papel', c), 'Econômico');
 });
 
 test('valorDoControleRestrito: lembra a escolha quando o grupo encolhe e volta', () => {
@@ -407,4 +432,75 @@ test('valorDoControleRestrito: lembra a escolha quando o grupo encolhe e volta',
     assert.equal(valorDoControleRestrito(undefined, 5), 0);
     assert.equal(valorDoControleRestrito(-3, 5), 0);
     assert.equal(valorDoControleRestrito('4', 9), 4);
+});
+
+
+const { passosDoOrcamento, escadaDoOrcamento, opcoesDoOrcamento, textoRecomendacaoOrcamento } =
+    vm.runInContext('({ passosDoOrcamento, escadaDoOrcamento, opcoesDoOrcamento, textoRecomendacaoOrcamento })', contexto);
+
+// Preços por pessoa reais da escada (16 convidados, 5 h): 17, 38, 52, 68, 82, 100, 121 e 151 reais.
+const ESCADA = [17.13, 38.35, 52.29, 68.09, 81.52, 100.41, 121.39, 151].map((porPessoa, i) => ({ id: `nivel-${i + 1}`, porPessoa, total: porPessoa * 16, semPreco: [], descricao: `d${i + 1}` }));
+const papeis = orcamento => puro(opcoesDoOrcamento(ESCADA, orcamento).map(o => [o.papel, o.cardapio.porPessoa]));
+const recomendada = orcamento => opcoesDoOrcamento(ESCADA, orcamento).find(o => o.recomendada);
+
+test('orçamento: a bolinha parte de zero, vai a 10, de 5 em 5, de 10 em 10 e termina em 250', () => {
+    const passos = passosDoOrcamento();
+    assert.deepEqual(puro(passos.slice(0, 11)), [0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60]);
+    assert.deepEqual(puro(passos.slice(-3)), [190, 200, 250]);
+    assert.equal(passos.length, 26);
+    assert.equal(passos[passos.length - 1], 250);
+    assert.equal(passos[passos.length - 2], 200);
+    assert.ok(!passos.includes(5) && !passos.includes(55));
+});
+
+test('orçamento: só entram cardápios com preço, do mais barato ao mais caro e sem preço repetido', () => {
+    const escada = escadaDoOrcamento([
+        { id: 'b', total: 200, porPessoa: 20, semPreco: [] },
+        { id: 'a', total: 100, porPessoa: 10, semPreco: [] },
+        { id: 'c', total: null, porPessoa: null, semPreco: ['picanha'] },
+        { id: 'd', total: 300, porPessoa: 30, semPreco: ['vinho'] },
+        { id: 'e', total: 200, porPessoa: 20, semPreco: [] }
+    ]);
+    assert.deepEqual(puro(escada.map(o => o.id)), ['a', 'b']);
+});
+
+test('orçamento: sem valor nenhuma opção; R$ 10 mostra só o cardápio mais barato', () => {
+    assert.deepEqual(puro(opcoesDoOrcamento(ESCADA, 0)), []);
+    assert.deepEqual(papeis(10), [['Econômico', 17.13]]);
+    assert.match(textoRecomendacaoOrcamento(ESCADA, 10, recomendada(10)).replace(/\s/g, ' '), /É o mais barato que temos\./);
+});
+
+test('orçamento: R$ 30, 50 e 80 trazem Econômico, Tradicional e Caprichado perto do valor', () => {
+    assert.deepEqual(papeis(30), [['Econômico', 17.13], ['Tradicional', 38.35], ['Caprichado', 52.29]]);
+    assert.equal(recomendada(30).papel, 'Tradicional');
+    assert.deepEqual(papeis(50), [['Econômico', 52.29], ['Tradicional', 68.09], ['Caprichado', 81.52]]);
+    assert.equal(recomendada(50).papel, 'Econômico');
+    assert.deepEqual(papeis(80).map(o => o[0]), ['Econômico', 'Tradicional', 'Caprichado']);
+});
+
+test('orçamento: o Caprichado some quando seria um absurdo para o valor', () => {
+    assert.deepEqual(papeis(100), [['Econômico', 100.41], ['Tradicional', 151]]);
+});
+
+test('orçamento: a partir de R$ 120 não aparece Econômico', () => {
+    assert.deepEqual(papeis(120), [['Tradicional', 121.39], ['Caprichado', 151]]);
+    assert.equal(recomendada(120).papel, 'Tradicional');
+    assert.ok(!papeis(200).some(o => o[0] === 'Econômico'));
+});
+
+test('orçamento: acima do cardápio mais completo aparece só ele, avisando', () => {
+    assert.deepEqual(papeis(150), [['Caprichado', 151]]);
+    assert.deepEqual(papeis(250), [['Caprichado', 151]]);
+    assert.match(textoRecomendacaoOrcamento(ESCADA, 250, recomendada(250)).replace(/\s/g, ' '), /Caprichado, R\$ 99,00 mais barato do que você quer gastar\. Esse é o nosso cardápio mais completo\./);
+    assert.doesNotMatch(textoRecomendacaoOrcamento(ESCADA, 150, recomendada(150)), /mais completo/);
+});
+
+test('orçamento: a recomendação é sempre a mais perto do valor e diz quanto fica acima ou abaixo', () => {
+    const r = recomendada(120);
+    assert.equal(r.recomendada, true);
+    assert.equal(r.diferenca, 1.39);
+    assert.equal(opcoesDoOrcamento(ESCADA, 120).filter(o => o.recomendada).length, 1);
+    assert.match(textoRecomendacaoOrcamento(ESCADA, 120, r).replace(/\s/g, ' '), /^Nossa recomendação para R\$ 120: Tradicional, R\$ 1,39 mais caro do que você quer gastar\.$/);
+    const exata = opcoesDoOrcamento([{ porPessoa: 50 }, { porPessoa: 90 }], 50)[0];
+    assert.match(textoRecomendacaoOrcamento([{ porPessoa: 50 }, { porPessoa: 90 }], 50, exata), /no valor que você quer gastar/);
 });

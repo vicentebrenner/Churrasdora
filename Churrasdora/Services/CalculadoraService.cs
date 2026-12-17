@@ -38,6 +38,8 @@ namespace Churrasdora.Business.Services
         private const double PaoPorHomem = 3;
         private const double PaoPorMulher = 2;
         private const double PaoPorCrianca = 1;
+        // Com pão de alho na mesa, metade do pão francês basta.
+        private const double FatorPaoComPaoDeAlho = 0.5;
         private const double PrecoPadrao = 30.00;
 
         private const double ConsumoCervejaPorAdultoMl = 1000;
@@ -263,9 +265,10 @@ namespace Churrasdora.Business.Services
                 if (nome == "Pao")
                 {
                     // Preço fixo de R$1,00 (não vem do scraper).
+                    double fatorPaoDeAlho = config.Petiscos.Contains(Petisco.PaoDeAlho) ? FatorPaoComPaoDeAlho : 1;
                     double qtd = ArredondarParaCima(((consumo.Homens * PaoPorHomem) +
                                   (consumo.Mulheres * PaoPorMulher) +
-                                  (consumo.Criancas * PaoPorCrianca)) * fatorPetisco * fatorMargem);
+                                  (consumo.Criancas * PaoPorCrianca)) * fatorPaoDeAlho * fatorPetisco * fatorMargem);
                     double valor = qtd * 1.00;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "unidade", valor);
                 }
@@ -299,8 +302,8 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nome == "Farofa")
                 {
-                    // 1 pacote (500g) serve 15 pessoas
-                    double qtd = ArredondarParaCima(((totalPessoas / 15.0) * fatorPetisco) * fatorMargem);
+                    // 1 pacote (500g) serve 25 pessoas (~20g cada)
+                    double qtd = ArredondarParaCima(((totalPessoas / 25.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
                 }

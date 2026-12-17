@@ -291,21 +291,21 @@ namespace Churrasdora.Business.Services
                     // Pacote de espetos (~300g) vem com 5 palitos -- 1 palito por pessoa
                     double qtd = ArredondarParaCima(((totalPessoas / 5.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote com 5 espetos", valor);
                 }
                 else if (nome == "Maionese")
                 {
                     // 1 pote (500g) serve 10 pessoas
                     double qtd = ArredondarParaCima(((totalPessoas / 10.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pote de 500g", valor);
                 }
                 else if (nome == "Farofa")
                 {
                     // 1 pacote (500g) serve 25 pessoas (~20g cada)
                     double qtd = ArredondarParaCima(((totalPessoas / 25.0) * fatorPetisco) * fatorMargem);
                     double valor = qtd * precoMedio;
-                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote", valor);
+                    AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "pacote de 500g", valor);
                 }
                 else if (nome == "Coxinha")
                 {
@@ -650,7 +650,7 @@ namespace Churrasdora.Business.Services
                 {
                     double qtd = ArredondarParaCima((totalPessoas / 10.0) * fatorMargem);
                     double valor = qtd * precoMedioMolho;
-                    AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "pote", valor);
+                    AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "pote de 500g", valor);
                 }
                 else
                 {

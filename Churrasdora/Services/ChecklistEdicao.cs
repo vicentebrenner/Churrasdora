@@ -74,7 +74,9 @@ namespace Churrasdora.Business.Services
                 if (!porNome.TryGetValue((item.Nome, item.Categoria), out var candidatos)) continue;
 
                 double comprada;
-                var mesmaUnidade = candidatos.FirstOrDefault(a => a.UnidadeMedida == item.UnidadeMedida);
+                // "pacote" salvo antes de a unidade ganhar o tamanho ("pacote de 500g") conta como a mesma.
+                var mesmaUnidade = candidatos.FirstOrDefault(a => a.UnidadeMedida == item.UnidadeMedida
+                    || (item.UnidadeMedida ?? string.Empty).StartsWith(a.UnidadeMedida + " ", StringComparison.Ordinal));
                 if (mesmaUnidade != null)
                 {
                     ReaplicarAjustes(mesmaUnidade, item);

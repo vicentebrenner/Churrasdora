@@ -335,6 +335,11 @@
                 </button>
             </div>
 
+            <div class="filters-bar">
+                <input type="search" class="admin-input filter-input" id="buscaPrecos"
+                    placeholder="Buscar item..." aria-label="Buscar item nos preços">
+            </div>
+
             <div class="filtro-categoria" id="filtroCategoriaPrecos">
                 <button class="filtro-chip ativo" data-categoria="Todos" onclick="filtrarPrecosPorCategoria('Todos')">
                     <span class="material-symbols-outlined">filter_list</span> Todos
@@ -396,6 +401,11 @@
                 </div>
             </div>
 
+            <div class="filters-bar">
+                <input type="search" class="admin-input filter-input" id="buscaDicas"
+                    placeholder="Buscar dica..." aria-label="Buscar dica">
+            </div>
+
             <div class="table-container">
                 <table class="admin-table">
                     <thead>
@@ -428,6 +438,11 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <div class="filters-bar">
+                <input type="search" class="admin-input filter-input" id="buscaProdutos"
+                    placeholder="Buscar por nome ou categoria..." aria-label="Buscar produto">
             </div>
 
             <div class="table-container">
@@ -544,6 +559,8 @@
             </div>
 
             <div class="filters-bar">
+                <input type="search" class="admin-input filter-input" id="buscaFeedbacks"
+                    placeholder="Buscar por usuário ou mensagem..." aria-label="Buscar feedback">
                 <select class="admin-input filter-input" id="filtroEstrelas">
                     <option value="">Todas as notas</option>
                     <option value="5">5 estrelas</option>
@@ -712,6 +729,8 @@
             </div>
 
             <div class="filters-bar">
+                <input type="search" class="admin-input filter-input" id="buscaLogs"
+                    placeholder="Buscar por pessoa, dispositivo, IP ou ação..." aria-label="Buscar nos logs">
                 <select class="admin-input filter-input" id="filtroCategoriaLog">
                     <option value="">Todas as categorias</option>
                     <option value="Login">Login</option>
@@ -804,7 +823,7 @@
     <script src="lib/sweetalert2/sweetalert2.all.min.js?v=11.7.3"></script>
     <script src="catalogo-itens.js?v=3"></script>
     <script src="escapar.js?v=1.0.0"></script>
-    <script src="c2lmbbva.js?v=1.0.91"></script>
+    <script src="c2lmbbva.js?v=1.0.92"></script>
     <script src="capacitor-bridge.js?v=12"></script>
 </body>
 </html>

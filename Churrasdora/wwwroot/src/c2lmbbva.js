@@ -54,7 +54,7 @@ function iniciarPainel() {
     carregarFeedbacks();
     carregarLogs();
     setupFilters();
-    setupBuscaUsuarios();
+    setupBuscas();
     setupFiltroFeedbacks();
     setupFiltroLogs();
     setupNotificacoes();
@@ -282,15 +282,30 @@ async function carregarUsuarios() {
     }
 }
 
-function filtrarUsuarios(usuarios) {
-    const busca = document.getElementById('buscaUsuarios');
-    const termo = busca ? busca.value.trim().toLowerCase() : '';
-    if (!termo) return usuarios;
+function normalizarBusca(texto) {
+    return String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
-    return usuarios.filter(u =>
-        (u.nome && u.nome.toLowerCase().includes(termo)) ||
-        (u.email && u.email.toLowerCase().includes(termo))
-    );
+function contemBusca(termo, ...textos) {
+    const alvo = normalizarBusca(textos.join(' '));
+    return normalizarBusca(termo).split(/\s+/).every(palavra => alvo.includes(palavra));
+}
+
+function linhaBuscaVazia(colunas) {
+    return `
+        <tr><td colspan="${colunas}" class="table-empty-state">
+            <span class="material-symbols-outlined">filter_list</span>
+            Nada encontrado com esse filtro.
+        </td></tr>`;
+}
+
+function termoDaBusca(inputId) {
+    return document.getElementById(inputId)?.value.trim() || '';
+}
+
+function filtrarUsuarios(usuarios) {
+    const termo = termoDaBusca('buscaUsuarios');
+    return usuarios.filter(u => contemBusca(termo, u.nome, u.email));
 }
 
 function renderizarTabelaUsuarios(usuarios) {
@@ -350,13 +365,17 @@ function renderizarTabelaUsuarios(usuarios) {
     });
 }
 
-function setupBuscaUsuarios() {
-    const busca = document.getElementById('buscaUsuarios');
-    if (!busca) return;
-
-    busca.addEventListener('input', () => {
-        renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais));
-    });
+function setupBuscas() {
+    const renderizarPorBusca = {
+        buscaUsuarios: () => renderizarTabelaUsuarios(filtrarUsuarios(usuariosAtuais)),
+        buscaPrecos: renderizarLinhasPrecos,
+        buscaDicas: () => renderizarTabelaDicas(dicasAtuais),
+        buscaProdutos: renderizarTabelaProdutos,
+        buscaFeedbacks: () => renderizarTabelaFeedbacks(filtrarFeedbacks(feedbacksAtuais)),
+        buscaLogs: () => renderizarTabelaLogs(filtrarLogs(logsAtuais))
+    };
+    Object.entries(renderizarPorBusca).forEach(([id, renderizar]) =>
+        document.getElementById(id)?.addEventListener('input', renderizar));
 }
 
 let contasExcluidasAtuais = [];
@@ -1182,24 +1201,11 @@ function renderizarLinhasPrecos() {
     const tbody = document.getElementById('listaPrecos');
     if (!tbody) return;
 
-    const precos = categoriaFiltroAtual === 'Todos'
-        ? precosAtuais
-        : precosAtuais.filter(p => p.categoria === categoriaFiltroAtual);
-
     if (!precosAtuais || precosAtuais.length === 0) {
         tbody.innerHTML = `
             <tr><td colspan="6" class="table-empty-state">
                 <span class="material-symbols-outlined">price_change</span>
                 Nenhum preço no banco ainda. O scraper ainda não rodou.
-            </td></tr>`;
-        return;
-    }
-
-    if (precos.length === 0) {
-        tbody.innerHTML = `
-            <tr><td colspan="6" class="table-empty-state">
-                <span class="material-symbols-outlined">filter_list</span>
-                Nenhum item na categoria "${escapeHtml(categoriaFiltroAtual)}".
             </td></tr>`;
         return;
     }
@@ -1368,14 +1374,45 @@ function renderizarLinhasPrecos() {
         'SalDeParrilla': 'Sal de Parrilla',
         'AzeiteDeOliva': 'Azeite de Oliva',
         'MostardaComMel': 'Mostarda e Mel',
+        'ContraFile': 'Contra Filé',
+        'FileMignon': 'Filé Mignon',
+        'PicanhaSuina': 'Picanha Suína',
+        'CopaLombo': 'Copa Lombo',
+        'FileMignonSuino': 'Filé Mignon Suíno',
+        'CoxinhaDaAsa': 'Coxinha da Asa',
+        'FileDePeito': 'Filé de Peito',
+        'PaoDeAlho': 'Pão de Alho',
+        'Pao': 'Pão',
+        'QueijoCoalho': 'Queijo Coalho',
+        'Coracaozinho': 'Coraçãozinho',
+        'Salsichao': 'Salsichão',
+        'Linguica': 'Linguiça',
+        'BatataAssada': 'Batata Assada',
+        'AbacaxiAssado': 'Abacaxi Assado',
     };
+
+    const nomeComUnidade = p => (nomeBaseExibicao[p.nomeProduto] ?? p.nomeProduto) + (sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
+    const termo = termoDaBusca('buscaPrecos');
+    const precos = precosAtuais.filter(p =>
+        (categoriaFiltroAtual === 'Todos' || p.categoria === categoriaFiltroAtual)
+        && contemBusca(termo, nomeComUnidade(p)));
+
+    if (precos.length === 0) {
+        const naCategoria = categoriaFiltroAtual === 'Todos' ? '' : ` na categoria "${escapeHtml(categoriaFiltroAtual)}"`;
+        const paraBusca = termo ? ` para "${escapeHtml(termo)}"` : '';
+        tbody.innerHTML = `
+            <tr><td colspan="6" class="table-empty-state">
+                <span class="material-symbols-outlined">filter_list</span>
+                Nenhum item${paraBusca}${naCategoria}.
+            </td></tr>`;
+        return;
+    }
 
     tbody.innerHTML = precos.map(p => {
         const classe = catClasse[p.categoria] || 'outros';
         const valor  = `R$ ${formatarMoeda(Number(p.valorPorKg))}`;
         const data   = formatarDataHora(p.dataAtualizacao);
-        const nomeBase = nomeBaseExibicao[p.nomeProduto] ?? p.nomeProduto;
-        const nomeExibido = escapeHtml(nomeBase) + escapeHtml(sufixoUnidade[p.nomeProduto] ?? sufixoUnidadePadrao);
+        const nomeExibido = escapeHtml(nomeComUnidade(p));
         const manualBadge = p.ajustadoManualmente
             ? `<span class="badge" style="background:rgba(255,180,161,0.15); color:var(--admin-accent); margin-left:8px;" title="Preço travado — o scraper não sobrescreve">Manual</span>`
             : '';
@@ -1520,7 +1557,14 @@ function renderizarTabelaDicas(dicas) {
         return;
     }
 
-    tbody.innerHTML = dicas.map(d => `
+    const termo = termoDaBusca('buscaDicas');
+    const visiveis = dicas.filter(d => contemBusca(termo, d.texto));
+    if (visiveis.length === 0) {
+        tbody.innerHTML = linhaBuscaVazia(2);
+        return;
+    }
+
+    tbody.innerHTML = visiveis.map(d => `
         <tr>
             <td data-label="Texto">${escapeHtml(d.texto)}</td>
             <td data-label="Ações">
@@ -1815,7 +1859,14 @@ function renderizarTabelaProdutos() {
         return;
     }
 
-    tbody.innerHTML = produtosAtuais.map(p => `
+    const termo = termoDaBusca('buscaProdutos');
+    const visiveis = produtosAtuais.filter(p => contemBusca(termo, p.nome, rotuloProduto(PRODUTO_CATEGORIAS, p.categoria)));
+    if (visiveis.length === 0) {
+        tbody.innerHTML = linhaBuscaVazia(5);
+        return;
+    }
+
+    tbody.innerHTML = visiveis.map(p => `
         <tr class="${p.ativo ? '' : 'combo-linha-oculta'}">
             <td data-label="Nome">${escapeHtml(p.nome)}${p.alcoolico ? '<span class="combo-oculto-badge">Alcoólica</span>' : ''}${p.ativo ? '' : '<span class="combo-oculto-badge">Desativado</span>'}</td>
             <td data-label="Categoria">${escapeHtml(rotuloProduto(PRODUTO_CATEGORIAS, p.categoria))}</td>
@@ -2256,8 +2307,8 @@ function atualizarMediaFeedback(feedbacks) {
 function filtrarFeedbacks(feedbacks) {
     const filtro = document.getElementById('filtroEstrelas');
     const valor = filtro ? filtro.value : '';
-    if (!valor) return feedbacks;
-    return feedbacks.filter(f => String(f.estrelas) === valor);
+    const termo = termoDaBusca('buscaFeedbacks');
+    return feedbacks.filter(f => (!valor || String(f.estrelas) === valor) && contemBusca(termo, f.nome, f.email, f.mensagem));
 }
 
 function renderizarEstrelas(quantidade) {
@@ -2267,6 +2318,11 @@ function renderizarEstrelas(quantidade) {
 function renderizarTabelaFeedbacks(feedbacks) {
     const tbody = document.getElementById('listaFeedbacks');
     if (!tbody) return;
+
+    if (feedbacksAtuais.length > 0 && feedbacks.length === 0) {
+        tbody.innerHTML = linhaBuscaVazia(5);
+        return;
+    }
 
     if (!feedbacks || feedbacks.length === 0) {
         tbody.innerHTML = `
@@ -2415,13 +2471,19 @@ async function carregarLogs() {
 function filtrarLogs(logs) {
     const filtro = document.getElementById('filtroCategoriaLog');
     const valor = filtro ? filtro.value : '';
-    if (!valor) return logs;
-    return logs.filter(l => l.categoria === valor);
+    const termo = termoDaBusca('buscaLogs');
+    return logs.filter(l => (!valor || l.categoria === valor)
+        && contemBusca(termo, l.atorNome, l.atorEmail, l.dispositivo, l.ip, l.acao));
 }
 
 function renderizarTabelaLogs(logs) {
     const tbody = document.getElementById('listaLogs');
     if (!tbody) return;
+
+    if (logsAtuais.length > 0 && logs.length === 0) {
+        tbody.innerHTML = linhaBuscaVazia(4);
+        return;
+    }
 
     if (!logs || logs.length === 0) {
         tbody.innerHTML = `

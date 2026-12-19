@@ -15,6 +15,7 @@ namespace Churrasdora.Business.Services
         private const double ConsumoMulher = 0.3;
         private const double ConsumoCrianca = 0.2;
         private const double ConsumoPetiscoPorPessoa = 0.15;
+        private const double ConsumoVinagretePorPessoa = 0.08;
         private const double ProporcaoFrangoSuino = 0.3;
         // Cordeiro: proporção menor que frango/suíno por ser corte mais caro, consumido em porção menor.
         private const double ProporcaoCordeiro = 0.2;
@@ -30,13 +31,15 @@ namespace Churrasdora.Business.Services
         private const double ConsumoArrozPorPessoa = 0.08;
         private const double PesoPacoteArroz = 5.0;
         private const double PesoPacoteArrozPequeno = 1.0;
+        // A partir de 4 pacotes de 1kg, o de 5kg sai mais barato.
+        private const double MaximoPacotesArrozPequeno = 3;
 
         private const double PesoMedioFrangoInteiroKg = 1.8;
 
         private const double PesoMedioLeitaoKg = 7.0;
 
-        private const double PaoPorHomem = 3;
-        private const double PaoPorMulher = 2;
+        private const double PaoPorHomem = 2;
+        private const double PaoPorMulher = 1;
         private const double PaoPorCrianca = 1;
         // Com pão de alho na mesa, metade do pão francês basta.
         private const double FatorPaoComPaoDeAlho = 0.5;
@@ -49,6 +52,7 @@ namespace Churrasdora.Business.Services
         private const double ConsumoAguaPorPessoaMl = 500;
         private const double TamanhoGarrafaAguaMl = 500;
 
+        private const double ConsumoRefrigeranteReduzidoPorPessoaMl = 300;
         private const double ConsumoRefrigerantePorPessoaMl = 600;
         private const double TamanhoGarrafaRefrigeranteMl = 2000;
 
@@ -121,6 +125,11 @@ namespace Churrasdora.Business.Services
         };
 
         private const double TamanhoGalaoAguaMl = 5000;
+
+        private static readonly HashSet<Bebida> BebidasAlcoolicas = new()
+        {
+            Bebida.Cerveja, Bebida.Vinho, Bebida.Ice, Bebida.Chopp, Bebida.Beats
+        };
 
         public const double DuracaoBaselineHoras = 4;
         public const int DuracaoMinimaHoras = 1;
@@ -352,12 +361,11 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nome == "Arroz")
                 {
-                    // Pacote de 1kg quando o total cabe nele, senão pacotes de 5kg (arredondando pra cima)
                     double totalArrozKg = totalPessoas * ConsumoArrozPorPessoa * fatorPetisco;
-                    double qtd; double valor; string unidade;
-                    if (totalArrozKg <= PesoPacoteArrozPequeno)
+                    double qtd = ArredondarParaCima(totalArrozKg / PesoPacoteArrozPequeno * fatorMargem);
+                    double valor; string unidade;
+                    if (qtd <= MaximoPacotesArrozPequeno)
                     {
-                        qtd = ArredondarParaCima(totalArrozKg / PesoPacoteArrozPequeno * fatorMargem);
                         valor = qtd * ObterPrecoMedio("Arroz1kg");
                         unidade = "pacote de 1kg";
                     }
@@ -440,11 +448,12 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "Refrigerante")
                 {
-                    double publico = consumo.Criancas + consumo.NaoBebemAlcool;
-                    if (publico == 0) publico = totalPessoas;
-                    if (publico == 0) continue;
+                    if (totalPessoas == 0) continue;
 
-                    double totalMl = publico * ConsumoRefrigerantePorPessoaMl * fatorBebida;
+                    // Taxa reduzida pra quem bebe álcool, só quando tem bebida alcoólica na lista.
+                    double adultosQueBebem = config.Bebidas.Any(BebidasAlcoolicas.Contains) ? consumo.Bebedores : 0;
+                    double totalMl = ((adultosQueBebem * ConsumoRefrigeranteReduzidoPorPessoaMl) +
+                                       ((totalPessoas - adultosQueBebem) * ConsumoRefrigerantePorPessoaMl)) * fatorBebida;
                     double qtd = Math.Ceiling(totalMl / TamanhoGarrafaRefrigeranteMl);
                     AdicionarItemCompra(resultado, nomeBebida, CategoriaItem.Bebida, qtd, "garrafa de 2L", qtd * ObterPrecoMedio(nomeBebida));
                 }
@@ -506,7 +515,8 @@ namespace Churrasdora.Business.Services
                 }
                 else if (nomeBebida == "CervejaSemAlcool")
                 {
-                    double publico = consumo.Homens + consumo.Mulheres;
+                    double publico = consumo.NaoBebemAlcool;
+                    if (publico == 0) publico = consumo.Adultos;
                     if (publico == 0) publico = totalPessoas;
                     if (publico == 0) continue;
 
@@ -642,7 +652,7 @@ namespace Churrasdora.Business.Services
 
                 if (nomeMolho == "Vinagrete")
                 {
-                    double qtd = totalPessoas * ConsumoPetiscoPorPessoa * fatorMargem;
+                    double qtd = totalPessoas * ConsumoVinagretePorPessoa * fatorMargem;
                     double valor = qtd * precoMedioMolho;
                     AdicionarItemCompra(resultado, nomeMolho, CategoriaItem.Molho, qtd, "kg", valor);
                 }

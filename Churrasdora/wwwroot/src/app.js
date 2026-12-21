@@ -5731,9 +5731,8 @@ async function checkAuth() {
     }
 
     definirModoVisitante(false);
-    // main-view começa "active" no HTML estático (padrão da própria página, antes de qualquer JS
-    // rodar) -- esconde as duas views enquanto valida, senão o padrão estático some por baixo
-    // durante o await e mostra main-view vazia por um instante mesmo com token inválido.
+    // Esconde as duas views enquanto valida, senão a anterior (ex: a de login, logo depois de
+    // entrar) continua aparecendo durante o await.
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 
     // Valida a sessão de verdade (chamada à API) ANTES de mostrar main-view -- um token presente

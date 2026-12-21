@@ -119,6 +119,11 @@
              (inclusive rastreadores/Lighthouse) — sem isso a página não tinha nenhum
              "ponto de referência principal" nesse estado. -->
         <main id="auth-view" class="view">
+            <!-- Nenhuma tela vem "active" no HTML, senão ela pisca antes do app.js (defer) rodar.
+                 Sem login salvo, a de entrar já aparece daqui; com login, checkAuth() decide. -->
+            <script>
+                try { if (!localStorage.getItem('churras_token')) document.getElementById('auth-view').classList.add('active'); } catch (e) { }
+            </script>
             <div class="auth-card material-card">
                 <div class="auth-header">
                     <span class="material-symbols-outlined logo-icon" aria-hidden="true">outdoor_grill</span>
@@ -221,7 +226,7 @@
             </div>
         </main>
 
-        <div id="main-view" class="view active">
+        <div id="main-view" class="view">
 
             <header class="top-app-bar">
                 <a class="app-title" href="#inicio" onclick="event.preventDefault(); navigate('home-section')">

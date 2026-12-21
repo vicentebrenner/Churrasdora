@@ -479,7 +479,10 @@ app.Use(async (context, next) =>
     // e na /api, que o app Android já instalado ainda usa.
     if (dominioAntigo && semPrefixo && !caminho.StartsWithSegments("/api"))
     {
+        // Links antigos (ficha da Play, e-mails) dessas páginas ainda apontam para a raiz.
         if (caminho == "/") await context.Response.WriteAsync("Em breve.");
+        else if (paginasMovidasParaChurrasdora.Contains(caminho.Value!) && caminho != "/index.html")
+            context.Response.Redirect(EnderecoDoSite.Url + caminho.ToUriComponent() + context.Request.QueryString, permanent: false);
         else context.Response.StatusCode = StatusCodes.Status404NotFound;
         return;
     }

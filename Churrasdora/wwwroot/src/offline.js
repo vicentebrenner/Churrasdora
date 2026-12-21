@@ -129,10 +129,12 @@ const OfflineChecklist = (() => {
 
     async function configurarWorker() {
         if (!('serviceWorker' in navigator)) return;
+        // "/" no subdomínio próprio, "/churrasdora/" nos outros endereços.
+        const escopo = new URL('./', location.href);
         try {
             if (localStorage.getItem('churras_sw_desligado') === '1') {
-                const registro = await navigator.serviceWorker.getRegistration('/churrasdora/');
-                if (registro?.scope === new URL('/churrasdora/', location.origin).href) {
+                const registro = await navigator.serviceWorker.getRegistration(escopo.pathname);
+                if (registro?.scope === escopo.href) {
                     registro.active?.postMessage('desligar');
                     await registro.unregister();
                 }
@@ -142,7 +144,7 @@ const OfflineChecklist = (() => {
                 }
                 return;
             }
-            await navigator.serviceWorker.register('/churrasdora/sw.js', { scope: '/churrasdora/' });
+            await navigator.serviceWorker.register(escopo.pathname + 'sw.js', { scope: escopo.pathname });
         } catch {}
     }
 

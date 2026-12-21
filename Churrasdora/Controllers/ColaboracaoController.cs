@@ -84,8 +84,7 @@ public sealed class ColaboracaoController(ApplicationDbContext db, AcessoChurras
         db.ConvitesColaboracao.Add(convite);
         await db.SaveChangesAsync();
         await Registrar("Gerou convite de colaboração", id);
-        var raiz = (configuracao["App:BaseUrl"] ?? "https://vicentebrenner.com").TrimEnd('/');
-        if (!raiz.EndsWith("/churrasdora", StringComparison.OrdinalIgnoreCase)) raiz += "/churrasdora";
+        var raiz = EnderecoDoSite.Raiz(configuracao["App:BaseUrl"]);
         return Ok(new { id = convite.Id, link = raiz + "/#colaborar=" + token, token, expiraEm = Utc(convite.ExpiraEm) });
     });
 

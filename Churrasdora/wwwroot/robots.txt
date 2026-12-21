@@ -6,4 +6,4 @@ Disallow: /churrasdora/redefinir-senha.html
 Disallow: /churrasdora/excluir-conta.html
 Disallow: /churrasdora/convidado.html
 
-Sitemap: https://vicentebrenner.com/churrasdora/sitemap.xml
+Sitemap: https://churrasdora.vicentebrenner.com/sitemap.xml

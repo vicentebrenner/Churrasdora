@@ -372,7 +372,7 @@ builder.Services.AddHttpClient<GeocodificadorService>(client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     client.Timeout = TimeSpan.FromSeconds(6);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://churrasdora.vicentebrenner.com)");
 });
 
 builder.Services.AddHttpClient<VerificadorSenhaVazada>(client =>
@@ -380,7 +380,7 @@ builder.Services.AddHttpClient<VerificadorSenhaVazada>(client =>
     client.BaseAddress = new Uri("https://api.pwnedpasswords.com/");
     client.Timeout = TimeSpan.FromSeconds(3);
     client.DefaultRequestHeaders.Add("Add-Padding", "true");
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://churrasdora.vicentebrenner.com)");
 });
 
 builder.Services.AddHttpClient<VerificadorTurnstile>(client =>
@@ -392,7 +392,7 @@ builder.Services.AddHttpClient<VerificadorTurnstile>(client =>
 builder.Services.AddHttpClient<ClimaService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(4);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://vicentebrenner.com/churrasdora)");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://churrasdora.vicentebrenner.com)");
 });
 
 builder.Services.AddHttpClient<GitHubBackupMonitorService>(client =>
@@ -447,6 +447,8 @@ app.UseResponseCompression();
 // (nunca "/app.js", sempre "app.js").
 app.UsePathBase("/churrasdora");
 
+var redirecionarDominioAntigo = EnderecoDoSite.EhDominioProprio(app.Configuration["App:BaseUrl"]);
+
 var paginasMovidasParaChurrasdora = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
     "/", "/index.html", "/privacidade.html",
@@ -455,6 +457,42 @@ var paginasMovidasParaChurrasdora = new HashSet<string>(StringComparer.OrdinalIg
 app.Use(async (context, next) =>
 {
     var semPrefixo = string.IsNullOrEmpty(context.Request.PathBase.Value);
+    var caminho = context.Request.Path;
+    var leitura = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+
+    // No subdomínio próprio o site fica na raiz, sem o prefixo /churrasdora. O destino é sempre absoluto:
+    // com caminho relativo, "/churrasdora//outro.com" viraria redirecionamento para outro site.
+    if (context.Request.Host.Host.Equals(EnderecoDoSite.Dominio, StringComparison.OrdinalIgnoreCase))
+    {
+        if (!semPrefixo && leitura && !caminho.StartsWithSegments("/api"))
+        {
+            context.Response.Redirect(EnderecoDoSite.Url + (caminho.HasValue ? caminho.ToUriComponent() : "/") + context.Request.QueryString, permanent: false);
+            return;
+        }
+        await next();
+        return;
+    }
+
+    var dominioAntigo = context.Request.Host.Host.Equals("vicentebrenner.com", StringComparison.OrdinalIgnoreCase);
+
+    // A raiz de vicentebrenner.com é do site pessoal do dono: o Churrasdora só responde ali sob /churrasdora
+    // e na /api, que o app Android já instalado ainda usa.
+    if (dominioAntigo && semPrefixo && !caminho.StartsWithSegments("/api"))
+    {
+        if (caminho == "/") await context.Response.WriteAsync("Em breve.");
+        else context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    // Endereço antigo: leva as páginas para o subdomínio, só depois que App:BaseUrl apontar para ele.
+    // O app Android já instalado abre o endereço antigo dentro da WebView ("; wv)") e não pode sair dele.
+    if (redirecionarDominioAntigo && leitura && dominioAntigo
+        && (!caminho.HasValue || caminho == "/" || caminho.Value!.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        && !context.Request.Headers.UserAgent.ToString().Contains("; wv)"))
+    {
+        context.Response.Redirect(EnderecoDoSite.Url + (caminho.HasValue ? caminho.ToUriComponent() : "/") + context.Request.QueryString, permanent: false);
+        return;
+    }
 
     // "/churrasdora" sem barra final vira Path vazio depois do UsePathBase acima (em vez de
     // "/") -- sem isso o UseDefaultFiles logo abaixo não reconhece como pedido da home.
@@ -675,7 +713,7 @@ app.MapGet("/.well-known/security.txt", () => Results.Text(
         "Contact: mailto:vicentebrenner10@gmail.com",
         "Expires: 2027-10-18T00:00:00.000Z",
         "Preferred-Languages: pt, en",
-        "Canonical: https://vicentebrenner.com/.well-known/security.txt") + "\n",
+        "Canonical: https://churrasdora.vicentebrenner.com/.well-known/security.txt") + "\n",
     "text/plain; charset=utf-8"));
 
 app.MapControllers();

@@ -1,18 +1,30 @@
+<div align="center">
+
+<img src="Churrasdora/wwwroot/icon.svg" alt="" width="96">
+
 # Churrasdora
+
+**Calcula quanto comprar para o churrasco, monta a lista, chama os convidados e divide a conta.**
+
+[**Abrir o site**](https://churrasdora.vicentebrenner.com/) · [**Google Play**](https://play.google.com/store/apps/details?id=com.churrasdora.app) · [English](README.en.md)
 
 [![CI](https://github.com/vicentebrenner/Churrasdora/actions/workflows/ci.yml/badge.svg)](https://github.com/vicentebrenner/Churrasdora/actions/workflows/ci.yml)
 [![Segurança](https://github.com/vicentebrenner/Churrasdora/actions/workflows/seguranca.yml/badge.svg)](https://github.com/vicentebrenner/Churrasdora/actions/workflows/seguranca.yml)
 
-App para planejar churrasco: calcula quanto comprar, monta a lista de compras, chama os convidados e divide a conta.
+![C#](https://img.shields.io/badge/C%23-512BD4?style=flat&logo=csharp&logoColor=white)
+![ASP.NET Core 10](https://img.shields.io/badge/ASP.NET_Core_10-512BD4?style=flat&logo=dotnet&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat&logo=postgresql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?style=flat&logo=capacitor&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=flat&logo=cloudflare&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 
-No ar em [churrasdora.vicentebrenner.com](https://churrasdora.vicentebrenner.com/) e na [Google Play](https://play.google.com/store/apps/details?id=com.churrasdora.app). O cálculo funciona sem criar conta. [English](README.en.md)
+</div>
 
-<p>
-  <img src="Churrasdora/mobile/publicar-play/capturas-celular/01-inicio.png" alt="Tela inicial" width="200">
-  <img src="Churrasdora/mobile/publicar-play/capturas-celular/04-lista-de-compras.png" alt="Lista de compras" width="200">
-  <img src="Churrasdora/mobile/publicar-play/capturas-celular/05-convidados.png" alt="Convidados" width="200">
-  <img src="Churrasdora/mobile/publicar-play/capturas-celular/06-divisao.png" alt="Divisão da conta" width="200">
-</p>
+<img src="docs/screenshots/telas-1.webp" alt="Quatro telas no celular: início, lista de compras, convidados e divisão da conta">
+
+O site está no ar e o app está na Google Play. Dá para fazer um cálculo sem criar conta.
 
 ## O que faz
 
@@ -24,6 +36,18 @@ No ar em [churrasdora.vicentebrenner.com](https://churrasdora.vicentebrenner.com
 - **Aprende com o uso:** o que sobrou ou faltou ajusta o próximo cálculo.
 - **Android:** app com login do Google e lembretes.
 
+<img src="docs/screenshots/telas-2.webp" alt="Mais quatro telas: novo churrasco, detalhes, histórico no tema escuro e histórico no tema claro">
+
+## Destaques técnicos
+
+- **Cálculo com regras de verdade.** Duração, calor, crianças, quem não bebe e itens parecidos que dividem a cota em vez de somar. [`CalculadoraService`](Churrasdora/Services/CalculadoraService.cs)
+- **Preços reais.** Um serviço em segundo plano consulta três supermercados por dia e descarta valores fora da curva por IQR. [`ScraperSupermercadoService`](Churrasdora/Services/ScraperSupermercadoService.cs)
+- **Permissão por papel.** Dono, co-organizador e ajudante, conferidos por um filtro antes de cada ação. [`AcessoChurrascoService`](Churrasdora/Services/AcessoChurrascoService.cs)
+- **Concorrência.** `pg_advisory_xact_lock` onde contar e inserir precisam acontecer juntos. [`ResultadoRepository`](Churrasdora/Business/Repositorio/ResultadoRepository.cs)
+- **Lista que funciona sem internet.** Service worker e fila que sincroniza quando a conexão volta. [`offline.js`](Churrasdora/wwwroot/src/offline.js)
+- **Segurança.** Sessão revogada ao trocar a senha, segundo fator no painel, recusa de senha vazada, CSP e limite por IP. [Detalhes](docs/architecture.md#segurança)
+- **CI a cada push.** Compila, roda 361 testes do front e procura segredos e dependências vulneráveis.
+
 ## Arquitetura
 
 ```mermaid
@@ -34,13 +58,30 @@ flowchart LR
   API -->|preços, todo dia| SM[Supermercados]
 ```
 
-## Stack
+## Banco de dados
 
-C# e ASP.NET Core 10 · EF Core · PostgreSQL · Identity e JWT · JavaScript puro · Capacitor (Android) · Docker · Render · Supabase · Cloudflare Workers · Sentry · GitHub Actions, Dependabot e Gitleaks
+PostgreSQL com EF Core. Cada linha de `Resultados` é um churrasco.
+
+```mermaid
+erDiagram
+  AspNetUsers ||--o{ Resultados : "organiza"
+  Resultados ||--|| Configuracoes : "itens escolhidos"
+  Resultados ||--|| Convidados : "contagem de pessoas"
+  Resultados ||--o{ ItensCompra : "lista de compras"
+  Resultados ||--o{ ConvidadosNomeados : "convidados por nome"
+  Resultados ||--o{ ConvidadosPendentes : "respostas do link"
+  Resultados ||--o{ ColaboradoresChurrasco : "quem ajuda"
+```
+
+Colunas, índices e as outras tabelas: [docs/database.md](docs/database.md).
 
 ## Documentação
 
-[Arquitetura e segurança](docs/architecture.md) · [Banco de dados](docs/database.md) · [Regras de cálculo](docs/calculation-rules.md)
+| Documento | O que tem |
+|---|---|
+| [Arquitetura e segurança](docs/architecture.md) | caminho de uma requisição, pastas e decisões |
+| [Banco de dados](docs/database.md) | diagramas com as colunas principais e regras garantidas pelo banco |
+| [Regras de cálculo](docs/calculation-rules.md) | consumo por pessoa, fórmulas, preços e divisão da conta |
 
 ## Rodar localmente
 
@@ -69,3 +110,7 @@ npm ci
 npm run build:js
 npm test
 ```
+
+## Autores
+
+Feito por [Vicente Brenner](https://github.com/vicentebrenner). Os colegas Murilo Silva, Isabela e Jean participaram da primeira versão.

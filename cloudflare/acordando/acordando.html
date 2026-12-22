@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Acendendo a churrasqueira… — Churrasdora</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#161211">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='54' font-size='80' text-anchor='middle' dominant-baseline='central'>🔥</text></svg>">
+    <style>
+        :root { --fundo: #0A0808; --texto: #F5F0EE; --suave: rgba(245, 240, 238, .7); --metal: #3A3230; --metal-claro: #5A4E4A; color-scheme: dark; }
+        :root.claro { --fundo: #FDFBFA; --texto: #1F1B1A; --suave: rgba(31, 27, 26, .72); --metal: #3B3331; --metal-claro: #6B5D58; color-scheme: light; }
+        * { box-sizing: border-box; margin: 0; }
+        body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--fundo); color: var(--texto); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; }
+        main { width: 100%; max-width: 400px; }
+        svg { width: min(260px, 70vw); height: auto; }
+        h1 { font-size: 24px; font-weight: 800; line-height: 1.25; margin: 16px 0 8px; }
+        p { font-size: 16px; line-height: 1.5; color: var(--suave); }
+        .girando { width: 48px; height: 48px; margin: 24px auto 0; border-radius: 50%; background: conic-gradient(transparent 10%, #FF4E00 55%, #FFA000); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); animation: gira 1s linear infinite; }
+        .chama { transform-box: fill-box; transform-origin: 50% 100%; animation: chama 1s ease-in-out infinite alternate; }
+        .c2 { animation-delay: -.4s; animation-duration: .8s; }
+        .c3 { animation-delay: -.7s; animation-duration: 1.2s; }
+        .fumaca { opacity: 0; animation: fumaca 3.6s ease-out infinite; }
+        .f2 { animation-delay: 1.2s; }
+        .f3 { animation-delay: 2.4s; }
+        @keyframes gira { to { transform: rotate(360deg); } }
+        @keyframes chama { from { transform: scaleY(.82); } to { transform: scaleY(1.08); } }
+        @keyframes fumaca { 0% { opacity: 0; transform: translateY(12px); } 35% { opacity: .5; } 100% { opacity: 0; transform: translateY(-22px); } }
+        /* O círculo continua girando (mais devagar): parado, pareceria que a página travou. */
+        @media (prefers-reduced-motion: reduce) { .chama, .fumaca { animation: none; } .fumaca { opacity: .35; } .girando { animation-duration: 2.5s; } }
+    </style>
+    <script>
+        (function () {
+            var tema = null;
+            try { tema = localStorage.getItem('churras_theme'); } catch (e) { }
+            var claro = tema ? tema === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+            document.documentElement.classList.toggle('claro', claro);
+        })();
+    </script>
+</head>
+<body>
+    <main>
+        <svg viewBox="0 0 260 240" role="img" aria-label="Churrasqueira acendendo com espetos de carne">
+            <g fill="none" stroke="var(--suave)" stroke-width="5" stroke-linecap="round">
+                <path class="fumaca" d="M92 62c-9-9 9-17 0-28" />
+                <path class="fumaca f2" d="M130 54c-9-9 9-17 0-28" />
+                <path class="fumaca f3" d="M168 62c-9-9 9-17 0-28" />
+            </g>
+            <g fill="#FF4E00">
+                <path class="chama" d="M84 140c-17-13-9-30 1-43 2 10 17 17 14 31-1 6-6 11-15 12z" />
+                <path class="chama c2" d="M130 140c-23-15-13-39 3-56 1 15 21 23 17 42-2 8-9 13-20 14z" />
+                <path class="chama c3" d="M176 140c-17-13-9-30 1-43 2 10 17 17 14 31-1 6-6 11-15 12z" />
+            </g>
+            <g fill="#FFC246">
+                <path class="chama c2" d="M86 140c-8-7-4-15 1-22 1 5 8 9 7 15-1 4-4 6-8 7z" />
+                <path class="chama c3" d="M132 140c-11-8-6-20 2-29 1 8 10 12 8 21-1 5-5 7-10 8z" />
+                <path class="chama" d="M178 140c-8-7-4-15 1-22 1 5 8 9 7 15-1 4-4 6-8 7z" />
+            </g>
+            <path d="M36 104H238" stroke="#B9AFAB" stroke-width="4" stroke-linecap="round" />
+            <path d="M18 104H38" stroke="#8A4B22" stroke-width="9" stroke-linecap="round" />
+            <g>
+                <rect x="66" y="90" width="34" height="28" rx="9" fill="#8C2F1B" />
+                <rect x="106" y="88" width="38" height="32" rx="10" fill="#A33A20" />
+                <rect x="150" y="90" width="34" height="28" rx="9" fill="#8C2F1B" />
+                <path d="M72 97q11-5 22 0M113 96q12-5 24 0M156 97q11-5 22 0" fill="none" stroke="#F0B48C" stroke-width="4" stroke-linecap="round" />
+            </g>
+            <path d="M84 186 66 230M176 186l18 44" stroke="var(--metal-claro)" stroke-width="8" stroke-linecap="round" />
+            <path d="M48 142H212c0 32-32 52-82 52s-82-20-82-52z" fill="var(--metal)" />
+            <rect x="40" y="134" width="180" height="12" rx="6" fill="var(--metal-claro)" />
+            <g fill="#FF7A1A"><circle cx="104" cy="168" r="5" /><circle cx="130" cy="172" r="5" /><circle cx="156" cy="168" r="5" /></g>
+        </svg>
+        <h1>O servidor está acordando</h1>
+        <p id="aviso" role="status">Espere um pouquinho: leva cerca de 1 minuto. A Churrasdora abre sozinha quando estiver pronta.</p>
+        <div class="girando" aria-hidden="true"></div>
+    </main>
+    <script>
+        var inicio = Date.now();
+        // HEAD passa direto pelo Worker; o CSP com csp-report confirma que quem respondeu foi o site.
+        function tentar() {
+            fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+                if ((r.headers.get('Content-Security-Policy') || '').indexOf('csp-report') >= 0) location.reload();
+                else esperar();
+            }).catch(esperar);
+        }
+        function esperar() {
+            if (Date.now() - inicio > 150000) document.getElementById('aviso').textContent = 'Está demorando mais que o normal. Pode deixar esta página aberta ou voltar daqui a alguns minutos.';
+            setTimeout(tentar, 4000);
+        }
+        setTimeout(tentar, 2000);
+    </script>
+    <noscript><style>.girando { display: none; }</style><p>Atualize a página daqui a 1 minuto.</p></noscript>
+</body>
+</html>

@@ -75,6 +75,10 @@ button, a, .icon-btn, .text-btn, .profile-item, .top-nav-item, .avatar-btn, .md-
        literal (ex: "outdoor_grill") piscando na tela por alguns segundos. */
     visibility: hidden;
 }
+html:not(.fonts-ready) .material-symbols-outlined {
+    width: 1em;
+    height: 1em;
+}
 html.fonts-ready .material-symbols-outlined {
     visibility: visible;
 }

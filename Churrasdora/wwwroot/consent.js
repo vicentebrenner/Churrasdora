@@ -11,15 +11,20 @@
         if (window.__gaCarregado) return;
         window.__gaCarregado = true;
 
-        // Espera o navegador ficar ocioso: o script de 176 KB não disputa a CPU com o carregamento do app.
+        // Só no primeiro uso da página (ou após 8 s): o script de 176 KB não disputa a CPU com o carregamento do app.
+        var eventos = ['pointerdown', 'keydown', 'scroll'];
+        var injetado = false;
         var injetarScript = function () {
+            if (injetado) return;
+            injetado = true;
+            eventos.forEach(function (evento) { window.removeEventListener(evento, injetarScript, true); });
             var script = document.createElement('script');
             script.async = true;
             script.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
             document.head.appendChild(script);
         };
-        if (window.requestIdleCallback) window.requestIdleCallback(injetarScript, { timeout: 4000 });
-        else setTimeout(injetarScript, 2500);
+        eventos.forEach(function (evento) { window.addEventListener(evento, injetarScript, { capture: true, passive: true }); });
+        setTimeout(injetarScript, 8000);
 
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };

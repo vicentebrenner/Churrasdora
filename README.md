@@ -64,6 +64,7 @@ PostgreSQL com EF Core. Cada linha de `Resultados` é um churrasco.
 
 ```mermaid
 erDiagram
+  direction LR
   AspNetUsers ||--o{ Resultados : "organiza"
   Resultados ||--|| Configuracoes : "itens escolhidos"
   Resultados ||--|| Convidados : "contagem de pessoas"

@@ -64,6 +64,7 @@ PostgreSQL with EF Core. Each row in `Resultados` is a barbecue.
 
 ```mermaid
 erDiagram
+  direction LR
   AspNetUsers ||--o{ Resultados : "organizes"
   Resultados ||--|| Configuracoes : "chosen items"
   Resultados ||--|| Convidados : "head count"

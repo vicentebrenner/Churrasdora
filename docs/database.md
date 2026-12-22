@@ -8,6 +8,7 @@ O centro é `Resultados`: cada linha é um churrasco.
 
 ```mermaid
 erDiagram
+  direction LR
   AspNetUsers ||--o{ Resultados : organiza
   Resultados ||--|| Configuracoes : "itens escolhidos"
   Resultados ||--|| Convidados : "contagem de pessoas"
@@ -105,6 +106,7 @@ erDiagram
 
 ```mermaid
 erDiagram
+  direction LR
   AspNetUsers ||--o{ CombosPredefinidos : cria
   AspNetUsers ||--o{ CombosOcultosUsuario : esconde
   CombosPredefinidos ||--o{ CombosOcultosUsuario : "escondido por"

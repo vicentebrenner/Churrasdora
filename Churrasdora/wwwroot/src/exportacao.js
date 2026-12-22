@@ -1,4 +1,4 @@
-// Mensagem de exportação do evento editável (card #98). Carregado ANTES de app.js; usa API_URL, currentToken, showToast, showUndoToast
+// Mensagem de exportação do evento editável. Carregado ANTES de app.js; usa API_URL, currentToken, showToast, showUndoToast
 // e textoSemLinkNaExportacao/aplicarLinkNaExportacao (convite.js) só em tempo de execução. O texto editado fica salvo por churrasco no servidor.
 
 const exportacaoEdicao = {

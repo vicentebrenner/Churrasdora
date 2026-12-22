@@ -200,7 +200,7 @@ html.fonts-ready .material-symbols-outlined {
     background-color: var(--scrollbar-thumb-hover);
 }
 
-/* Arrastar pra rolar no mouse (PC), imitando o toque no mobile (pedido do dono) -- classe
+/* Arrastar pra rolar no mouse (PC), imitando o toque no mobile -- classe
    aplicada no <body> pelo app.js/c2lmbbva.js enquanto o botão esquerdo está segurado e a pessoa
    arrasta um container com scroll. Cursor de "mão fechada" em tudo (não só no container sendo
    arrastado) e seleção de texto desligada, pra não selecionar tudo sem querer no meio do arraste. */
@@ -1137,9 +1137,9 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     padding: 16px 24px;
 }
 
-/* Card #11: depois de adicionar o botão do Google + "ou" + "Esqueci minha senha" embaixo, a
+/* Depois de adicionar o botão do Google + "ou" + "Esqueci minha senha" embaixo, a
    tela (principalmente a aba Registrar, que já tinha um campo a mais) passou a exigir rolagem
-   em celulares mais baixos (ex: 375x667) -- achado pelo dono. Reduzido o espaçamento entre os
+   em celulares mais baixos (ex: 375x667). Reduzido o espaçamento entre os
    elementos (aqui e nas regras de auth-header/auth-tabs/auth-divider abaixo) pra caber sem
    cortar nada, sem precisar esconder ou remover nenhum campo. */
 .auth-card .input-field {
@@ -1170,7 +1170,7 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     background: var(--md-sys-color-primary-container);
 }
 
-/* Divisor "ou" entre o formulário de e-mail/senha e o botão do Google (card #11) --
+/* Divisor "ou" entre o formulário de e-mail/senha e o botão do Google --
    mesma cor/estilo da borda já usada em .auth-tabs, só deitada. */
 .auth-divider {
     display: flex;
@@ -1193,8 +1193,8 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     padding: 0 12px;
 }
 
-/* Botão do Google customizado (card #11, ajustado depois do dono achar o padrão do Google feio
-   perto do resto do app): o VISÍVEL é nosso (.secondary-btn, mesmo estilo de outros botões
+/* Botão do Google customizado (o padrão do Google destoava
+   do resto do app): o VISÍVEL é nosso (.secondary-btn, mesmo estilo de outros botões
    secundários do app), o de verdade (iframe do Google, renderButton em app.js) fica por cima,
    quase invisível, só pra capturar o clique -- técnica oficial do próprio Google pra isso, ver
    comentário em index.html. */
@@ -1223,7 +1223,7 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     justify-content: center;
 }
 
-/* Card #57: dentro do app nativo não existe iframe do Google nenhum (o overlay acima fica
+/* Dentro do app nativo não existe iframe do Google nenhum (o overlay acima fica
    sempre vazio, ver renderGoogleButtonNativo em app.js) -- inverte quem recebe o clique, o botão
    visual vira o botão de verdade. */
 .is-native-app .google-btn-visual {
@@ -1768,7 +1768,7 @@ body.light-theme .input-field textarea::placeholder {
     color: var(--md-sys-color-primary);
 }
 
-/* Checklist de compras (card #25) */
+/* Checklist de compras */
 .item-row-checkbox {
     flex-shrink: 0;
     width: 20px;
@@ -1790,7 +1790,7 @@ body.light-theme .input-field textarea::placeholder {
     text-decoration: line-through;
 }
 
-/* Tela de checklist de compras (card #25) */
+/* Tela de checklist de compras */
 .checklist-header {
     display: flex;
     align-items: center;
@@ -1930,7 +1930,7 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     flex-shrink: 0;
 }
 
-/* Ajustar preço por item na Lista de Compras final (card #22) -- mesmo tamanho reduzido do
+/* Ajustar preço por item na Lista de Compras final -- mesmo tamanho reduzido do
    botão de remover do checklist, pra caber ao lado do valor sem esticar a linha no mobile. */
 .item-preco-editar-btn {
     width: 36px;
@@ -3521,8 +3521,8 @@ body.light-theme .recent-empty-state {
     border-color: rgba(207, 102, 121, 0.2);
 }
 
-/* Toast de "desfazer" (excluir churrasco, remover item do checklist) -- pedido do dono, só pra
-   ações que considerou realmente importantes (perder um churrasco inteiro ou um item já
+/* Toast de "desfazer" (excluir churrasco, remover item do checklist) -- só pra
+   ações realmente importantes (perder um churrasco inteiro ou um item já
    calculado), não em toda ação pra não ficar repetitivo. A barra fina embaixo é o cronômetro
    visual dos 5s -- a duração real vem de JS (showUndoToast), setada como --toast-undo-duracao. */
 .toast-undo {
@@ -3714,7 +3714,7 @@ body.light-theme .recent-empty-state {
     color: var(--md-sys-color-on-surface);
 }
 
-/* Card #52: quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, o valor
+/* Quando o valor por pessoa é diferente pra quem bebe/não bebe álcool, o valor
    principal vira uma média (idêntico ao valor de sempre) com uma etiqueta "média" + seta ao
    lado -- o PRÓPRIO valor é o botão que expande o detalhe (.per-person-detalhe) por baixo.
    Antes existia um botão de seta separado ao lado do rótulo "Total por Pessoa", mas isso
@@ -5000,7 +5000,7 @@ body.light-theme .input-field input.input-erro {
     box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.14);
 }
 
-/* Lista de convidados nominal (card #56) */
+/* Lista de convidados nominal */
 .abas-churrasco {
     display: flex;
     gap: 4px;

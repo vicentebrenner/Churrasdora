@@ -1,2 +1,13 @@
 .trello-credentials.json
 SITUACAO.md
+.env
+
+# Notas internas de trabalho: ficam só no computador
+/Churrasdora/CLAUDE.md
+/Churrasdora/docs/
+/Churrasdora/.claude/
+
+# Pacotes do app e cache do Gradle
+*.aab
+*.apk
+/Churrasdora/.gradle-build-cache/

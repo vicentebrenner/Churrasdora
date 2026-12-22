@@ -1,7 +1,7 @@
 {
   "name": "churrasdora-build-tools",
   "private": true,
-  "description": "Só a minificação do JS servido em wwwroot/ (ver build-js.js e CLAUDE.md) -- não faz parte do app em si, que continua sendo ASP.NET Core puro.",
+  "description": "Minificação do JS servido em wwwroot/ (ver build-js.js) e testes do front.",
   "scripts": {
     "build:js": "node build-js.js",
     "test": "node --test tests/admin-busca.test.js tests/admin-detalhes-escape.test.js tests/lembretes.test.js tests/lembretes-bridge.test.js tests/pix.test.js tests/divisao.test.js tests/divisao-textos.test.js tests/escapar.test.js tests/historico-filtro.test.js tests/convidados-lote.test.js tests/wizard.test.js tests/local-mapa.test.js tests/convite-opcoes.test.js tests/estaticos-comprimidos.test.js tests/icones.test.js tests/api.test.js tests/redefinir-senha.test.js tests/convite-token.test.js tests/dialogos.test.js tests/tema.test.js tests/acessibilidade.test.js tests/como-foi.test.js tests/rascunho-visitante.test.js tests/checklist.test.js tests/offline.test.js tests/colaboracao.test.js"

@@ -18,7 +18,7 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas);
 
         /// <summary>
-        /// Página de churrascos pra AdminController.ListarTodosChurrascos (card #58) -- filtra e
+        /// Página de churrascos pra AdminController.ListarTodosChurrascos -- filtra e
         /// pagina no banco (Skip/Take), não carrega tudo pra memória antes. usuarioId/status
         /// (status: "futuro"/"passado", comparando DataEvento como string "yyyy-MM-dd" contra
         /// hoje) são opcionais, aplicados como Where antes do Count/Skip/Take.
@@ -43,7 +43,7 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<bool> CheckDatabaseConnectionAsync();
 
         /// <summary>
-        /// Marca/desmarca um item da lista de compras (checklist do mercado, card #25). Retorna
+        /// Marca/desmarca um item da lista de compras (checklist do mercado). Retorna
         /// false se o item não existe ou não pertence a um Resultado desse usuário — o join com
         /// Resultado.UsuarioId é feito na própria query, sem carregar o item antes.
         /// </summary>
@@ -66,14 +66,14 @@ namespace Churrasdora.Interfaces.Repositorio
         /// <summary>Guarda (ou apaga, com nulos) a mensagem editada. False = churrasco não encontrado ou de outro usuário.</summary>
         Task<bool> AtualizarTextoEventoAsync(Guid id, string userId, string? texto, string? textoBase);
 
-        /// <summary>Remove definitivamente um item da lista de compras (checklist, card #25).</summary>
+        /// <summary>Remove definitivamente um item da lista de compras (checklist).</summary>
         Task<bool> RemoverItemCompraAsync(Guid itemId, string userId);
 
-        /// <summary>Adiciona uma despesa avulsa (card #26). (null, null) = churrasco não encontrado ou de outro usuário; (null, erro) = limite de despesas.</summary>
+        /// <summary>Adiciona uma despesa avulsa. (null, null) = churrasco não encontrado ou de outro usuário; (null, erro) = limite de despesas.</summary>
         Task<(ItemCompra? Item, string? Erro)> AdicionarItemAvulsoAsync(Guid resultadoId, string userId, string nome, double valor);
 
         /// <summary>
-        /// Ajusta o preço de um item da lista de compras SÓ NESSE churrasco (card #22) -- não
+        /// Ajusta o preço de um item da lista de compras SÓ NESSE churrasco -- não
         /// mexe no preço de referência global do sistema. Retorna false se o item não existe ou
         /// não pertence a um Resultado desse usuário.
         /// </summary>
@@ -87,7 +87,7 @@ namespace Churrasdora.Interfaces.Repositorio
 
         /// <summary>
         /// Redefine o total de carne de UMA categoria (bovina/frango/suína/cordeiro) de um churrasco
-        /// (card #62), dividindo igualmente entre os itens dessa categoria que ainda estão na lista
+        /// dividindo igualmente entre os itens dessa categoria que ainda estão na lista
         /// e recalculando o valor de cada um pelo preço por kg que ele já tinha. Retorna false se
         /// não houver itens dessa categoria nesse churrasco do usuário.
         /// </summary>

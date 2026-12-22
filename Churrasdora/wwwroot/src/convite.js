@@ -1,4 +1,4 @@
-// Link para os convidados confirmarem presença (card #91): criar/copiar/trocar/desativar o link e aprovar ou recusar as respostas.
+// Link para os convidados confirmarem presença: criar/copiar/trocar/desativar o link e aprovar ou recusar as respostas.
 // Carregado ANTES de app.js; só usa coisas dele (chamarApiChurrasco, showToast, escapeHtml...) dentro de funções, nunca no carregamento.
 
 const BASE_CONVITE = document.currentScript

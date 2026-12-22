@@ -1,8 +1,4 @@
-// Minifica o JS de wwwroot/src/ pros arquivos de verdade servidos em wwwroot/ (2026-09-22,
-// achado num QA externo: o JS legível/comentado dava pra qualquer visitante entender a estrutura
-// inteira do app só de abrir o DevTools -- não é uma falha de segurança de verdade, já que a
-// proteção real é sempre no backend, mas ajuda a não expor de graça a lógica de negócio/histórico
-// de bugs documentado nos comentários).
+// Minifica o JS de wwwroot/src/ para os arquivos servidos em wwwroot/.
 //
 // mangle.toplevel fica em false de propósito (é o padrão do Terser, mas deixado explícito aqui) --
 // funções/variáveis de nível superior (ex: abrirDetalhes, excluirChurrasco) são chamadas por nome

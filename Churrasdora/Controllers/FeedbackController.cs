@@ -21,15 +21,16 @@ namespace Churrasdora.Controllers
         private readonly Churrasdora.Business.Services.ControleEnviosEmail _controleEnvios;
         private readonly ILogger<FeedbackController> _logger;
 
-        private const string EmailNotificacaoFeedback = "avisos@example.com";
+        private readonly IConfiguration _configuration;
 
         // Quem avalia sem ter conta usa um id aleatório que o próprio aparelho guarda; o prefixo
         // separa esses registros dos de usuários reais (e o admin conta quantos vieram assim).
         public const string PrefixoSemConta = "anonimo:";
         public const string NomeSemConta = "Usuário sem conta";
 
-        public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger, Churrasdora.Business.Services.ControleEnviosEmail controleEnvios)
+        public FeedbackController(IFeedbackRepository feedbackRepository, IEmailSender emailSender, ILogger<FeedbackController> logger, Churrasdora.Business.Services.ControleEnviosEmail controleEnvios, IConfiguration configuration)
         {
+            _configuration = configuration;
             _feedbackRepository = feedbackRepository;
             _emailSender = emailSender;
             _logger = logger;
@@ -170,6 +171,9 @@ namespace Churrasdora.Controllers
 
         private void NotificarNovoFeedback(string nome, string email, int estrelas, string? mensagem, bool eEdicao)
         {
+            var destino = _configuration["App:EmailAvisos"];
+            if (string.IsNullOrWhiteSpace(destino)) destino = _configuration["SuperAdmin:Email"]!;
+
             _ = Task.Run(async () =>
             {
                 try
@@ -194,7 +198,7 @@ namespace Churrasdora.Controllers
                         ? $"Churrasdora — Feedback editado ({estrelas}★)"
                         : $"Churrasdora — Novo feedback ({estrelas}★)";
 
-                    await _emailSender.EnviarAsync(EmailNotificacaoFeedback, assunto, corpoHtml);
+                    await _emailSender.EnviarAsync(destino, assunto, corpoHtml);
                     _logger.LogInformation("E-mail de notificação de feedback enviado com sucesso");
                 }
                 catch (Exception ex)

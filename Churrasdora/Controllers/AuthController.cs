@@ -33,8 +33,6 @@ namespace Churrasdora.Controllers
         private readonly AuditLogService _auditLogService;
         private readonly VerificadorTurnstile _turnstile;
 
-        private const string EmailNotificacaoCadastro = "avisos@example.com";
-
         private const int SUPERADMIN_MAX_TENTATIVAS = 5;
         private const int SUPERADMIN_MAX_CODIGOS_ERRADOS = 10;
         private static readonly TimeSpan SUPERADMIN_JANELA_BLOQUEIO = TimeSpan.FromMinutes(15);
@@ -165,6 +163,9 @@ namespace Churrasdora.Controllers
             // example.com é o domínio reservado para testes (RFC 2606): contas de teste não gastam o limite grátis de e-mails do Resend.
             if (user.Email != null && user.Email.EndsWith("@example.com", StringComparison.OrdinalIgnoreCase)) return;
 
+            var destino = _configuration["App:EmailAvisos"];
+            if (string.IsNullOrWhiteSpace(destino)) destino = _configuration["SuperAdmin:Email"]!;
+
             _ = Task.Run(async () =>
             {
                 try
@@ -177,8 +178,8 @@ namespace Churrasdora.Controllers
                             <strong>E-mail:</strong> {WebUtility.HtmlEncode(user.Email)}</p>
                         </div>";
 
-                    _logger.LogInformation("Enviando e-mail de notificação de novo cadastro para {Destino} (usuário {UserId})", EmailNotificacaoCadastro, user.Id);
-                    await _emailSender.EnviarAsync(EmailNotificacaoCadastro, "Churrasdora — Novo cadastro", corpoHtml);
+                    _logger.LogInformation("Enviando e-mail de notificação de novo cadastro para {Destino} (usuário {UserId})", destino, user.Id);
+                    await _emailSender.EnviarAsync(destino, "Churrasdora — Novo cadastro", corpoHtml);
                     _logger.LogInformation("E-mail de notificação de novo cadastro enviado com sucesso (usuário {UserId})", user.Id);
                 }
                 catch (Exception ex)

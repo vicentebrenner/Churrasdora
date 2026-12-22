@@ -6,7 +6,7 @@ import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
 
-// Implementa a interface marcadora exigida pelo @capgo/capacitor-social-login (card #57) --
+// Implementa a interface marcadora exigida pelo @capgo/capacitor-social-login --
 // sem isso, GoogleProvider.login() rejeita qualquer chamada que use "scopes" com o erro
 // "You CANNOT use scopes without modifying the main activity. Please follow the docs!"
 // (não documentado no README do plugin, achado direto no código-fonte, GoogleProvider.java).

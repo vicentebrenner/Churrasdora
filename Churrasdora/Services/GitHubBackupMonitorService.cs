@@ -16,8 +16,8 @@ namespace Churrasdora.Business.Services
         private readonly IConfiguration _configuration;
         private readonly ILogger<GitHubBackupMonitorService> _logger;
 
-        private const string Owner = "vicentebrenner";
-        private const string Repo = "Churrasdora";
+        // O backup roda em um repositório privado, separado do código.
+        private const string RepositorioPadrao = "vicentebrenner/Churrasdora";
         private const string WorkflowFile = "backup-supabase.yml";
         private const string Branch = "main";
 
@@ -27,6 +27,8 @@ namespace Churrasdora.Business.Services
             _configuration = configuration;
             _logger = logger;
         }
+
+        private string Repositorio => _configuration["GitHub:BackupRepository"] is { Length: > 0 } repo ? repo : RepositorioPadrao;
 
         public async Task<BackupMonitorResultado> ObterStatusUltimoBackupAsync()
         {
@@ -38,7 +40,7 @@ namespace Churrasdora.Business.Services
 
             try
             {
-                var url = $"https://api.github.com/repos/{Owner}/{Repo}/actions/workflows/{WorkflowFile}/runs?per_page=1";
+                var url = $"https://api.github.com/repos/{Repositorio}/actions/workflows/{WorkflowFile}/runs?per_page=1";
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 // A API do GitHub exige um User-Agent em toda requisição, senão recusa com 403.
@@ -92,7 +94,7 @@ namespace Churrasdora.Business.Services
 
             try
             {
-                var url = $"https://api.github.com/repos/{Owner}/{Repo}/actions/workflows/{WorkflowFile}/dispatches";
+                var url = $"https://api.github.com/repos/{Repositorio}/actions/workflows/{WorkflowFile}/dispatches";
                 using var request = new HttpRequestMessage(HttpMethod.Post, url);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 request.Headers.UserAgent.ParseAdd("Churrasdora-Admin-Monitor");

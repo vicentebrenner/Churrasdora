@@ -150,7 +150,7 @@ namespace Churrasdora.Data
                 .HasIndex(p => p.Nome)
                 .IsUnique();
 
-            // EF Core 8+ mapeia coleções primitivas (ex: listas de Enums) para JSON automaticamente,
+            // EF Core 8+ mapeia coleções primitivas (ex: listas de Enums) para arrays do PostgreSQL,
             // sem precisar de configuração extra.
         }
     }

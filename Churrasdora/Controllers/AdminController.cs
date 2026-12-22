@@ -714,21 +714,22 @@ namespace Churrasdora.Controllers
             return Ok(new { mensagem = $"{resolvidos} erro(s) marcados como resolvidos.", resolvidos, falhas });
         }
 
-        private const string EmailTeste = "avisos@example.com";
-
         [HttpPost("testar-email")]
-        public async Task<IActionResult> TestarEmail()
+        public async Task<IActionResult> TestarEmail([FromServices] IConfiguration configuration)
         {
+            var destino = configuration["App:EmailAvisos"];
+            if (string.IsNullOrWhiteSpace(destino)) destino = configuration["SuperAdmin:Email"]!;
+
             try
             {
                 await _emailSender.EnviarAsync(
-                    EmailTeste,
+                    destino,
                     "Churrasdora — Teste de envio de e-mail",
                     $"<p>Esse é um e-mail de teste disparado manualmente pelo Monitor do painel admin em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC.</p><p>Se você recebeu isso, o envio de e-mail (Resend) está funcionando normalmente.</p>");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Sistema", "Disparou um e-mail de teste pelo Monitor");
 
-                return Ok(new { mensagem = $"E-mail de teste enviado para {EmailTeste}." });
+                return Ok(new { mensagem = $"E-mail de teste enviado para {destino}." });
             }
             catch (Exception ex)
             {

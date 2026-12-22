@@ -1,4 +1,4 @@
-# R8 ligado no release (card #93). O app é um WebView do Capacitor: o que o JavaScript chama por nome
+# R8 ligado no release. O app é um WebView do Capacitor: o que o JavaScript chama por nome
 # (plugins e pontes) não pode ser renomeado nem removido.
 
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable

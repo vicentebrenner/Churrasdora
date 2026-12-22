@@ -1,4 +1,4 @@
-// Previsão do tempo do churrasco (card #88). Carregado ANTES de app.js; usa API_URL, currentToken, showToast, pontoDoChurrasco
+// Previsão do tempo do churrasco. Carregado ANTES de app.js; usa API_URL, currentToken, showToast, pontoDoChurrasco
 // e churrascoExibindoModal do app só em tempo de execução. O servidor devolve a previsão do dia e do horário do churrasco.
 
 const climasBuscados = new Map();

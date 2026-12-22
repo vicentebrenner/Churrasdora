@@ -148,7 +148,7 @@
         });
     }
 
-    // Login nativo com Google (card #57) -- dentro do WebView do app o script do site (Google
+    // Login nativo com Google -- dentro do WebView do app o script do site (Google
     // Identity Services) nunca funciona, o Google bloqueia OAuth em WebView de propósito. Usa o
     // SDK nativo (Credential Manager) via plugin, pedindo o ID token com o MESMO Client ID "Web"
     // já usado pelo login do site (Google exige isso -- o audience do token tem que ser o client

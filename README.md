@@ -1,41 +1,50 @@
-# 🔥 Churrasdora
+# Churrasdora
 
-🇧🇷 App para planejar churrasco: calcula quanto comprar, monta a lista de compras, chama os convidados e divide a conta.
+[![CI](https://github.com/vicentebrenner/Churrasdora/actions/workflows/ci.yml/badge.svg)](https://github.com/vicentebrenner/Churrasdora/actions/workflows/ci.yml)
+[![Segurança](https://github.com/vicentebrenner/Churrasdora/actions/workflows/seguranca.yml/badge.svg)](https://github.com/vicentebrenner/Churrasdora/actions/workflows/seguranca.yml)
 
-🇺🇸 Barbecue planning app: works out how much to buy, builds the shopping list, invites the guests and splits the bill.
+App para planejar churrasco: calcula quanto comprar, monta a lista de compras, chama os convidados e divide a conta.
 
-[**Site / Website**](https://churrasdora.vicentebrenner.com/) · [**Google Play**](https://play.google.com/store/apps/details?id=com.churrasdora.app)
+No ar em [churrasdora.vicentebrenner.com](https://churrasdora.vicentebrenner.com/) e na [Google Play](https://play.google.com/store/apps/details?id=com.churrasdora.app). O cálculo funciona sem criar conta. [English](README.en.md)
 
-| Início / Home | Lista / Shopping list | Convidados / Guests | Divisão / Bill split |
-|:---:|:---:|:---:|:---:|
-| <img src="Churrasdora/mobile/publicar-play/capturas-celular/01-inicio.png" width="200" alt="Tela inicial"> | <img src="Churrasdora/mobile/publicar-play/capturas-celular/04-lista-de-compras.png" width="200" alt="Lista de compras"> | <img src="Churrasdora/mobile/publicar-play/capturas-celular/05-convidados.png" width="200" alt="Convidados"> | <img src="Churrasdora/mobile/publicar-play/capturas-celular/06-divisao.png" width="200" alt="Divisão da conta"> |
+<p>
+  <img src="Churrasdora/mobile/publicar-play/capturas-celular/01-inicio.png" alt="Tela inicial" width="200">
+  <img src="Churrasdora/mobile/publicar-play/capturas-celular/04-lista-de-compras.png" alt="Lista de compras" width="200">
+  <img src="Churrasdora/mobile/publicar-play/capturas-celular/05-convidados.png" alt="Convidados" width="200">
+  <img src="Churrasdora/mobile/publicar-play/capturas-celular/06-divisao.png" alt="Divisão da conta" width="200">
+</p>
 
-## ✨ O que faz / Features
+## O que faz
 
-| 🇧🇷 | 🇺🇸 |
-|---|---|
-| Calcula carnes, petiscos, bebidas, acompanhamentos e carvão por homem, mulher e criança, contando quem não bebe e quem não come carne | Works out meat, snacks, drinks, sides and charcoal per man, woman and child, counting who doesn't drink or eat meat |
-| Cardápios prontos, combos próprios e sugestão pelo orçamento | Ready-made menus, custom combos and suggestions by budget |
-| Lista de compras com preço estimado, que dá para marcar sem internet | Shopping list with estimated prices that can be checked off offline |
-| Convite por link: o convidado confirma presença e diz o que leva | Invite link: guests confirm and say what they will bring |
-| Divisão da conta por perfil, com Pix e controle de quem pagou | Bill split by guest profile, with Pix (Brazilian instant payment) and payment tracking |
-| Organização em conjunto com outras contas | Shared planning with other accounts |
-| Mapa, previsão do tempo e lembretes | Map, weather forecast and reminders |
-| Histórico, com ajuste das quantidades pelo que sobrou ou faltou | History, adjusting amounts based on what was left over or ran out |
-| Tema claro e escuro | Light and dark themes |
+- **Cálculo:** carnes, bebidas, petiscos e carvão por homem, mulher e criança, contando quem não bebe, quem não come carne, a duração e o calor.
+- **Lista de compras:** preços atualizados todo dia e marcação que funciona sem internet.
+- **Convidados:** um link para confirmar presença e dizer o que vai levar, sem precisar de conta.
+- **Divisão da conta:** quem não bebe não paga a cerveja, com Pix e controle de quem pagou.
+- **Colaboração:** outras contas ajudam a organizar, com papéis diferentes.
+- **Aprende com o uso:** o que sobrou ou faltou ajusta o próximo cálculo.
+- **Android:** app com login do Google e lembretes.
 
-## 🛠️ Tecnologias / Tech stack
+## Arquitetura
 
-- **Backend:** C# · ASP.NET Core 10 · EF Core · PostgreSQL · Identity · JWT
-- **Frontend:** HTML, CSS e JavaScript puro / vanilla JavaScript · Leaflet
-- **Mobile:** Capacitor (Android)
-- **Infra:** Docker · Render · Supabase · Cloudflare Workers · Sentry · GitHub Actions
+```mermaid
+flowchart LR
+  U[Navegador ou app Android] --> CF[Cloudflare]
+  CF --> API[Render<br/>ASP.NET Core<br/>API + site]
+  API --> DB[(PostgreSQL)]
+  API -->|preços, todo dia| SM[Supermercados]
+```
 
-## ▶️ Como executar / How to run
+## Stack
 
-🇧🇷 Precisa só do Docker. As migrations rodam sozinhas quando o servidor inicia. Troque os valores de exemplo.
+C# e ASP.NET Core 10 · EF Core · PostgreSQL · Identity e JWT · JavaScript puro · Capacitor (Android) · Docker · Render · Supabase · Cloudflare Workers · Sentry · GitHub Actions, Dependabot e Gitleaks
 
-🇺🇸 Only Docker is needed. Migrations run on startup. Replace the sample values.
+## Documentação
+
+[Arquitetura e segurança](docs/architecture.md) · [Banco de dados](docs/database.md) · [Regras de cálculo](docs/calculation-rules.md)
+
+## Rodar localmente
+
+Precisa de Git e Docker. As migrations rodam sozinhas quando o servidor inicia. Troque as senhas de exemplo.
 
 ```bash
 git clone https://github.com/vicentebrenner/Churrasdora.git
@@ -43,9 +52,6 @@ cd Churrasdora/Churrasdora
 docker network create churrasdora
 docker run -d --name churrasdora-db --network churrasdora -e POSTGRES_PASSWORD=troque-esta-senha -e POSTGRES_DB=churrasdora postgres:17
 docker build -t churrasdora .
-```
-
-```bash
 docker run --rm --name churrasdora --network churrasdora -p 8080:8080 \
   -e "ConnectionStrings__DefaultConnection=Host=churrasdora-db;Database=churrasdora;Username=postgres;Password=troque-esta-senha" \
   -e "Jwt__Key=troque-por-uma-chave-com-32-caracteres-ou-mais" \
@@ -54,36 +60,12 @@ docker run --rm --name churrasdora --network churrasdora -p 8080:8080 \
   churrasdora
 ```
 
-Site: http://localhost:8080/churrasdora/
+Abra http://localhost:8080/churrasdora/. E-mail, login com Google, Turnstile e Sentry são opcionais.
 
-🇧🇷 E-mail (Resend), login com Google, Turnstile e Sentry são opcionais e também entram por variável de ambiente.
-
-🇺🇸 Email (Resend), Google sign-in, Turnstile and Sentry are optional and also set through environment variables.
-
-### Frontend
-
-🇧🇷 `app.js`, `pix.js` e outros arquivos de `wwwroot/` são gerados: edite em `wwwroot/src/` e rode o build.
-
-🇺🇸 `app.js`, `pix.js` and other files in `wwwroot/` are generated: edit them in `wwwroot/src/` and run the build.
+Para mexer no site, edite `wwwroot/src/`, gere os arquivos e rode os testes (Node.js 22):
 
 ```bash
 npm ci
 npm run build:js
 npm test
 ```
-
-## 📁 Estrutura / Structure
-
-| Pasta / Folder | Descrição / Description |
-|---|---|
-| `Churrasdora/Controllers`, `Services`, `Business`, `Data`, `Models` | API |
-| `Churrasdora/wwwroot/` | Site / Website |
-| `Churrasdora/tests/` | Testes do front / Frontend tests |
-| `Churrasdora/mobile/` | App (Capacitor) |
-| `Churrasdora/docs/` | Planos e histórico técnico / Plans and technical history |
-| `cloudflare/` | Workers do domínio antigo e da tela de espera / Workers for the old domain and the waiting page |
-| `.github/workflows/` | Testes, segurança e backup do banco / Tests, security checks and database backup |
-
-## 👤 Autor / Author
-
-Vicente Brenner — [@vicentebrenner](https://github.com/vicentebrenner)

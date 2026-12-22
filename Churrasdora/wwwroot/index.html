@@ -19,7 +19,7 @@
     </script>
     <script defer src="consent.js?v=1.2"></script>
 
-    <!-- Login com Google (card #11): o script do Google Identity Services não é mais carregado aqui; o app.js
+    <!-- Login com Google: o script do Google Identity Services não é mais carregado aqui; o app.js
          injeta ele só quando a tela de login aparece (carregarGoogleIdentity), então quem já está logado não baixa. -->
 
     <title>Churrasdora — Calculadora de Churrasco</title>
@@ -77,7 +77,7 @@
          ficam ocultos até a classe "fonts-ready" confirmar o carregamento (script abaixo +
          .material-symbols-outlined em styles.css), evitando o "flash" do nome literal do ícone.
          A fonte de ícones vem recortada (&icon_names=) só com os ícones usados no site (index.html
-         + c2lmbbva.html, o painel admin renomeado por segurança — ver CLAUDE.md) — a fonte completa
+         + c2lmbbva.html, o painel admin) — a fonte completa
          tem milhares de ícones e era de longe o maior peso da página (~4 MB). Ao adicionar um ícone
          novo em qualquer página, incluir o nome aqui E na mesma lista em c2lmbbva.html, senão ele
          aparece como texto em vez de ícone. -->
@@ -94,7 +94,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,login,logout,trending_down,trending_up,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.328">
+    <link rel="stylesheet" href="styles.css?v=1.1.329">
 
     <!-- Evita o "flash" do nome literal do ícone antes da fonte Material Symbols carregar: os
          ícones ficam invisíveis (ver .material-symbols-outlined em styles.css) até essa classe
@@ -210,7 +210,7 @@
                     <span class="material-symbols-outlined" aria-hidden="true">calculate</span>Calcular sem conta
                 </button>
 
-                <!-- Movido pra fora do form, embaixo do bloco do Google (pedido do dono -- ficava
+                <!-- Movido pra fora do form, embaixo do bloco do Google (ficava
                      estranho entre o botão "Entrar" e o "ou"). Continua só na aba Entrar (JS em
                      switchAuthTab alterna o display), não faz sentido na aba Registrar. -->
                 <div id="esqueci-senha-link" style="text-align: center; margin-top: 10px;">
@@ -1337,7 +1337,7 @@
         </div>
     </div>
 
-    <!-- Ajustar preço de um item da Lista de Compras final, só pra esse churrasco (card #22) --
+    <!-- Ajustar preço de um item da Lista de Compras final, só pra esse churrasco --
          não mexe no preço de referência do sistema. Total Estimado/Total por Pessoa recalculam
          na hora (ver renderizarListaComprasDetalhes em app.js), sem precisar recarregar. -->
     <div id="ajustar-preco-modal" class="modal">
@@ -2067,11 +2067,10 @@
                     <label for="delete-account-password">Digite sua senha para confirmar</label>
                     <input type="password" id="delete-account-password" placeholder="Sua senha atual">
                 </div>
-                <!-- Só aparece pra conta cadastrada via Google (sem senha, card #11) -- ver
+                <!-- Só aparece pra conta cadastrada via Google (sem senha) -- ver
                      abrirExclusaoConta() em app.js, que alterna qual dos dois é exibido. Digitar
                      a palavra de confirmação é a barreira equivalente a "digitar a senha" que
-                     essas contas não têm -- sem isso, excluir ficava a 1 clique de distância
-                     (pedido do dono, "não fazer a pessoa apagar rápido"). -->
+                     essas contas não têm -- sem isso, excluir ficava a 1 clique de distância. -->
                 <div id="delete-account-sem-senha-aviso" style="display: none;">
                     <p class="confirm-modal-text" style="margin-bottom: 8px;">
                         Sua conta usa login com Google, sem senha cadastrada. Digite
@@ -2232,7 +2231,7 @@
     <script defer src="rascunho-visitante.js?v=1.0.0"></script>
     <script defer src="offline.js?v=1.0.2"></script>
     <script defer src="app.js?v=1.1.336"></script>
-    <script defer src="capacitor-bridge.js?v=12"></script>
+    <script defer src="capacitor-bridge.js?v=13"></script>
 </body>
 
 </html>

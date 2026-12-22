@@ -440,7 +440,7 @@ app.Use(async (contexto, next) =>
 // Precisa vir antes de qualquer middleware que gere a resposta (arquivos estáticos, controllers).
 app.UseResponseCompression();
 
-// Card #35: o site passou a viver em /churrasdora, liberando a raiz do domínio (vicentebrenner.com)
+// O site passou a viver em /churrasdora, liberando a raiz do domínio (vicentebrenner.com)
 // pra outros projetos no futuro. UsePathBase faz tudo que já existia (arquivos estáticos,
 // controllers) continuar funcionando normalmente, só que também respondendo com esse prefixo na
 // frente -- nenhuma outra rota/asset precisou mudar porque o front já usa só caminhos relativos
@@ -570,7 +570,7 @@ using (var scope = app.Services.CreateScope())
 // seria redundante e arrisca redirect loop mal configurado atrás de um proxy sem IP fixo.
 
 // CSP: o front-end usa muito onclick/style inline, então script-src e style-src precisam de
-// 'unsafe-inline' até esse código ser refatorado (card #73). O ganho está no resto: connect-src
+// 'unsafe-inline' até esse código ser refatorado. O ganho está no resto: connect-src
 // impede um script injetado de mandar o token pra outro domínio, e object-src/base-uri/
 // form-action/frame-ancestors fecham os demais vetores. Origens externas: fontes do Google, login
 // com Google (GSI), Cloudflare Turnstile (cadastro) e Google Analytics (carregado pelo consent.js após o aceite de cookies). Violações vão pra /api/csp-report.
@@ -600,7 +600,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Card #42: qualquer 404 "cru" (rota/arquivo que não existe) vira essa página em vez da
+// Qualquer 404 "cru" (rota/arquivo que não existe) vira essa página em vez da
 // mensagem padrão do navegador. Só entra em ação quando a resposta ainda está vazia -- os 404
 // da API (ex: "Churrasco não encontrado") já escrevem um corpo JSON antes, então não são afetados.
 // UseStatusCodePages (sem "WithReExecute") de propósito: a variante ReExecute reaplica a página

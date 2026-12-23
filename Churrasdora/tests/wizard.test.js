@@ -438,7 +438,7 @@ test('valorDoControleRestrito: lembra a escolha quando o grupo encolhe e volta',
 const { passosDoOrcamento, escadaDoOrcamento, opcoesDoOrcamento, textoRecomendacaoOrcamento } =
     vm.runInContext('({ passosDoOrcamento, escadaDoOrcamento, opcoesDoOrcamento, textoRecomendacaoOrcamento })', contexto);
 
-// Preços por pessoa reais da escada (16 convidados, 5 h): 17, 38, 52, 68, 82, 100, 121 e 151 reais.
+// Preços por pessoa de exemplo, em ordem crescente: 17, 38, 52, 68, 82, 100, 121 e 151 reais.
 const ESCADA = [17.13, 38.35, 52.29, 68.09, 81.52, 100.41, 121.39, 151].map((porPessoa, i) => ({ id: `nivel-${i + 1}`, porPessoa, total: porPessoa * 16, semPreco: [], descricao: `d${i + 1}` }));
 const papeis = orcamento => puro(opcoesDoOrcamento(ESCADA, orcamento).map(o => [o.papel, o.cardapio.porPessoa]));
 const recomendada = orcamento => opcoesDoOrcamento(ESCADA, orcamento).find(o => o.recomendada);

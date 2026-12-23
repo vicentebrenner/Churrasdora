@@ -29,8 +29,8 @@ public record OpcaoOrcamento(string Id, string Nome, string Descricao, double? T
 public static class CardapiosPorOrcamento
 {
     // Escada de cardápios do mais barato ao mais caro. A tela escolhe quais mostrar conforme o orçamento da pessoa
-    // (ver opcoesDoOrcamento em wwwroot/src/wizard.js). Os preços por pessoa de referência (16 convidados, 5 h):
-    // 17, 38, 52, 68, 82, 100, 121 e 151 reais. O que muda de um degrau para o outro é a qualidade dos cortes,
+    // (ver opcoesDoOrcamento em wwwroot/src/wizard.js). O preço por pessoa sai do cálculo com os preços de
+    // referência atuais. O que muda de um degrau para o outro é a qualidade dos cortes,
     // a quantidade de petiscos e as bebidas: a carne por pessoa é a mesma em todos.
     public static IReadOnlyList<CardapioOrcamento> Faixas() =>
     [

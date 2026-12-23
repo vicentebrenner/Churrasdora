@@ -4,10 +4,15 @@
     "compatibility_date": "2026-12-01",
     "workers_dev": false,
     "preview_urls": false,
-    "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+    "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt", "**/*.xml"], "fallthrough": true }],
     "routes": [
         { "pattern": "churrasdora.vicentebrenner.com/", "zone_name": "vicentebrenner.com" },
         { "pattern": "churrasdora.vicentebrenner.com/index.html*", "zone_name": "vicentebrenner.com" },
-        { "pattern": "churrasdora.vicentebrenner.com/convidado.html*", "zone_name": "vicentebrenner.com" }
+        { "pattern": "churrasdora.vicentebrenner.com/convidado.html*", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/privacidade.html*", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/excluir-conta.html*", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/googlea7c1c786e1ed424f.html*", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/robots.txt*", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/sitemap.xml*", "zone_name": "vicentebrenner.com" }
     ]
 }

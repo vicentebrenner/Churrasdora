@@ -50,7 +50,7 @@ namespace Churrasdora.Business.Services
 
             var corpoHtml = $@"
                 <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
-                    <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
+                    {EmailSender.Cabecalho}
                     <p>Olá, {WebUtility.HtmlEncode(usuario.Nome)}!</p>
                     <p>Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:</p>
                     <p style=""text-align: center; margin: 32px 0;"">

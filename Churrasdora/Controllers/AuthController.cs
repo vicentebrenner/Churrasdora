@@ -172,7 +172,7 @@ namespace Churrasdora.Controllers
                 {
                     var corpoHtml = $@"
                         <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
-                            <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
+                            {EmailSender.Cabecalho}
                             <p>Novo usuário cadastrado em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC:</p>
                             <p><strong>Nome:</strong> {WebUtility.HtmlEncode(user.Nome)}<br>
                             <strong>E-mail:</strong> {WebUtility.HtmlEncode(user.Email)}</p>

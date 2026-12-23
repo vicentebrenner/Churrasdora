@@ -725,7 +725,7 @@ namespace Churrasdora.Controllers
                 await _emailSender.EnviarAsync(
                     destino,
                     "Churrasdora — Teste de envio de e-mail",
-                    $"<p>Esse é um e-mail de teste disparado manualmente pelo Monitor do painel admin em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC.</p><p>Se você recebeu isso, o envio de e-mail (Resend) está funcionando normalmente.</p>");
+                    $"{EmailSender.Cabecalho}<p>Esse é um e-mail de teste disparado manualmente pelo Monitor do painel admin em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC.</p><p>Se você recebeu isso, o envio de e-mail (Resend) está funcionando normalmente.</p>");
 
                 await _auditLogService.RegistrarAsync(HttpContext, "Sistema", "Disparou um e-mail de teste pelo Monitor");
 

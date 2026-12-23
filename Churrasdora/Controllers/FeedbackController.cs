@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Churrasdora.Business.Services;
 using Churrasdora.Interfaces;
 using Churrasdora.Interfaces.Repositorio;
 
@@ -186,7 +187,7 @@ namespace Churrasdora.Controllers
 
                     var corpoHtml = $@"
                         <div style=""font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1F1B1A;"">
-                            <h2 style=""color: #FF4E00; margin-bottom: 4px;"">🔥 Churrasdora</h2>
+                            {EmailSender.Cabecalho}
                             <p>{acaoTexto} em {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC:</p>
                             <p style=""font-size: 22px; letter-spacing: 2px; color: #FFA000;"">{estrelasTexto}</p>
                             <p><strong>Nome:</strong> {WebUtility.HtmlEncode(nome)}<br>

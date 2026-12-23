@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Atualize o app — Churrasdora</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#161211">
+    <link rel="icon" href="data:,">
+    <style>
+        :root { --fundo: #0A0808; --texto: #F5F0EE; --suave: rgba(245, 240, 238, .7); color-scheme: dark; }
+        :root.claro { --fundo: #FDFBFA; --texto: #1F1B1A; --suave: rgba(31, 27, 26, .72); color-scheme: light; }
+        * { box-sizing: border-box; margin: 0; }
+        body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--fundo); color: var(--texto); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; }
+        main { width: 100%; max-width: 400px; }
+        .fogo { font-size: 72px; line-height: 1; }
+        h1 { font-size: 24px; font-weight: 800; line-height: 1.25; margin: 16px 0 8px; }
+        p { font-size: 16px; line-height: 1.5; color: var(--suave); }
+        a { display: block; margin-top: 24px; padding: 16px; border-radius: 14px; background: #FF4E00; color: #161211; font-size: 17px; font-weight: 800; text-decoration: none; }
+    </style>
+    <script>
+        (function () {
+            // Navegador interno de outro app (Instagram, WhatsApp) também é WebView: só o app da Churrasdora tem o Capacitor.
+            if (!window.Capacitor && !window.androidBridge) {
+                location.replace('https://churrasdora.vicentebrenner.com' + (location.pathname.replace(/^\/churrasdora/i, '') || '/') + location.search + location.hash);
+                return;
+            }
+            var tema = null;
+            try { tema = localStorage.getItem('churras_theme'); } catch (e) { }
+            var claro = tema ? tema === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+            document.documentElement.classList.toggle('claro', claro);
+            // O app deixa a tela de abertura na frente até a página mandar esconder.
+            window.addEventListener('load', function () {
+                var plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
+                if (plugins.SplashScreen) plugins.SplashScreen.hide();
+                if (plugins.App) plugins.App.addListener('backButton', function () { plugins.App.exitApp(); });
+            });
+        })();
+    </script>
+</head>
+<body>
+    <main>
+        <div class="fogo" aria-hidden="true">🔥</div>
+        <h1>Atualize o app para continuar</h1>
+        <p>Esta versão da Churrasdora não funciona mais. Baixe a versão mais recente na Play Store e entre na sua conta de novo. Seus churrascos continuam salvos nela.</p>
+        <a href="https://play.google.com/store/apps/details?id=com.churrasdora.app">Atualizar na Play Store</a>
+    </main>
+</body>
+</html>

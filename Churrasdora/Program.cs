@@ -488,10 +488,8 @@ app.Use(async (context, next) =>
     }
 
     // Endereço antigo: leva as páginas para o subdomínio, só depois que App:BaseUrl apontar para ele.
-    // O app Android já instalado abre o endereço antigo dentro da WebView ("; wv)") e não pode sair dele.
     if (redirecionarDominioAntigo && leitura && dominioAntigo
-        && (!caminho.HasValue || caminho == "/" || caminho.Value!.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
-        && !context.Request.Headers.UserAgent.ToString().Contains("; wv)"))
+        && (!caminho.HasValue || caminho == "/" || caminho.Value!.EndsWith(".html", StringComparison.OrdinalIgnoreCase)))
     {
         context.Response.Redirect(EnderecoDoSite.Url + (caminho.HasValue ? caminho.ToUriComponent() : "/") + context.Request.QueryString, permanent: false);
         return;

@@ -1,5 +1,7 @@
 // Atende vicentebrenner.com sem ocupar um domínio do plano do Render. Repete as regras do Program.cs:
-// o app Android até a 1.0.17 só abre por aqui, então a WebView dele e a /api são repassadas ao site novo.
+// a /api é repassada ao site novo e o app Android até a 1.0.17, que só abre por aqui, recebe o aviso para atualizar.
+import paginaAtualizar from './atualizar.html';
+
 const NOVO = 'https://churrasdora.vicentebrenner.com';
 const PAGINAS_ANTIGAS = new Set(['/privacidade.html', '/redefinir-senha.html', '/excluir-conta.html']);
 
@@ -18,6 +20,13 @@ async function checar() {
 }
 
 const redirecionar = destino => new Response(null, { status: 302, headers: { Location: destino } });
+const avisoParaAtualizar = () => new Response(paginaAtualizar, {
+    headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex'
+    }
+});
 const texto = (corpo, status) => new Response(corpo, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 export default {
@@ -37,11 +46,11 @@ export default {
         }
 
         const leitura = request.method === 'GET' || request.method === 'HEAD';
-        const appAntigo = (request.headers.get('User-Agent') || '').includes('; wv)');
-        if (leitura && !ehApi && !appAntigo) return redirecionar(destino);
-
-        // Sem a barra final, os caminhos relativos do site sairiam da pasta /churrasdora/.
-        if (!caminho) return redirecionar(`${url.origin}/churrasdora/${url.search}`);
+        if (leitura && !ehApi) {
+            const webView = (request.headers.get('User-Agent') || '').includes('; wv)');
+            const pagina = !caminho || caminho === '/' || /\.html$/i.test(caminho);
+            return webView && pagina ? avisoParaAtualizar() : redirecionar(destino);
+        }
 
         return fetch(new Request(destino, request), { redirect: 'manual' });
     }

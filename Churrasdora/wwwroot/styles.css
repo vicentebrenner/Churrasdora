@@ -83,9 +83,17 @@ html.fonts-ready .material-symbols-outlined {
     visibility: visible;
 }
 
+/* No iPhone, aberto pela tela inicial, 100dvh vem menor que a tela (falta a barra de status); 100vh vem certo. */
+:root { --altura-tela: 100vh; }
+@supports (height: 100dvh) {
+    :root { --altura-tela: 100dvh; }
+}
+@media (display-mode: standalone) {
+    :root { --altura-tela: 100vh; }
+}
+
 .app-container {
-    height: 100vh;
-    height: 100dvh;
+    height: var(--altura-tela);
     width: 100vw;
     overflow: hidden;
     position: relative;
@@ -170,8 +178,7 @@ html.fonts-ready .material-symbols-outlined {
 }
 
 .main-content {
-    height: calc(100vh - 72px - env(safe-area-inset-top));
-    height: calc(100dvh - 72px - env(safe-area-inset-top));
+    height: calc(var(--altura-tela) - 72px - env(safe-area-inset-top));
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior-y: contain; /* impede que o scroll "vaze" para o pull-to-refresh do app nativo */
@@ -879,6 +886,22 @@ button.profile-item:hover {
     color: rgba(245, 240, 238, 0.35);
 }
 
+/* Só iPhone/iPad: o campo de data nativo ignora o box-sizing e passa da borda do cartão. */
+@supports (-webkit-touch-callout: none) {
+    .input-field input[type="date"],
+    .input-field input[type="time"] {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 51px;
+    }
+
+    .input-field input::-webkit-date-and-time-value {
+        text-align: left;
+    }
+}
+
 /* O ícone nativo do calendário é cinza-escuro no tema escuro (some) e preto no claro (destoa):
    trocado por um calendário na cor do tema. A área clicável do navegador continua a mesma. */
 .input-field input[type="date"]::-webkit-calendar-picker-indicator {
@@ -1513,8 +1536,7 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     top: 0;
     left: 0;
     width: 100vw;
-    height: 100vh;
-    height: 100dvh;
+    height: var(--altura-tela);
     background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -2517,8 +2539,7 @@ body.light-theme .theme-switch.interruptor input:checked + .slider {
     }
 
     .main-content {
-        height: calc(100vh - 64px - env(safe-area-inset-top));
-        height: calc(100dvh - 64px - env(safe-area-inset-top));
+        height: calc(var(--altura-tela) - 64px - env(safe-area-inset-top));
     }
 
     .app-title {
@@ -3919,13 +3940,11 @@ body.light-theme .recent-empty-state {
     }
 
     .main-content {
-        height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-altura) - env(safe-area-inset-bottom));
-        height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-altura) - env(safe-area-inset-bottom));
+        height: calc(var(--altura-tela) - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-altura) - env(safe-area-inset-bottom));
     }
 
     body.teclado-aberto .main-content {
-        height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top));
-        height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top));
+        height: calc(var(--altura-tela) - var(--topbar-h) - env(safe-area-inset-top));
     }
 
     .content-section {
@@ -8413,7 +8432,10 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .modo-visitante #sino-panel, .modo-visitante #accordion-generico, .modo-visitante #margem-modos,
 .modo-visitante .local-evento-visitante, .modo-visitante .top-titulo-tela { display: none !important; }
 .modo-visitante .top-bar-right { grid-column: 3; justify-self: end; margin-left: auto; }
-.modo-visitante .main-content { padding-bottom: 24px; }
+.modo-visitante .main-content { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+@media (max-width: 768px) {
+    .modo-visitante .main-content { height: calc(var(--altura-tela) - var(--topbar-h) - env(safe-area-inset-top)); }
+}
 .modo-visitante #previa-section p { line-height: 1.6; }
 .previa-aviso { margin: 0 0 20px; }
 .previa-acoes { display: flex; gap: 12px; align-items: stretch; }

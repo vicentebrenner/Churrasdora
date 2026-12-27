@@ -1,6 +1,8 @@
 // Mensagem de exportação do evento editável. Carregado ANTES de app.js; usa API_URL, currentToken, showToast, showUndoToast
 // e textoSemLinkNaExportacao/aplicarLinkNaExportacao (convite.js) só em tempo de execução. O texto editado fica salvo por churrasco no servidor.
 
+const ASSINATURA_EXPORTACAO = '🍖 Feito com o Churrasdora. Calcule o seu churrasco também:\nhttps://churrasdora.vicentebrenner.com';
+
 const exportacaoEdicao = {
     ativo: false,
     editando: false,
@@ -12,6 +14,18 @@ const exportacaoEdicao = {
 };
 
 const normalizarTextoDaExportacao = texto => texto.replace(/\r\n?/g, '\n').trim();
+
+function separarAssinaturaDaExportacao(texto) {
+    const aparado = texto.trimEnd();
+    return aparado.endsWith(ASSINATURA_EXPORTACAO)
+        ? { corpo: aparado.slice(0, -ASSINATURA_EXPORTACAO.length), assinatura: ASSINATURA_EXPORTACAO }
+        : { corpo: texto, assinatura: '' };
+}
+
+// Ignora a assinatura e o rótulo antigo do total: textos salvos antes deles não podem aparecer como desatualizados.
+function dadosDaExportacao(texto) {
+    return separarAssinaturaDaExportacao(normalizarTextoDaExportacao(texto)).corpo.trim().replace('Total estimado total:', 'Total estimado:');
+}
 
 function chamarApiTextoEvento(churrascoId, metodo, corpo) {
     return fetch(`${API_URL}/churrasco/${churrascoId}/texto-evento`, {
@@ -62,7 +76,7 @@ async function prepararEdicaoDaExportacao(churras, textoGerado) {
             const corpo = await resposta.json();
             if (corpo.texto) {
                 e.salvo = corpo.texto;
-                e.desatualizada = normalizarTextoDaExportacao(corpo.base || '') !== normalizarTextoDaExportacao(textoGerado);
+                e.desatualizada = dadosDaExportacao(corpo.base || '') !== dadosDaExportacao(textoGerado);
             }
         }
     } catch (erro) { /* sem rede: mostra o texto gerado e a pessoa ainda pode copiar */ }

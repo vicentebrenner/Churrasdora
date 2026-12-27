@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="flame-outer" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFA000"/>
-      <stop offset="100%" stop-color="#FF4E00"/>
-    </linearGradient>
-    <linearGradient id="flame-inner" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFE082"/>
-      <stop offset="100%" stop-color="#FFA000"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(512,512) scale(2.6) translate(-100,-100)">
-    <path fill="url(#flame-outer)" d="M100,10 C60,60 40,90 40,130 C40,165 68,190 100,190 C132,190 160,165 160,130 C160,95 145,70 130,50 C130,80 115,95 100,95 C90,95 82,85 82,72 C82,55 92,35 100,10 Z"/>
-    <path fill="url(#flame-inner)" d="M100,70 C85,95 78,115 78,135 C78,155 88,168 100,168 C112,168 122,155 122,135 C122,118 116,102 108,88 C106,100 102,108 96,108 C90,108 88,100 92,90 C95,82 98,76 100,70 Z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><defs><linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33241F"/><stop offset="1" stop-color="#120C0A"/></linearGradient><linearGradient id="brasa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A1F"/><stop offset="1" stop-color="#E8330A"/></linearGradient></defs><g transform="translate(50 50) scale(0.86) translate(-50 -50)"><rect x="15" y="15" width="33" height="33" rx="9" fill="url(#brasa)"/><path transform="translate(31.5 31.5) scale(.27) translate(-50 -49)" d="M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z" fill="#fff"/><rect x="52" y="15" width="33" height="33" rx="9" fill="#4A3831"/><path d="M61.5 31.5h14M68.5 24.5v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="15" y="52" width="33" height="33" rx="9" fill="#4A3831"/><path d="M26 63l11 11M37 63l-11 11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="52" y="52" width="33" height="33" rx="9" fill="#fff"/><path d="M61 64.4h15M61 72.6h15" stroke="#E8330A" stroke-width="4.200" stroke-linecap="round"/></g></svg>

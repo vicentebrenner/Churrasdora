@@ -633,6 +633,18 @@ button.profile-item:hover {
     margin-bottom: 0;
 }
 
+.icone-silhueta {
+    width: 31px;
+    height: 26px;
+    flex-shrink: 0;
+    color: var(--md-sys-color-primary);
+}
+
+.wizard-passo .accordion-header .card-title .title-icon-svg,
+.wizard-passo .accordion-header .card-title .material-symbols-outlined {
+    width: 31px;
+}
+
 .accordion-header-right {
     display: flex;
     align-items: center;

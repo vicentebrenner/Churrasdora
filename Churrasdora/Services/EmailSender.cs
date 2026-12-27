@@ -16,7 +16,7 @@ namespace Churrasdora.Business.Services
         // Tabela e largura fixa: o Outlook ignora flex e o tamanho da imagem no CSS.
         public const string Cabecalho =
             "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin-bottom: 20px;\"><tr>" +
-            "<td style=\"padding-right: 12px;\"><img src=\"" + EnderecoDoSite.Url + "/icon-192.png\" width=\"48\" height=\"48\" alt=\"\" style=\"display: block; border: 0; border-radius: 12px;\"></td>" +
+            "<td style=\"padding-right: 12px;\"><img src=\"" + EnderecoDoSite.Url + "/icon-192.png?v=2.0\" width=\"48\" height=\"48\" alt=\"\" style=\"display: block; border: 0; border-radius: 12px;\"></td>" +
             "<td style=\"font-family: Arial, sans-serif; font-size: 24px; font-weight: bold; color: #FF4E00;\">Churrasdora</td>" +
             "</tr></table>";
 

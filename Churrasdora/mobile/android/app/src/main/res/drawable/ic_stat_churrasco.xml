@@ -3,9 +3,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="200"
-    android:viewportHeight="200">
+    android:viewportWidth="100"
+    android:viewportHeight="100">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M100,10 C60,60 40,90 40,130 C40,165 68,190 100,190 C132,190 160,165 160,130 C160,95 145,70 130,50 C130,80 115,95 100,95 C90,95 82,85 82,72 C82,55 92,35 100,10 Z" />
+        android:pathData="M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z" />
 </vector>

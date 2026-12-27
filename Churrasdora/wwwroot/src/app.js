@@ -5003,7 +5003,7 @@ function abrirExportacaoChecklist() {
 
     texto += `💰 Total estimado: R$ ${formatarMoeda(totalEstimado)}\n`;
     texto += `✅ Já gasto: R$ ${formatarMoeda(totalComprado)}\n`;
-    texto += `🔲 Falta gastar: R$ ${formatarMoeda(totalFalta)}`;
+    texto += `🔲 Falta gastar: R$ ${formatarMoeda(totalFalta)}\n\n${ASSINATURA_EXPORTACAO}`;
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar lista de compras';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para mandar no grupo do WhatsApp:';
@@ -7361,7 +7361,7 @@ async function abrirExportacaoWhatsApp() {
     texto += '\n';
     texto += `👥 Pessoas: ${convidados.join(', ')}${textoRestricoes(c.convidados)}\n\n`;
     texto += `🍖 CARDÁPIO:\n${itensStr}\n`;
-    texto += `💰 Total estimado total: R$ ${formatarMoeda(c.valorTotal)}\n`;
+    texto += `💰 Total estimado: R$ ${formatarMoeda(c.valorTotal)}\n`;
     if (c.dividirConta === false) {
         texto += '🧾 A conta fica por minha conta (sem divisão).\n';
     } else {
@@ -7373,6 +7373,7 @@ async function abrirExportacaoWhatsApp() {
         }
         if (divisao.criancasFora > 0) texto += `👶 ${divisao.criancasFora === 1 ? 'A criança não paga' : `As ${divisao.criancasFora} crianças não pagam`} e não entra${divisao.criancasFora === 1 ? '' : 'm'} nessa divisão.\n`;
     }
+    texto += `\n${ASSINATURA_EXPORTACAO}\n`;
 
     document.getElementById('export-modal-titulo').textContent = 'Exportar Evento';
     document.getElementById('export-modal-descricao').textContent = 'Copie o texto abaixo para enviar aos seus convidados:';

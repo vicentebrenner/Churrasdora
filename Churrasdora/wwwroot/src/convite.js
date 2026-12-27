@@ -529,13 +529,16 @@ async function responderConfirmarConvite(sim) {
 
 // Mensagem "Exportar Evento" (WhatsApp): linha opcional com o link, ligada por uma caixa de seleção.
 function textoSemLinkNaExportacao(texto) {
-    return texto.replace(/\n*✅ Confirme sua presença: \S+\s*$/, '\n');
+    const { corpo, assinatura } = separarAssinaturaDaExportacao(texto);
+    const semLink = corpo.replace(/\n*✅ Confirme sua presença: \S+\s*$/, '\n');
+    return assinatura ? `${semLink.trimEnd()}\n\n${assinatura}\n` : semLink;
 }
 
 function aplicarLinkNaExportacao(token) {
     const area = document.getElementById('export-textarea');
-    const base = textoSemLinkNaExportacao(area.value).replace(/\s+$/, '\n');
-    area.value = token ? `${base}\n${LINHA_CONVITE_EXPORTACAO}${urlDoConvite(token)}\n` : base;
+    const { corpo, assinatura } = separarAssinaturaDaExportacao(textoSemLinkNaExportacao(area.value));
+    const linhaDoLink = token ? `${LINHA_CONVITE_EXPORTACAO}${urlDoConvite(token)}` : '';
+    area.value = [corpo.trimEnd(), linhaDoLink, assinatura].filter(Boolean).join('\n\n') + '\n';
 }
 
 let churrascoDaExportacao = null;

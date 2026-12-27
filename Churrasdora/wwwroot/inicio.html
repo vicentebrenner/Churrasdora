@@ -291,7 +291,8 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .bento .cena-b{margin-top:auto}
 .bento .chuva{background:linear-gradient(180deg,#0f3f7d,#2c78c9);color:#fff}
 .bento .chuva p{color:#dbe9fb}
-.gotas{position:absolute!important;inset:-120px 0 0;background:repeating-linear-gradient(100deg,#0000 0 21px,#ffffff30 21px 22px,#0000 22px 47px);-webkit-mask:repeating-linear-gradient(100deg,#0000,#000 60px,#0000 120px);mask:repeating-linear-gradient(190deg,#0000 0 16px,#000 26px 34px,#0000 36px 60px);animation:chove .55s linear infinite}
+.gotas{position:absolute!important;inset:-120px 0 0;background:repeating-linear-gradient(100deg,#0000 0 21px,#ffffff30 21px 22px,#0000 22px 47px);-webkit-mask:repeating-linear-gradient(100deg,#0000,#000 60px,#0000 120px);mask:repeating-linear-gradient(190deg,#0000 0 16px,#000 26px 34px,#0000 36px 60px);animation:chove .55s linear infinite paused}
+.chuva.vista .gotas{animation-play-state:running}
 @keyframes chove{to{transform:translate(-10.600px,60px)}}
 .dias{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;text-align:center;font-size:14px;font-weight:600}
 .dias span{background:#ffffff24;border-radius:15px;padding:10px 4px;line-height:1.35}
@@ -772,6 +773,9 @@ void main(){
  const quando=()=>(self.requestIdleCallback||(f=>setTimeout(f,60)))(acender,{timeout:900});
  document.readyState==='complete'?quando():addEventListener('load',quando,{once:true});
 }
+
+/* a chuva so cai enquanto o bloco esta na tela */
+const verChuva=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('vista',e.isIntersecting)));verChuva.observe(document.querySelector('.chuva'));
 
 /* partes abaixo da primeira tela sobem de leve ao aparecer */
 if(!parado){

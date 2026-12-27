@@ -352,15 +352,29 @@ footer a:hover{color:#fff;text-decoration:underline}
  .abertura .dentro{grid-template-columns:minmax(0,1fr);min-height:0;gap:30px}
  .fala{text-align:center;justify-items:center;padding:52px 0 0;gap:18px}
  .fala .acoes{justify-content:center}
- .fone{margin-bottom:-90px}
- .abertura .fogueira{height:56%}
+ .abertura{height:min(100svh,920px);min-height:600px}
+ .fone{zoom:.86}
+ .abertura .fogueira{height:27%;z-index:1}
  .calc,.duas,.racha{grid-template-columns:minmax(0,1fr)}
  .duas .texto>h2,.duas .texto>.sub{text-align:center}
  .bento article,.bento .largo{grid-column:span 3}
  .bento article:last-child{grid-column:1/-1}
 }
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+ .abertura{height:auto;min-height:0}
+ .abertura .dentro{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);height:max(calc(100svh - 52px),300px);align-items:start;gap:20px}
+ .fala{text-align:left;justify-items:start;padding-top:28px;gap:14px}
+ .fala .acoes{justify-content:flex-start}
+ h1{font-size:36px}
+ .fone{zoom:.72;margin-top:22px}
+ .abertura .fogueira{height:44%;z-index:0}
+ .fala .btn{padding-inline:18px;font-size:15px;white-space:nowrap}
+}
 @media(max-width:560px){
  .faixa{padding-inline:16px}
+ .fala{padding-top:40px}
+ .fala .acoes{flex-wrap:nowrap;gap:9px}
+ .fala .btn{padding-inline:17px;font-size:15.5px;white-space:nowrap}
  .calc,.racha,.bento{gap:14px}
  .bento article,.bento .largo{grid-column:1/-1;padding:22px}
  .cartao,.caixa,.festa{border-radius:24px}
@@ -379,6 +393,27 @@ footer a:hover{color:#fff;text-decoration:underline}
  .partes{grid-column:1/-1;margin-top:6px}
  .fim .btn{width:100%}
  .fim .acoes{width:100%}
+}
+@media(max-width:359px){
+ h1{font-size:38px}
+ .fala .btn{padding-inline:13px;font-size:14px}
+ .fone{zoom:.78}
+ .cartao,.festa{padding:16px}
+ .pess div{gap:2px}
+ .pess button{width:38px;height:38px}
+ .itens{gap:6px}
+ .itens button{font-size:12.5px;letter-spacing:-.03em;padding-inline:3px}
+ .caixa{padding-inline:12px}
+ .papel{padding-inline:11px;font-size:13px}
+ .papel .tot{font-size:17px}
+ .papel .tot span:first-child{font-size:14px}
+ .elo{padding-left:14px;gap:8px;font-size:14px}
+ .elo .btn{padding-inline:15px}
+ .fecha div{padding-inline:12px}
+ .fecha b{font-size:18px}
+ .pix{grid-template-columns:88px 1fr;gap:11px;padding:12px}
+ .pix>svg{width:88px;height:88px}
+ .pix b{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.sobe{opacity:1;transform:none}}
 </style>
@@ -468,7 +503,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <section class="faixa" id="convidados"><div class="dentro duas">
  <div class="texto"><h2>Convide com um link.</h2><p class="sub">Cada um responde pelo celular, sem criar conta. A quantidade de carne se ajusta a quem confirma.</p>
-  <div class="elo"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>churrasdora/convite/sabado</span><button class="btn" id="elo">Copiar</button></div>
+  <div class="elo"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>churrasdora/convite</span><button class="btn" id="elo">Copiar</button></div>
   <div class="convite"><div class="capa"><svg aria-hidden="true"><use href="#boi"/></svg><b>Churrasco de sábado</b></div>
    <div class="corpo"><span><svg class="ic" aria-hidden="true"><use href="#i-calendar_today"/></svg>Sábado, 12h</span><span><svg class="ic" aria-hidden="true"><use href="#i-location_on"/></svg>Casa da Ana</span>
    <div class="dupla"><button class="btn" id="euVou" aria-pressed="false">Eu vou</button><button class="btn leve" id="naoVou" aria-pressed="false">Não vou</button></div>
@@ -503,7 +538,7 @@ footer a:hover{color:#fff;text-decoration:underline}
  <div class="acoes"><a class="btn" href="https://play.google.com/store/apps/details?id=com.churrasdora.app"><svg aria-hidden="true"><use href="#play"/></svg>Baixar no Google Play</a><a class="btn vidro" href="app#calcular">Usar no navegador</a></div>
 </div></section>
 </main>
-<footer><a href="privacidade.html" title="Política de Privacidade">© <span id="ano">2026</span>&nbsp;Churrasdora. Todos os direitos reservados.</a></footer>
+<footer><a href="privacidade.html" title="Política de Privacidade"><span>© <span id="ano">2026</span> Churrasdora. Todos os direitos reservados.</span></a></footer>
 <div id="aviso" role="status"></div>
 
 <script>

@@ -9,7 +9,7 @@ const PAGINAS_ANTIGAS = new Set(['/privacidade.html', '/redefinir-senha.html', '
 // mantém o Render acordado; fora dele responde aqui mesmo, para o servidor dormir e poupar as 750 h grátis do mês.
 const CHECAGEM = '/checagem/churrasdora';
 const HORA_INICIO = 11;
-const HORA_FIM = 22;
+const HORA_FIM = 21;
 const horaDeBrasilia = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 
 async function checar() {

@@ -8411,6 +8411,9 @@ body.light-theme .comofoi-leg-faltou .material-symbols-outlined { color: #A32138
     color: var(--md-sys-color-primary);
     font-weight: 600;
 }
+/* No navegador, quem não tem conta calcula pela página inicial; no app instalado ela não aparece. */
+html:not(.app-instalado) #btn-calcular-visitante, .app-instalado #link-pagina-inicial, body.auth-por-convite #link-pagina-inicial { display: none; }
+#link-pagina-inicial { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; color: var(--md-sys-color-primary); font-size: .875rem; font-weight: 600; text-decoration: none; }
 #btn-calcular-visitante:hover { background: var(--md-sys-color-primary-container); }
 #btn-calcular-visitante .material-symbols-outlined { font-size: 20px; }
 .auth-rascunho-contexto { line-height: 1.5; overflow-wrap: anywhere; }

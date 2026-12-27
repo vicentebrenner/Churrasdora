@@ -103,7 +103,7 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,login,logout,trending_down,trending_up,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.332">
+    <link rel="stylesheet" href="styles.css?v=1.1.333">
 </head>
 
 <body>
@@ -116,7 +116,10 @@
             <!-- Nenhuma tela vem "active" no HTML, senão ela pisca antes do app.js (defer) rodar.
                  Sem login salvo, a de entrar já aparece daqui; com login, checkAuth() decide. -->
             <script>
-                try { if (!localStorage.getItem('churras_token')) document.getElementById('auth-view').classList.add('active'); } catch (e) { }
+                try {
+                    if (window.Capacitor || window.androidBridge || navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('app-instalado');
+                    if (!localStorage.getItem('churras_token') && location.hash !== '#calcular') document.getElementById('auth-view').classList.add('active');
+                } catch (e) { }
             </script>
             <div class="auth-card material-card">
                 <div class="auth-header">
@@ -203,6 +206,7 @@
                 <button type="button" id="btn-calcular-visitante" class="btn" onclick="entrarComoVisitante()">
                     <span class="material-symbols-outlined" aria-hidden="true">calculate</span>Calcular sem conta
                 </button>
+                <a id="link-pagina-inicial" href="./">Conhecer o Churrasdora sem conta</a>
 
                 <!-- Movido pra fora do form, embaixo do bloco do Google (ficava
                      estranho entre o botão "Entrar" e o "ou"). Continua só na aba Entrar (JS em
@@ -2187,9 +2191,9 @@
     <script defer src="dialogos.js?v=1.0.0"></script>
     <script defer src="lembretes.js?v=1.0.0"></script>
     <script defer src="como-foi.js?v=1.0.2"></script>
-    <script defer src="rascunho-visitante.js?v=1.0.0"></script>
+    <script defer src="rascunho-visitante.js?v=1.0.1"></script>
     <script defer src="offline.js?v=1.0.2"></script>
-    <script defer src="app.js?v=1.1.337"></script>
+    <script defer src="app.js?v=1.1.338"></script>
     <script defer src="capacitor-bridge.js?v=13"></script>
 </body>
 

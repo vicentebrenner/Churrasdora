@@ -1,13 +1,14 @@
 const PREFIXO_CACHE = 'churrasdora-casco-';
-const CASCO = {"versao":"1.1.337-26b99a669e26","arquivos":["colaboracao.js?v=1.0.0","consent.js?v=1.3","manifest.json?v=2.0","apple-touch-icon.png?v=2.0","styles.css?v=1.1.332","catalogo-itens.js?v=3","escapar.js?v=1.0.0","divisao.js?v=1.0.2","divisao-textos.js?v=1.0.13","pixbr.js?v=1.0.0","api.js?v=1.0.2","pix.js?v=1.0.11","mapa.js?v=1.0.23","clima.js?v=1.0.2","exportacao.js?v=1.0.6","convite-opcoes.js?v=1.0.5","convite.js?v=1.0.29","convidados-lote.js?v=1.0.0","wizard.js?v=1.0.10","wizard-form.js?v=1.0.16","local-mapa.js?v=1.0.6","historico-filtro.js?v=1.0.2","acessibilidade.js?v=1.0.0","dialogos.js?v=1.0.0","lembretes.js?v=1.0.0","como-foi.js?v=1.0.2","rascunho-visitante.js?v=1.0.0","offline.js?v=1.0.2","app.js?v=1.1.337","capacitor-bridge.js?v=13"]};
+const CASCO = {"versao":"1.1.338-4c039bc47f6c","arquivos":["colaboracao.js?v=1.0.0","consent.js?v=1.3","manifest.json?v=2.0","apple-touch-icon.png?v=2.0","styles.css?v=1.1.333","catalogo-itens.js?v=3","escapar.js?v=1.0.0","divisao.js?v=1.0.2","divisao-textos.js?v=1.0.13","pixbr.js?v=1.0.0","api.js?v=1.0.2","pix.js?v=1.0.11","mapa.js?v=1.0.23","clima.js?v=1.0.2","exportacao.js?v=1.0.6","convite-opcoes.js?v=1.0.5","convite.js?v=1.0.29","convidados-lote.js?v=1.0.0","wizard.js?v=1.0.10","wizard-form.js?v=1.0.16","local-mapa.js?v=1.0.6","historico-filtro.js?v=1.0.2","acessibilidade.js?v=1.0.0","dialogos.js?v=1.0.0","lembretes.js?v=1.0.0","como-foi.js?v=1.0.2","rascunho-visitante.js?v=1.0.1","offline.js?v=1.0.2","app.js?v=1.1.338","capacitor-bridge.js?v=13"]};
 const cacheAtual = PREFIXO_CACHE + CASCO.versao;
 const base = new URL(self.registration.scope);
 const index = new URL('index.html', base);
+const enderecosDoApp = new Set([base.pathname, base.pathname + 'app', index.pathname]);
 const recursos = new Set(CASCO.arquivos.map(caminho => new URL(caminho, base).href));
 let desligado = false;
 
 function ehApp(url) {
-    return url.origin === base.origin && (url.pathname === base.pathname || url.pathname === index.pathname);
+    return url.origin === base.origin && enderecosDoApp.has(url.pathname);
 }
 
 async function limparCaches(exceto) {

@@ -15,7 +15,7 @@ const horaDeBrasilia = () => Number(new Intl.DateTimeFormat('en-US', { timeZone:
 async function checar() {
     const hora = horaDeBrasilia();
     if (hora < HORA_INICIO || hora >= HORA_FIM) return texto('Fora do horário: servidor pode dormir.', 200);
-    const resposta = await fetch(NOVO + '/', { method: 'HEAD', redirect: 'manual' });
+    const resposta = await fetch(NOVO + '/app', { method: 'HEAD', redirect: 'manual' });
     return texto(`Churrasdora respondeu ${resposta.status}.`, resposta.status === 200 ? 200 : 503);
 }
 

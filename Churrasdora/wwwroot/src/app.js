@@ -498,6 +498,7 @@ window.addEventListener('popstate', evento => {
     if (!currentToken) {
         if (!estado?.visitante) return;
         if (estado.secao === 'auth-view' || estado.secao === '__base') {
+            if (veioDaPaginaInicial && !estado.idx) { history.back(); return; }
             mostrarAuthVisitante(false);
             return;
         }
@@ -5725,8 +5726,14 @@ async function checkAuth() {
         atualizarContextoRascunho();
         atualizarLembretesNativos();
         restaurarRascunhoAuth();
+        const pedido = location.hash;
+        if (pedido === '#calcular' && !conviteColaboracaoGuardado()) {
+            veioDaPaginaInicial = true;
+            entrarComoVisitante();
+            return;
+        }
         showView('auth-view');
-        if (conviteColaboracaoGuardado()) switchAuthTab('register');
+        if (conviteColaboracaoGuardado() || pedido === '#cadastro') switchAuthTab('register');
         return;
     }
 
@@ -7947,6 +7954,7 @@ async function carregarAjusteHistorico() {
 let corpoVisitante = null;
 let previaVisitante = null;
 let visitanteIniciado = false;
+let veioDaPaginaInicial = false;
 let salvandoRascunhoVisitante = false;
 
 function definirModoVisitante(ativo) {
@@ -7985,7 +7993,7 @@ function entrarComoVisitante() {
     definirModoVisitante(true);
     if (!corpoVisitante) {
         cancelarEdicao();
-        corpoVisitante = lerRascunho(new Date());
+        corpoVisitante = lerDadosDaPaginaInicial() || lerRascunho(new Date());
         if (corpoVisitante) preencherWizardVisitante(corpoVisitante);
     }
     comboSelecionadoId = '';

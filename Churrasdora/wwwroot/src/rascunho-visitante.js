@@ -61,6 +61,15 @@ function lerRascunho(agora) {
     } catch (e) { limparRascunho(); return null; }
 }
 
+// O que a pessoa marcou na mini calculadora da página inicial (inicio.html). Vale uma vez só.
+function lerDadosDaPaginaInicial() {
+    try {
+        const corpo = corpoRascunhoVisitante(JSON.parse(sessionStorage.getItem('churras_inicio')));
+        sessionStorage.removeItem('churras_inicio');
+        return corpo;
+    } catch (e) { return null; }
+}
+
 function limparRascunho() {
     try { localStorage.removeItem(CHAVE_RASCUNHO_VISITANTE); } catch (e) { return; }
 }

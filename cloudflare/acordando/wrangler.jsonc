@@ -7,6 +7,7 @@
     "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt", "**/*.xml"], "fallthrough": true }],
     "routes": [
         { "pattern": "churrasdora.vicentebrenner.com/", "zone_name": "vicentebrenner.com" },
+        { "pattern": "churrasdora.vicentebrenner.com/app", "zone_name": "vicentebrenner.com" },
         { "pattern": "churrasdora.vicentebrenner.com/index.html*", "zone_name": "vicentebrenner.com" },
         { "pattern": "churrasdora.vicentebrenner.com/convidado.html*", "zone_name": "vicentebrenner.com" },
         { "pattern": "churrasdora.vicentebrenner.com/privacidade.html*", "zone_name": "vicentebrenner.com" },

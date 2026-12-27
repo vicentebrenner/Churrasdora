@@ -451,7 +451,7 @@ var redirecionarDominioAntigo = EnderecoDoSite.EhDominioProprio(app.Configuratio
 
 var paginasMovidasParaChurrasdora = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
-    "/", "/index.html", "/privacidade.html",
+    "/", "/app", "/index.html", "/privacidade.html",
     "/redefinir-senha.html", "/excluir-conta.html"
 };
 app.Use(async (context, next) =>
@@ -642,7 +642,13 @@ app.Use(async (context, next) =>
 var tiposDeConteudoEstaticos = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 tiposDeConteudoEstaticos.Mappings[".br"] = "application/octet-stream";
 
-app.UseDefaultFiles();
+// Raiz = página inicial; "/app" = o aplicativo. Sem barra no final, os caminhos relativos do index.html continuam valendo.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/") context.Request.Path = "/inicio.html";
+    else if (context.Request.Path.Value == "/app") context.Request.Path = "/index.html";
+    await next();
+});
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = tiposDeConteudoEstaticos,
@@ -711,7 +717,7 @@ app.Use(async (context, next) =>
 
 app.MapGet("/.well-known/security.txt", () => Results.Text(
     string.Join("\n",
-        "Contact: mailto:vicentebrenner10@gmail.com",
+        "Contact: mailto:contato@vicentebrenner.com",
         "Expires: 2027-10-18T00:00:00.000Z",
         "Preferred-Languages: pt, en",
         "Canonical: https://churrasdora.vicentebrenner.com/.well-known/security.txt") + "\n",

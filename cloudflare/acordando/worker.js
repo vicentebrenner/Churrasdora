@@ -1,8 +1,9 @@
 // O Render grátis dorme sem acesso e leva cerca de 1 min para acordar. Se o site não responder em poucos segundos,
 // mostra a tela de espera, que abre o site sozinha quando ele acordar.
 import paginaEspera from './acordando.html';
-// Páginas fixas que os robôs visitam de madrugada: saem daqui, sem acordar o Render. A cópia é feita na publicação:
+// Página inicial e páginas fixas que os robôs visitam de madrugada: saem daqui, sem acordar o Render. A cópia é feita na publicação:
 // mudou algum destes arquivos, publique este Worker de novo.
+import inicio from '../../Churrasdora/wwwroot/inicio.html';
 import privacidade from '../../Churrasdora/wwwroot/privacidade.html';
 import excluirConta from '../../Churrasdora/wwwroot/excluir-conta.html';
 import verificacaoGoogle from '../../Churrasdora/wwwroot/googlea7c1c786e1ed424f.html';
@@ -11,6 +12,7 @@ import sitemap from '../../Churrasdora/wwwroot/sitemap.xml';
 
 const HTML = 'text/html; charset=utf-8';
 const PAGINAS_FIXAS = {
+    '/': [inicio, HTML],
     '/privacidade.html': [privacidade, HTML],
     '/excluir-conta.html': [excluirConta, HTML],
     '/googlea7c1c786e1ed424f.html': [verificacaoGoogle, HTML],

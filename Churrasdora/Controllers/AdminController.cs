@@ -156,6 +156,7 @@ namespace Churrasdora.Controllers
                         email = u.Email,
                         dataCriacao = DateTime.SpecifyKind(u.DataCriacao, DateTimeKind.Utc),
                         online = u.UltimaAtividade.HasValue && DateTime.SpecifyKind(u.UltimaAtividade.Value, DateTimeKind.Utc) > limiteOnline,
+                        ultimaAtividade = u.UltimaAtividade.HasValue ? DateTime.SpecifyKind(u.UltimaAtividade.Value, DateTimeKind.Utc) : (DateTime?)null,
                         totalChurrascos = contagens.TryGetValue(u.Id, out var count) ? count : 0
                     });
                 }

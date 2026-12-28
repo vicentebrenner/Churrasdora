@@ -85,6 +85,7 @@ namespace Churrasdora.Controllers
             }
         }
 
+        private const string CookieAparelho = "churras_aparelho";
         private const string ChaveCodigosErrados = "superadmin_totp_erros";
         private static readonly TimeSpan TOTP_JANELA = TimeSpan.FromMinutes(15);
 
@@ -96,11 +97,15 @@ namespace Churrasdora.Controllers
             _cache.Set(ChaveCodigosErrados, erros + 1, TOTP_JANELA);
         }
 
-        // Retorna null quando o código confere (ou o 2FA não está ligado); senão, a resposta de erro do login.
+        // Retorna null quando o código confere, o aparelho está lembrado ou o 2FA não está ligado; senão, a resposta de erro do login.
         private async Task<IActionResult?> ExigirSegundoFator(string ip, string? codigo)
         {
             var segredo = _configuration["SuperAdmin:TotpSecret"];
             if (string.IsNullOrWhiteSpace(segredo)) return null;
+
+            var chaveJwt = _configuration["Jwt:Key"]!;
+            var senha = _configuration["SuperAdmin:Password"]!;
+            if (ProtecaoContaRegras.AparelhoLembrado(Request.Cookies[CookieAparelho], chaveJwt, senha, segredo, DateTimeOffset.UtcNow.ToUnixTimeSeconds())) return null;
 
             if (CodigosDoSuperAdminEsgotados())
             {
@@ -109,7 +114,7 @@ namespace Churrasdora.Controllers
 
             if (string.IsNullOrWhiteSpace(codigo))
             {
-                return Unauthorized(new { mensagem = "Informe o código do aplicativo autenticador.", requer2fa = true });
+                return Unauthorized(new { mensagem = $"Informe o código do aplicativo autenticador. Este aparelho fica lembrado por {ProtecaoContaRegras.DiasAparelhoLembrado} dias.", requer2fa = true });
             }
 
             if (!Totp.Validar(segredo, codigo, DateTime.UtcNow, out var passo) || _cache.TryGetValue($"superadmin_totp_passo_{passo}", out _))
@@ -121,6 +126,10 @@ namespace Churrasdora.Controllers
 
             _cache.Set($"superadmin_totp_passo_{passo}", true, TimeSpan.FromMinutes(2));
             _cache.Remove(ChaveCodigosErrados);
+
+            var expiraEm = DateTimeOffset.UtcNow.AddDays(ProtecaoContaRegras.DiasAparelhoLembrado);
+            Response.Cookies.Append(CookieAparelho, ProtecaoContaRegras.LembrarAparelho(chaveJwt, senha, segredo, expiraEm.ToUnixTimeSeconds()),
+                new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/api/auth/login", Expires = expiraEm });
             return null;
         }
 
@@ -701,7 +710,7 @@ namespace Churrasdora.Controllers
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(8),
+                expires: DateTime.UtcNow.AddHours(24),
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);

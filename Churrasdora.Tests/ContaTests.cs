@@ -1,3 +1,4 @@
+using Churrasdora.Business.Services;
 using Microsoft.Extensions.Configuration;
 using System.Diagnostics;
 
@@ -66,11 +67,68 @@ public sealed class ContaTests(SiteDeTeste site)
     {
         var token = await site.Entrar(SiteDeTeste.EmailAdmin, SiteDeTeste.SenhaAdmin);
         Assert.Equal(200, (await site.Pedir(HttpMethod.Get, "/api/admin/dicas", token: token)).Status);
+        Assert.Equal(24, (new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(token).ValidTo - DateTime.UtcNow).TotalHours, 0.1);
 
         var configuracao = (IConfiguration)site.Services.GetService(typeof(IConfiguration))!;
         configuracao["SuperAdmin:Password"] = SiteDeTeste.NovaSenha();
         try { Assert.Equal(401, (await site.Pedir(HttpMethod.Get, "/api/admin/dicas", token: token)).Status); }
         finally { configuracao["SuperAdmin:Password"] = SiteDeTeste.SenhaAdmin; }
+    }
+
+    [Fact]
+    public async Task Codigo_do_admin_nao_e_pedido_de_novo_no_aparelho_lembrado()
+    {
+        const string segredo = "JBSWY3DPEHPK3PXP";
+        var configuracao = (IConfiguration)site.Services.GetService(typeof(IConfiguration))!;
+        Task<Resposta> Entrar(string? codigo2fa = null, string? cookie = null) => site.Pedir(HttpMethod.Post, "/api/auth/login",
+            new { email = SiteDeTeste.EmailAdmin, password = configuracao["SuperAdmin:Password"], codigo2fa }, cookie: cookie);
+
+        configuracao["SuperAdmin:TotpSecret"] = segredo;
+        try
+        {
+            Assert.True((await Entrar()).Json.GetProperty("requer2fa").GetBoolean());
+
+            var comCodigo = await Entrar(Totp.Gerar(Totp.DecodificarBase32(segredo)!, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30));
+            Assert.Equal(200, comCodigo.Status);
+            Assert.Contains("httponly", comCodigo.Cookie);
+            Assert.Contains("secure", comCodigo.Cookie);
+            var cookie = comCodigo.Cookie!.Split(';')[0];
+
+            Assert.Equal(200, (await Entrar(cookie: cookie)).Status);
+            Assert.Equal(401, (await Entrar(cookie: cookie[..^1] + (cookie[^1] == '0' ? '1' : '0'))).Status);
+            Assert.Equal(401, (await site.Pedir(HttpMethod.Post, "/api/auth/login",
+                new { email = SiteDeTeste.EmailAdmin, password = SiteDeTeste.NovaSenha() }, cookie: cookie)).Status);
+
+            configuracao["SuperAdmin:Password"] = SiteDeTeste.NovaSenha();
+            Assert.Equal(401, (await Entrar(cookie: cookie)).Status);
+        }
+        finally
+        {
+            configuracao["SuperAdmin:Password"] = SiteDeTeste.SenhaAdmin;
+            configuracao["SuperAdmin:TotpSecret"] = null;
+        }
+    }
+
+    [Fact]
+    public void Aparelho_lembrado_vence_e_nao_aceita_prazo_alterado()
+    {
+        var valor = ProtecaoContaRegras.LembrarAparelho("chave", "senha", "segredo", 1000);
+        Assert.True(ProtecaoContaRegras.AparelhoLembrado(valor, "chave", "senha", "segredo", 999));
+        Assert.False(ProtecaoContaRegras.AparelhoLembrado(valor, "chave", "senha", "segredo", 1000));
+        Assert.False(ProtecaoContaRegras.AparelhoLembrado("9" + valor, "chave", "senha", "segredo", 999));
+        Assert.False(ProtecaoContaRegras.AparelhoLembrado(valor, "chave", "senha", "outro", 999));
+        foreach (var ruim in new[] { null, "", ".", "abc", "9999" })
+            Assert.False(ProtecaoContaRegras.AparelhoLembrado(ruim, "chave", "senha", "segredo", 999));
+    }
+
+    [Fact]
+    public async Task Admin_ve_o_ultimo_acesso_do_usuario()
+    {
+        var conta = await site.NovaConta();
+        await site.Pedir(HttpMethod.Get, "/api/churrasco", token: conta.Token);
+        var usuarios = await site.Pedir(HttpMethod.Get, "/api/admin/usuarios", token: await site.Entrar(SiteDeTeste.EmailAdmin, SiteDeTeste.SenhaAdmin));
+        var usuario = usuarios.Json.EnumerateArray().Single(u => u.GetProperty("email").GetString() == conta.Email);
+        Assert.True(DateTime.UtcNow - usuario.GetProperty("ultimaAtividade").GetDateTime().ToUniversalTime() < TimeSpan.FromMinutes(5));
     }
 
     [Fact]

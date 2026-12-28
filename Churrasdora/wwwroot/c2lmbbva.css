@@ -1097,6 +1097,12 @@ select.admin-input {
     min-width: 200px;
 }
 
+.filtro-contador {
+    margin: -8px 0 16px;
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
 @media (max-width: 768px) {
     .admin-sidebar {
         transform: translateX(-100%);

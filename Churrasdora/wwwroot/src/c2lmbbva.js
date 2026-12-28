@@ -303,9 +303,41 @@ function termoDaBusca(inputId) {
     return document.getElementById(inputId)?.value.trim() || '';
 }
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+function usuarioNoFiltro(u, cadastro, situacao, agora) {
+    const criacao = new Date(u.dataCriacao);
+    if (cadastro === 'hoje' && criacao.toDateString() !== agora.toDateString()) return false;
+    if (Number(cadastro) && agora - criacao > Number(cadastro) * DIA_MS) return false;
+
+    if (situacao === 'online') return u.online;
+    if (situacao === 'sem-churrasco') return u.totalChurrascos === 0;
+    if (situacao === 'com-churrasco') return u.totalChurrascos > 0;
+    if (situacao === 'inativo') return !u.online && agora - new Date(u.ultimaAtividade || u.dataCriacao) > 30 * DIA_MS;
+    return true;
+}
+
+function ordenarUsuarios(usuarios, ordem) {
+    const porNome = (a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR');
+    const maiorPrimeiro = valor => (a, b) => valor(b) - valor(a) || porNome(a, b);
+    const comparar = {
+        nome: porNome,
+        acesso: maiorPrimeiro(u => new Date(u.ultimaAtividade || 0)),
+        churrascos: maiorPrimeiro(u => u.totalChurrascos)
+    }[ordem] || maiorPrimeiro(u => new Date(u.dataCriacao || 0));
+    return [...usuarios].sort(comparar);
+}
+
 function filtrarUsuarios(usuarios) {
     const termo = termoDaBusca('buscaUsuarios');
-    return usuarios.filter(u => contemBusca(termo, u.nome, u.email));
+    const valor = id => document.getElementById(id).value;
+    const agora = new Date();
+    const filtrados = usuarios.filter(u => contemBusca(termo, u.nome, u.email)
+        && usuarioNoFiltro(u, valor('filtroCadastroUsuarios'), valor('filtroSituacaoUsuarios'), agora));
+    document.getElementById('contadorUsuarios').textContent = filtrados.length === usuarios.length
+        ? `${usuarios.length} usuários`
+        : `${filtrados.length} de ${usuarios.length} usuários`;
+    return ordenarUsuarios(filtrados, valor('ordemUsuarios'));
 }
 
 function renderizarTabelaUsuarios(usuarios) {
@@ -314,7 +346,7 @@ function renderizarTabelaUsuarios(usuarios) {
 
     if (usuarios.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="4" class="table-empty-state">
+            <tr><td colspan="5" class="table-empty-state">
                 <span class="material-symbols-outlined">person_off</span>
                 Nenhum usuário encontrado.
             </td></tr>`;
@@ -343,6 +375,7 @@ function renderizarTabelaUsuarios(usuarios) {
                 </div>
             </td>
             <td data-label="Cadastro">${dataCriacaoStr}</td>
+            <td data-label="Último acesso">${u.online ? 'Online agora' : formatarDataHora(u.ultimaAtividade)}</td>
             <td data-label="Qtd Churrascos"><span class="badge primary">${u.totalChurrascos} eventos</span></td>
             <td data-label="Ações">
                 <div class="action-buttons">
@@ -376,6 +409,8 @@ function setupBuscas() {
     };
     Object.entries(renderizarPorBusca).forEach(([id, renderizar]) =>
         document.getElementById(id)?.addEventListener('input', renderizar));
+    ['ordemUsuarios', 'filtroCadastroUsuarios', 'filtroSituacaoUsuarios'].forEach(id =>
+        document.getElementById(id).addEventListener('change', renderizarPorBusca.buscaUsuarios));
 }
 
 let contasExcluidasAtuais = [];

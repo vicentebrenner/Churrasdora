@@ -41,17 +41,18 @@ public sealed class SiteDeTeste : WebApplicationFactory<Program>
     public static string NovaSenha() => "Zq" + Convert.ToHexString(RandomNumberGenerator.GetBytes(9)).ToLowerInvariant() + "k7";
 
     // Cada pedido sai de um IP diferente, para os limites por IP não atrapalharem os testes.
-    public async Task<Resposta> Pedir(HttpMethod metodo, string rota, object? corpo = null, string? token = null, string? ip = null)
+    public async Task<Resposta> Pedir(HttpMethod metodo, string rota, object? corpo = null, string? token = null, string? ip = null, string? cookie = null)
     {
         using var pedido = new HttpRequestMessage(metodo, rota);
         pedido.Headers.Add("CF-Connecting-IP", ip ?? string.Join('.', RandomNumberGenerator.GetBytes(4).Select(b => b % 250 + 1)));
         if (token != null) pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (cookie != null) pedido.Headers.Add("Cookie", cookie);
         if (corpo != null) pedido.Content = JsonContent.Create(corpo);
         using var resposta = await CreateClient().SendAsync(pedido);
         var texto = await resposta.Content.ReadAsStringAsync();
         JsonElement json = default;
         try { json = JsonSerializer.Deserialize<JsonElement>(texto); } catch (JsonException) { }
-        return new Resposta((int)resposta.StatusCode, json);
+        return new Resposta((int)resposta.StatusCode, json, resposta.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies.First() : null);
     }
 
     public async Task<Conta> NovaConta(string nome = "Fulano Teste")
@@ -97,7 +98,7 @@ public sealed class SiteDeTeste : WebApplicationFactory<Program>
     }
 }
 
-public sealed record Resposta(int Status, JsonElement Json);
+public sealed record Resposta(int Status, JsonElement Json, string? Cookie = null);
 public sealed record Conta(string Email, string Senha, string Token);
 
 [CollectionDefinition("site")]

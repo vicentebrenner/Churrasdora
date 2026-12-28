@@ -350,7 +350,7 @@ namespace Churrasdora.Business.Services
                 {
                     // Mantido só para churrascos antigos que já tinham esse índice salvo em
                     // Petiscos -- a tela atual usa Temperos (ver loop de config.Temperos abaixo).
-                    double qtd = Math.Ceiling((resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorPetisco) * fatorMargem;
+                    double qtd = ArredondarParaCima(resultado.TotalCarneKg * KgSalGrossoPorKgCarne * fatorPetisco);
                     double valor = qtd * precoMedio;
                     AdicionarItemCompra(resultado, nome, CategoriaItem.Petisco, qtd, "kg", valor);
                 }
@@ -700,13 +700,13 @@ namespace Churrasdora.Business.Services
                 string nomeTempero = tempero.ToString();
                 double precoMedioTempero = ObterPrecoMedio(nomeTempero);
 
-                // Sem carne selecionada, não tem o que temperar.
+                // Sem carne selecionada, não tem o que temperar. TotalCarneKg já inclui a margem: não multiplicar de novo.
                 if (resultado.TotalCarneKg <= 0) continue;
 
                 if (nomeTempero == "SalGrosso")
                 {
                     // ~15g de sal por kg de carne, pacotes de 1kg (não existe fracionado)
-                    double qtd = Math.Ceiling(resultado.TotalCarneKg * KgSalGrossoPorKgCarne) * fatorMargem;
+                    double qtd = ArredondarParaCima(resultado.TotalCarneKg * KgSalGrossoPorKgCarne);
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, "kg", valor);
                 }
@@ -727,7 +727,7 @@ namespace Churrasdora.Business.Services
                 else if (TemperosDeGuarnicaoPequena.Contains(nomeTempero))
                 {
                     // 1 unidade rende para ~25kg de carne (ver UnidadeTemperoPequeno)
-                    double qtd = ArredondarParaCima((resultado.TotalCarneKg / KgCarnePorUnidadeTemperoPequeno) * fatorMargem);
+                    double qtd = ArredondarParaCima(resultado.TotalCarneKg / KgCarnePorUnidadeTemperoPequeno);
                     double valor = qtd * precoMedioTempero;
                     AdicionarItemCompra(resultado, nomeTempero, CategoriaItem.Tempero, qtd, UnidadeTemperoPequeno[nomeTempero], valor);
                 }

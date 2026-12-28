@@ -34,6 +34,17 @@ public sealed class CalculadoraTests(SiteDeTeste site)
         Assert.Equal(10 * 0.5 + 10 * 0.3 + 5 * 0.2, Quantidade(itens, "Picanha"), 6);
     }
 
+    // 10 homens = 5 kg de carne; 48 homens com margem de 4% = 24,96 kg, que ainda cabe em 1 pote.
+    [Theory]
+    [InlineData(10, 10)]
+    [InlineData(48, 4)]
+    public async Task Margem_nao_conta_duas_vezes_no_sal_e_nos_temperos(int homens, double margem)
+    {
+        var itens = await Calcular(new { homens, mulheres = 0, criancas = 0 }, new { cortesBovinos = new[] { 0 }, temperos = new[] { 0, 1 }, margemExtra = margem });
+        Assert.Equal(1, Quantidade(itens, "Sal Grosso"));
+        Assert.Equal(1, Quantidade(itens, "Pimenta do Reino"));
+    }
+
     [Fact]
     public async Task Quem_nao_bebe_nao_conta_para_cerveja()
     {

@@ -76,7 +76,7 @@ namespace Churrasdora.Business.Services
             ["FileDeCoxa"] = ("file de coxa de frango kg", "Frango", true), // mercado vende combinado com sobrecoxa; preço aceito como aproximação
             ["MeioDaAsa"]  = ("meio da asa de frango kg", "Frango", true),
 
-            ["Coracaozinho"] = ("coracao frango kg", "Petisco", true),
+            ["Coracaozinho"] = ("coracao de frango", "Petisco", true),
             ["Linguica"]     = ("linguica churrasco kg", "Petisco", true),
             ["Salsichao"]    = ("salsichao kg", "Petisco", true),
             ["QueijoCoalho"] = ("queijo coalho kg", "Petisco", false),
@@ -91,7 +91,7 @@ namespace Churrasdora.Business.Services
             ["LinguicaSuina"]     = ("linguica suina kg", "Petisco", true),
             ["LinguicaCuiabana"]  = ("linguica cuiabana kg", "Petisco", true),
             ["PaoDeQueijo"]       = ("pao de queijo kg", "Petisco", true),
-            ["MilhoAssado"] = ("milho verde kg", "Petisco", true), // busca o grão cru; "milho assado" não é como o produto é vendido
+            ["MilhoAssado"] = ("milho verde bandeja", "Petisco", true), // espiga fresca; sem "bandeja" casava milho em lata
             ["Torresmo"]    = ("torresmo", "Petisco", true),
             ["Mandioca"] = ("mandioca congelada kg", "Petisco", true), // sem "congelada" casava farinha/goma de mandioca
             ["Provolone"] = ("queijo provolone kg", "Petisco", true),
@@ -114,7 +114,7 @@ namespace Churrasdora.Business.Services
             ["Carvão"] = ("carvao vegetal 5kg", "Outros", false), // "carvao churrasco" casava com Churrasqueira (grelha)
             ["Carvao3kg"] = ("carvao vegetal 3kg", "Outros", false),
 
-            ["Cerveja"] = ("cerveja lata 350ml", "Bebida", false),
+            ["Cerveja"] = ("cerveja pilsen lata 350ml", "Bebida", false), // sem "pilsen" vinha IPA, malzbier e sem álcool, mais caras
             ["Agua"] = ("agua mineral 500ml", "Bebida", false), // chave sem acento: precisa bater com Bebida.Agua.ToString()
             ["Refrigerante"] = ("refrigerante 2l", "Bebida", false),
             ["Suco"] = ("suco 1l", "Bebida", false),
@@ -128,7 +128,7 @@ namespace Churrasdora.Business.Services
             ["CervejaSemAlcool"] = ("cerveja sem alcool lata", "Bebida", false),
             ["ChaGelado"] = ("ice tea 1,5l", "Bebida", false), // trava no formato grande pra não misturar tamanhos
             ["Ice"] = ("smirnoff ice", "Bebida", false), // termo usa a marca dominante; item exibido como "Ice" genérico
-            ["AguaComGas"] = ("agua mineral com gas", "Bebida", false), // não existe formato galão de água com gás
+            ["AguaComGas"] = ("agua mineral com gas 500ml", "Bebida", false), // sem "500ml" casava a de 1,5L; não existe formato galão de água com gás
             ["Chopp"] = ("chopp 1,5l", "Bebida", false), // trava no formato garrafa 1,5L -- mais consistente entre as 3 fontes que o de 1L
             ["Beats"] = ("beats 269ml", "Bebida", false), // sem marca: "skol" só aparece no nome da Zaffari, Atacadão/Muffato vendem genérico "Beats"
 
@@ -293,7 +293,7 @@ namespace Churrasdora.Business.Services
         private static readonly HashSet<string> PalavrasGenericasBusca = new()
         {
             "kg", "g", "unidade", "pacote", "pote",
-            "pronto", "pronta", "churrasco", "vegetal", "branco", "de", "da", "do", "5kg", "3kg", "1kg",
+            "pronto", "pronta", "churrasco", "vegetal", "branco", "de", "da", "do",
         };
 
         private static string RemoverAcentos(string texto)
@@ -341,11 +341,10 @@ namespace Churrasdora.Business.Services
         // relevância (a VTEX não faz frase exata).
         private static readonly string[] PalavrasExcluidas = new[]
         {
-            "ração",          // poluía busca de arroz
+            " ração",         // poluía busca de arroz; o espaço evita casar com "coração"
             "churrasqueira",  // equipamento, não o carvão em si
             "salame",         // poluía busca de sal grosso
             "himalaia",       // sal gourmet, poluía busca de sal grosso
-            "preço por quilo", // produto vendido na peça, não pacote fechado
             "jerked",         // carne seca, poluía busca de Coxão Duro
             "charque",        // idem, carne seca
             "salgadinho",     // chips sabor torresmo
@@ -368,6 +367,10 @@ namespace Churrasdora.Business.Services
             "amendoim",       // poluía busca de molho de pimenta
             "porta",          // porta-papel-toalha poluindo busca de toalha de papel
             "sobrepaleta",    // corte diferente (mais caro) que "paleta", casava por substring
+            "gelatina",       // poluía busca de abacaxi
+            "polpa",          // idem, polpa congelada
+            "hambúrguer",     // hambúrguer de picanha/costela, não o corte
+            "hamburguer",
             "pack",           // multi-pack (ex: "Pack Chopp Lata 12 Unidades") com preço do pack inteiro, não da unidade
         };
 
@@ -410,8 +413,12 @@ namespace Churrasdora.Business.Services
                     try
                     {
                         var nomeProduto = item.TryGetProperty("productName", out var nomeEl) ? nomeEl.GetString() ?? "" : "";
-                        var nomeLower = nomeProduto.ToLowerInvariant();
+                        var nomeLower = ' ' + nomeProduto.ToLowerInvariant();
                         if (PalavrasExcluidas.Any(p => nomeLower.Contains(p)))
+                            continue;
+
+                        // O Atacadão marca assim o que vende por peso: serve para item por kg, não para pacote fechado.
+                        if (!vendidoPorKg && nomeLower.Contains("preço por quilo"))
                             continue;
 
                         if (palavrasChave.Length > 0)

@@ -302,7 +302,6 @@ function resetarAccordion() {
 }
 
 function showView(viewId) {
-    console.log(`[showView] showing view: ${viewId}`);
     const target = document.getElementById(viewId);
     if (!target) {
         console.error(`[showView] view element not found: ${viewId}`);
@@ -489,13 +488,11 @@ function navigate(sectionId) {
         sectionId = 'history-section';
     }
     if (sectionId !== 'checklist-section') guardarChecklistAberto(null);
-    console.log(`[navigate] navigating to section: ${sectionId}`);
     fecharMenusHistorico();
     const target = document.getElementById(sectionId);
     if (!target) {
         console.warn(`[navigate] section element not found: ${sectionId}`);
         if (sectionId === 'home-section') {
-            console.log(`[navigate] home-section not found, falling back to calculator-section`);
             navigate('calculator-section');
         }
         return;
@@ -625,7 +622,10 @@ document.addEventListener('focusin', e => {
 });
 document.addEventListener('focusout', e => {
     if (e.relatedTarget?.matches?.(INPUT_COM_TECLADO)) return;
-    document.body.classList.remove('teclado-aberto');
+    // Espera o toque terminar: a barra de baixo voltando na hora cobriria o botão tocado.
+    setTimeout(() => {
+        if (!document.activeElement?.matches?.(INPUT_COM_TECLADO)) document.body.classList.remove('teclado-aberto');
+    }, 200);
 });
 
 async function carregarHistorico() {
@@ -678,8 +678,10 @@ async function carregarHistorico() {
             reagendarSincronizacaoChecklist();
             return true;
         }
-        listEl.innerHTML = '<div class="empty-state">Erro ao carregar histórico.</div>';
-        atualizarDashboardHome([]);
+        const aviso = 'Não consegui carregar seus churrascos.<br><button type="button" class="btn secondary-btn" style="margin-top: 12px;" onclick="carregarHistorico()">Tentar de novo</button>';
+        listEl.innerHTML = `<div class="empty-state">${aviso}</div>`;
+        const recentes = document.getElementById('home-recent-list');
+        if (recentes) recentes.innerHTML = `<div class="recent-empty-state"><p>${aviso}</p></div>`;
         return true;
     }
 }
@@ -2863,6 +2865,8 @@ function itemDaTelaAtual(itemId) {
     return churras?.listaDeCompras?.find(i => i.id === itemId) || null;
 }
 
+const LIMITE_QUANTIDADE_ITEM = 20000;
+
 function abrirAjustarQuantidade(itemId) {
     const item = itemDaTelaAtual(itemId);
     if (!item) return;
@@ -2876,7 +2880,7 @@ function abrirAjustarQuantidade(itemId) {
     const input = document.getElementById('ajustar-quantidade-valor');
     input.step = emKg ? '0.1' : '1';
     input.min = emKg ? '0.1' : '1';
-    input.max = '1000';
+    input.max = String(LIMITE_QUANTIDADE_ITEM);
     input.setAttribute('inputmode', emKg ? 'decimal' : 'numeric');
     input.value = emKg ? Number(item.quantidade.toFixed(2)) : Math.round(item.quantidade);
     document.getElementById('ajustar-quantidade-error-msg').textContent = '';
@@ -2915,8 +2919,8 @@ async function confirmarAjustarQuantidade() {
         errorMsg.textContent = 'Digite uma quantidade.';
         return;
     }
-    if (emKg ? (quantidade < 0.1 || quantidade > 1000) : (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 1000)) {
-        errorMsg.textContent = emKg ? 'Digite uma quantidade entre 0,1 kg e 1.000 kg.' : 'Digite um número inteiro entre 1 e 1.000.';
+    if (emKg ? (quantidade < 0.1 || quantidade > LIMITE_QUANTIDADE_ITEM) : (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > LIMITE_QUANTIDADE_ITEM)) {
+        errorMsg.textContent = emKg ? 'Digite uma quantidade entre 0,1 kg e 20.000 kg.' : 'Digite um número inteiro entre 1 e 20.000.';
         return;
     }
 
@@ -2982,8 +2986,8 @@ async function confirmarAjustarPreco() {
 
     // 0 é valor válido de propósito -- não trocar por um truthy-check simples (0 é falsy).
     const novoValor = parseFloat(valorInput.value);
-    if (isNaN(novoValor) || novoValor < 0) {
-        errorMsg.textContent = 'Digite um valor válido (0 ou mais).';
+    if (!(novoValor >= 0 && novoValor <= 100000)) {
+        errorMsg.textContent = 'Digite um valor entre R$ 0,00 e R$ 100.000,00.';
         return;
     }
 

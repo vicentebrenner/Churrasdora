@@ -19,6 +19,7 @@
     --md-sys-color-outline: rgba(255, 255, 255, 0.08);
     --md-sys-color-secondary-text: rgba(245, 240, 238, 0.6);
     --md-sys-color-error: #CF6679;
+    --cor-botao-excluir: #B3405A;
     --slider-track-bg: rgba(255, 255, 255, 0.12);
 
     --md-sys-elevation-1: 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -2191,6 +2192,7 @@ body.light-theme, :root.light-theme {
     --md-sys-color-outline: rgba(0, 0, 0, 0.08);
     --md-sys-color-secondary-text: rgba(31, 27, 26, 0.66);
     --md-sys-color-error: #BA1A1A;
+    --cor-botao-excluir: #BA1A1A;
     --slider-track-bg: rgba(0, 0, 0, 0.1);
 
     /* Tom mais escuro que no dark -- rgba(255,78,0,...) do :root ficava claro/lavado demais em
@@ -8489,7 +8491,7 @@ body.light-theme .orcamento-tag.no { color: #7A5600; }
 /* Porção do convidado: três opções em um só controle, sempre visível. */
 .convidado-porcoes { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--md-sys-color-surface-container); }
 .convidado-porcoes .btn.text-btn { flex: 1; min-height: 40px; padding-inline: 8px; border-radius: 9px; background: transparent; color: var(--md-sys-color-secondary-text); font-weight: 600; }
-.convidado-porcoes .btn.text-btn[aria-pressed="true"] { background: var(--md-sys-color-primary); color: #fff; font-weight: 700; }
+.convidado-porcoes .btn.text-btn[aria-pressed="true"] { background: #BC370D; color: #fff; font-weight: 700; }
 .convidado-porcoes :focus-visible, #convidados-atualizar-porcao:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 
 .checklist-aviso-offline { padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: .875rem; }

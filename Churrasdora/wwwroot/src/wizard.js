@@ -128,27 +128,8 @@ function valorDoControleRestrito(escolhido, total) {
     return Math.min(Math.max(0, Number(escolhido) || 0), limite);
 }
 
-function lerOrcamentoPorPessoa(texto) {
-    const valor = String(texto ?? '').trim();
-    if (!valor) return null;
-    if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) return NaN;
-    const numero = Number(valor.replace(',', '.'));
-    return Number.isFinite(numero) ? numero : NaN;
-}
-
 function reaisDoCardapio(valor) {
     return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-function apresentacaoDoCardapio(opcao, orcamento) {
-    const disponivel = opcao.total != null && opcao.porPessoa != null && !(opcao.semPreco || []).length;
-    return {
-        total: disponivel ? reaisDoCardapio(opcao.total) : 'Preço indisponível',
-        porPessoa: disponivel ? `${reaisDoCardapio(opcao.porPessoa)} por pessoa` : '',
-        selo: !disponivel || opcao.cabeNoOrcamento == null ? '' : opcao.cabeNoOrcamento
-            ? 'Cabe no orçamento' : `Passa de ${reaisDoCardapio(orcamento)} por pessoa`,
-        aviso: (opcao.semPreco || []).length ? `Sem preço de referência para: ${opcao.semPreco.join(', ')}.` : ''
-    };
 }
 
 // Orçamento por pessoa: a bolinha parte de "sem valor" (0), vai a R$ 10, de 5 em 5 até 50, de 10 em 10 até 200 e fecha em 250.

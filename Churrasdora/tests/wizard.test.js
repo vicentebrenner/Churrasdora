@@ -323,32 +323,6 @@ test('validação do passo 3 e restrições aguentam respostas ausentes', () => 
     assert.deepEqual(puro(restricoesNormalizadas({ homens: 2, mulheres: 1, criancas: 1 })), { naoBebemHomens: 0, naoBebemMulheres: 0, naoComemCarneHomens: 0, naoComemCarneMulheres: 0, naoComemCarneCriancas: 0 });
 });
 
-const { lerOrcamentoPorPessoa, apresentacaoDoCardapio } = vm.runInContext('({ lerOrcamentoPorPessoa, apresentacaoDoCardapio })', contexto);
-test('orçamento opcional aceita vírgula e ponto, inclusive zero', () => {
-    assert.equal(lerOrcamentoPorPessoa(''), null);
-    assert.equal(lerOrcamentoPorPessoa(' 50,25 '), 50.25);
-    assert.equal(lerOrcamentoPorPessoa('50.25'), 50.25);
-    assert.equal(lerOrcamentoPorPessoa('0'), 0);
-    for (const valor of ['-1', 'abc', 'Infinity', '5,000', '1.000,00']) assert.ok(Number.isNaN(lerOrcamentoPorPessoa(valor)));
-});
-test('opções apresentam reais e selo conforme o orçamento', () => {
-    const opcao = { total: 500, porPessoa: 50, cabeNoOrcamento: true, semPreco: [] };
-    assert.equal(apresentacaoDoCardapio(opcao, 50).selo, 'Cabe no orçamento');
-    const acima = apresentacaoDoCardapio({ ...opcao, cabeNoOrcamento: false }, 40);
-    assert.match(acima.selo.replace(/\s/g, ' '), /^Passa de R\$ 40,00 por pessoa$/);
-    assert.match(acima.total.replace(/\s/g, ' '), /^R\$ 500,00$/);
-    assert.equal(apresentacaoDoCardapio({ ...opcao, cabeNoOrcamento: null }, null).selo, '');
-});
-test('referência ausente esconde totais parciais e selo, com aviso dos itens', () => {
-    const texto = apresentacaoDoCardapio({ total: 10, porPessoa: 1, cabeNoOrcamento: true, semPreco: ['Picanha', 'Farofa'] }, 50);
-    assert.equal(texto.total, 'Preço indisponível');
-    assert.equal(texto.porPessoa, '');
-    assert.equal(texto.selo, '');
-    assert.equal(texto.aviso, 'Sem preço de referência para: Picanha, Farofa.');
-    assert.equal(apresentacaoDoCardapio({ total: null, porPessoa: null, semPreco: [] }, 50).selo, '');
-    assert.equal(apresentacaoDoCardapio({ total: 10, porPessoa: 1, semPreco: [] }, null).aviso, '');
-});
-
 function ambienteOrcamento() {
     const fonte = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', 'wizard-form.js'), 'utf8');
     const elementos = new Map();

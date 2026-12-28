@@ -70,9 +70,9 @@
     }
     </script>
 
-    <link rel="icon" href="favicon.ico?v=2.0" sizes="48x48">
+    <link rel="icon" href="favicon.ico?v=2.1" sizes="48x48">
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23201613'/><rect x='10' y='10' width='38' height='38' rx='10' fill='%23FF5A14'/><path transform='translate(29 29) scale(.31) translate(-50 -49)' d='M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z' fill='%23fff'/><rect x='52' y='10' width='38' height='38' rx='10' fill='%23574239'/><rect x='10' y='52' width='38' height='38' rx='10' fill='%23574239'/><rect x='52' y='52' width='38' height='38' rx='10' fill='%23fff'/><path d='M62 29h18M71 20v18M22 64l14 14M36 64l-14 14' stroke='%23fff' stroke-width='5' stroke-linecap='round'/><path d='M62 66h18M62 76h18' stroke='%23E8330A' stroke-width='5' stroke-linecap='round'/></svg>">
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='15 15 70 70'><rect x='15' y='15' width='33' height='33' rx='9' fill='%23ff5a14'/><path transform='translate(31.5 31.5) scale(.27) translate(-50 -49)' d='M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z' fill='%23fff'/><rect x='52' y='15' width='33' height='33' rx='9' fill='%235a463e'/><path d='M61.5 31.5h14M68.5 24.5v14' stroke='%23fff' stroke-width='4' stroke-linecap='round'/><rect x='15' y='52' width='33' height='33' rx='9' fill='%235a463e'/><path d='M26 63l11 11M37 63l-11 11' stroke='%23fff' stroke-width='4' stroke-linecap='round'/><rect x='52' y='52' width='33' height='33' rx='9' fill='%23ffd3bd'/><path d='M61 64.4h15M61 72.6h15' stroke='%23E8330A' stroke-width='4.2' stroke-linecap='round'/></svg>">
 
     <!-- Google Fonts com media="print" até carregar: não bloqueia a página nem disputa a rede com o CSS.
          A fonte de ícones vem recortada (&icon_names=) só com os ícones usados no site (index.html
@@ -103,10 +103,11 @@
     <noscript><link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=tune,shopping_basket,sell,more_horiz,thermostat,rainy,map,my_location,search,add,bookmark_add,bookmarks,add_circle,admin_panel_settings,arrow_back,arrow_forward,attach_money,bolt,bug_report,calculate,calendar_month,celebration,check,check_circle,chevron_right,clear_all,close,cloud,cloud_done,content_copy,dark_mode,dashboard,database,delete,delete_forever,edit,error,event,event_upcoming,expand_more,family_restroom,favorite,filter_list,forward_to_inbox,grass,group,groups,history,home,hourglass_top,image,info,kebab_dining,key,light_mode,lightbulb,local_bar,local_dining,local_fire_department,location_on,lock,login,logout,trending_down,trending_up,mail,mark_email_read,menu,monitor_heart,money_off,no_drinks,notifications,open_in_new,restart_alt,outdoor_grill,payments,person,person_add,person_off,person_remove,price_change,qr_code_2,rate_review,refresh,remove,restaurant,restaurant_menu,set_meal,share,shopping_bag,star,sync,travel_explore,update,visibility,visibility_off,water_drop,eco,bookmark,sports_bar,menu_book,fact_check,location_off&display=block"></noscript>
 
-    <link rel="stylesheet" href="styles.css?v=1.1.333">
+    <link rel="stylesheet" href="styles.css?v=1.1.334">
 </head>
 
 <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo-quadros" viewBox="15 15 70 70"><rect x="15" y="15" width="33" height="33" rx="9" fill="#ff5a14"/><path transform="translate(31.5 31.5) scale(.27) translate(-50 -49)" d="M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z" fill="#fff"/><rect x="52" y="15" width="33" height="33" rx="9" fill="#5a463e"/><path d="M61.5 31.5h14M68.5 24.5v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="15" y="52" width="33" height="33" rx="9" fill="#5a463e"/><path d="M26 63l11 11M37 63l-11 11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="52" y="52" width="33" height="33" rx="9" fill="var(--logo-igual, #fff)"/><path d="M61 64.4h15M61 72.6h15" stroke="#E8330A" stroke-width="4.2" stroke-linecap="round"/></symbol></svg>
     <div id="app" class="app-container">
 
         <!-- É <main> (não <div>) porque é a única coisa visível pra quem não está logado
@@ -123,7 +124,7 @@
             </script>
             <div class="auth-card material-card">
                 <div class="auth-header">
-                    <span class="material-symbols-outlined logo-icon" aria-hidden="true">outdoor_grill</span>
+                    <svg class="logo-quadros" aria-hidden="true"><use href="#logo-quadros"/></svg>
                     <h1>Churrasdora</h1>
                     <p>Planeje seu churrasco com precisão</p>
                 </div>
@@ -228,7 +229,7 @@
 
             <header class="top-app-bar">
                 <a class="app-title" href="#inicio" onclick="event.preventDefault(); navigate('home-section')">
-                    <span class="material-symbols-outlined" aria-hidden="true">outdoor_grill</span>
+                    <svg class="logo-quadros" aria-hidden="true"><use href="#logo-quadros"/></svg>
                     Churrasdora
                 </a>
                 <nav class="top-nav" aria-label="Navegação principal">

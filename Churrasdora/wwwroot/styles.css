@@ -169,12 +169,10 @@ html.fonts-ready .material-symbols-outlined {
     transform: scale(0.98);
 }
 
-.app-title .material-symbols-outlined {
-    font-size: 28px;
-    background: var(--md-sys-color-primary-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    display: inline-block;
+.app-title .logo-quadros {
+    width: 28px;
+    height: 28px;
+    flex: none;
 }
 
 .main-content {
@@ -1276,9 +1274,9 @@ body.light-theme .input-field input[type="date"]::-webkit-calendar-picker-indica
     text-align: center;
     margin-bottom: 10px;
 }
-.auth-header .logo-icon {
-    font-size: 30px;
-    color: var(--md-sys-color-primary);
+.auth-header .logo-quadros {
+    width: 64px;
+    height: 64px;
 }
 .auth-header h1 {
     font-size: 19px;
@@ -2176,6 +2174,7 @@ body.light-theme .checklist-progress-bar {
 }
 
 body.light-theme, :root.light-theme {
+    --logo-igual: #ffd3bd;
     --md-sys-color-primary: #BC370D; /* Warm churrasco orange */
     --md-sys-color-primary-gradient: linear-gradient(135deg, #D84315 0%, #FF5722 100%);
     --md-sys-color-on-primary: #FFFFFF;
@@ -2801,10 +2800,6 @@ body.light-theme .theme-switch.interruptor input:checked + .slider {
         font-size: 18px;
         margin-left: 4px;
         gap: 6px;
-    }
-
-    .app-title .material-symbols-outlined {
-        font-size: 22px;
     }
 
     .guests-grid {
@@ -4934,8 +4929,9 @@ body.light-theme .sino-tipo-churrasco .sino-icone {
         font-size: 16px;
         gap: 4px;
     }
-    .app-title .material-symbols-outlined {
-        font-size: 20px;
+    .app-title .logo-quadros {
+        width: 24px;
+        height: 24px;
     }
 }
 

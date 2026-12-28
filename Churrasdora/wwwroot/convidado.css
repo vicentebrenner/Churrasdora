@@ -15,6 +15,7 @@
 }
 
 :root.light-theme {
+        --logo-igual: #ffd3bd;
         --cv-fundo: #fbf6f3;
         --cv-cartao: #ffffff;
         --cv-borda: rgba(0, 0, 0, 0.12);
@@ -92,8 +93,8 @@ body {
 }
 
 .cv-logo {
-    font-size: 30px;
-    color: var(--cv-primaria);
+    width: 30px;
+    height: 30px;
     flex-shrink: 0;
 }
 
@@ -404,6 +405,11 @@ h2 {
     gap: 10px;
     text-align: center;
     box-shadow: none;
+}
+
+.cv-cta .cv-logo {
+    width: 40px;
+    height: 40px;
 }
 
 .cv-cta p {

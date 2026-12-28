@@ -764,8 +764,8 @@ void main(){
 }
 
 /* o fogo so liga depois da pagina pronta, roda so quando aparece e fica mais leve se o aparelho nao acompanhar */
-{const cv=$('fogo'),abertura=$('topo'),fim=$('fim');let fogo=null,onde=abertura,ligado=false,ult=0,soma=0,n=0,quadro=0;
- const rodar=t=>{quadro=requestAnimationFrame(rodar);const d=t-ult;if(d<14)return;ult=t;fogo.desenhar(t);
+{const cv=$('fogo'),abertura=$('topo'),fim=$('fim');const RITMO=.55;let fogo=null,onde=abertura,ligado=false,ult=0,soma=0,n=0,quadro=0;
+ const rodar=t=>{quadro=requestAnimationFrame(rodar);const d=t-ult;if(d<14)return;ult=t;fogo.desenhar(t*RITMO);
   if(d<200){soma+=d;if(++n===45){if(soma/n>30&&!fogo.aliviar()){cancelAnimationFrame(quadro);ligado=false;fogo=null}soma=n=0}}};
  const vistas=new Set(),olhar=()=>{if(!fogo)return;const alvo=vistas.has(abertura)?abertura:vistas.has(fim)?fim:null;
   if(alvo&&alvo!==onde){onde=alvo;alvo.querySelector('.fogueira').append(cv)}

@@ -366,6 +366,8 @@ namespace Churrasdora.Business.Repositorio
             return linhasAfetadas > 0;
         }
 
+        private const double LimiteQuantidade = 20000;
+
         public async Task<(ItemCompra? Item, string? Erro)> AjustarQuantidadeItemAsync(Guid itemId, string userId, double novaQuantidade)
         {
             var item = await _context.ItensCompra
@@ -378,15 +380,15 @@ namespace Churrasdora.Business.Repositorio
             if (item.UnidadeMedida == "kg")
             {
                 novaQuantidade = Math.Round(novaQuantidade, 2);
-                if (novaQuantidade < 0.1 || novaQuantidade > 1000)
-                    return (null, "Informe uma quantidade entre 0,1 kg e 1.000 kg.");
+                if (novaQuantidade < 0.1 || novaQuantidade > LimiteQuantidade)
+                    return (null, "Informe uma quantidade entre 0,1 kg e 20.000 kg.");
             }
             else
             {
                 if (novaQuantidade != Math.Floor(novaQuantidade))
                     return (null, "Use um número inteiro.");
-                if (novaQuantidade < 1 || novaQuantidade > 1000)
-                    return (null, "Informe uma quantidade entre 1 e 1.000.");
+                if (novaQuantidade < 1 || novaQuantidade > LimiteQuantidade)
+                    return (null, "Informe uma quantidade entre 1 e 20.000.");
             }
 
             var quantidadeAnterior = item.Quantidade;

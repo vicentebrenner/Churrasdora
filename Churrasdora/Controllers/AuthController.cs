@@ -61,6 +61,8 @@ namespace Churrasdora.Controllers
             return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
         }
 
+        private string ObterRedeCliente() => IpDoCliente.Rede(HttpContext.Connection.RemoteIpAddress);
+
         private bool SuperAdminBloqueado(string ip) => _cache.TryGetValue($"superadmin_lockout_{ip}", out _);
 
         private async Task RegistrarFalhaSuperAdmin(string ip)
@@ -190,6 +192,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPost("login")]
+        [RequestSizeLimit(8192)]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
@@ -199,7 +202,7 @@ namespace Churrasdora.Controllers
 
             if (ehTentativaDeSuperAdmin)
             {
-                var ip = ObterIpCliente();
+                var ip = ObterRedeCliente();
                 if (SuperAdminBloqueado(ip))
                 {
                     return Unauthorized(new { mensagem = "Muitas tentativas. Tente novamente mais tarde." });
@@ -245,10 +248,25 @@ namespace Churrasdora.Controllers
                 }
             }
 
+            await IgualarTempoDoLogin(model, result);
+
             return Unauthorized(new { mensagem = "Usuário ou senha inválidos" });
         }
 
+        private static string? _hashDeComparacao;
+
+        // Sem senha para conferir (conta inexistente, bloqueada ou só do Google) a resposta sairia bem mais rápido e
+        // revelaria quais e-mails têm conta: gasta o mesmo tempo de uma conferência de verdade.
+        private async Task IgualarTempoDoLogin(LoginModel model, Microsoft.AspNetCore.Identity.SignInResult resultado)
+        {
+            var conta = await _userManager.FindByNameAsync(model.Email);
+            if (conta?.PasswordHash != null && !resultado.IsLockedOut) return;
+            _hashDeComparacao ??= _userManager.PasswordHasher.HashPassword(new Usuario(), Guid.NewGuid().ToString());
+            _userManager.PasswordHasher.VerifyHashedPassword(new Usuario(), _hashDeComparacao, model.Password);
+        }
+
         [HttpPost("google")]
+        [RequestSizeLimit(8192)]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> LoginGoogle([FromBody] GoogleLoginModel model)
         {
@@ -577,11 +595,12 @@ namespace Churrasdora.Controllers
 
         // Sempre a mesma mensagem, exista ou não o e-mail — evita enumeração de usuários.
         [HttpPost("esqueci-senha")]
+        [RequestSizeLimit(8192)]
         public async Task<IActionResult> EsqueciSenha([FromBody] EsqueciSenhaModel model)
         {
             var mensagemGenerica = new { mensagem = "Se esse e-mail estiver cadastrado, enviamos um link de redefinição de senha." };
 
-            var ip = ObterIpCliente();
+            var ip = ObterRedeCliente();
             if (!_controleEnvios.TentarReservar($"esqueci_senha_ip_{ip}", TimeSpan.FromMinutes(10), 30)) return Ok(mensagemGenerica);
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null || !_controleEnvios.TentarReservar($"esqueci_senha_conta_{user.Id}", TimeSpan.FromMinutes(10)))
@@ -601,6 +620,7 @@ namespace Churrasdora.Controllers
         }
 
         [HttpPost("redefinir-senha")]
+        [RequestSizeLimit(8192)]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> RedefinirSenha([FromBody] RedefinirSenhaModel model)
         {
@@ -673,6 +693,7 @@ namespace Churrasdora.Controllers
                 new Claim(JwtRegisteredClaimNames.Email, email),
                 new Claim("nome", "Super Admin"),
                 new Claim(ClaimTypes.Role, "SuperAdmin"),
+                new Claim("sstamp", ProtecaoContaRegras.MarcaDaSenha(jwtKey!, _configuration["SuperAdmin:Password"]!)),
                 new Claim(JwtRegisteredClaimNames.Jti, jti)
             };
 
@@ -695,6 +716,7 @@ namespace Churrasdora.Controllers
 
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
+        [StringLength(256, ErrorMessage = "E-mail muito longo.")]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Informe a senha.")]
@@ -707,6 +729,7 @@ namespace Churrasdora.Controllers
     {
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
+        [StringLength(256, ErrorMessage = "E-mail muito longo.")]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Informe a senha.")]
@@ -748,6 +771,7 @@ namespace Churrasdora.Controllers
     {
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
+        [StringLength(256, ErrorMessage = "E-mail muito longo.")]
         public string Email { get; set; } = string.Empty;
     }
 
@@ -755,6 +779,7 @@ namespace Churrasdora.Controllers
     {
         [Required(ErrorMessage = "Informe o e-mail.")]
         [EmailAddress(ErrorMessage = "E-mail em formato inválido.")]
+        [StringLength(256, ErrorMessage = "E-mail muito longo.")]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Token ausente.")]

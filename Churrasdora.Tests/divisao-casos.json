@@ -1,0 +1,887 @@
+[
+ {
+  "nome": "todos iguais",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 0,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 1,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 90.25,
+    "credito": 0,
+    "devido": 90.25,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 90.25,
+    "credito": 0,
+    "devido": 90.25,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "quem não bebe não paga a cerveja",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 0,
+   "naoBebemAlcool": 2,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 1,
+    "naoBebeAlcool": true,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 100.25,
+    "credito": 0,
+    "devido": 100.25,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 60.25,
+    "credito": 0,
+    "devido": 60.25,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "vegetariano não paga a carne",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 0,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": true,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 96.67857142857143,
+    "credito": 0,
+    "devido": 96.67857142857143,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 45.25,
+    "credito": 0,
+    "devido": 45.25,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "criança fora da conta",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 2,
+   "criancas": 3,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 2,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 120.33333333333333,
+    "credito": 0,
+    "devido": 120.33333333333333,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": null,
+    "credito": 0,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "criança na conta",
+  "cobrarCriancas": true,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 2,
+   "criancas": 3,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 2,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 2,
+    "naoBebeAlcool": false,
+    "naoComeCarne": true,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 98.55555555555556,
+    "credito": 0,
+    "devido": 98.55555555555556,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 58.55555555555556,
+    "credito": 0,
+    "devido": 58.55555555555556,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 13.555555555555555,
+    "credito": 0,
+    "devido": 13.555555555555555,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "cortesia e ajuda",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 0,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 50,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 1,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": null,
+    "credito": 0,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 96,
+    "credito": 0,
+    "devido": 146,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 96,
+    "credito": 0,
+    "devido": 96,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "porções diferentes",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 0,
+   "naoBebemAlcool": 1,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 2,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 1,
+    "naoBebeAlcool": true,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 0,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": true,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 2,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 121.44480519480521,
+    "credito": 0,
+    "devido": 121.44480519480521,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 51.366883116883116,
+    "credito": 0,
+    "devido": 51.366883116883116,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 57.15909090909091,
+    "credito": 0,
+    "devido": 57.15909090909091,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 98.40584415584416,
+    "credito": 0,
+    "devido": 98.40584415584416,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "itens levados nos três jeitos",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 5,
+   "mulheres": 3,
+   "criancas": 0,
+   "naoBebemAlcool": 1,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": [
+     {
+      "chave": "4|Carvão",
+      "modo": 0,
+      "custo": 50
+     }
+    ]
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": [
+     {
+      "chave": "5|Refrigerante",
+      "modo": 1,
+      "custo": null
+     }
+    ]
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": [
+     {
+      "chave": "0|Picanha",
+      "modo": 2,
+      "custo": 300
+     }
+    ]
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": true,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 0,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 60.86543336235094,
+    "credito": 50,
+    "devido": 10.865433362350942,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 60.86543336235094,
+    "credito": 0,
+    "devido": 60.86543336235094,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 60.86543336235094,
+    "credito": 300,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 239.13456663764907
+   },
+   {
+    "valor": 29.807399825910153,
+    "credito": 0,
+    "devido": 29.807399825910153,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "levou mais do que devia",
+  "cobrarCriancas": false,
+  "convidados": {
+   "homens": 3,
+   "mulheres": 3,
+   "criancas": 0,
+   "naoBebemAlcool": 0,
+   "naoComemCarne": 0
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 1,
+    "nome": "Coxa",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 3,
+    "nome": "Pão de Alho",
+    "valorAproximado": 45,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 50,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Refrigerante",
+    "valorAproximado": 27,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": [
+     {
+      "chave": "0|Picanha",
+      "modo": 0,
+      "custo": 300
+     }
+    ]
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 120.33333333333333,
+    "credito": 300,
+    "devido": 0,
+    "aReceber": 179.66666666666669,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 120.33333333333333,
+    "credito": 0,
+    "devido": 120.33333333333333,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ }
+]

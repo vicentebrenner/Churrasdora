@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using System.Threading.Tasks;
 using Churrasdora.Business.Models;
@@ -27,7 +28,7 @@ namespace Churrasdora.Business.Services
             var log = new LogAuditoria
             {
                 AtorNome = atorNomeOverride ?? httpContext.User.FindFirst("nome")?.Value ?? "Super Admin",
-                AtorEmail = atorEmailOverride ?? httpContext.User.FindFirst(JwtRegisteredClaimNames.Email)?.Value ?? string.Empty,
+                AtorEmail = atorEmailOverride ?? httpContext.User.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty,
                 Ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
                 Dispositivo = ExtrairDispositivo(httpContext.Request.Headers.UserAgent.ToString()),
                 Categoria = categoria,

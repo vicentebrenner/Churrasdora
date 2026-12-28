@@ -138,13 +138,19 @@ builder.Services.AddAuthentication(options =>
     };
 
     // Token de usuário carrega o SecurityStamp (claim "sstamp"); trocar/redefinir a senha renova o stamp
-    // no banco e derruba todos os tokens emitidos antes. Sem a claim (Super Admin e tokens anteriores a
-    // essa checagem) o token segue valendo normalmente.
+    // no banco e derruba todos os tokens emitidos antes. O do Super Admin carrega a marca da senha dele. Sem a
+    // claim (tokens de usuário anteriores a essa checagem) o token segue valendo normalmente.
     options.Events = new JwtBearerEvents
     {
         OnTokenValidated = async context =>
         {
             var stampDoToken = context.Principal?.FindFirst("sstamp")?.Value;
+            if (context.Principal?.IsInRole("SuperAdmin") == true)
+            {
+                var configuracao = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+                if (stampDoToken != ProtecaoContaRegras.MarcaDaSenha(configuracao["Jwt:Key"]!, configuracao["SuperAdmin:Password"]!)) context.Fail("Sessão encerrada.");
+                return;
+            }
             if (stampDoToken == null) return;
 
             var userId = context.Principal!.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? context.Principal.FindFirst("sub")?.Value;
@@ -194,6 +200,7 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.Converters.Add(new DataUtcJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new TextoSemNuloJsonConverter());
     });
 
 // Limite global generoso cobre qualquer endpoint sem precisar configurar rota por rota; a
@@ -213,7 +220,7 @@ builder.Services.AddRateLimiter(options =>
     };
 
     static string ObterIpParticao(HttpContext contexto) =>
-        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+        IpDoCliente.Rede(contexto.Connection.RemoteIpAddress);
 
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
@@ -271,6 +278,14 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+
+    options.AddPolicy("csp", contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(ObterIpParticao(contexto), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
@@ -595,7 +610,7 @@ app.Use(async (context, next) =>
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    context.Response.Headers.Append("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()");
+    context.Response.Headers.Append("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=()");
     // same-origin-allow-popups (não same-origin): o login com Google abre popup e quebraria.
     context.Response.Headers.Append("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     // Manual (sem app.UseHsts()): o Render termina o TLS antes do container, então
@@ -728,6 +743,22 @@ app.MapGet("/.well-known/security.txt", () => Results.Text(
         "Preferred-Languages: pt, en",
         "Canonical: https://churrasdora.vicentebrenner.com/.well-known/security.txt") + "\n",
     "text/plain; charset=utf-8"));
+
+// O monitor checa este endereço: a página do app é um arquivo e abriria mesmo com o banco fora do ar.
+app.MapGet("/api/saude", async (HttpContext contexto, ApplicationDbContext db, ILogger<Program> logger) =>
+{
+    contexto.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        await db.Database.ExecuteSqlRawAsync("SELECT 1", contexto.RequestAborted);
+        return Results.Ok(new { banco = "ok" });
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Checagem de saúde: o banco não respondeu");
+        return Results.Json(new { banco = "fora do ar" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.MapControllers();
 

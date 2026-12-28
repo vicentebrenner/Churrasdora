@@ -384,8 +384,8 @@ namespace Churrasdora.Controllers
         {
             if (request.Ids == null || request.Ids.Count > 500)
                 return BadRequest(new { mensagem = "Informe até 500 itens para marcar de uma vez." });
-            var (existe, atualizados) = await _resultadoRepository.AtualizarItensCompradosAsync(
-                id, AcessoChurrascoService.DonoAutorizado(HttpContext)!, request.Comprado, request.Ids.Distinct().ToArray());
+            var (existe, atualizados) = await _acesso.ComTravaDeEdicaoAsync(id, () => _resultadoRepository.AtualizarItensCompradosAsync(
+                id, AcessoChurrascoService.DonoAutorizado(HttpContext)!, request.Comprado, request.Ids.Distinct().ToArray()));
             if (!existe) return NotFound(new { mensagem = "Churrasco não encontrado ou não pertence a você." });
             return Ok(new { atualizados, ignorados = request.Ids.Count - atualizados });
         }
@@ -418,7 +418,8 @@ namespace Churrasdora.Controllers
             {
                 var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
 
-                var atualizado = await _resultadoRepository.AtualizarItemCompradoAsync(itemId, userId, request.Comprado);
+                var atualizado = await _acesso.ComTravaDeEdicaoAsync(_acesso.Atual!.ResultadoId,
+                    () => _resultadoRepository.AtualizarItemCompradoAsync(itemId, userId, request.Comprado));
 
                 if (!atualizado)
                 {
@@ -440,9 +441,9 @@ namespace Churrasdora.Controllers
         {
             try
             {
-                if (request.NovoValor < 0)
+                if (!double.IsFinite(request.NovoValor) || request.NovoValor < 0 || request.NovoValor > ConvidadoNomeadoValidacao.LimiteValor)
                 {
-                    return BadRequest(new { mensagem = "O preço não pode ser negativo." });
+                    return BadRequest(new { mensagem = "Informe um preço entre R$ 0,00 e R$ 100.000,00." });
                 }
 
                 var userId = AcessoChurrascoService.DonoAutorizado(HttpContext);
@@ -558,6 +559,7 @@ namespace Churrasdora.Controllers
 
         private static ItemCompra CopiarAvulso(ItemCompra i) => new()
         {
+            Id = i.Id,
             Nome = i.Nome,
             Categoria = i.Categoria,
             Quantidade = i.Quantidade,

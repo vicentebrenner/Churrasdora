@@ -7,6 +7,10 @@ SITUACAO.md
 /Churrasdora/docs/
 /Churrasdora/.claude/
 
+# Saída dos testes do servidor
+/Churrasdora.Tests/bin/
+/Churrasdora.Tests/obj/
+
 # Pacotes do app e cache do Gradle
 *.aab
 *.apk

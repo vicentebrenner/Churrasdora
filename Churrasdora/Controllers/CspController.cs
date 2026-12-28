@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text;
 
 namespace Churrasdora.Controllers
@@ -19,6 +20,8 @@ namespace Churrasdora.Controllers
         // ASP.NET não tenta fazer o binding (e não responde 415), então lemos o corpo cru, limitado a 4 KB.
         [HttpPost]
         [AllowAnonymous]
+        [EnableRateLimiting("csp")]
+        [RequestSizeLimit(8192)]
         public async Task<IActionResult> Receber()
         {
             using var leitor = new StreamReader(Request.Body, Encoding.UTF8);

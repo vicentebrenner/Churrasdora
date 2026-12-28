@@ -13,6 +13,14 @@ jobs:
   build-e-testes:
     name: Compilar, testar e conferir os arquivos gerados
     runs-on: ubuntu-latest
+    services:
+      # Banco descartável só para os testes do servidor.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: Churrasdora
@@ -28,6 +36,11 @@ jobs:
           cache-dependency-path: Churrasdora/package-lock.json
       - name: Compilar o servidor
         run: dotnet build Churrasdora.csproj -c Release -p:UseAppHost=false
+      - name: Testes do servidor
+        run: dotnet test ../Churrasdora.Tests/Churrasdora.Tests.csproj --logger "console;verbosity=minimal"
+        env:
+          TESTES_BANCO: Host=localhost;Database=postgres;Username=postgres;Password=postgres
+          Logging__LogLevel__Default: None
       - name: Instalar dependências do front
         run: npm ci
       - name: Testes

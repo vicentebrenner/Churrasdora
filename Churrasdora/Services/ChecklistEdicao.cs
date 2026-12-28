@@ -9,6 +9,7 @@ using Churrasdora.Business.Models;
 namespace Churrasdora.Business.Services
 {
     public record ItemAnterior(
+        Guid Id,
         string Nome,
         CategoriaItem Categoria,
         string UnidadeMedida,
@@ -31,7 +32,7 @@ namespace Churrasdora.Business.Services
 
         public static List<ItemAnterior> Capturar(IEnumerable<ItemCompra> itens) =>
             itens.Select(i => new ItemAnterior(
-                i.Nome, i.Categoria, i.UnidadeMedida, i.Quantidade, i.ValorAproximado, i.Comprado,
+                i.Id, i.Nome, i.Categoria, i.UnidadeMedida, i.Quantidade, i.ValorAproximado, i.Comprado,
                 i.QuantidadeComprada, i.AjustadoPeloUsuario, i.QuantidadeAjustadaPeloUsuario, i.QuantidadeOriginal,
                 i.QuantidadeSobra, i.Faltou)).ToList();
 
@@ -79,6 +80,7 @@ namespace Churrasdora.Business.Services
                     || (item.UnidadeMedida ?? string.Empty).StartsWith(a.UnidadeMedida + " ", StringComparison.Ordinal));
                 if (mesmaUnidade != null)
                 {
+                    item.Id = mesmaUnidade.Id;
                     ReaplicarAjustes(mesmaUnidade, item);
                     item.QuantidadeSobra = mesmaUnidade.QuantidadeSobra.HasValue
                         ? Math.Min(mesmaUnidade.QuantidadeSobra.Value, item.Quantidade) : null;

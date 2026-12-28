@@ -30,14 +30,16 @@ namespace Churrasdora.Controllers
         private readonly IConvidadoNomeadoRepository _convidados;
         private readonly INotificacaoRepository _notificacoes;
         private readonly PushService _push;
+        private readonly AcessoChurrascoService _acesso;
         private readonly ILogger<PublicoConviteController> _logger;
 
-        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, PushService push, ILogger<PublicoConviteController> logger)
+        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, PushService push, AcessoChurrascoService acesso, ILogger<PublicoConviteController> logger)
         {
             _convites = convites;
             _convidados = convidados;
             _notificacoes = notificacoes;
             _push = push;
+            _acesso = acesso;
             _logger = logger;
         }
 
@@ -144,27 +146,24 @@ namespace Churrasdora.Controllers
                     ?? ConvidadoNomeadoValidacao.ValidarTipo(dados.Tipo);
                 if (erro != null) return BadRequest(new { mensagem = erro });
 
-                // Reenviar corrige a resposta que ainda está aguardando; só vale com o id que o próprio aparelho guardou.
-                ConvidadoPendente? existente = null;
-                if (dados.Id.HasValue)
-                {
-                    var anterior = await _convites.ObterAsync(dados.Id.Value, evento.ResultadoId);
-                    if (anterior != null && anterior.Status == StatusConvidadoPendente.Pendente) existente = anterior;
-                }
-
                 // Pergunta que o dono desligou: a resposta enviada é ignorada (a que já estava guardada continua).
                 var perguntaCarne = ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.PerguntaCarne);
                 var perguntaAlcool = ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.PerguntaAlcool);
 
-                if (existente != null)
+                // Reenviar corrige a resposta que ainda está aguardando; só vale com o id que o próprio aparelho guardou.
+                var corrigida = !dados.Id.HasValue ? null : await _acesso.ComTravaDeEdicaoAsync(evento.ResultadoId, async () =>
                 {
+                    var existente = await _convites.ObterAsync(dados.Id.Value, evento.ResultadoId);
+                    if (existente == null || existente.Status != StatusConvidadoPendente.Pendente) return null;
                     existente.Nome = nome;
                     existente.Tipo = dados.Tipo;
                     existente.NaoBebeAlcool = ConvidadoNomeadoDto.NaoBebe(dados.Tipo, perguntaAlcool ? dados.NaoBebeAlcool : existente.NaoBebeAlcool);
                     existente.NaoComeCarne = perguntaCarne ? dados.NaoComeCarne : existente.NaoComeCarne;
                     await _convites.SalvarAsync();
-                    return Ok(new { id = existente.Id, nome = existente.Nome, status = NomeDoStatus(existente.Status) });
-                }
+                    return existente;
+                });
+                if (corrigida != null)
+                    return Ok(new { id = corrigida.Id, nome = corrigida.Nome, status = NomeDoStatus(corrigida.Status) });
 
                 var novo = new ConvidadoPendente
                 {
@@ -256,33 +255,36 @@ namespace Churrasdora.Controllers
 
                 if (!ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.Leva)) return BadRequest(new { mensagem = OpcaoDesligada });
 
-                var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
-                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
-                    return NotFound(new { mensagem = "Resposta não encontrada." });
-
-                var itens = await _convites.ListarItensAsync(evento.ResultadoId);
-                var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
-                var detalhes = new List<string>();
-                var erro = ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chavesDosItens, out var leva)
-                    ?? LevaDetalhes.Validar(dados.LevaDetalhes, leva, out detalhes);
-                if (erro != null) return BadRequest(new { mensagem = erro });
-
-                if (resposta.Status == StatusConvidadoPendente.Pendente)
+                return await _acesso.ComTravaDeEdicaoAsync<IActionResult>(evento.ResultadoId, async () =>
                 {
-                    resposta.Leva = leva;
-                    resposta.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(resposta.LevaDetalhes, leva) : detalhes;
-                    await _convites.SalvarAsync();
-                }
-                else if (resposta.ConvidadoNomeadoId.HasValue)
-                {
-                    var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
-                    if (nomeado == null) return NotFound(new { mensagem = "Resposta não encontrada." });
-                    nomeado.Leva = leva;
-                    nomeado.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(nomeado.LevaDetalhes, leva) : detalhes;
-                    await _convidados.SalvarAsync();
-                }
+                    var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
+                    if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
+                        return NotFound(new { mensagem = "Resposta não encontrada." });
 
-                return Ok(new { levo = leva });
+                    var itens = await _convites.ListarItensAsync(evento.ResultadoId);
+                    var chavesDosItens = itens.Select(i => $"{i.Categoria}|{i.Nome}").ToHashSet();
+                    var detalhes = new List<string>();
+                    var erro = ConvidadoNomeadoValidacao.ValidarLeva(dados.Leva, chavesDosItens, out var leva)
+                        ?? LevaDetalhes.Validar(dados.LevaDetalhes, leva, out detalhes);
+                    if (erro != null) return BadRequest(new { mensagem = erro });
+
+                    if (resposta.Status == StatusConvidadoPendente.Pendente)
+                    {
+                        resposta.Leva = leva;
+                        resposta.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(resposta.LevaDetalhes, leva) : detalhes;
+                        await _convites.SalvarAsync();
+                    }
+                    else if (resposta.ConvidadoNomeadoId.HasValue)
+                    {
+                        var nomeado = await _convidados.ObterAsync(resposta.ConvidadoNomeadoId.Value, evento.ResultadoId);
+                        if (nomeado == null) return NotFound(new { mensagem = "Resposta não encontrada." });
+                        nomeado.Leva = leva;
+                        nomeado.LevaDetalhes = dados.LevaDetalhes == null ? LevaDetalhes.Manter(nomeado.LevaDetalhes, leva) : detalhes;
+                        await _convidados.SalvarAsync();
+                    }
+
+                    return Ok(new { levo = leva });
+                });
             }
             catch (Exception ex)
             {
@@ -409,26 +411,31 @@ namespace Churrasdora.Controllers
                 if (evento.DividirConta != true) return BadRequest(new { mensagem = "Este churrasco não divide a conta." });
                 if (!ConviteOpcoesRegras.Tem(evento.Opcoes, OpcoesConvite.Pagamento)) return BadRequest(new { mensagem = OpcaoDesligada });
 
-                var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
-                if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
-                    return NotFound(new { mensagem = "Resposta não encontrada." });
-
-                if (resposta.PagamentoStatus == StatusPagamentoConvidado.Informado || resposta.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
-                    return Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) });
-
-                double? valor = null;
-                if (dados.Valor.HasValue)
+                var (retorno, informada) = await _acesso.ComTravaDeEdicaoAsync<(IActionResult, ConvidadoPendente?)>(evento.ResultadoId, async () =>
                 {
-                    if (!double.IsFinite(dados.Valor.Value) || dados.Valor.Value < 0 || dados.Valor.Value > ConvidadoNomeadoValidacao.LimiteValor)
-                        return BadRequest(new { mensagem = "Valor inválido." });
-                    valor = Math.Round(dados.Valor.Value, 2);
-                }
+                    var resposta = await _convites.ObterAsync(id, evento.ResultadoId);
+                    if (resposta == null || resposta.Status == StatusConvidadoPendente.Recusado)
+                        return (NotFound(new { mensagem = "Resposta não encontrada." }), null);
 
-                resposta.PagamentoStatus = StatusPagamentoConvidado.Informado;
-                resposta.PagamentoValor = valor > 0 ? valor : null;
-                await _convites.SalvarAsync();
-                await AvisarPagamento(evento, resposta);
-                return Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) });
+                    if (resposta.PagamentoStatus == StatusPagamentoConvidado.Informado || resposta.PagamentoStatus == StatusPagamentoConvidado.Confirmado)
+                        return (Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) }), null);
+
+                    double? valor = null;
+                    if (dados.Valor.HasValue)
+                    {
+                        if (!double.IsFinite(dados.Valor.Value) || dados.Valor.Value < 0 || dados.Valor.Value > ConvidadoNomeadoValidacao.LimiteValor)
+                            return (BadRequest(new { mensagem = "Valor inválido." }), null);
+                        valor = Math.Round(dados.Valor.Value, 2);
+                    }
+
+                    resposta.PagamentoStatus = StatusPagamentoConvidado.Informado;
+                    resposta.PagamentoValor = valor > 0 ? valor : null;
+                    await _convites.SalvarAsync();
+                    return (Ok(new { status = NomeDoPagamento(resposta.PagamentoStatus) }), resposta);
+                });
+                // Fora da trava: o aviso ao celular pode demorar.
+                if (informada != null) await AvisarPagamento(evento, informada);
+                return retorno;
             }
             catch (Exception ex)
             {

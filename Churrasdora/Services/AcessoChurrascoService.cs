@@ -33,6 +33,16 @@ public sealed class AcessoChurrascoService(ApplicationDbContext db)
     public Task BloquearEdicaoAsync(Guid resultadoId) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({resultadoId.ToString()}, 136))");
 
+    // Editar apaga e recria o churrasco com tudo o que é dele: quem grava em paralelo espera a edição terminar.
+    public async Task<T> ComTravaDeEdicaoAsync<T>(Guid resultadoId, Func<Task<T>> gravar)
+    {
+        await using var transacao = await db.Database.BeginTransactionAsync();
+        await BloquearEdicaoAsync(resultadoId);
+        var resultado = await gravar();
+        await transacao.CommitAsync();
+        return resultado;
+    }
+
     public static string DonoAutorizado(HttpContext contexto) =>
         contexto.RequestServices.GetRequiredService<AcessoChurrascoService>().Atual?.DonoId
         ?? throw new InvalidOperationException("A ação exige autorização de acesso ao churrasco.");

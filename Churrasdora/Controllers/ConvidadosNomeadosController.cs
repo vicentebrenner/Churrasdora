@@ -21,11 +21,13 @@ namespace Churrasdora.Controllers
         private const string NaoEncontrado = "Churrasco não encontrado ou não pertence a você.";
 
         private readonly IConvidadoNomeadoRepository _repositorio;
+        private readonly AcessoChurrascoService _acesso;
         private readonly ILogger<ConvidadosNomeadosController> _logger;
 
-        public ConvidadosNomeadosController(IConvidadoNomeadoRepository repositorio, ILogger<ConvidadosNomeadosController> logger)
+        public ConvidadosNomeadosController(IConvidadoNomeadoRepository repositorio, AcessoChurrascoService acesso, ILogger<ConvidadosNomeadosController> logger)
         {
             _repositorio = repositorio;
+            _acesso = acesso;
             _logger = logger;
         }
 
@@ -177,22 +179,25 @@ namespace Churrasdora.Controllers
                 if (quemPede == null || await _repositorio.ObterChavesDosItensAsync(dados.De, quemPede) == null)
                     return NotFound(new { mensagem = NaoEncontrado });
 
-                if (await _repositorio.ContarAsync(churrascoId) > 0)
-                    return BadRequest(new { mensagem = "Este churrasco já tem convidados." });
-
-                var agora = DateTime.UtcNow;
-                var novos = (await _repositorio.ListarAsync(dados.De)).Select((c, i) => new ConvidadoNomeado
+                return await _acesso.ComTravaDeEdicaoAsync<IActionResult>(churrascoId, async () =>
                 {
-                    ResultadoId = churrascoId,
-                    Nome = c.Nome,
-                    Tipo = c.Tipo,
-                    Porcao = c.Porcao,
-                    NaoBebeAlcool = c.NaoBebeAlcool,
-                    NaoComeCarne = c.NaoComeCarne,
-                    DataCriacao = agora.AddMilliseconds(i)
-                }).ToList();
-                if (novos.Count > 0) await _repositorio.AdicionarAsync(novos);
-                return Ok(novos.Select(Dto));
+                    if (await _repositorio.ContarAsync(churrascoId) > 0)
+                        return BadRequest(new { mensagem = "Este churrasco já tem convidados." });
+
+                    var agora = DateTime.UtcNow;
+                    var novos = (await _repositorio.ListarAsync(dados.De)).Select((c, i) => new ConvidadoNomeado
+                    {
+                        ResultadoId = churrascoId,
+                        Nome = c.Nome,
+                        Tipo = c.Tipo,
+                        Porcao = c.Porcao,
+                        NaoBebeAlcool = c.NaoBebeAlcool,
+                        NaoComeCarne = c.NaoComeCarne,
+                        DataCriacao = agora.AddMilliseconds(i)
+                    }).ToList();
+                    if (novos.Count > 0) await _repositorio.AdicionarAsync(novos);
+                    return Ok(novos.Select(Dto));
+                });
             }
             catch (Exception ex)
             {

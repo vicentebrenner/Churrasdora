@@ -139,7 +139,8 @@ namespace Churrasdora.Business.Repositorio
             try
             {
                 var chave = nova.ResultadoId.ToString();
-                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))");
+                // Mesma trava da edição (AcessoChurrascoService.BloquearEdicaoAsync).
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 136))");
                 if (await ContarAsync(nova.ResultadoId) >= limiteTotal
                     || await ContarPendentesAsync(nova.ResultadoId) >= limitePendentes)
                 {

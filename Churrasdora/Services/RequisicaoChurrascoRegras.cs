@@ -18,10 +18,11 @@ public static class RequisicaoChurrascoRegras
 
     private const int LimiteNomeEvento = 100;
     private const string NomeEventoInvalidoMensagem = "O nome do evento pode ter no máximo 100 caracteres.";
+    private const string NomeEventoVazioMensagem = "Informe o nome do churrasco.";
     private const string DataInvalidaMensagem = "Informe a data do evento no formato AAAA-MM-DD.";
     private const string HorarioInvalidoMensagem = "Informe o horário do evento no formato HH:mm.";
 
-    private static bool NomeEventoValido(string? nome) => nome != null && nome.Length <= LimiteNomeEvento;
+    private static bool NomeEventoValido(string nome) => nome.Length <= LimiteNomeEvento;
     private static bool DataEventoValida(string? data) => string.IsNullOrEmpty(data) || DateOnly.TryParseExact(data, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
     private static bool HorarioEventoValido(string? horario) => string.IsNullOrEmpty(horario) || TimeOnly.TryParseExact(horario, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
 
@@ -79,6 +80,7 @@ public static class RequisicaoChurrascoRegras
         if (!double.IsFinite(configuracao.MargemExtra) || configuracao.MargemExtra < 0 || configuracao.MargemExtra > 100)
             return "A margem de sobra deve ficar entre 0 e 100%.";
         if (!DuracaoValida(request.DuracaoHoras)) return DuracaoInvalidaMensagem;
+        if (string.IsNullOrWhiteSpace(request.NomeEvento)) return NomeEventoVazioMensagem;
         if (!NomeEventoValido(request.NomeEvento)) return NomeEventoInvalidoMensagem;
         if (!DataEventoValida(request.DataEvento)) return DataInvalidaMensagem;
         if (!HorarioEventoValido(request.HorarioEvento)) return HorarioInvalidoMensagem;

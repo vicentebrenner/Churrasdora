@@ -580,6 +580,26 @@ namespace Churrasdora.Migrations
                     b.ToTable("LogsAuditoria");
                 });
 
+            modelBuilder.Entity("Churrasdora.Business.Models.DispositivoPush", b =>
+                {
+                    b.Property<string>("Token")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Token");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("DispositivosPush");
+                });
+
             modelBuilder.Entity("Churrasdora.Business.Models.Notificacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1118,6 +1138,15 @@ namespace Churrasdora.Migrations
                         .IsRequired();
 
                     b.Navigation("Resultado");
+                });
+
+            modelBuilder.Entity("Churrasdora.Business.Models.DispositivoPush", b =>
+                {
+                    b.HasOne("Churrasdora.Business.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Churrasdora.Business.Models.Notificacao", b =>

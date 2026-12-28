@@ -41,6 +41,34 @@
         });
     }
 
+    // Push pelo Firebase: só no Android, e só nas versões do app que já trazem o plugin.
+    var push = Plugins.PushNotifications;
+    if (push && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('PushNotifications')) {
+        var avisarApp = function (nome, detalhe) { window.dispatchEvent(new CustomEvent(nome, { detail: detalhe })); };
+        push.addListener('pushNotificationActionPerformed', function (acao) { avisarApp('churras-aviso-aberto', acao.notification?.data); });
+        push.addListener('pushNotificationReceived', function () { avisarApp('churras-aviso-recebido'); });
+        window.AvisosNativos = {
+            disponivel: true,
+            // Devolve o token do aparelho, ou null sem permissão ou sem resposta do Firebase.
+            ativar: async function (pedir) {
+                var ouvintes = [];
+                try {
+                    var permissao = await (pedir ? push.requestPermissions() : push.checkPermissions());
+                    if (permissao.receive !== 'granted') return null;
+                    await push.createChannel({ id: 'convidados', name: 'Convidados', description: 'Respostas e pagamentos dos convidados', importance: 4 });
+                    var resolver;
+                    var token = new Promise(function (r) { resolver = r; });
+                    ouvintes.push(await push.addListener('registration', function (t) { resolver(t.value); }));
+                    ouvintes.push(await push.addListener('registrationError', function () { resolver(null); }));
+                    setTimeout(function () { resolver(null); }, 20000);
+                    await push.register();
+                    return await token;
+                } catch (e) { return null; }
+                finally { ouvintes.forEach(function (o) { o.remove(); }); }
+            }
+        };
+    }
+
     // Botão físico "voltar" do Android: só sai do app (exitApp) na tela raiz.
     if (Plugins.App) {
         Plugins.App.addListener('backButton', function () {

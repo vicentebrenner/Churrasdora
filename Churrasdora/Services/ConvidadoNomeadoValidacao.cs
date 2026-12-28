@@ -34,6 +34,11 @@ namespace Churrasdora.Business.Services
         public bool NaoComeCarne { get; set; }
     }
 
+    public class DadosCopiarConvidados
+    {
+        public Guid De { get; set; }
+    }
+
     public static class ConvidadoNomeadoValidacao
     {
         public const int LimiteNome = 60;

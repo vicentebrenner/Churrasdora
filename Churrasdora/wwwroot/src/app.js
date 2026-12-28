@@ -100,71 +100,6 @@ let currentAuthMode = 'login';
 
 const ACCORDION_SECOES = ['bovino', 'suino', 'frango', 'cordeiro', 'petisco', 'molho', 'tempero', 'bebida', 'outros', 'generico'];
 
-let lembretesLigados = false;
-try { lembretesLigados = localStorage.getItem('churras_lembretes') === '1'; } catch (e) {}
-let filaLembretes = Promise.resolve();
-
-function lembretesNativosDisponiveis() {
-    return document.documentElement.classList.contains('is-native-app') && window.LembretesNativos?.disponivel === true;
-}
-
-function configurarLembretesDoPerfil() {
-    document.getElementById('profile-lembretes').hidden = !lembretesNativosDisponiveis();
-    document.getElementById('profile-lembretes-checkbox').checked = lembretesLigados;
-}
-
-function guardarEscolhaLembretes(ligados) {
-    lembretesLigados = ligados;
-    try { localStorage.setItem('churras_lembretes', ligados ? '1' : '0'); } catch (e) {}
-    configurarLembretesDoPerfil();
-}
-
-function atualizarLembretesNativos() {
-    if (!lembretesNativosDisponiveis()) return Promise.resolve(true);
-    filaLembretes = filaLembretes.catch(() => false).then(async () => {
-        const nativo = window.LembretesNativos;
-        if (!await nativo.cancelar()) return false;
-        if (!lembretesLigados || !currentToken) return true;
-        const token = currentToken;
-        if (!await nativo.permitido()) {
-            guardarEscolhaLembretes(false);
-            return false;
-        }
-        if (token !== currentToken || !lembretesLigados) return true;
-        return await nativo.agendar(churrascosCarregados.flatMap(c => lembretesDoChurrasco(c)));
-    }).catch(() => false);
-    return filaLembretes;
-}
-
-async function alternarLembretesDoChurrasco(caixa) {
-    if (!lembretesNativosDisponiveis()) return;
-    const ligar = caixa.checked;
-    caixa.disabled = true;
-    try {
-        if (ligar && !await window.LembretesNativos.pedirPermissao()) {
-            guardarEscolhaLembretes(false);
-            showToast('Permita as notificações nas configurações do celular para receber os lembretes.', 'error');
-            await atualizarLembretesNativos();
-            return;
-        }
-        guardarEscolhaLembretes(ligar);
-        if (!await atualizarLembretesNativos()) {
-            guardarEscolhaLembretes(false);
-            showToast('Não foi possível atualizar os lembretes no celular. Tente novamente.', 'error');
-        }
-    } catch (e) {
-        guardarEscolhaLembretes(false);
-        showToast('Não foi possível ativar os lembretes no celular.', 'error');
-    } finally {
-        caixa.disabled = false;
-    }
-}
-
-window.addEventListener('churras-app-ativo', () => {
-    if (currentToken) carregarHistorico();
-    else atualizarLembretesNativos();
-});
-
 const FECHAR_MODAL_POR_ID = {
     'colaboracao-modal': fecharColaboracao,
     'colaboracao-confirmar-modal': fecharConfirmacaoColaboracao,
@@ -196,6 +131,7 @@ const FECHAR_MODAL_POR_ID = {
     'pix-padrao-modal': () => responderPixPadrao(false),
     'pix-remover-modal': () => responderRemoverPix(false),
     'convite-confirmar-modal': () => responderConfirmarConvite(false),
+    'repetir-modal': () => fecharRepetirChurrasco(),
     'convite-personalizar-modal': () => fecharPersonalizarConvite(),
     'pix-qr-modal': () => fecharQrPix(),
     'convidados-baixar-modal': () => responderBaixarCalculo(false),
@@ -215,6 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     OfflineChecklist.configurarWorker();
     configurarAcordeoesAcessiveis();
     configurarLembretesDoPerfil();
+    configurarAvisosDeConvidadosDoPerfil();
     configurarNotificacoes();
     renderizarOpcoes('grid-bovino', EnumBovino, 'bovino', OrdemExibicaoBovino);
     renderizarOpcoes('grid-suino', EnumSuino, 'suino', OrdemExibicaoSuino);
@@ -691,155 +628,6 @@ document.addEventListener('focusout', e => {
     document.body.classList.remove('teclado-aberto');
 });
 
-const LIMITE_HISTORICO_SEM_FILTRO = 6;
-const CHAVE_QUANDO_HISTORICO = 'churras_historico_quando';
-
-function lerQuandoGuardadoDoHistorico() {
-    try {
-        return quandoValidoDoHistorico(localStorage.getItem(CHAVE_QUANDO_HISTORICO));
-    } catch (e) {
-        return 'todos';
-    }
-}
-
-function guardarQuandoDoHistorico() {
-    try {
-        if (historicoQuando === 'todos') localStorage.removeItem(CHAVE_QUANDO_HISTORICO);
-        else localStorage.setItem(CHAVE_QUANDO_HISTORICO, historicoQuando);
-    } catch (e) {
-        // sem armazenamento (janela privada): o atalho vale só até recarregar
-    }
-}
-
-let historicoBusca = '';
-let historicoQuando = lerQuandoGuardadoDoHistorico();
-document.querySelector(`input[name="historico-quando"][value="${historicoQuando}"]`).checked = true;
-
-function htmlCartaoHistorico(churras) {
-    const diaEvento = formatarDataEvento(churras.dataEvento);
-    const dataEvento = diaEvento ? diaEvento.toLocaleDateString('pt-BR') : 'Data a definir';
-    return `
-        <div class="history-item" data-churrasco-id="${churras.id}">
-            <div class="history-left">
-                <div class="history-icon-badge">
-                    <span class="material-symbols-outlined" aria-hidden="true">restaurant</span>
-                </div>
-                <div class="history-info">
-                    <h4>${escapeHtml(churras.nomeEvento)}</h4>
-                    <div class="history-meta">
-                        <span class="meta-item">
-                            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span> ${dataEvento}
-                        </span>
-                        <span class="meta-item">
-                            <span class="material-symbols-outlined" aria-hidden="true">kebab_dining</span> ${textoKg(churras.totalCarneKg)}
-                        </span>
-                        <span class="meta-item cost">
-                            <span class="material-symbols-outlined" aria-hidden="true">payments</span> R$\u00A0${formatarMoeda(churras.valorTotal)}
-                        </span>
-                    </div>
-                </div>
-            </div>
-            <div class="history-actions">
-                <div class="history-botoes">
-                    <button type="button" class="icon-btn view-btn" onclick="abrirDoHistorico(abrirDetalhes, '${churras.id}')" title="Detalhes" aria-label="Detalhes de ${escapeHtml(churras.nomeEvento)}">
-                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span><span class="history-btn-texto">Detalhes</span>
-                    </button>
-                    <button type="button" class="icon-btn checklist-btn" onclick="abrirDoHistorico(abrirChecklist, '${churras.id}')" title="Lista de compras" aria-label="Lista de compras de ${escapeHtml(churras.nomeEvento)}">
-                        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span class="history-btn-texto">Lista de compras</span>
-                    </button>
-                    <button type="button" class="icon-btn convidados-btn" onclick="abrirDoHistorico(abrirConvidados, '${churras.id}')" title="Convidados" aria-label="Convidados de ${escapeHtml(churras.nomeEvento)}">
-                        <span class="material-symbols-outlined" aria-hidden="true">groups</span><span class="history-btn-texto">Convidados</span>
-                    </button>
-                    <button type="button" class="icon-btn mais-btn" onclick="alternarMenuHistorico('${churras.id}')" aria-expanded="false" aria-controls="history-menu-${churras.id}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(churras.nomeEvento)}">
-                        <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span><span class="history-btn-texto">Mais</span>
-                    </button>
-                </div>
-                <div class="history-menu" id="history-menu-${churras.id}" hidden>
-                    <button type="button" class="history-menu-item" onclick="abrirColaboracao('${escapeAttr(churras.id)}')">
-                        <span class="material-symbols-outlined" aria-hidden="true">person_add</span>Convidar ajudantes
-                    </button>
-                    <button type="button" class="history-menu-item divisao-btn" onclick="abrirDoHistorico(abrirDivisao, '${churras.id}')">
-                        <span class="material-symbols-outlined" aria-hidden="true">payments</span>Divisão
-                    </button>
-                    <button type="button" class="history-menu-item edit-btn" onclick="fecharMenusHistorico(); editarChurrasco('${churras.id}')">
-                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar
-                    </button>
-                    <button type="button" class="history-menu-item delete-btn danger" onclick="fecharMenusHistorico(); abrirConfirmacao('${churras.id}', '${escapeAttr(churras.nomeEvento)}')">
-                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>Apagar
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-function hojeEmIso() {
-    const d = new Date();
-    const dois = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
-}
-
-function renderizarHistorico() {
-    const listEl = document.getElementById('historico-list');
-    const total = churrascosCarregados.length;
-    const comFiltro = total > LIMITE_HISTORICO_SEM_FILTRO;
-    document.getElementById('historico-filtro').hidden = !comFiltro;
-    fecharMenusHistorico();
-
-    if (total === 0) {
-        listEl.innerHTML = '<div class="empty-state">Nenhum evento encontrado.<br>Crie sua primeira lista no menu!</div>';
-        return;
-    }
-
-    const hoje = hojeEmIso();
-    const ordenados = ordenarChurrascos(churrascosCarregados, hoje);
-    const visiveis = comFiltro ? filtrarChurrascos(ordenados, historicoBusca, historicoQuando, hoje) : ordenados;
-    document.getElementById('historico-contador').textContent = comFiltro && visiveis.length !== total ? textoContadorHistorico(visiveis.length, total) : '';
-    document.getElementById('historico-limpar-busca').hidden = !historicoBusca;
-
-    if (visiveis.length === 0) {
-        const vazio = document.createElement('div');
-        vazio.className = 'empty-state';
-        const mensagem = document.createElement('p');
-        mensagem.textContent = textoNenhumChurrasco(historicoBusca, historicoQuando);
-        const limpar = document.createElement('button');
-        limpar.type = 'button';
-        limpar.className = 'btn text-btn';
-        limpar.textContent = 'Limpar filtro';
-        limpar.addEventListener('click', limparFiltroHistorico);
-        vazio.append(mensagem, limpar);
-        listEl.replaceChildren(vazio);
-        return;
-    }
-    listEl.innerHTML = visiveis.map(htmlCartaoHistorico).join('');
-}
-
-function aplicarFiltroHistorico() {
-    historicoBusca = document.getElementById('historico-busca').value;
-    historicoQuando = document.querySelector('input[name="historico-quando"]:checked').value;
-    guardarQuandoDoHistorico();
-    renderizarHistorico();
-}
-
-function reiniciarFiltroHistorico() {
-    historicoBusca = '';
-    historicoQuando = 'todos';
-    document.getElementById('historico-busca').value = '';
-    document.querySelector('input[name="historico-quando"][value="todos"]').checked = true;
-    guardarQuandoDoHistorico();
-}
-
-function limparBuscaHistorico() {
-    document.getElementById('historico-busca').value = '';
-    aplicarFiltroHistorico();
-    document.getElementById('historico-busca').focus();
-}
-
-function limparFiltroHistorico() {
-    document.querySelector('input[name="historico-quando"][value="todos"]').checked = true;
-    limparBuscaHistorico();
-}
-
 async function carregarHistorico() {
     if (modoVisitante || !currentToken) return false;
     const token = currentToken;
@@ -1313,41 +1101,6 @@ function atualizarVaziosColaboracao() {
     if (!pendentes.querySelector('.colaboracao-linha')) pendentes.innerHTML = htmlVazioColaboracao('link', 'Nenhum link pendente.');
 }
 
-function abrirDoHistorico(abrir, id) {
-    if (checklistSemConexao() && abrir !== abrirChecklist) { showToast(AVISO_EDICAO_OFFLINE); return; }
-    fecharMenusHistorico();
-    const churras = churrascosCarregados.find(c => c.id === id);
-    if (churras) abrir(churras);
-}
-
-function definirMenuHistorico(menu, aberto) {
-    menu.hidden = !aberto;
-    menu.parentElement.querySelector('.mais-btn').setAttribute('aria-expanded', String(aberto));
-}
-
-function fecharMenusHistorico() {
-    document.querySelectorAll('.history-menu:not([hidden])').forEach(menu => definirMenuHistorico(menu, false));
-}
-
-function alternarMenuHistorico(id) {
-    const menu = document.getElementById(`history-menu-${id}`);
-    if (!menu) return;
-    const abrir = menu.hidden;
-    fecharMenusHistorico();
-    if (abrir) definirMenuHistorico(menu, true);
-}
-
-document.addEventListener('click', (event) => {
-    if (!event.target.closest('.history-menu, .mais-btn')) fecharMenusHistorico();
-});
-
-document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    const aberto = document.querySelector('.history-menu:not([hidden])');
-    if (!aberto) return;
-    fecharMenusHistorico();
-    aberto.parentElement.querySelector('.mais-btn').focus();
-});
 
 function animarNumero(elemento, valorFinal, formatarFn, duracaoMs = 800) {
     if (!elemento) return;
@@ -1692,6 +1445,7 @@ async function criarChurrasco(e) {
 
         if (res.ok) {
             const churras = await res.json();
+            if (!isEditing) medirFimDoCalculo();
             if (modoVisitante) {
                 corpoVisitante = payload;
                 previaVisitante = churras;
@@ -5727,8 +5481,9 @@ async function checkAuth() {
         atualizarLembretesNativos();
         restaurarRascunhoAuth();
         const pedido = location.hash;
-        if (pedido === '#calcular' && !conviteColaboracaoGuardado()) {
-            veioDaPaginaInicial = true;
+        if ((pedido === '#calcular' || pedido === '#convite') && !conviteColaboracaoGuardado()) {
+            veioDaPaginaInicial = pedido === '#calcular';
+            origemVisitante = veioDaPaginaInicial ? 'inicio' : 'convite';
             entrarComoVisitante();
             return;
         }
@@ -5791,6 +5546,8 @@ async function checkAuth() {
     sincronizarChecklist();
     atualizarTextoFeedbackPerfil();
     await aceitarColaboracaoGuardada();
+    renovarAvisosDeConvidados();
+    await abrirAvisoPendente();
 }
 
 function definirHintCadastro(visivel) {
@@ -5993,6 +5750,7 @@ async function handleGoogleCredentialResponse(response) {
         const data = await res.json().catch(() => ({}));
 
         if (res.ok) {
+            if (data.contaNova) medir('conta_criada', { metodo: 'google' });
             await processarLoginBemSucedido(data, data.email || '');
         } else {
             showToast(data.mensagem || 'Não foi possível entrar com o Google.', 'error');
@@ -6180,6 +5938,7 @@ async function handleAuthSubmit(event) {
             if (currentAuthMode === 'login') {
                 await processarLoginBemSucedido(data, email);
             } else {
+                medir('conta_criada', { metodo: 'email' });
                 showToast('Cadastro realizado com sucesso! Faça login com a conta criada.', 'success');
                 switchAuthTab('login');
                 document.getElementById('auth-password').value = '';
@@ -6237,6 +5996,7 @@ function logout(mensagem = 'Sessão encerrada com sucesso.', expirada = false) {
     clearTimeout(timerSincronizarChecklist);
     historicoDesatualizado = false;
     clearTimeout(timerRecarregarHistorico);
+    removerAvisosDoServidor();
     currentToken = null;
     definirConexaoChecklist(false);
     definirModoVisitante(false);
@@ -6923,306 +6683,6 @@ function togglePasswordVisibility() {
     }
 }
 
-const DESTINOS_NOTIFICACAO = {
-    home: { secao: 'home-section', acao: 'Ver Início', dica: 'Ir para o Início' },
-    calculadora: { secao: 'calculator-section', acao: 'Criar churrasco', dica: 'Ir para Novo churrasco' },
-    historico: { secao: 'history-section', acao: 'Ver histórico', dica: 'Ir para o Histórico' },
-    perfil: { secao: 'profile-section', acao: 'Ver perfil', dica: 'Ir para o Perfil' },
-    combos: { secao: 'combos-section', acao: 'Ver Meus combos', dica: 'Ir para Meus combos' }
-};
-const TAMANHO_MINIMO_TITULO_NOTIF = 11;
-
-const ICONE_NOTIFICACAO = { churrasco: 'check_circle', lembrete: 'event', novidade: 'celebration' };
-const INTERVALO_NOTIFICACOES_MS = 5 * 60 * 1000;
-
-let notificacoes = [];
-let notificacoesCarregadasEm = 0;
-let versaoNotificacoes = 0;
-let timerNotificacoes = null;
-
-function notificacoesDisponiveis() {
-    return !modoVisitante && !!currentToken && localStorage.getItem('isSuperAdmin') !== 'true';
-}
-
-function tempoRelativo(iso) {
-    const data = new Date(iso);
-    if (isNaN(data.getTime())) return '';
-    const minutos = Math.floor((Date.now() - data.getTime()) / 60000);
-    if (minutos < 1) return 'agora';
-    if (minutos < 60) return `há ${minutos} min`;
-    const horas = Math.floor(minutos / 60);
-    if (horas < 24) return `há ${horas} h`;
-    const dias = Math.floor(horas / 24);
-    if (dias < 7) return `há ${dias} d`;
-    return data.toLocaleDateString('pt-BR');
-}
-
-const TITULO_NOTIFICACAO_PAGAMENTO = 'Pagamento informado';
-
-function acaoDaNotificacao(n) {
-    if (!n.destino) return null;
-    if (n.destino.startsWith('churrasco:')) return { texto: 'Ver churrasco', dica: 'Abrir os detalhes do churrasco' };
-    if (n.destino.startsWith('convidados:') && n.titulo === TITULO_NOTIFICACAO_PAGAMENTO) return { texto: 'Ver pagamentos', dica: 'Abrir a divisão do churrasco' };
-    if (n.destino.startsWith('convidados:')) return { texto: 'Ver respostas', dica: 'Abrir a lista de convidados do churrasco' };
-    const destino = DESTINOS_NOTIFICACAO[n.destino];
-    return destino ? { texto: destino.acao, dica: destino.dica } : null;
-}
-
-// O título nunca quebra: encolhe a fonte até caber (até um mínimo) e só então corta com reticências.
-function ajustarTitulosNotificacoes() {
-    document.querySelectorAll('#sino-lista .sino-titulo-texto').forEach(el => {
-        el.style.fontSize = '';
-        el.removeAttribute('title');
-        let tamanho = parseFloat(getComputedStyle(el).fontSize);
-        while (el.scrollWidth > el.clientWidth && tamanho > TAMANHO_MINIMO_TITULO_NOTIF) {
-            tamanho -= 0.5;
-            el.style.fontSize = `${tamanho}px`;
-        }
-        if (el.scrollWidth > el.clientWidth) el.title = el.textContent;
-    });
-}
-
-async function carregarNotificacoes() {
-    if (telaAtiva() === 'checklist-section' || checklistSemConexao()) return;
-    if (!notificacoesDisponiveis()) return;
-    // Uma remoção/leitura feita enquanto a resposta viaja deixaria essa resposta desatualizada.
-    const versao = versaoNotificacoes;
-    try {
-        const res = await fetch(`${API_URL}/notificacoes`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (versao !== versaoNotificacoes) return;
-        notificacoes =Array.isArray(data.itens) ? data.itens : [];
-        notificacoesCarregadasEm = Date.now();
-    } catch (err) {
-        return;
-    }
-    atualizarBadgeNotificacoes();
-    if (painelNotificacoesAberto()) renderizarPainelNotificacoes();
-}
-
-function atualizarBadgeNotificacoes() {
-    const badge = document.getElementById('sino-badge');
-    if (!badge) return;
-    const naoLidas = notificacoes.filter(n => !n.lida).length;
-    badge.hidden = naoLidas === 0;
-    badge.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
-    document.getElementById('sino-bell')?.setAttribute('aria-label', naoLidas ? `Notificações (${naoLidas} não lidas)` : 'Notificações');
-}
-
-function painelNotificacoesAberto() {
-    return document.getElementById('sino-panel')?.classList.contains('aberto') === true;
-}
-
-function renderizarPainelNotificacoes() {
-    const lista = document.getElementById('sino-lista');
-    if (!lista) return;
-    const naoLidas = notificacoes.filter(n => !n.lida).length;
-    document.getElementById('sino-marcar-lidas').hidden = naoLidas === 0;
-    document.getElementById('sino-footer').hidden = notificacoes.length === 0;
-
-    if (notificacoes.length === 0) {
-        lista.innerHTML = `
-            <div class="sino-vazio">
-                <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-                <strong>Nenhuma notificação por aqui</strong>
-                Avisos dos seus churrascos e novidades do Churrasdora aparecem aqui.
-            </div>`;
-        return;
-    }
-
-    lista.innerHTML = notificacoes.map(n => {
-        const tipo = ICONE_NOTIFICACAO[n.tipo] ? n.tipo : 'churrasco';
-        const acao = acaoDaNotificacao(n);
-        return `
-            <div class="sino-item sino-tipo-${tipo}${n.lida ? '' : ' nao-lida'}" role="button" tabindex="0" data-sino-id="${escapeHtml(n.id)}"${acao ? ` title="${escapeHtml(acao.dica)}"` : ''}>
-                <span class="sino-icone"><span class="material-symbols-outlined" aria-hidden="true">${ICONE_NOTIFICACAO[tipo]}</span></span>
-                <div class="sino-corpo">
-                    ${tipo === 'novidade' ? '<span class="sino-etiqueta">Novidade</span>' : ''}
-                    <div class="sino-titulo">${n.lida ? '' : '<span class="sino-ponto"></span>'}<span class="sino-titulo-texto">${escapeHtml(n.titulo)}</span></div>
-                    <div class="sino-texto">${escapeHtml(n.texto)}</div>
-                    <div class="sino-rodape-item"><span>${tempoRelativo(n.data)}</span>${acao ? `<span class="sino-acao">${escapeHtml(acao.texto)}<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>` : ''}</div>
-                </div>
-                <button type="button" class="sino-remover" data-sino-remover="${escapeHtml(n.id)}" aria-label="Remover notificação" title="Remover">
-                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                </button>
-            </div>`;
-    }).join('');
-    ajustarTitulosNotificacoes();
-}
-
-function abrirPainelNotificacoes() {
-    const painel = document.getElementById('sino-panel');
-    if (!painel) return;
-    renderizarPainelNotificacoes();
-    painel.classList.add('aberto');
-    const sino = document.getElementById('sino-bell');
-    sino?.classList.add('aberto');
-    sino?.setAttribute('aria-expanded', 'true');
-    carregarNotificacoes();
-}
-
-function fecharPainelNotificacoes() {
-    document.getElementById('sino-panel')?.classList.remove('aberto');
-    const sino = document.getElementById('sino-bell');
-    sino?.classList.remove('aberto');
-    sino?.setAttribute('aria-expanded', 'false');
-}
-
-function alternarPainelNotificacoes(event) {
-    event?.stopPropagation();
-    if (painelNotificacoesAberto()) fecharPainelNotificacoes();
-    else abrirPainelNotificacoes();
-}
-
-async function chamarApiNotificacoes(caminho, metodo) {
-    try {
-        const res = await fetch(`${API_URL}/notificacoes${caminho}`, { method: metodo, headers: { 'Authorization': `Bearer ${currentToken}` } });
-        return res.ok;
-    } catch (err) {
-        return false;
-    }
-}
-
-async function abrirNotificacao(id) {
-    const n = notificacoes.find(item => item.id === id);
-    if (!n) return;
-    if (!n.destino) {
-        if (!n.lida) {
-            n.lida = true;
-            versaoNotificacoes++;
-            atualizarBadgeNotificacoes();
-            chamarApiNotificacoes(`/${encodeURIComponent(id)}/lida`, 'POST');
-        }
-        renderizarPainelNotificacoes();
-        return;
-    }
-    // Quem clicou para ir até a tela já viu o aviso: ele sai do painel.
-    removerNotificacao(id);
-    fecharPainelNotificacoes();
-
-    if (n.destino.startsWith('churrasco:')) {
-        await abrirChurrascoPorId(n.destino.slice('churrasco:'.length));
-    } else if (n.destino.startsWith('convidados:')) {
-        const idChurrasco = n.destino.slice('convidados:'.length);
-        if (n.titulo === TITULO_NOTIFICACAO_PAGAMENTO) await abrirDivisaoPorId(idChurrasco);
-        else await abrirConvidadosPorId(idChurrasco);
-    } else if (DESTINOS_NOTIFICACAO[n.destino]) {
-        navigate(DESTINOS_NOTIFICACAO[n.destino].secao);
-    }
-}
-
-async function carregarChurrascoPorId(id) {
-    let churras = churrascosCarregados.find(c => c.id === id);
-    if (!churras) {
-        try {
-            const res = await fetch(`${API_URL}/churrasco/${encodeURIComponent(id)}`, { headers: { 'Authorization': `Bearer ${currentToken}` } });
-            if (res.ok) churras = await res.json();
-        } catch (err) {
-            churras = null;
-        }
-    }
-    if (!churras) showToast('Esse churrasco não existe mais.', 'error');
-    return churras || null;
-}
-
-async function abrirChurrascoPorId(id) {
-    const churras = await carregarChurrascoPorId(id);
-    if (churras) abrirDetalhes(churras);
-}
-
-async function abrirConvidadosPorId(id) {
-    const churras = await carregarChurrascoPorId(id);
-    if (churras) abrirConvidados(churras, 'history-section');
-}
-
-async function abrirDivisaoPorId(id) {
-    const churras = await carregarChurrascoPorId(id);
-    if (churras) abrirDivisao(churras, 'history-section');
-}
-
-async function removerNotificacao(id) {
-    notificacoes = notificacoes.filter(n => n.id !== id);
-    versaoNotificacoes++;
-    atualizarBadgeNotificacoes();
-    renderizarPainelNotificacoes();
-    if (!await chamarApiNotificacoes(`/${encodeURIComponent(id)}`, 'DELETE')) carregarNotificacoes();
-}
-
-async function marcarTodasNotificacoesLidas() {
-    notificacoes.forEach(n => { n.lida = true; });
-    versaoNotificacoes++;
-    atualizarBadgeNotificacoes();
-    renderizarPainelNotificacoes();
-    if (!await chamarApiNotificacoes('/lidas', 'POST')) carregarNotificacoes();
-}
-
-async function limparNotificacoes() {
-    notificacoes = [];
-    versaoNotificacoes++;
-    atualizarBadgeNotificacoes();
-    renderizarPainelNotificacoes();
-    if (!await chamarApiNotificacoes('', 'DELETE')) carregarNotificacoes();
-}
-
-function configurarNotificacoes() {
-    const lista = document.getElementById('sino-lista');
-    if (lista) {
-        lista.addEventListener('click', (event) => {
-            const remover = event.target.closest('[data-sino-remover]');
-            if (remover) {
-                event.stopPropagation();
-                removerNotificacao(remover.dataset.sinoRemover);
-                return;
-            }
-            const item = event.target.closest('[data-sino-id]');
-            if (item) abrirNotificacao(item.dataset.sinoId);
-        });
-        lista.addEventListener('keydown', (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            const item = event.target.closest('[data-sino-id]');
-            if (!item || event.target !== item) return;
-            event.preventDefault();
-            abrirNotificacao(item.dataset.sinoId);
-        });
-    }
-
-    document.addEventListener('click', (event) => {
-        if (!painelNotificacoesAberto()) return;
-        if (event.target.closest('#sino-panel') || event.target.closest('#sino-bell')) return;
-        fecharPainelNotificacoes();
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && painelNotificacoesAberto()) {
-            fecharPainelNotificacoes();
-            document.getElementById('sino-bell')?.focus();
-        }
-    });
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && notificacoesDisponiveis() && Date.now() - notificacoesCarregadasEm > 60000) carregarNotificacoes();
-    });
-}
-
-function iniciarNotificacoes() {
-    const sino = document.getElementById('sino-bell');
-    if (sino) sino.hidden = !notificacoesDisponiveis();
-    clearInterval(timerNotificacoes);
-    timerNotificacoes = null;
-    if (!notificacoesDisponiveis()) return;
-    timerNotificacoes = setInterval(() => {
-        if (document.visibilityState === 'visible') carregarNotificacoes();
-    }, INTERVALO_NOTIFICACOES_MS);
-}
-
-function limparEstadoNotificacoes() {
-    clearInterval(timerNotificacoes);
-    timerNotificacoes = null;
-    notificacoes = [];
-    notificacoesCarregadasEm = 0;
-    fecharPainelNotificacoes();
-    atualizarBadgeNotificacoes();
-}
-
 function showToast(message, type = 'success', duracaoMs = 4000, icone = null) {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -7413,6 +6873,7 @@ function copiarExportacao() {
 function compartilharWhatsAppDireto() {
     const textEl = document.getElementById('export-textarea');
     if (!textEl || !textEl.value) return;
+    if (textEl.value.includes('/convidado')) medir('convite_compartilhado', { forma: 'whatsapp' });
     const textEncoded = encodeURIComponent(textEl.value);
     window.open(`https://api.whatsapp.com/send?text=${textEncoded}`, '_blank');
 }
@@ -7949,147 +7410,4 @@ async function carregarAjusteHistorico() {
     if (consulta !== consultaHistoricoAtual || token !== currentToken) return;
     ajusteHistoricoSugerido = ajustes;
     atualizarSugestaoHistorico();
-}
-
-let corpoVisitante = null;
-let previaVisitante = null;
-let visitanteIniciado = false;
-let veioDaPaginaInicial = false;
-let salvandoRascunhoVisitante = false;
-
-function definirModoVisitante(ativo) {
-    modoVisitante = ativo;
-    document.body.classList.toggle('modo-visitante', ativo);
-    document.getElementById('wizard-inicio-ajuda').textContent = ativo
-        ? 'Comece em “Personalizado” e escolha os itens do seu churrasco nos próximos passos.'
-        : 'Escolha um cardápio pronto ou comece em "Personalizado". Dá para ajustar tudo nos próximos passos.';
-    if (ativo) limparEstadoNotificacoes();
-}
-
-function atualizarContextoRascunho() {
-    const rascunho = lerRascunho(new Date());
-    const contexto = document.getElementById('auth-rascunho-contexto');
-    contexto.hidden = !rascunho;
-    contexto.textContent = rascunho ? `Entre ou crie sua conta para salvar o churrasco ${rascunho.nomeEvento}.` : '';
-}
-
-function mostrarAuthVisitante(registrar = true) {
-    definirModoVisitante(false);
-    showView('auth-view');
-    atualizarContextoRascunho();
-    if (registrar) {
-        try {
-            const idx = (history.state?.idx ?? 0) + 1;
-            history.pushState({ secao: 'auth-view', idx, visitante: true }, '', '#entrar');
-            pilhaTelas[idx] = 'auth-view';
-        } catch (e) { }
-    }
-    document.getElementById('tab-login')?.focus();
-}
-
-function entrarComoVisitante() {
-    if (currentToken) return;
-    visitanteIniciado = true;
-    definirModoVisitante(true);
-    if (!corpoVisitante) {
-        cancelarEdicao();
-        corpoVisitante = lerDadosDaPaginaInicial() || lerRascunho(new Date());
-        if (corpoVisitante) preencherWizardVisitante(corpoVisitante);
-    }
-    comboSelecionadoId = '';
-    renderizarChipsCombos();
-    document.getElementById('usarHistorico').checked = false;
-    atualizarModoMargem();
-    document.getElementById('btn-submit-churras').innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Calcular meu churrasco';
-    showView('main-view');
-    try { history.replaceState({ secao: 'auth-view', idx: 0, visitante: true }, '', '#entrar'); } catch (e) { }
-    pilhaTelas = ['auth-view'];
-    navigate('calculator-section');
-    mostrarPasso(2, { historico: 'replace' });
-}
-
-function preencherWizardVisitante(corpo) {
-    document.getElementById('nomeEvento').value = corpo.nomeEvento;
-    document.getElementById('dataEvento').value = corpo.dataEvento || '';
-    document.getElementById('horarioEvento').value = corpo.horarioEvento || '';
-    definirDuracaoEvento(corpo.duracaoHoras);
-    for (const [campo, id] of Object.entries({ homens: 'qtdHomens', mulheres: 'qtdMulheres', criancas: 'qtdCriancas' })) document.getElementById(id).value = corpo.convidados[campo] || '';
-    const grupos = { bovino: 'cortesBovinos', suino: 'cortesSuinos', frango: 'cortesFrango', cordeiro: 'cortesCordeiro', petisco: 'petiscos', bebida: 'bebidas', outros: 'itensExtras', molho: 'molhos', tempero: 'temperos' };
-    for (const [prefixo, campo] of Object.entries(grupos)) {
-        document.querySelectorAll(`input[name="chk_${prefixo}"]`).forEach(cb => { cb.checked = corpo.configuracao[campo].includes(Number(cb.value)); });
-        atualizarContadorAccordion(prefixo);
-        definirAberturaAccordion(prefixo, corpo.configuracao[campo].length > 0);
-    }
-    document.getElementById('calcCarvao').checked = corpo.configuracao.calcularCarvao;
-    document.getElementById('margemExtra').value = corpo.configuracao.margemExtra;
-    atualizarMargemExtra(document.getElementById('margemExtra'));
-    prepararWizardParaEdicao(corpo.convidados);
-}
-
-function abrirPreviaVisitante() {
-    if (!previaVisitante || !modoVisitante) return;
-    const churras = previaVisitante;
-    document.getElementById('previa-titulo').textContent = churras.nomeEvento;
-    renderizarResumoCarnes('previa-resumo-carnes', churras, true);
-    document.getElementById('previa-lista').innerHTML = CHECKLIST_CATEGORIAS.map((categoria, indice) => {
-        const itens = churras.listaDeCompras.filter(i => i.categoria === indice);
-        if (!itens.length) return '';
-        return `<h4>${escapeHtml(categoria.label)}</h4>${itens.map(i => `<div class="item-row"><span class="item-row-nome">${escapeHtml(i.nome)} (${escapeHtml(textoQuantidadeItem(i, i.quantidade))})</span><strong>R$ ${formatarMoeda(i.valorAproximado)}</strong></div>`).join('')}`;
-    }).join('');
-    document.getElementById('previa-total').textContent = `R$ ${formatarMoeda(churras.valorTotal)}`;
-    const c = corpoVisitante.convidados;
-    document.getElementById('previa-por-pessoa').textContent = `R$ ${formatarMoeda(churras.valorTotal / (c.homens + c.mulheres + c.criancas))}`;
-    navigate('previa-section');
-    considerarPopupAvaliacaoVisitante();
-}
-
-function editarPreviaVisitante() {
-    navigate('calculator-section');
-    mostrarPasso(2, { historico: 'replace' });
-}
-
-function salvarPreviaVisitante() {
-    if (!guardarRascunho(corpoVisitante, new Date())) {
-        showToast('Não consegui guardar o rascunho neste aparelho. Permita o armazenamento e tente novamente.', 'error');
-        return;
-    }
-    mostrarAuthVisitante();
-    switchAuthTab('register');
-    document.getElementById('auth-name').focus();
-}
-
-async function salvarRascunhoAposLogin() {
-    if (salvandoRascunhoVisitante) return;
-    const corpo = lerRascunho(new Date());
-    if (!corpo) return;
-    salvandoRascunhoVisitante = true;
-    const token = currentToken;
-    try {
-        const res = await fetch(`${API_URL}/churrasco`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo)
-        });
-        if (currentToken !== token) return;
-        if (!res.ok) {
-            if (res.status === 400) {
-                limparRascunho();
-                const erro = await res.json().catch(() => ({}));
-                showToast(erro.mensagem || 'Não foi possível salvar este churrasco. Revise os dados e calcule novamente.', 'error');
-                return;
-            }
-            throw new Error();
-        }
-        const churras = await res.json();
-        limparRascunho();
-        corpoVisitante = null;
-        previaVisitante = null;
-        cancelarEdicao();
-        await carregarHistorico();
-        abrirDetalhes(churras, true);
-        showToast('Churrasco salvo na sua conta.', 'success');
-    } catch (e) {
-        showToast('Não consegui salvar agora. Seu rascunho continua guardado.', 'error');
-    } finally {
-        salvandoRascunhoVisitante = false;
-        atualizarContextoRascunho();
-    }
 }

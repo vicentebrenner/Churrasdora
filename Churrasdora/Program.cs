@@ -395,6 +395,12 @@ builder.Services.AddHttpClient<ClimaService>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Churrasdora/1.0 (https://churrasdora.vicentebrenner.com)");
 });
 
+// Curto: o convidado espera esse envio antes de ver a confirmação.
+builder.Services.AddHttpClient<PushService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(4);
+});
+
 builder.Services.AddHttpClient<GitHubBackupMonitorService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);

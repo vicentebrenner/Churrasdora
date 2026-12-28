@@ -29,13 +29,15 @@ namespace Churrasdora.Controllers
         private readonly IConviteRepository _convites;
         private readonly IConvidadoNomeadoRepository _convidados;
         private readonly INotificacaoRepository _notificacoes;
+        private readonly PushService _push;
         private readonly ILogger<PublicoConviteController> _logger;
 
-        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, ILogger<PublicoConviteController> logger)
+        public PublicoConviteController(IConviteRepository convites, IConvidadoNomeadoRepository convidados, INotificacaoRepository notificacoes, PushService push, ILogger<PublicoConviteController> logger)
         {
             _convites = convites;
             _convidados = convidados;
             _notificacoes = notificacoes;
+            _push = push;
             _logger = logger;
         }
 
@@ -47,7 +49,7 @@ namespace Churrasdora.Controllers
             {
                 var nomeEvento = evento.NomeEvento.Trim();
                 if (nomeEvento.Length > 80) nomeEvento = nomeEvento.Substring(0, 80) + "…";
-                await _notificacoes.AdicionarSeNaoExiste(new Notificacao
+                var aviso = new Notificacao
                 {
                     UsuarioId = evento.UsuarioId,
                     Tipo = TipoNotificacao.Churrasco,
@@ -55,8 +57,10 @@ namespace Churrasdora.Controllers
                     Texto = $"{resposta.Nome} quer confirmar presença em \"{nomeEvento}\".",
                     Destino = $"convidados:{evento.ResultadoId}",
                     Chave = $"convite:{resposta.Id}"
-                });
+                };
+                if (!await _notificacoes.AdicionarSeNaoExiste(aviso)) return;
                 await _notificacoes.LimparExcedentes(evento.UsuarioId);
+                await _push.EnviarAsync(aviso);
             }
             catch (Exception ex)
             {
@@ -439,7 +443,7 @@ namespace Churrasdora.Controllers
             try
             {
                 var quanto = resposta.PagamentoValor.HasValue ? $" R$ {resposta.PagamentoValor.Value.ToString("N2", PtBr)}" : string.Empty;
-                await _notificacoes.AdicionarSeNaoExiste(new Notificacao
+                var aviso = new Notificacao
                 {
                     UsuarioId = evento.UsuarioId,
                     Tipo = TipoNotificacao.Churrasco,
@@ -447,8 +451,10 @@ namespace Churrasdora.Controllers
                     Texto = $"{resposta.Nome} disse que pagou{quanto}. Confira o extrato.",
                     Destino = $"convidados:{evento.ResultadoId}",
                     Chave = $"pagou:{resposta.Id}:{DateTime.UtcNow.Ticks}"
-                });
+                };
+                if (!await _notificacoes.AdicionarSeNaoExiste(aviso)) return;
                 await _notificacoes.LimparExcedentes(evento.UsuarioId);
+                await _push.EnviarAsync(aviso);
             }
             catch (Exception ex)
             {

@@ -52,6 +52,7 @@ async function copiarLinkConvite(churrascoId) {
     try {
         const criando = !conviteDe(churrascoId).token;
         const token = await obterLinkConvite(churrascoId);
+        medir('convite_compartilhado', { forma: 'copiar' });
         copiarTexto(urlDoConvite(token), criando ? 'Link criado e copiado.' : 'Link para confirmar presença copiado.');
     } catch (e) {
         showToast(e.message, 'error');
@@ -81,6 +82,7 @@ async function compartilharLinkConvite(churrascoId) {
         const nativo = window.Capacitor?.Plugins?.Share;
         if (nativo) await nativo.share({ ...dados, dialogTitle: 'Compartilhar convite' });
         else await navigator.share(dados);
+        medir('convite_compartilhado', { forma: 'enviar' });
     } catch (e) {
         if (e.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) showToast('Não consegui compartilhar. Use "Copiar link".', 'error');
     }
@@ -249,6 +251,7 @@ async function aprovarPendenteConvite(churrascoId, pendenteId) {
         if (churrascoConvidadosAtual?.id !== churrascoId) return;
         convidadosLista.push(novo);
         renderizarConvidados();
+        medir('convidado_confirmado');
         showToast(`${novo.nome} entrou na lista.`);
         if (excessos.length) await ajustarCalculoPelaLista(excessos, () => chamarConvidados(churrascoId, `/${novo.id}`, 'DELETE'));
     } catch (e) {

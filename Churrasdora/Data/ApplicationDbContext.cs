@@ -1,4 +1,5 @@
 using Churrasdora.Business.Models;
+using Churrasdora.Business.Services;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,7 @@ namespace Churrasdora.Data
         public DbSet<ComboOcultoUsuario> CombosOcultosUsuario { get; set; }
         public DbSet<Notificacao> Notificacoes { get; set; }
         public DbSet<NotificacaoUsuario> NotificacoesUsuario { get; set; }
+        public DbSet<DispositivoPush> DispositivosPush { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -124,6 +126,11 @@ namespace Churrasdora.Data
             builder.Entity<Notificacao>()
                 .HasIndex(n => new { n.UsuarioId, n.Chave })
                 .IsUnique();
+
+            var dispositivos = builder.Entity<DispositivoPush>();
+            dispositivos.HasKey(d => d.Token);
+            dispositivos.Property(d => d.Token).HasMaxLength(PushService.LimiteToken);
+            dispositivos.HasOne<Usuario>().WithMany().HasForeignKey(d => d.UsuarioId).OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<NotificacaoUsuario>()
                 .HasKey(e => new { e.UsuarioId, e.NotificacaoId });

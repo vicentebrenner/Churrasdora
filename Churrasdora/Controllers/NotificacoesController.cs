@@ -23,12 +23,14 @@ namespace Churrasdora.Controllers
 
         private readonly INotificacaoRepository _notificacaoRepository;
         private readonly ClimaService _clima;
+        private readonly PushService _push;
         private readonly ILogger<NotificacoesController> _logger;
 
-        public NotificacoesController(INotificacaoRepository notificacaoRepository, ClimaService clima, ILogger<NotificacoesController> logger)
+        public NotificacoesController(INotificacaoRepository notificacaoRepository, ClimaService clima, PushService push, ILogger<NotificacoesController> logger)
         {
             _notificacaoRepository = notificacaoRepository;
             _clima = clima;
+            _push = push;
             _logger = logger;
         }
 
@@ -98,6 +100,46 @@ namespace Churrasdora.Controllers
             {
                 _logger.LogError(ex, "Erro ao marcar notificações como lidas");
                 return StatusCode(500, new { mensagem = "Erro ao atualizar as notificações." });
+            }
+        }
+
+        [HttpPost("dispositivo")]
+        [RequestSizeLimit(2048)]
+        public async Task<IActionResult> RegistrarDispositivo([FromBody] DadosDispositivo dados)
+        {
+            try
+            {
+                var usuarioId = UsuarioId;
+                if (usuarioId == null) return Unauthorized();
+                if (User.IsInRole("SuperAdmin")) return BadRequest(new { mensagem = MensagemSuperAdmin });
+                if (!_push.Configurado) return StatusCode(503, new { mensagem = "Os avisos no celular ainda não estão disponíveis." });
+                if (!PushService.TokenValido(dados.Token)) return BadRequest(new { mensagem = "Aparelho inválido." });
+
+                await _push.RegistrarAsync(usuarioId, dados.Token!);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao registrar um aparelho para avisos");
+                return StatusCode(500, new { mensagem = "Não consegui ligar os avisos. Tente de novo." });
+            }
+        }
+
+        // Sem login: ao sair por sessão expirada, o aparelho ainda precisa parar de receber avisos. Só quem tem o token do aparelho consegue.
+        [HttpPost("dispositivo/remover")]
+        [AllowAnonymous]
+        [RequestSizeLimit(2048)]
+        public async Task<IActionResult> RemoverDispositivo([FromBody] DadosDispositivo dados)
+        {
+            try
+            {
+                if (PushService.TokenValido(dados.Token)) await _push.RemoverAsync(dados.Token!);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao remover um aparelho dos avisos");
+                return StatusCode(500, new { mensagem = "Não consegui desligar os avisos. Tente de novo." });
             }
         }
 
@@ -228,6 +270,11 @@ namespace Churrasdora.Controllers
                 _logger.LogWarning(ex, "Não foi possível gerar os lembretes de churrasco");
             }
         }
+    }
+
+    public class DadosDispositivo
+    {
+        public string? Token { get; set; }
     }
 
     public class NovidadeModel

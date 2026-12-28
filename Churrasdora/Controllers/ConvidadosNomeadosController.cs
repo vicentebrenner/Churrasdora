@@ -163,6 +163,44 @@ namespace Churrasdora.Controllers
             }
         }
 
+        // "Repetir churrasco": traz as pessoas de outro churrasco. Presença, pagamento e o que cada um leva começam do zero.
+        [HttpPost("copiar")]
+        public async Task<IActionResult> Copiar(Guid churrascoId, [FromBody] DadosCopiarConvidados dados)
+        {
+            try
+            {
+                if (UserId == null || await _repositorio.ObterChavesDosItensAsync(churrascoId, UserId) == null)
+                    return NotFound(new { mensagem = NaoEncontrado });
+
+                // A origem tem de ser de quem está pedindo: um editor convidado não pode ler outros churrascos do dono.
+                var quemPede = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (quemPede == null || await _repositorio.ObterChavesDosItensAsync(dados.De, quemPede) == null)
+                    return NotFound(new { mensagem = NaoEncontrado });
+
+                if (await _repositorio.ContarAsync(churrascoId) > 0)
+                    return BadRequest(new { mensagem = "Este churrasco já tem convidados." });
+
+                var agora = DateTime.UtcNow;
+                var novos = (await _repositorio.ListarAsync(dados.De)).Select((c, i) => new ConvidadoNomeado
+                {
+                    ResultadoId = churrascoId,
+                    Nome = c.Nome,
+                    Tipo = c.Tipo,
+                    Porcao = c.Porcao,
+                    NaoBebeAlcool = c.NaoBebeAlcool,
+                    NaoComeCarne = c.NaoComeCarne,
+                    DataCriacao = agora.AddMilliseconds(i)
+                }).ToList();
+                if (novos.Count > 0) await _repositorio.AdicionarAsync(novos);
+                return Ok(novos.Select(Dto));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao copiar convidados para o churrasco {Id}", churrascoId);
+                return StatusCode(500, new { mensagem = "Erro interno no servidor." });
+            }
+        }
+
         [HttpPut("{convidadoId:guid}")]
         public async Task<IActionResult> Atualizar(Guid churrascoId, Guid convidadoId, [FromBody] DadosConvidado dados)
         {

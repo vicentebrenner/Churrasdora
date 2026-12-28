@@ -279,6 +279,7 @@ namespace Churrasdora.Controllers
             }
 
             var user = await _userManager.FindByEmailAsync(payload.Email);
+            var contaNova = user == null;
 
             if (user == null)
             {
@@ -310,7 +311,7 @@ namespace Churrasdora.Controllers
             var token = GerarJwt(user);
             var temSenha = await _userManager.HasPasswordAsync(user);
             var foto = payload.Picture != null && payload.Picture.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? payload.Picture : null;
-            return Ok(new { token, nome = user.Nome, temSenha, email = user.Email, foto });
+            return Ok(new { token, nome = user.Nome, temSenha, email = user.Email, foto, contaNova });
         }
 
         internal async Task<IdentityResult> ConfirmarContaGoogleAsync(Usuario usuario)

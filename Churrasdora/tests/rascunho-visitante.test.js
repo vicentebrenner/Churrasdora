@@ -51,6 +51,7 @@ test('rascunho: storage bloqueado é tolerado em todas as operações', () => {
 });
 
 const fonteApp = fs.readFileSync('wwwroot/src/app.js', 'utf8');
+const fonteVisitante = fs.readFileSync('wwwroot/src/visitante.js', 'utf8');
 function fluxoSalvar(resposta) {
     const chamadas = [];
     const estado = {
@@ -62,7 +63,7 @@ function fluxoSalvar(resposta) {
         fetch: async (url, opcoes) => { chamadas.push([url, JSON.parse(opcoes.body)]); return resposta(); }
     };
     vm.createContext(estado);
-    vm.runInContext(fonteApp.slice(fonteApp.indexOf('async function salvarRascunhoAposLogin()')), estado);
+    vm.runInContext(fonteVisitante.slice(fonteVisitante.indexOf('async function salvarRascunhoAposLogin()')), estado);
     return { estado, chamadas };
 }
 test('rascunho após login: erro de rede mantém o corpo e avisa', async () => {
@@ -135,7 +136,7 @@ test('submit visitante usa cálculo público sem autorização, mapa, produtos o
     const c = vm.createContext({ modoVisitante: true, currentToken: 'sessão-antiga-fictícia', churrascoEditandoId: null, comboSelecionadoId: '', salvandoChurrasco: false, pontoLocal: { latitude: -30, longitude: -51 }, API_URL: '/api', document: { getElementById: id => campos[id] },
         normalizarHora: () => null, duracaoDoSlider: () => 4, lerDadosDoWizard: () => ({}), restricoesNormalizadas: () => ({}), obterSelecionados: g => g === 'bovino' ? [0] : [], validarWizardCompleto: () => true,
         fetch: async (url, opcoes) => { chamada = { url, opcoes }; return { ok: true, status: 200, json: async () => ({ nomeEvento: 'Teste visitante', listaDeCompras: [] }) }; },
-        abrirPreviaVisitante: () => { previa = true; }, showToast: texto => assert.fail(texto), console });
+        abrirPreviaVisitante: () => { previa = true; }, medirFimDoCalculo() {}, showToast: texto => assert.fail(texto), console });
     vm.runInContext(funcaoDaFonte(fonteApp, 'criarChurrasco'), c);
     await c.criarChurrasco({ preventDefault() {} });
     assert.equal(chamada.url, '/api/calculo');

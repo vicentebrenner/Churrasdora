@@ -8439,6 +8439,11 @@ body.auth-por-convite #btn-calcular-visitante { display: none; }
 .previa-aviso { margin: 0 0 20px; }
 .previa-acoes { display: flex; gap: 12px; align-items: stretch; }
 .previa-salvar { flex: 1; min-width: 0; min-height: 52px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
+.previa-baixar { width: 100%; margin-top: 12px; }
+.previa-baixar[hidden] { display: none; }
+#repetir-erro { margin: 6px 0 0; text-align: left; }
+#repetir-erro[hidden] { display: none; }
+.repetir-texto { margin: 0 0 20px; line-height: 1.5; overflow-wrap: anywhere; }
 .previa-editar { flex: 0 0 52px; min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
 #previa-section h2 { overflow-wrap: anywhere; }
 #visitante-entrar:focus-visible, #btn-calcular-visitante:focus-visible, .previa-cta button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }

@@ -46,7 +46,7 @@ The website is live and the app is on Google Play, both in Portuguese. The calcu
 - **Concurrency.** `pg_advisory_xact_lock` where counting and inserting must happen together. [`ResultadoRepository`](Churrasdora/Business/Repositorio/ResultadoRepository.cs)
 - **A list that works offline.** Service worker plus a queue that syncs when the connection returns. [`offline.js`](Churrasdora/wwwroot/src/offline.js)
 - **Security.** Sessions revoked on password change, two-factor sign-in for the admin panel, leaked passwords rejected, CSP and per-IP limits. [Details](docs/architecture.md#segurança)
-- **CI on every push.** Builds, runs 361 frontend tests and scans for secrets and vulnerable dependencies.
+- **CI on every push.** Builds, runs backend and frontend tests and scans for secrets and vulnerable dependencies.
 
 ## Architecture
 

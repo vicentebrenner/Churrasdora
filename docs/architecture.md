@@ -40,6 +40,7 @@ flowchart LR
 | `Churrasdora/Models`, `Data`, `Migrations` | entidades, `DbContext` e schema versionado |
 | `Churrasdora/wwwroot` | site: `src/` é a fonte, o resto do JavaScript é gerado |
 | `Churrasdora/tests` | testes do front (`node --test`) |
+| `Churrasdora.Tests` | testes do servidor (xUnit, com um PostgreSQL descartável) |
 | `Churrasdora/mobile` | projeto Capacitor |
 | `cloudflare` | Workers: domínio antigo e tela de espera |
 

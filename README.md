@@ -46,7 +46,7 @@ O site está no ar e o app está na Google Play. Dá para fazer um cálculo sem 
 - **Concorrência.** `pg_advisory_xact_lock` onde contar e inserir precisam acontecer juntos. [`ResultadoRepository`](Churrasdora/Business/Repositorio/ResultadoRepository.cs)
 - **Lista que funciona sem internet.** Service worker e fila que sincroniza quando a conexão volta. [`offline.js`](Churrasdora/wwwroot/src/offline.js)
 - **Segurança.** Sessão revogada ao trocar a senha, segundo fator no painel, recusa de senha vazada, CSP e limite por IP. [Detalhes](docs/architecture.md#segurança)
-- **CI a cada push.** Compila, roda 361 testes do front e procura segredos e dependências vulneráveis.
+- **CI a cada push.** Compila, roda os testes do servidor e do front e procura segredos e dependências vulneráveis.
 
 ## Arquitetura
 

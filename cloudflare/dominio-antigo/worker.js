@@ -5,7 +5,7 @@ import paginaAtualizar from './atualizar.html';
 const NOVO = 'https://churrasdora.vicentebrenner.com';
 const PAGINAS_ANTIGAS = new Set(['/privacidade.html', '/redefinir-senha.html', '/excluir-conta.html']);
 
-// O monitor do Sentry chama este endereço a cada 10 min. No horário abaixo (Brasília) a checagem chega ao site e
+// O monitor do Sentry chama este endereço a cada 10 min (site e banco). No horário abaixo (Brasília) a checagem chega ao site e
 // mantém o Render acordado; fora dele responde aqui mesmo, para o servidor dormir e poupar as 750 h grátis do mês.
 const CHECAGEM = '/checagem/churrasdora';
 const HORA_INICIO = 11;
@@ -15,7 +15,7 @@ const horaDeBrasilia = () => Number(new Intl.DateTimeFormat('en-US', { timeZone:
 async function checar() {
     const hora = horaDeBrasilia();
     if (hora < HORA_INICIO || hora >= HORA_FIM) return texto('Fora do horário: servidor pode dormir.', 200);
-    const resposta = await fetch(NOVO + '/app', { method: 'HEAD', redirect: 'manual' });
+    const resposta = await fetch(NOVO + '/api/saude', { redirect: 'manual' });
     return texto(`Churrasdora respondeu ${resposta.status}.`, resposta.status === 200 ? 200 : 503);
 }
 

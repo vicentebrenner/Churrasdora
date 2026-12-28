@@ -17,9 +17,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Dependência transitiva fixada: a versão que o JwtBearer traz tem a CVE-2026-128145. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageReference Include="Google.Apis.Auth" Version="1.77.0" />
-    <PackageReference Include="Sentry.AspNetCore" Version="6.12.1" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.13.2" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
+    <PackageReference Include="Sentry.AspNetCore" Version="6.13.0" />
   </ItemGroup>
 
   <ItemGroup>

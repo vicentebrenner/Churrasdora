@@ -4211,6 +4211,28 @@ body.light-theme .recent-empty-state {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* Sem internet no app: a faixa fica embaixo da barra de cima e empurra o conteúdo (ver capacitor-bridge.js) */
+.sem-rede {
+    --altura-faixa: 35px;
+}
+
+#native-offline-banner {
+    box-sizing: border-box;
+    top: calc(var(--topbar-h, 72px) + env(safe-area-inset-top)) !important;
+    height: var(--altura-faixa);
+    padding: 8px 12px !important;
+    line-height: 19px;
+    z-index: 9 !important;
+}
+
+.sem-rede .main-content {
+    border-top: var(--altura-faixa) solid transparent;
+}
+
+body:has(#auth-view.active) #native-offline-banner {
+    top: env(safe-area-inset-top) !important;
+}
+
 /* Celular deitado: barras mais baixas pra sobrar espaço pro conteúdo */
 @media (max-width: 768px) and (max-height: 500px) {
     :root {
@@ -5097,6 +5119,7 @@ body.light-theme .input-field input.input-erro {
 
 .aba-churrasco .material-symbols-outlined {
     font-size: 20px;
+    flex-shrink: 0;
 }
 
 .aba-churrasco.ativa {
@@ -5662,7 +5685,7 @@ body.light-theme .convidado-tag-naopaga {
     color: #1565c0;
 }
 
-@media (max-width: 400px) {
+@media (max-width: 430px) {
     .aba-churrasco {
         padding: 0 6px;
         font-size: 13px;

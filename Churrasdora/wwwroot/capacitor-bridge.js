@@ -43,7 +43,8 @@
 
     // Push pelo Firebase: só no Android, e só nas versões do app que já trazem o plugin.
     var push = Plugins.PushNotifications;
-    if (push && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('PushNotifications')) {
+    // AvisosDisponiveis só é registrado pelo app com o Firebase configurado: sem ele, push.register() fecha o app.
+    if (push && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('PushNotifications') && Capacitor.isPluginAvailable('AvisosDisponiveis')) {
         var avisarApp = function (nome, detalhe) { window.dispatchEvent(new CustomEvent(nome, { detail: detalhe })); };
         push.addListener('pushNotificationActionPerformed', function (acao) { avisarApp('churras-aviso-aberto', acao.notification?.data); });
         push.addListener('pushNotificationReceived', function () { avisarApp('churras-aviso-recebido'); });
@@ -69,9 +70,21 @@
         };
     }
 
+    // O Capacitor acerta a cor dos ícones das barras do Android só ao abrir; se o tema do celular muda com o app
+    // aberto, eles ficariam da cor do fundo.
+    if (Plugins.SystemBars && window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () {
+            Plugins.SystemBars.setStyle({ style: 'DEFAULT' });
+        });
+    }
+
     // Botão físico "voltar" do Android: só sai do app (exitApp) na tela raiz.
     if (Plugins.App) {
         Plugins.App.addListener('backButton', function () {
+            if (window.painelNotificacoesAberto && window.painelNotificacoesAberto()) {
+                window.fecharPainelNotificacoes();
+                return;
+            }
             var modalAberto = document.querySelector('.modal.active');
             var estado = window.history.state;
             var temHistoricoDoApp = estado && typeof estado.idx === 'number';
@@ -162,10 +175,12 @@
                         'font-weight:600;font-size:14px;font-family:sans-serif;' +
                         'padding-top:calc(8px + env(safe-area-inset-top));';
                     document.body.appendChild(banner);
+                    document.documentElement.classList.add('sem-rede');
                 }
             } else if (banner) {
                 banner.remove();
                 banner = null;
+                document.documentElement.classList.remove('sem-rede');
             }
         };
         Plugins.Network.getStatus().then(function (status) {

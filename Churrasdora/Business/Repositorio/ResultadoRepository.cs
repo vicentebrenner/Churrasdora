@@ -65,11 +65,14 @@ namespace Churrasdora.Business.Repositorio
 
         public async Task<Resultado?> ObterResultadoComDetalhesAsync(Guid id, string userId)
         {
-            return await _context.Resultados
+            var resultado = await _context.Resultados
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
                 .Include(r => r.ListaDeCompras)
                 .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == userId);
+            // Em memória: itens que o contexto já rastreia (ajuste de peso) entram antes dos outros, sem seguir o SQL.
+            if (resultado != null) resultado.ListaDeCompras = resultado.ListaDeCompras.OrderBy(i => i.DataCriacao).ThenBy(i => i.Nome).ToList();
+            return resultado;
         }
 
         public async Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId)
@@ -78,7 +81,7 @@ namespace Churrasdora.Business.Repositorio
                 .AsNoTracking()
                 .Include(r => r.Convidados)
                 .Include(r => r.Configuracao)
-                .Include(r => r.ListaDeCompras)
+                .Include(r => r.ListaDeCompras.OrderBy(i => i.DataCriacao).ThenBy(i => i.Nome))
                 .Where(r => r.UsuarioId == userId)
                 .OrderByDescending(r => r.DataCriacao)
                 .ToListAsync();
@@ -173,7 +176,7 @@ namespace Churrasdora.Business.Repositorio
             // Configuracao não é incluído de propósito -- nenhum consumidor lê essa navegação aqui.
             var itens = await query
                 .Include(r => r.Convidados)
-                .Include(r => r.ListaDeCompras)
+                .Include(r => r.ListaDeCompras.OrderBy(i => i.DataCriacao).ThenBy(i => i.Nome))
                 .Include(r => r.Usuario)
                 .OrderByDescending(r => r.DataCriacao)
                 .Skip((pagina - 1) * tamanhoPagina)

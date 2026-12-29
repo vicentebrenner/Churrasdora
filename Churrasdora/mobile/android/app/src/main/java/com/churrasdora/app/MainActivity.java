@@ -3,7 +3,11 @@ package com.churrasdora.app;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.WebViewListener;
 import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
 
 // Implementa a interface marcadora exigida pelo @capgo/capacitor-social-login --
@@ -27,6 +31,23 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             // Trava na vertical para celulares antes de inicializar o layout da Activity
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
+
+        // google_app_id só existe quando o app foi gerado com o google-services.json.
+        if (getResources().getIdentifier("google_app_id", "string", getPackageName()) != 0) {
+            registerPlugin(AvisosDisponiveisPlugin.class);
+        }
+
+        // A tela local de "sem internet" (mobile/www) não recebe o Capacitor: a abertura precisa sair por aqui.
+        bridgeBuilder.addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                if (!url.startsWith("https://localhost/")) return;
+                getBridge().callPluginMethod("SplashScreen", "hide", new PluginCall(null, "SplashScreen", PluginCall.CALLBACK_ID_DANGLING, "hide", new JSObject()) {
+                    @Override
+                    public void resolve() {}
+                });
+            }
+        });
 
         super.onCreate(savedInstanceState);
     }

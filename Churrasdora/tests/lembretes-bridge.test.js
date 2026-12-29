@@ -23,3 +23,23 @@ test('Voltar do Android no primeiro passo visitante vai à entrada, sem sair do 
  contexto.document.body.classList.contains=()=>false;
  callback();assert.equal(voltar,1);assert.equal(sair,1);
 });
+
+function pontePush(plugins,extra={}){
+ const ouvintes={};const window={addEventListener(){},dispatchEvent(){},history:{state:{idx:1}},location:{pathname:'/app'},...extra};
+ const contexto=vm.createContext({window,document:{documentElement:{classList:{add(){}}},body:{classList:{contains:()=>false}},querySelector:()=>null},setTimeout(){},
+  Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'android',isPluginAvailable:n=>plugins.includes(n),Plugins:{PushNotifications:{addListener(){}},App:{addListener:(e,fn)=>{ouvintes[e]=fn;},exitApp:()=>window.saiu=true},SystemBars:{setStyle:o=>window.barras=o}}}});
+ vm.runInContext(fs.readFileSync('wwwroot/capacitor-bridge.js','utf8'),contexto);return {window,ouvintes};
+}
+test('aviso de convidado só aparece no app com o Firebase configurado',()=>{
+ assert.equal(pontePush(['PushNotifications']).window.AvisosNativos,undefined);
+ assert.equal(pontePush(['PushNotifications','AvisosDisponiveis']).window.AvisosNativos.disponivel,true);
+});
+test('Voltar do Android fecha só o painel de notificações',()=>{
+ let aberto=true;const {window,ouvintes}=pontePush([],{painelNotificacoesAberto:()=>aberto,fecharPainelNotificacoes:()=>{aberto=false;}});
+ ouvintes.backButton();assert.equal(aberto,false);assert.equal(window.saiu,undefined);
+ ouvintes.backButton();assert.equal(window.saiu,true);
+});
+test('trocar o tema do celular acerta a cor das barras do Android',()=>{
+ let mudou;const {window}=pontePush([],{matchMedia:()=>({addEventListener:(e,fn)=>{mudou=fn;}})});
+ assert.equal(window.barras,undefined);mudou();assert.equal(window.barras.style,'DEFAULT');
+});

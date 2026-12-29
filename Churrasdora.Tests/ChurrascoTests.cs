@@ -42,6 +42,25 @@ public sealed class ChurrascoTests(SiteDeTeste site)
     }
 
     [Fact]
+    public async Task Itens_mantem_a_ordem_da_criacao_depois_de_alterados()
+    {
+        static string[] Nomes(JsonElement churrasco) =>
+            churrasco.GetProperty("listaDeCompras").EnumerateArray().Select(i => i.GetProperty("nome").GetString()!).ToArray();
+
+        var dono = await site.NovaConta();
+        var churrasco = await site.NovoChurrasco(dono.Token);
+        var primeiro = churrasco.GetProperty("listaDeCompras")[0].GetProperty("id").GetString();
+        await site.Pedir(HttpMethod.Patch, $"/api/churrasco/item/{primeiro}/preco", new { novoValor = 99 }, dono.Token);
+
+        var reaberto = (await site.Pedir(HttpMethod.Get, $"/api/churrasco/{churrasco.GetProperty("id").GetString()}", token: dono.Token)).Json;
+        Assert.True(Nomes(churrasco).Length > 1);
+        Assert.Equal(Nomes(churrasco), Nomes(reaberto));
+
+        var comPeso = (await site.Pedir(HttpMethod.Patch, $"/api/churrasco/{churrasco.GetProperty("id").GetString()}/carne/0", new { pesoKg = 3 }, dono.Token)).Json;
+        Assert.Equal(Nomes(churrasco), Nomes(comPeso));
+    }
+
+    [Fact]
     public async Task Marca_de_comprado_nao_se_perde_durante_uma_edicao()
     {
         var dono = await site.NovaConta();

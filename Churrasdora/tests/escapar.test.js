@@ -62,3 +62,17 @@ test('escapeHtml: escapa & < > " e aspa simples', () => {
 test('escapeHtml: escapa o & de um texto que já parecia escapado', () => {
     assert.equal(escapeHtml('&amp;'), '&amp;amp;');
 });
+
+test('valores digitados aceitam vírgula ou ponto sem multiplicar por cem', () => {
+    const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+    const fonte = fs.readFileSync(path.join(__dirname, '../wwwroot/src/app.js'), 'utf8').replace(/\r\n/g, '\n');
+    const contexto = vm.createContext({});
+    for (const nome of ['lerQuantidade', 'quantidadeParaCampo', 'lerValorDespesa'])
+        vm.runInContext(fonte.match(new RegExp(`^function ${nome}\\([\\s\\S]*?^}`, 'm'))[0], contexto);
+    const { lerQuantidade, quantidadeParaCampo, lerValorDespesa } = contexto;
+    for (const [texto, valor] of [['85,50', 85.5], ['85.50', 85.5], ['1.500,00', 1500], ['0', 0]]) assert.equal(lerValorDespesa(texto), valor);
+    for (const [texto, valor] of [['1,5', 1.5], ['0.720', 0.72], [' 12 ', 12]]) assert.equal(lerQuantidade(texto), valor);
+    for (const texto of ['', ',', 'abc', '1.500,5', '-1']) assert.ok(Number.isNaN(lerQuantidade(texto)));
+    assert.equal(quantidadeParaCampo(3.956), '3,96');
+    assert.equal(lerQuantidade(quantidadeParaCampo(0.72)), 0.72);
+});

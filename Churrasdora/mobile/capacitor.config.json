@@ -6,6 +6,7 @@
     "androidScheme": "https",
     "cleartext": false,
     "url": "https://churrasdora.vicentebrenner.com",
+    "errorPath": "index.html",
     "allowNavigation": [
       "churrasdora.vicentebrenner.com",
       "vicentebrenner.com",

@@ -81,7 +81,7 @@
 </head>
 <body>
     <div class="tela">
-        <div class="logo"><img src="icon.svg" width="72" height="72" alt=""></div>
+        <div class="logo"><svg width="72" height="72" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33241F"/><stop offset="1" stop-color="#120C0A"/></linearGradient><linearGradient id="brasa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A1F"/><stop offset="1" stop-color="#E8330A"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="url(#fundo)"/><rect x="15" y="15" width="33" height="33" rx="9" fill="url(#brasa)"/><path transform="translate(31.5 31.5) scale(.27) translate(-50 -49)" d="M52 6C56 23 78 35 78 60C78 79 65 91 50 91C35 91 22 79 22 61C22 48 31 41 35 28C41 32 43 38 43 44C50 36 54 22 52 6Z" fill="#fff"/><rect x="52" y="15" width="33" height="33" rx="9" fill="#4A3831"/><path d="M61.5 31.5h14M68.5 24.5v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="15" y="52" width="33" height="33" rx="9" fill="#4A3831"/><path d="M26 63l11 11M37 63l-11 11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="52" y="52" width="33" height="33" rx="9" fill="#fff"/><path d="M61 64.4h15M61 72.6h15" stroke="#E8330A" stroke-width="4.200" stroke-linecap="round"/></svg></div>
         <h1>Churrasdora</h1>
         <div class="spinner" id="spinner"></div>
         <div id="status">Carregando...</div>
@@ -89,13 +89,8 @@
     </div>
 
     <script>
-        // Esconde a splash nativa assim que essa tela local (instantânea) assume o controle.
-        if (typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
-            var sp = Capacitor.Plugins && Capacitor.Plugins.SplashScreen;
-            if (sp) sp.hide();
-        }
-
-        var URL_PRODUCAO = 'https://churrasdora-cigf.onrender.com';
+        // Aparece quando o site não abre (server.errorPath); o MainActivity tira a tela de abertura.
+        var URL_PRODUCAO = 'https://churrasdora.vicentebrenner.com';
         var statusEl = document.getElementById('status');
         var spinnerEl = document.getElementById('spinner');
         var btnRetry = document.getElementById('btn-retry');
@@ -107,7 +102,9 @@
 
         function atualizarMensagem() {
             var passados = Date.now() - inicio;
-            if (passados < 6000) {
+            if (navigator.onLine === false) {
+                statusEl.textContent = 'Sem internet. O app abre sozinho quando a conexão voltar.';
+            } else if (passados < 6000) {
                 statusEl.textContent = 'Carregando...';
             } else if (passados < 20000) {
                 statusEl.textContent = 'Conectando ao servidor...';
@@ -143,7 +140,7 @@
                     if (timeoutId) clearTimeout(timeoutId);
                     if (parou) return;
                     statusEl.textContent = 'Conectado! Carregando o app...';
-                    window.location.href = URL_PRODUCAO;
+                    window.location.replace(URL_PRODUCAO);
                 })
                 .catch(function () {
                     if (timeoutId) clearTimeout(timeoutId);
@@ -152,7 +149,12 @@
                 });
         }
 
-        tentarConectar();
+        // Com a internet de volta, recomeça mesmo depois de ter desistido.
+        window.addEventListener('online', function () { if (parou) location.reload(); });
+
+        // A espera evita ficar piscando se o erro continuar.
+        atualizarMensagem();
+        setTimeout(tentarConectar, 1500);
     </script>
 </body>
 </html>

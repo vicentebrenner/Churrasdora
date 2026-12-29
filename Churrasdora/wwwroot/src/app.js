@@ -430,6 +430,7 @@ function mostrarEntradaDoHistorico(estado) {
 }
 
 window.addEventListener('popstate', evento => {
+    fecharPainelNotificacoes();
     const estado = evento.state;
     if (!currentToken) {
         if (!estado?.visitante) return;
@@ -2616,7 +2617,7 @@ function abrirAjustarPeso(categoria) {
     ajustandoPeso = { churrascoId: churras.id, categoria };
     document.getElementById('ajustar-peso-nome').innerText = resumo.label;
     document.getElementById('ajustar-peso-cortes').innerText = resumo.cortes;
-    document.getElementById('ajustar-peso-valor').value = Number(resumo.kg.toFixed(2));
+    document.getElementById('ajustar-peso-valor').value = quantidadeParaCampo(resumo.kg);
     document.getElementById('ajustar-peso-error-msg').textContent = '';
     document.getElementById('ajustar-peso-modal').classList.add('active');
 }
@@ -2646,7 +2647,7 @@ async function confirmarAjustarPeso() {
     const errorMsg = document.getElementById('ajustar-peso-error-msg');
     errorMsg.textContent = '';
 
-    const pesoKg = parseFloat(document.getElementById('ajustar-peso-valor').value);
+    const pesoKg = lerQuantidade(document.getElementById('ajustar-peso-valor').value);
     if (isNaN(pesoKg) || pesoKg < 0.1 || pesoKg > 1000) {
         errorMsg.textContent = 'Digite uma quantidade entre 0,1 kg e 1.000 kg.';
         return;
@@ -2880,11 +2881,8 @@ function abrirAjustarQuantidade(itemId) {
     document.getElementById('ajustar-quantidade-nome').innerText = item.nome;
     document.getElementById('ajustar-quantidade-rotulo').textContent = emKg ? 'Nova quantidade (kg)' : `Nova quantidade (${formatarUnidade(2, item.unidadeMedida)})`;
     const input = document.getElementById('ajustar-quantidade-valor');
-    input.step = emKg ? '0.1' : '1';
-    input.min = emKg ? '0.1' : '1';
-    input.max = String(LIMITE_QUANTIDADE_ITEM);
     input.setAttribute('inputmode', emKg ? 'decimal' : 'numeric');
-    input.value = emKg ? Number(item.quantidade.toFixed(2)) : Math.round(item.quantidade);
+    input.value = emKg ? quantidadeParaCampo(item.quantidade) : Math.round(item.quantidade);
     document.getElementById('ajustar-quantidade-error-msg').textContent = '';
     atualizarPreviaQuantidade();
     document.getElementById('ajustar-quantidade-modal').classList.add('active');
@@ -2899,7 +2897,7 @@ function atualizarPreviaQuantidade() {
     const item = itemParaAjustarQuantidadeId ? itemDaTelaAtual(itemParaAjustarQuantidadeId) : null;
     const previa = document.getElementById('ajustar-quantidade-previa');
     if (!item || !previa) return;
-    const quantidade = parseFloat(document.getElementById('ajustar-quantidade-valor').value);
+    const quantidade = lerQuantidade(document.getElementById('ajustar-quantidade-valor').value);
     const unidade = item.unidadeMedida === 'kg' ? 'kg' : formatarUnidade(1, item.unidadeMedida);
     previa.innerHTML = isNaN(quantidade) || quantidade <= 0
         ? `Preço atual: R$\u00A0${formatarMoeda(valorUnitarioAjuste)} por ${escapeHtml(unidade)}`
@@ -2916,7 +2914,7 @@ async function confirmarAjustarQuantidade() {
     errorMsg.textContent = '';
 
     const emKg = item.unidadeMedida === 'kg';
-    const quantidade = parseFloat(document.getElementById('ajustar-quantidade-valor').value);
+    const quantidade = lerQuantidade(document.getElementById('ajustar-quantidade-valor').value);
     if (isNaN(quantidade)) {
         errorMsg.textContent = 'Digite uma quantidade.';
         return;
@@ -2968,7 +2966,7 @@ let itemParaAjustarPrecoId = null;
 function abrirAjustarPreco(itemId, nomeItem, valorAtual) {
     itemParaAjustarPrecoId = itemId;
     document.getElementById('ajustar-preco-nome').innerText = nomeItem;
-    document.getElementById('ajustar-preco-valor').value = valorAtual.toFixed(2);
+    document.getElementById('ajustar-preco-valor').value = formatarMoeda(valorAtual);
     document.getElementById('ajustar-preco-error-msg').textContent = '';
     document.getElementById('ajustar-preco-modal').classList.add('active');
 }
@@ -2987,7 +2985,7 @@ async function confirmarAjustarPreco() {
     errorMsg.textContent = '';
 
     // 0 é valor válido de propósito -- não trocar por um truthy-check simples (0 é falsy).
-    const novoValor = parseFloat(valorInput.value);
+    const novoValor = lerValorDespesa(valorInput.value);
     if (!(novoValor >= 0 && novoValor <= 100000)) {
         errorMsg.textContent = 'Digite um valor entre R$ 0,00 e R$ 100.000,00.';
         return;
@@ -5421,6 +5419,16 @@ function fecharDespesaExtra() {
     document.getElementById('despesa-extra-modal').classList.remove('active');
 }
 
+// Campos de texto, não type="number": no Android ele pode jogar a vírgula fora, e "85,50" vira 8550.
+function lerQuantidade(texto) {
+    const limpo = texto.trim().replace(',', '.');
+    return /^(\d+\.?\d*|\.\d+)$/.test(limpo) ? Number(limpo) : NaN;
+}
+
+function quantidadeParaCampo(quantidade) {
+    return String(Number(quantidade.toFixed(2))).replace('.', ',');
+}
+
 function lerValorDespesa(texto) {
     const limpo = texto.replace(/[^\d.,]/g, '');
     if (!limpo) return NaN;
@@ -5854,7 +5862,7 @@ async function handleGoogleLoginNativo() {
         const idToken = await window.loginComGoogleNativo();
         await handleGoogleCredentialResponse({ credential: idToken });
     } catch (err) {
-        showToast('Não foi possível entrar com o Google.', 'error');
+        if (err?.code !== 'USER_CANCELLED') showToast('Não foi possível entrar com o Google.', 'error');
     } finally {
         if (botaoVisual) botaoVisual.disabled = false;
         if (textoEl && textoOriginal) textoEl.textContent = textoOriginal;

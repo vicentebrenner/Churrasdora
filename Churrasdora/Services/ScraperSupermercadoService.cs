@@ -83,7 +83,7 @@ namespace Churrasdora.Business.Services
             ["PaoDeAlho"]    = ("pao de alho pacote", "Petisco", false),
             ["Farofa"]       = ("farofa pronta pacote", "Petisco", false),
             ["Maionese"]     = ("maionese pote", "Molho", false),
-            ["SalGrosso"]    = ("sal grosso kg", "Tempero", true),
+            ["SalGrosso"]    = ("sal grosso para churrasco", "Tempero", true), // "para" barra sal grosso temperado e pão com sal grosso
             ["BatataAssada"] = ("batata kg", "Petisco", true),
             ["AbacaxiAssado"] = ("abacaxi unidade", "Petisco", false),
             ["LinguicaCalabresa"] = ("linguica calabresa kg", "Petisco", true),

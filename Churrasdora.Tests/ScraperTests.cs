@@ -53,6 +53,14 @@ public sealed class ScraperTests
             ("Carvão Vegetal 5 Kg", 35m), ("Carvão Vegetal 3kg", 19m), ("Creme Dental Menta & Carvão Vegetal 90g", 17m)));
     }
 
+    [Fact]
+    public async Task Sal_grosso_ignora_o_temperado_e_o_pao()
+    {
+        Assert.Equal(4m, await PrecoColetado("SalGrosso", "sal grosso para churrasco",
+            ("Sal Grosso para Churrasco Cisne 1kg", 5m), ("Sal Grosso Para Churrasco Pacote 1kg", 3m),
+            ("Sal Grosso Swift Chimichurri 500g", 15.9m), ("Foccacia com Tomate, Alecrim e Sal Grosso", 26.9m)));
+    }
+
     // Só a primeira loja responde, e só para a busca do teste.
     private sealed class LojaFalsa(string busca, (string Nome, decimal Preco)[] produtos) : HttpMessageHandler
     {

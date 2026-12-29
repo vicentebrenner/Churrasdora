@@ -36,6 +36,7 @@ namespace Churrasdora.Interfaces.Repositorio
     {
         public bool? DividirConta { get; set; }
         public bool CobrarCriancas { get; set; }
+        public int? PagantesManual { get; set; }
         public bool PixPublico { get; set; }
         public string? Chave { get; set; }
         public string Recebedor { get; set; } = string.Empty;

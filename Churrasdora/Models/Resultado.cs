@@ -37,6 +37,9 @@ namespace Churrasdora.Business.Models
         public bool? DividirConta { get; set; }
         public bool CobrarCriancas { get; set; }
 
+        // Quantas pessoas pagam, escolhido pelo dono (ex.: um por família). Nulo = todos os que pagam, calculado pelos convidados.
+        public int? PagantesManual { get; set; }
+
         // Nulo = vale a chave padrão da conta.
         public string? ChavePix { get; set; }
 

@@ -2729,7 +2729,7 @@ function renderizarListaComprasDetalhes() {
         container.innerHTML = churras.listaDeCompras.map(item => `
             <div class="item-row">
                 <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${formatarQuantidade(item.quantidade, item.unidadeMedida)} ${formatarUnidade(item.quantidade, item.unidadeMedida)})</b></span>
-                <span>R$\u00A0${formatarMoeda(item.valorAproximado)}</span>
+                ${htmlBotaoPrecoItem(item, item.valorAproximado)}
                 <span class="item-row-acoes">${htmlBotoesAjusteItem(item)}</span>
             </div>
         `).join('');
@@ -2741,18 +2741,27 @@ function renderizarListaComprasDetalhes() {
     atualizarPorPessoaDetalhes();
 }
 
-// Lápis = quantidade, saco de dinheiro = valor; coloridos quando o item já foi ajustado nesse churrasco.
+// Lápis = quantidade, o próprio preço = valor; coloridos quando o item já foi ajustado nesse churrasco.
 // Item sem os valores originais salvos (ajustado antes do botão existir) não tem como voltar.
 function itemFoiAlterado(item) {
     if (item.quantidadeOriginal == null || item.valorOriginal == null) return false;
     return Math.abs(item.quantidade - item.quantidadeOriginal) > 1e-9 || Math.abs(item.valorAproximado - item.valorOriginal) > 0.005;
 }
 
-function htmlBotoesAjusteItem(item, comIds = false) {
+function htmlBotaoPrecoItem(item, valor) {
+    const ajustado = item.ajustadoPeloUsuario;
+    const preco = `R$\u00A0${formatarMoeda(valor)}`;
+    return `<button type="button" class="item-preco-btn${ajustado ? ' item-preco-btn-ajustado' : ''}"
+            title="${ajustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
+            aria-label="Ajustar valor de ${escapeHtml(item.nome)}: ${preco}"
+            onclick="abrirAjustarPreco('${item.id}', '${escapeAttr(item.nome)}', ${item.valorAproximado})">
+            <span class="material-symbols-outlined" aria-hidden="true">sell</span>${preco}
+        </button>`;
+}
+
+function htmlBotoesAjusteItem(item) {
     const nome = escapeHtml(item.nome);
-    const nomeNoClique = escapeAttr(item.nome);
     const qtdAjustada = item.quantidadeAjustadaPeloUsuario;
-    const valorAjustado = item.ajustadoPeloUsuario;
     const alterado = itemFoiAlterado(item);
     return `
         <button type="button" class="icon-btn item-reset-btn${alterado ? '' : ' oculto'}"
@@ -2767,13 +2776,6 @@ function htmlBotoesAjusteItem(item, comIds = false) {
             aria-label="Ajustar quantidade de ${nome}"
             onclick="abrirAjustarQuantidade('${item.id}')">
             <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-        </button>
-        <button type="button" class="icon-btn item-preco-editar-btn${valorAjustado ? ' item-preco-editar-btn-ajustado' : ''}"
-            ${comIds ? `id="checklist-item-editar-btn-${item.id}"` : ''}
-            title="${valorAjustado ? 'Valor ajustado por você -- clique pra mudar de novo' : 'Ajustar valor'}"
-            aria-label="Ajustar valor de ${nome}"
-            onclick="abrirAjustarPreco('${item.id}', '${nomeNoClique}', ${item.valorAproximado})">
-            <span class="material-symbols-outlined" aria-hidden="true">sell</span>
         </button>`;
 }
 
@@ -3126,6 +3128,7 @@ function dadosDoConvidado(c) {
         jaPagou: c.jaPagou,
         naoPaga: c.naoPaga,
         motivoNaoPaga: c.motivoNaoPaga ?? null,
+        pagaManual: !!c.pagaManual,
         valorPago: c.valorPago ?? null,
         ajuda: c.ajuda || 0,
         leva: c.leva.filter(chave => existentes.has(chave)),
@@ -3836,13 +3839,19 @@ function atualizarCardConvidado(c) {
 function alternarMarcaConvidado(id, campo) {
     const c = convidadosLista.find(x => x.id === id);
     if (!c) return;
+    if (campo === 'pagaManual' && !c.pagaManual && !cabeMaisUmPagante()) return;
     c[campo] = !c[campo];
     if (campo === 'jaPagou') c.valorPago = c.jaPagou ? valorAPagarDe(c) : null;
     const motivoAntes = c.motivoNaoPaga;
+    const naoPagaAntes = c.naoPaga;
+    if (campo === 'pagaManual' && c.pagaManual && c.naoPaga) Object.assign(c, { naoPaga: false, motivoNaoPaga: null });
     if (campo === 'naoPaga' && !c.naoPaga) c.motivoNaoPaga = null;
-    if (campo === 'naoPaga' && c.naoPaga && c.jaPagou) showToast(`${c.nome} estava marcado como pagou. Confira na aba Divisão.`);
+    if ((campo === 'naoPaga' && c.naoPaga || campo === 'pagaManual' && !c.pagaManual) && c.jaPagou) showToast(`${c.nome} estava marcado como pagou. Confira na aba Divisão.`);
     atualizarCardConvidado(c);
-    salvarConvidado(c, campo, () => { c.motivoNaoPaga = motivoAntes; });
+    salvarConvidado(c, campo, () => {
+        c.motivoNaoPaga = motivoAntes;
+        if (campo === 'pagaManual') c.naoPaga = naoPagaAntes;
+    });
 }
 
 function acertarConvidado(id) {
@@ -4627,9 +4636,9 @@ function renderizarChecklist() {
                     <input type="checkbox" class="item-row-checkbox" aria-label="Marcar ${escapeHtml(item.nome)} como comprado" id="item-comprado-${item.id}"
                         ${item.comprado ? 'checked' : ''} onchange="alternarItemComprado('${item.id}', this.checked)">
                     <span class="item-row-nome">${escapeHtml(item.nome)} <b>(${textoQuantidadeItem(item, pendente.quantidade)})</b></span>
-                    <span id="checklist-item-preco-${item.id}">R$\u00A0${formatarMoeda(pendente.valor)}</span>
+                    ${ajudante ? `<span>R$\u00A0${formatarMoeda(pendente.valor)}</span>` : htmlBotaoPrecoItem(item, pendente.valor)}
                     <span class="item-row-acoes">
-                        ${ajudante ? '' : htmlBotoesAjusteItem(item, true)}
+                        ${ajudante ? '' : htmlBotoesAjusteItem(item)}
                         <button type="button" class="icon-btn checklist-remover-btn" title="Remover item" aria-label="Remover ${escapeHtml(item.nome)}"
                             onclick="abrirRemoverItem('${item.id}', '${escapeAttr(item.nome)}')">
                             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
@@ -4962,12 +4971,12 @@ function abrirDivisao(churras, voltarPara = telaAtiva()) {
 
 async function salvarDivisao(alteracoes) {
     const churras = churrascoDivisaoAtual;
-    const anterior = { dividirConta: churras.dividirConta ?? null, cobrarCriancas: !!churras.cobrarCriancas };
+    const anterior = { dividirConta: churras.dividirConta ?? null, cobrarCriancas: !!churras.cobrarCriancas, pagantesManual: churras.pagantesManual || 0 };
     const novo = { ...anterior, ...alteracoes };
     atualizarChurrascoNaMemoria({ id: churras.id, ...novo });
     renderizarDivisao();
     try {
-        await chamarApiChurrasco(`/${churras.id}/divisao`, 'PUT', novo);
+        await executarNaFila(() => chamarApiChurrasco(`/${churras.id}/divisao`, 'PUT', novo));
     } catch (e) {
         atualizarChurrascoNaMemoria({ id: churras.id, ...anterior });
         renderizarDivisao();
@@ -4983,9 +4992,61 @@ function definirCobrarCriancas(cobrar) {
     salvarDivisao({ cobrarCriancas: cobrar });
 }
 
+const LIMITE_PAGANTES = 1000;
+
+const pagantesMarcados = () => convidadosLista.filter(g => g.pagaManual && !g.naoPaga).length;
+
+function cabeMaisUmPagante() {
+    const limite = churrascoDivisaoAtual.pagantesManual;
+    if (pagantesMarcados() < limite) return true;
+    showToast(`Você já marcou ${limite === 1 ? 'a pessoa que paga' : `as ${limite} pessoas que pagam`}. Aumente o número para marcar mais.`);
+    return false;
+}
+
+function escolherPagantes(escolher) {
+    const churras = churrascoDivisaoAtual;
+    salvarDivisao({ pagantesManual: escolher ? Math.max(1, calcularDivisao(churras, convidadosLista).pagantes, pagantesMarcados()) : 0 });
+    if (escolher) document.getElementById('divisao-pagantes').select();
+}
+
+function definirPagantes(campo) {
+    const atual = churrascoDivisaoAtual.pagantesManual;
+    const n = Number(campo.value);
+    const marcados = pagantesMarcados();
+    let erro = '';
+    if (!Number.isInteger(n) || n < 1 || n > LIMITE_PAGANTES) erro = `Informe um número de 1 a ${LIMITE_PAGANTES}.`;
+    else if (n < marcados) erro = `${marcados} pessoas já estão marcadas como "Vai pagar". Desmarque alguém antes.`;
+    if (erro) {
+        campo.value = atual;
+        showToast(erro, 'error');
+        return;
+    }
+    if (n !== atual) salvarDivisao({ pagantesManual: n });
+}
+
+function htmlPagantesDivisao(churras) {
+    const manual = pagantesManuais(churras);
+    return `
+        <div class="divisao-bloco divisao-pagantes">
+            <span class="convidado-bloco-titulo" id="divisao-pagantes-rotulo">Quantas pessoas vão pagar?</span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="divisao-pagantes-rotulo">
+                <label><input type="radio" name="divisao-pagantes-modo" ${manual ? '' : 'checked'} onchange="escolherPagantes(false)"><span>Todos</span></label>
+                <label><input type="radio" name="divisao-pagantes-modo" ${manual ? 'checked' : ''} onchange="escolherPagantes(true)"><span>Escolher número</span></label>
+            </div>
+            ${manual ? `
+            <label class="divisao-pagantes-campo">
+                <span>Dividir entre</span>
+                <input type="number" id="divisao-pagantes" inputmode="numeric" min="1" max="${LIMITE_PAGANTES}" step="1" value="${churras.pagantesManual}" onchange="definirPagantes(this)">
+                <span>${churras.pagantesManual === 1 ? 'pessoa' : 'pessoas'}</span>
+            </label>
+            <p class="divisao-nota">Partes iguais, sem separar bebida e carne. A quantidade de comida não muda.</p>` : ''}
+        </div>
+    `;
+}
+
 function htmlCriancasDivisao(churras) {
     const n = churras.convidados.criancas || 0;
-    if (n === 0) return '';
+    if (n === 0 || pagantesManuais(churras)) return '';
     const cobrar = !!churras.cobrarCriancas;
     const quantas = n === 1 ? '1 criança' : `${n} crianças`;
     return `
@@ -5096,6 +5157,7 @@ function htmlLinhaConvidadoDivisao(c, d, churras) {
                 ${situacao.acertar ? `<button type="button" class="divisao-acertar" onclick="acertarConvidado('${c.id}')">Acertar</button>` : ''}
             </div>` : ''}
             <div class="divisao-pessoa-acoes">
+                ${pagantesManuais(churras) ? htmlMarcaConvidado(c, 'pagaManual', 'payments', 'Vai pagar') : ''}
                 ${aPagar || (c.jaPagou && participa) ? htmlMarcaConvidado(c, 'jaPagou', 'attach_money', 'Pagou') : ''}
                 ${cobravel ? htmlBotaoCobrar(c) : ''}
                 <button type="button" class="convidado-marca" onclick="abrirValoresConvidado('${c.id}')" aria-label="Ajustar pagamento de ${escapeHtml(c.nome)}">
@@ -5171,8 +5233,12 @@ function htmlPassoDivisao(numero, titulo, corpo) {
         </section>`;
 }
 
-function htmlFaltamNomes({ semNome, valorSemNome }) {
+function htmlFaltamNomes({ semNome, valorSemNome }, churras) {
     if (semNome === 0) return '';
+    if (pagantesManuais(churras)) {
+        if (convidadosLista.length === 0) return '';
+        return `<div class="divisao-faltam"><span>${escapeHtml(textoFaltamPagantes(semNome, valorSemNome, reais))}</span></div>`;
+    }
     return `
         <div class="divisao-faltam">
             <span>${escapeHtml(textoFaltamNomes(semNome, valorSemNome, reais))}</span>
@@ -5183,7 +5249,7 @@ function htmlFaltamNomes({ semNome, valorSemNome }) {
 function htmlAjustarConta(churras) {
     const extras = (churras.listaDeCompras || []).filter(i => i.avulso).length;
     const resumo = [
-        churras.convidados.criancas > 0 ? 'crianças' : '',
+        churras.convidados.criancas > 0 && !pagantesManuais(churras) ? 'crianças' : '',
         extras === 0 ? 'despesas extras' : `${extras} ${extras === 1 ? 'despesa extra' : 'despesas extras'}`,
         'pagar sozinho'
     ].filter(Boolean).join(', ');
@@ -5240,7 +5306,8 @@ function renderizarDivisao() {
             <div class="divisao-resumo-linhas">${linhasResumoDivisao(d, reais).map(l => `<p>${escapeHtml(l)}</p>`).join('')}</div>
             ${htmlNotaLeva(d)}
             ${htmlNotaAjuda()}
-            ${htmlFaltamNomes(faltam)}
+            ${htmlPagantesDivisao(churras)}
+            ${htmlFaltamNomes(faltam, churras)}
             ${htmlAjustarConta(churras)}`)}
         ${Colaboracao.podeGerenciar(churras) ? htmlPassoDivisao(2, 'Como receber', pix ? `<p class="divisao-nota">${dicaPix}</p>${pix}` : '<p class="divisao-nota">Carregando...</p>') : ''}
         ${htmlPassoDivisao(Colaboracao.podeGerenciar(churras) ? 3 : 2, 'Quem já pagou', htmlQuemJaPagou(churras, d, faltam))}
@@ -6837,7 +6904,9 @@ async function abrirExportacaoWhatsApp() {
         texto += '🧾 A conta fica por minha conta (sem divisão).\n';
     } else {
         const perfis = perfisDaDivisao(divisao);
-        if (perfis.length === 1) {
+        if (pagantesManuais(c)) {
+            texto += `🧾 ${divisao.pagantes === 1 ? '1 pessoa paga' : `${divisao.pagantes} pessoas pagam`}: ${reais(perfis[0].valor).replace('\u00A0', ' ')}${divisao.pagantes === 1 ? '' : ' cada'}\n`;
+        } else if (perfis.length === 1) {
             texto += `🧾 Valor estimado ${divisao.porcoesAtivas ? 'para porção média' : 'por pessoa'} (${divisao.pagantes} ${divisao.pagantes === 1 ? 'pessoa' : 'pessoas'}): ${reais(perfis[0].valor).replace('\u00A0', ' ')}\n`;
         } else {
             perfis.forEach(p => { texto += `${p.bebe && divisao.alcoolSoParaQuemBebe ? '🍺' : '🧾'} ${p.rotulo} (${divisao.porcoesAtivas ? 'porção média' : 'valor por pessoa'}): ${reais(p.valor).replace('\u00A0', ' ')}\n`; });

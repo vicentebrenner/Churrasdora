@@ -883,5 +883,272 @@
     "ajudaDoCredito": 0
    }
   ]
+ },
+ {
+  "nome": "número de pagantes escolhido: partes iguais só para quem foi marcado",
+  "cobrarCriancas": false,
+  "pagantesManual": 3,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 7,
+   "naoBebemAlcool": 2,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 2,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 1,
+    "naoBebeAlcool": true,
+    "naoComeCarne": true,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 2,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": false,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": true,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 200,
+    "credito": 0,
+    "devido": 200,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 200,
+    "credito": 0,
+    "devido": 200,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": null,
+    "credito": 0,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": null,
+    "credito": 0,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": null,
+    "credito": 0,
+    "devido": 0,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "número de pagantes escolhido: o que levou e a ajuda continuam valendo",
+  "cobrarCriancas": true,
+  "pagantesManual": 3,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 7,
+   "naoBebemAlcool": 2,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 60,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": [
+     {
+      "chave": "4|Carvão",
+      "modo": 0,
+      "custo": 60
+     }
+    ]
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 180,
+    "credito": 0,
+    "devido": 240,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 180,
+    "credito": 60,
+    "devido": 120,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
+ },
+ {
+  "nome": "mais marcados do que o número: ninguém paga além do total",
+  "cobrarCriancas": false,
+  "pagantesManual": 1,
+  "convidados": {
+   "homens": 4,
+   "mulheres": 4,
+   "criancas": 7,
+   "naoBebemAlcool": 2,
+   "naoComemCarne": 1
+  },
+  "itens": [
+   {
+    "categoria": 0,
+    "nome": "Picanha",
+    "valorAproximado": 300,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 4,
+    "nome": "Carvão",
+    "valorAproximado": 60,
+    "bebidaAlcoolica": false
+   },
+   {
+    "categoria": 5,
+    "nome": "Cerveja",
+    "valorAproximado": 240,
+    "bebidaAlcoolica": false
+   }
+  ],
+  "nomeados": [
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   },
+   {
+    "tipo": 0,
+    "naoBebeAlcool": false,
+    "naoComeCarne": false,
+    "naoPaga": false,
+    "pagaManual": true,
+    "ajuda": 0,
+    "porcao": 1,
+    "levaDetalhes": []
+   }
+  ],
+  "esperado": [
+   {
+    "valor": 300,
+    "credito": 0,
+    "devido": 300,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   },
+   {
+    "valor": 300,
+    "credito": 0,
+    "devido": 300,
+    "aReceber": 0,
+    "ajudaDoCredito": 0
+   }
+  ]
  }
 ]

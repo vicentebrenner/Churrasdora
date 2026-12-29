@@ -13,8 +13,10 @@ public static class DivisaoPorcaoPublica
     public static AcertoPorcao Calcular(ContaPublica conta, ConvidadoNomeado eu)
     {
         var convidados = conta.Nomeados.Contains(eu) ? conta.Nomeados : [.. conta.Nomeados, eu];
+        // Número de pagantes escolhido pelo dono: partes iguais, e só paga quem ele marcou.
+        var manual = conta.PagantesManual > 0;
         bool CriancaFora(ConvidadoNomeado c) => c.Tipo == TipoConvidado.Crianca && !conta.CobrarCriancas;
-        bool Paga(ConvidadoNomeado c) => !c.NaoPaga && !CriancaFora(c);
+        bool Paga(ConvidadoNomeado c) => !c.NaoPaga && (manual ? c.PagaManual : !CriancaFora(c));
         bool Bebe(ConvidadoNomeado c) => c.Tipo != TipoConvidado.Crianca && !c.NaoBebeAlcool;
         bool Come(ConvidadoNomeado c) => !c.NaoComeCarne;
         int Pagantes(TipoConvidado tipo, int quantidade) =>
@@ -25,9 +27,16 @@ public static class DivisaoPorcaoPublica
         int bebedores = adultos - Math.Clamp(conta.NaoBebemAlcool - convidados.Count(c =>
             !Paga(c) && c.Tipo != TipoConvidado.Crianca && c.NaoBebeAlcool), 0, adultos);
         int vegetarianos = Math.Clamp(conta.NaoComemCarne - convidados.Count(c => !Paga(c) && c.NaoComeCarne), 0, pagantes);
+        if (manual)
+        {
+            pagantes = Math.Max(conta.PagantesManual!.Value, convidados.Count(Paga));
+            bebedores = pagantes;
+            vegetarianos = 0;
+        }
+        double FatorPorcao(ConvidadoNomeado c) => manual ? 1 : PorcaoRegras.Fator(c.Porcao);
         int comemCarne = pagantes - vegetarianos;
         double Peso(int quantidade, Func<ConvidadoNomeado, bool> aceita) =>
-            quantidade + convidados.Where(c => Paga(c) && aceita(c)).Sum(c => PorcaoRegras.Fator(c.Porcao) - 1);
+            quantidade + convidados.Where(c => Paga(c) && aceita(c)).Sum(c => FatorPorcao(c) - 1);
         var pesoGeral = Peso(pagantes, _ => true);
         var pesoCarne = Peso(comemCarne, Come);
         var pesoAlcool = Peso(bebedores, Bebe);
@@ -71,7 +80,7 @@ public static class DivisaoPorcaoPublica
             var baseIgual = pagantes > 0 ? (total * fator - valorCarne - valorAlcool - valorConsumo) / pagantes : 0;
             var parteCarne = Come(c) || !carneSeparada ? Dividir(valorCarne, carneSeparada ? pesoCarne : pesoGeral) : 0;
             var parteAlcool = Bebe(c) || !alcoolSeparado ? Dividir(valorAlcool, alcoolSeparado ? pesoAlcool : pesoGeral) : 0;
-            return baseIgual + PorcaoRegras.Fator(c.Porcao) * (parteCarne + parteAlcool + Dividir(valorConsumo, pesoGeral));
+            return baseIgual + FatorPorcao(c) * (parteCarne + parteAlcool + Dividir(valorConsumo, pesoGeral));
         }
 
         var ajuda = convidados.Sum(c => c.Ajuda);

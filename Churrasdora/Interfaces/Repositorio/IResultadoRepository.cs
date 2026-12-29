@@ -15,7 +15,7 @@ namespace Churrasdora.Interfaces.Repositorio
         Task<IEnumerable<Resultado>> ObterResultadosPorUsuarioIdAsync(string userId);
         Task RemoverResultadoAsync(Resultado resultado);
         Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao);
-        Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas);
+        Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas, int? pagantesManual);
 
         /// <summary>
         /// Página de churrascos pra AdminController.ListarTodosChurrascos -- filtra e

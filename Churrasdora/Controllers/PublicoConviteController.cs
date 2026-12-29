@@ -364,7 +364,7 @@ namespace Churrasdora.Controllers
                     Tipo = resposta.Tipo, NaoBebeAlcool = resposta.NaoBebeAlcool,
                     NaoComeCarne = resposta.NaoComeCarne, LevaDetalhes = resposta.LevaDetalhes
                 };
-                if (individual)
+                if (individual || conta.PagantesManual > 0)
                 {
                     return Ok(new
                     {

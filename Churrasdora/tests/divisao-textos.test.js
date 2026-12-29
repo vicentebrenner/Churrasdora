@@ -9,8 +9,8 @@ const contexto = { console };
 vm.createContext(contexto);
 ['divisao.js', 'divisao-textos.js'].forEach(arquivo =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'src', arquivo), 'utf8'), contexto));
-const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo } =
-    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo })', contexto);
+const { calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, textoFaltamPagantes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo } =
+    vm.runInContext('({ calcularDivisao, MODO_LEVA, fraseLevaDivisao, textoFaltamNomes, textoFaltamPagantes, faltaGenteNaLista, linhasResumoDivisao, textoOrigemDoValor, textoPorPessoaDetalhes, formatarKg, textoKg, petiscosEmKg, textoRestricaoSub, textoTipoDoLote, textoLimparConvidados, rotulosRestricaoDoNovo, rotuloTipoDoNovo, textoErroTipoDoNovo })', contexto);
 
 // Objetos criados dentro do vm têm outro protótipo; normaliza antes do deepEqual.
 const puro = x => JSON.parse(JSON.stringify(x));
@@ -395,4 +395,14 @@ test('rótulo do tipo no pop-up: um nome só é "Tipo"; no lote fala dos nomes s
 test('erro de tipo não escolhido: um nome só pergunta o tipo; no lote explica as duas saídas', () => {
     assert.equal(textoErroTipoDoNovo(false), 'Escolha se é homem, mulher ou criança.');
     assert.equal(textoErroTipoDoNovo(true), 'Escolha o tipo dos nomes sem parênteses (ou escreva (homem), (mulher) ou (criança) em cada linha).');
+});
+
+test('número de pagantes: diz quantos faltam marcar e o valor em Detalhes', () => {
+    const churras = { ...churrasco(), pagantesManual: 2 };
+    const g = [convidado('Ana', { pagaManual: true }), convidado('Bia')];
+    const d = calcularDivisao(churras, g);
+    const faltam = faltaGenteNaLista(d, g, churras);
+    assert.deepEqual(puro(faltam), { semNome: 1, valorSemNome: 350 });
+    assert.equal(textoFaltamPagantes(faltam.semNome, faltam.valorSemNome, reais), 'Falta marcar "Vai pagar" em 1 pessoa da lista abaixo (R$ 350,00).');
+    assert.equal(textoPorPessoaDetalhes(churras, d, reais), 'R$ 350,00 (2 pagam)');
 });

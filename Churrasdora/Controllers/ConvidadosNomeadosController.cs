@@ -92,6 +92,7 @@ namespace Churrasdora.Controllers
                     JaPagou = dados.JaPagou,
                     NaoPaga = dados.NaoPaga,
                     MotivoNaoPaga = motivo,
+                    PagaManual = dados.PagaManual ?? false,
                     ValorPago = valorPago,
                     Ajuda = ajuda,
                     Leva = leva,
@@ -240,6 +241,7 @@ namespace Churrasdora.Controllers
                 convidado.JaPagou = dados.JaPagou;
                 convidado.NaoPaga = dados.NaoPaga;
                 convidado.MotivoNaoPaga = motivo;
+                convidado.PagaManual = dados.PagaManual ?? convidado.PagaManual;
                 convidado.ValorPago = valorPago;
                 convidado.Ajuda = ajuda;
                 convidado.Leva = leva;

@@ -181,6 +181,7 @@ namespace Churrasdora.Business.Repositorio
                 {
                     x.DividirConta,
                     x.CobrarCriancas,
+                    x.PagantesManual,
                     x.PixPublico,
                     x.ChavePix,
                     Recebedor = x.Usuario!.Nome,
@@ -207,6 +208,7 @@ namespace Churrasdora.Business.Repositorio
             {
                 DividirConta = r.DividirConta,
                 CobrarCriancas = r.CobrarCriancas,
+                PagantesManual = r.PagantesManual,
                 PixPublico = r.PixPublico,
                 Chave = r.ChavePix,
                 Recebedor = r.Recebedor ?? string.Empty,

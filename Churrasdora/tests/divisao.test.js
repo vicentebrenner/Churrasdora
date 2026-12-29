@@ -268,3 +268,12 @@ test('porção respeita quem não come carne, não bebe, não paga ou é crianç
     assert.equal(de(grupo[3]).valor, null);
     assert.equal(de(grupo[0]).valor + de(grupo[1]).valor, d.valorTotal);
 });
+
+test('número de pagantes: 3 casais, 2 solteiros e 7 crianças com 3 pagando', () => {
+    const evento = churrasco({ pagantesManual: 3, convidados: { homens: 4, mulheres: 4, criancas: 7, naoBebemAlcool: 3, naoComemCarne: 1 } });
+    const { d } = conta(evento, []);
+    assert.equal(d.pagantes, 3);
+    assert.deepEqual(Array.from(perfisDaDivisao(d), p => casas(p.valor)), [333.33]);
+    assert.equal(d.criancasFora, 0);
+    assert.equal(calcularDivisao({ ...evento, pagantesManual: 0 }, []).pagantes, 8);
+});

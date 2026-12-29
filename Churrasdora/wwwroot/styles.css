@@ -1967,17 +1967,60 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     flex-shrink: 0;
 }
 
-/* Ajustar preço por item na Lista de Compras final -- mesmo tamanho reduzido do
-   botão de remover do checklist, pra caber ao lado do valor sem esticar a linha no mobile. */
+/* O preço do item é o botão que ajusta o valor. */
+.item-preco-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 122, 69, 0.45);
+    border-radius: 10px;
+    background: rgba(255, 87, 34, 0.1);
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.item-preco-btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+}
+.item-preco-btn .material-symbols-outlined {
+    font-size: 16px;
+    color: var(--md-sys-color-primary);
+}
+.item-preco-btn:hover {
+    border-color: var(--md-sys-color-primary);
+}
+.item-preco-btn-ajustado {
+    color: var(--md-sys-color-primary);
+}
+/* Telas bem estreitas: sem a etiqueta, para o nome do item caber. */
+@media (max-width: 360px) {
+    .item-row {
+        gap: 8px;
+    }
+    .item-preco-btn {
+        padding: 0 7px;
+    }
+    .item-preco-btn .material-symbols-outlined {
+        display: none;
+    }
+}
+
+/* Mesmo tamanho reduzido do botão de remover do checklist. */
 .item-preco-editar-btn {
     width: 36px;
     height: 36px;
     flex-shrink: 0;
 }
-/* Indica visualmente que esse item já teve o preço ajustado pelo usuário nesse churrasco
-   (ver ItemCompra.AjustadoPeloUsuario) -- mesma cor primária usada pro nome/quantidade em
+/* Indica visualmente que esse item já teve a quantidade ajustada pelo usuário nesse churrasco -- mesma cor primária usada pro nome/quantidade em
    negrito no item-row, pra não introduzir uma cor nova só pra isso. */
-.item-preco-editar-btn-ajustado,
 .item-editar-btn-ajustado {
     color: var(--md-sys-color-primary);
     border-color: rgba(216, 67, 21, 0.25);
@@ -2016,11 +2059,6 @@ body.light-theme .checklist-grupo-cordeiro { color: #5d4037; }
     border-color: rgba(90, 176, 255, 0.45);
     background-color: rgba(90, 176, 255, 0.1);
 }
-.item-row-acoes .item-preco-editar-btn:hover {
-    color: #4CD97B;
-    border-color: rgba(76, 217, 123, 0.45);
-    background-color: rgba(76, 217, 123, 0.1);
-}
 .item-row-acoes .item-reset-btn:hover {
     color: #FFB84D;
     border-color: rgba(255, 184, 77, 0.45);
@@ -2036,11 +2074,6 @@ body.light-theme .resumo-carnes .item-editar-btn:hover {
     color: #1565C0;
     border-color: rgba(21, 101, 192, 0.35);
     background-color: rgba(21, 101, 192, 0.08);
-}
-body.light-theme .item-row-acoes .item-preco-editar-btn:hover {
-    color: #1B8F4E;
-    border-color: rgba(27, 143, 78, 0.35);
-    background-color: rgba(27, 143, 78, 0.08);
 }
 body.light-theme .item-row-acoes .item-reset-btn:hover {
     color: #B26A00;
@@ -5745,6 +5778,30 @@ body.light-theme .convidado-tag-naopaga {
     margin-top: 10px;
 }
 
+.divisao-pagantes {
+    margin-top: 16px;
+}
+
+.divisao-pagantes-campo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.divisao-pagantes-campo input {
+    width: 84px;
+    min-height: 44px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 12px;
+    background: var(--md-sys-color-surface-container);
+    color: inherit;
+    font-family: inherit;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
 .divisao-passo {
     margin-bottom: 24px;
 }
@@ -8500,6 +8557,10 @@ body.light-theme .orcamento-tag.no { color: #7A5600; }
 .checklist-sem-conexao #checklist-section :is(.item-row-acoes, .abas-churrasco, .legenda-acoes-item, [onclick="abrirExportacaoChecklist()"]),
 .checklist-sem-conexao #historico-list :is(.view-btn, .convidados-btn, .mais-btn),
 .checklist-sem-conexao #profile-section button:not([onclick="abrirConfirmacaoLogout()"]) { display: none; }
+
+/* Sem internet o preço volta a ser só texto. */
+.checklist-sem-conexao #checklist-section .item-preco-btn { padding: 0; border-color: transparent; background: none; pointer-events: none; }
+.checklist-sem-conexao #checklist-section .item-preco-btn .material-symbols-outlined { display: none; }
 
 .checklist-voltar-texto { display: none; }
 .checklist-sem-icones .material-symbols-outlined { display: none; }

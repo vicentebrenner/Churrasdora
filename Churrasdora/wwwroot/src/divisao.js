@@ -44,9 +44,15 @@ function levaDoConvidado(g, chavesDaLista) {
 
 const ehCriancaFora = (g, churras) => g.tipo === 2 && !churras.cobrarCriancas;
 
+// O dono escolheu quantas pessoas pagam (ex.: um por família): partes iguais, e só paga quem ele marcou.
+const pagantesManuais = churras => churras.pagantesManual > 0;
+const foraDaDivisao = (g, churras) => !!g.naoPaga || (pagantesManuais(churras) ? !g.pagaManual : ehCriancaFora(g, churras));
+
 // Quem paga cada parte: carne só quem paga e come carne; álcool só quem paga e bebe; o resto, todo mundo que paga.
 function calcularDivisao(churras, nomeados = []) {
     const c = churras.convidados;
+    const manual = pagantesManuais(churras);
+    const pagam = nomeados.filter(g => !foraDaDivisao(g, churras));
     const naoPagam = { homens: 0, mulheres: 0, criancas: 0 };
     const foraDaConta = { naoBebem: 0, naoComem: 0 };
     nomeados.forEach(g => {
@@ -61,10 +67,10 @@ function calcularDivisao(churras, nomeados = []) {
     const homens = paga('homens');
     const mulheres = paga('mulheres');
     const criancasPagantes = churras.cobrarCriancas ? paga('criancas') : 0;
-    const pagantes = homens + mulheres + criancasPagantes;
+    const pagantes = manual ? Math.max(churras.pagantesManual, pagam.length) : homens + mulheres + criancasPagantes;
     const adultosPagantes = homens + mulheres;
-    const bebedores = adultosPagantes - Math.min(adultosPagantes, Math.max(0, (c.naoBebemAlcool || 0) - foraDaConta.naoBebem));
-    const vegetarianos = Math.min(pagantes, Math.max(0, (c.naoComemCarne || 0) - foraDaConta.naoComem));
+    const bebedores = manual ? pagantes : adultosPagantes - Math.min(adultosPagantes, Math.max(0, (c.naoBebemAlcool || 0) - foraDaConta.naoBebem));
+    const vegetarianos = manual ? 0 : Math.min(pagantes, Math.max(0, (c.naoComemCarne || 0) - foraDaConta.naoComem));
     const comemCarne = pagantes - vegetarianos;
 
     const itensDaLista = churras.listaDeCompras || [];
@@ -80,8 +86,7 @@ function calcularDivisao(churras, nomeados = []) {
     const somaAlcool = somar(itens.filter(ehBebidaAlcoolica));
     const ajudaTotal = nomeados.reduce((soma, g) => soma + (g.ajuda || 0), 0);
 
-    const pagam = nomeados.filter(g => !g.naoPaga && !ehCriancaFora(g, churras));
-    const ponderar = pagam.some(g => fatorPorcao(g) !== 1);
+    const ponderar = !manual && pagam.some(g => fatorPorcao(g) !== 1);
     const peso = (quantidade, aceita) => pagam.reduce((soma, g) => soma + (aceita(g) ? fatorPorcao(g) - 1 : 0), quantidade);
     const somaConsumo = ponderar ? somar(itens.filter(i =>
         (i.categoria === CATEGORIA_PETISCO || i.categoria === CATEGORIA_BEBIDA) && !ehBebidaAlcoolica(i))) : 0;
@@ -114,7 +119,7 @@ function calcularDivisao(churras, nomeados = []) {
     };
 
     const fatorSem = absorvida => valorTotal > 0 ? Math.max(0, valorTotal - ajudaTotal - absorvida) / valorTotal : 1;
-    const valorDoGrupo = (partes, g) => g.naoPaga || ehCriancaFora(g, churras)
+    const valorDoGrupo = (partes, g) => foraDaDivisao(g, churras)
         ? null
         : partes.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne, porcao: g.porcao });
 
@@ -153,7 +158,7 @@ function calcularDivisao(churras, nomeados = []) {
         ajudaTotal,
         ajudaAbsorvida,
         valorMedio: pagantes > 0 ? Math.max(0, valorTotal - ajudaTotal - ajudaAbsorvida) / pagantes : 0,
-        criancasFora: churras.cobrarCriancas ? 0 : (c.criancas || 0),
+        criancasFora: churras.cobrarCriancas || manual ? 0 : (c.criancas || 0),
         convidadosNaoPagam: nomeados.filter(g => g.naoPaga).length,
         carneSoParaQuemCome: partes.carneSoParaQuemCome,
         alcoolSoParaQuemBebe: partes.alcoolSoParaQuemBebe,
@@ -195,7 +200,8 @@ function valorDoConvidado(d, g, churras) {
     let valor = null;
     let motivo = '';
     if (g.naoPaga) motivo = g.motivoNaoPaga ? `não paga · ${g.motivoNaoPaga}` : 'não paga';
-    else if (ehCriancaFora(g, churras)) motivo = 'criança · não paga, fora da conta';
+    else if (pagantesManuais(churras) && !g.pagaManual) motivo = 'não paga';
+    else if (ehCriancaFora(g, churras) && !pagantesManuais(churras)) motivo = 'criança · não paga, fora da conta';
     else valor = d.valorPara({ bebe: g.tipo !== 2 && !g.naoBebeAlcool, come: !g.naoComeCarne, porcao: g.porcao });
 
     const excesso = credito - ((valor ?? 0) + ajuda);

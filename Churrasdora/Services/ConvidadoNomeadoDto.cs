@@ -20,6 +20,7 @@ namespace Churrasdora.Business.Services
             jaPagou = c.JaPagou,
             naoPaga = c.NaoPaga,
             motivoNaoPaga = c.MotivoNaoPaga,
+            pagaManual = c.PagaManual,
             valorPago = c.ValorPago,
             ajuda = c.Ajuda,
             leva = c.Leva,

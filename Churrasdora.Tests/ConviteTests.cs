@@ -48,6 +48,34 @@ public sealed class ConviteTests(SiteDeTeste site)
     }
 
     [Fact]
+    public async Task Com_numero_de_pagantes_so_cobra_quem_foi_marcado()
+    {
+        var (dono, rota, publico) = await ChurrascoComLink();
+        await site.Pedir(HttpMethod.Put, $"{rota}/convite/opcoes", new { pagamento = true }, dono.Token);
+        await site.Pedir(HttpMethod.Put, $"{rota}/divisao", new { dividirConta = true, cobrarCriancas = false, pagantesManual = 3 }, dono.Token);
+        var pendente = (await site.Pedir(HttpMethod.Post, $"{publico}/convidados", new { nome = "Convidado", tipo = 0 })).Json.GetProperty("id").GetString();
+        async Task<double> Devido() => (await site.Pedir(HttpMethod.Get, $"{publico}/convidados/{pendente}/pagamento")).Json.GetProperty("meuValor").GetProperty("devido").GetDouble();
+
+        Assert.Equal(0, await Devido());
+        await site.Pedir(HttpMethod.Post, $"{rota}/convite/pendentes/{pendente}/aprovar", token: dono.Token);
+        Assert.Equal(0, await Devido());
+
+        var convidado = (await site.Pedir(HttpMethod.Get, $"{rota}/convidados", token: dono.Token)).Json[0].GetProperty("id").GetString();
+        await site.Pedir(HttpMethod.Put, $"{rota}/convidados/{convidado}", new { nome = "Convidado", tipo = 0, pagaManual = true }, dono.Token);
+        await site.Pedir(HttpMethod.Put, $"{rota}/convidados/{convidado}", new { nome = "Convidado", tipo = 0 }, dono.Token);
+        await site.Pedir(HttpMethod.Put, rota, SiteDeTeste.Churrasco(), dono.Token);
+        await site.Pedir(HttpMethod.Put, $"{rota}/divisao", new { dividirConta = true, cobrarCriancas = false }, dono.Token);
+        var churrasco = (await site.Pedir(HttpMethod.Get, rota, token: dono.Token)).Json;
+        Assert.Equal(3, churrasco.GetProperty("pagantesManual").GetInt32());
+        var total = churrasco.GetProperty("listaDeCompras").EnumerateArray().Sum(i => i.GetProperty("valorAproximado").GetDouble());
+        Assert.Equal(total / 3, await Devido(), 6);
+
+        Assert.Equal(400, (await site.Pedir(HttpMethod.Put, $"{rota}/divisao", new { dividirConta = true, pagantesManual = -1 }, dono.Token)).Status);
+        await site.Pedir(HttpMethod.Put, $"{rota}/divisao", new { dividirConta = true, cobrarCriancas = false, pagantesManual = 0 }, dono.Token);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, (await site.Pedir(HttpMethod.Get, rota, token: dono.Token)).Json.GetProperty("pagantesManual").ValueKind);
+    }
+
+    [Fact]
     public async Task Aprovar_varias_vezes_cria_um_convidado_so()
     {
         var (dono, rota, publico) = await ChurrascoComLink();

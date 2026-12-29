@@ -12,7 +12,7 @@ const { calcularDivisao, valorDoConvidado } = vm.runInContext('({ calcularDivisa
 const casos = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'Churrasdora.Tests', 'divisao-casos.json'), 'utf8'));
 
 casos.forEach(caso => test(`divisão igual à do servidor: ${caso.nome}`, () => {
-    const churras = { cobrarCriancas: caso.cobrarCriancas, convidados: caso.convidados, listaDeCompras: caso.itens };
+    const churras = { cobrarCriancas: caso.cobrarCriancas, pagantesManual: caso.pagantesManual, convidados: caso.convidados, listaDeCompras: caso.itens };
     const divisao = calcularDivisao(churras, caso.nomeados);
     caso.nomeados.forEach((pessoa, i) => {
         const obtido = valorDoConvidado(divisao, pessoa, churras);

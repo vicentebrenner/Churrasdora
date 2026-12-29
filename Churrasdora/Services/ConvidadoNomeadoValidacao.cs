@@ -18,6 +18,8 @@ namespace Churrasdora.Business.Services
         public bool JaPagou { get; set; }
         public bool NaoPaga { get; set; }
         public string? MotivoNaoPaga { get; set; }
+        // Nulo = não mexe no que está salvo.
+        public bool? PagaManual { get; set; }
         public double? ValorPago { get; set; }
         public double Ajuda { get; set; }
         public List<string>? Leva { get; set; }

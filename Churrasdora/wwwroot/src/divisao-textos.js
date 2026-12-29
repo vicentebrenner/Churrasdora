@@ -22,6 +22,11 @@ function textoFaltamNomes(semNome, valorSemNome, reais) {
     return `${quem} no cálculo (${reais(valorSemNome)}).`;
 }
 
+// Número de pagantes escolhido à mão: quantos ainda não foram marcados como "Vai pagar" na lista.
+function textoFaltamPagantes(quantos, valor, reais) {
+    return `Falta marcar "Vai pagar" em ${quantos === 1 ? '1 pessoa' : `${quantos} pessoas`} da lista abaixo (${reais(valor)}).`;
+}
+
 // Quem paga mas ainda não tem nome na lista de convidados, e quanto isso representa.
 function faltaGenteNaLista(d, convidados, churras) {
     const noCalculo = convidados.filter(g => valorDoConvidado(d, g, churras).valor !== null).length;
@@ -51,6 +56,7 @@ function textoOrigemDoValor(meu, dinheiro) {
 function textoPorPessoaDetalhes(churras, d, reais) {
     if (churras.dividirConta === false) return 'A conta é sua (sem divisão)';
     if (d.pagantes === 0) return 'Sem pagantes';
+    if (pagantesManuais(churras)) return `${reais(d.valorPara({}))} (${d.pagantes} ${d.pagantes === 1 ? 'paga' : 'pagam'})`;
     const centavos = perfisDaDivisao(d).map(p => emCentavos(p.valor));
     const menor = Math.min(...centavos);
     const maior = Math.max(...centavos);

@@ -29,7 +29,7 @@ public static class ChurrascoColaboracaoDto
         {
             r.Id, r.NomeEvento, r.DataEvento, r.HorarioEvento, r.LocalEvento, r.Latitude, r.Longitude,
             r.IsNoite, r.DuracaoHoras, r.TemperaturaNoCalculo, r.AjusteCalorPercentual, r.DividirConta,
-            r.CobrarCriancas, r.Convidados, r.Configuracao, r.TotalCarneKg, r.ValorTotal, r.DataCriacao,
+            r.CobrarCriancas, r.PagantesManual, r.Convidados, r.Configuracao, r.TotalCarneKg, r.ValorTotal, r.DataCriacao,
             meuPapel, donoPrimeiroNome,
             listaDeCompras = r.ListaDeCompras.Select(i => new
             {

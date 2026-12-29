@@ -331,6 +331,7 @@ namespace Churrasdora.Controllers
                     novoResultado.DuracaoHoras = request.DuracaoHoras;
                     novoResultado.DividirConta = churrascoExistente.DividirConta;
                     novoResultado.CobrarCriancas = churrascoExistente.CobrarCriancas;
+                    novoResultado.PagantesManual = churrascoExistente.PagantesManual;
                     novoResultado.ChavePix = churrascoExistente.ChavePix;
                     novoResultado.TextoEventoEditado = churrascoExistente.TextoEventoEditado;
                     novoResultado.TextoEventoBase = churrascoExistente.TextoEventoBase;

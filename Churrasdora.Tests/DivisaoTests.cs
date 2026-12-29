@@ -9,9 +9,9 @@ namespace Churrasdora.Tests;
 public sealed class DivisaoTests
 {
     public sealed record Leva(string Chave, int Modo, double? Custo);
-    public sealed record Pessoa(int Tipo, bool NaoBebeAlcool, bool NaoComeCarne, bool NaoPaga, double Ajuda, int Porcao, List<Leva> LevaDetalhes);
+    public sealed record Pessoa(int Tipo, bool NaoBebeAlcool, bool NaoComeCarne, bool NaoPaga, double Ajuda, int Porcao, List<Leva> LevaDetalhes, bool PagaManual = false);
     public sealed record Esperado(double? Valor, double Credito, double Devido, double AReceber, double AjudaDoCredito);
-    public sealed record Caso(string Nome, bool CobrarCriancas, Convidados Convidados, List<ItemConta> Itens, List<Pessoa> Nomeados, List<Esperado> Esperado);
+    public sealed record Caso(string Nome, bool CobrarCriancas, Convidados Convidados, List<ItemConta> Itens, List<Pessoa> Nomeados, List<Esperado> Esperado, int? PagantesManual = null);
 
     private static readonly JsonSerializerOptions Opcoes = new(JsonSerializerDefaults.Web);
 
@@ -29,6 +29,7 @@ public sealed class DivisaoTests
             NaoBebeAlcool = p.NaoBebeAlcool,
             NaoComeCarne = p.NaoComeCarne,
             NaoPaga = p.NaoPaga,
+            PagaManual = p.PagaManual,
             Ajuda = p.Ajuda,
             Porcao = (Churrasdora.Business.Enums.PorcaoConvidado)p.Porcao,
             LevaDetalhes = p.LevaDetalhes.Select(l => $"{l.Modo}|{(long)Math.Round((l.Custo ?? 0) * 100)}|{l.Chave}").ToList()
@@ -36,6 +37,7 @@ public sealed class DivisaoTests
         var conta = new ContaPublica
         {
             CobrarCriancas = caso.CobrarCriancas,
+            PagantesManual = caso.PagantesManual,
             Homens = caso.Convidados.Homens,
             Mulheres = caso.Convidados.Mulheres,
             Criancas = caso.Convidados.Criancas,

@@ -15,6 +15,9 @@ namespace Churrasdora.Business.Models
         public bool NaoComeCarne { get; set; }
         public bool NaoPaga { get; set; }
         public string? MotivoNaoPaga { get; set; }
+
+        // Só vale quando o churrasco tem PagantesManual: a pessoa é uma das que pagam.
+        public bool PagaManual { get; set; }
         public bool ConfirmouPresenca { get; set; }
         public bool JaPagou { get; set; }
 

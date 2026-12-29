@@ -94,13 +94,16 @@ namespace Churrasdora.Business.Repositorio
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas)
+        public async Task<bool> AtualizarDivisaoAsync(Guid id, string userId, bool? dividirConta, bool cobrarCriancas, int? pagantesManual)
         {
+            var manter = pagantesManual == null;
+            int? pagantes = pagantesManual > 0 ? pagantesManual : null;
             var linhas = await _context.Resultados
                 .Where(r => r.Id == id && r.UsuarioId == userId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(r => r.DividirConta, dividirConta)
-                    .SetProperty(r => r.CobrarCriancas, cobrarCriancas));
+                    .SetProperty(r => r.CobrarCriancas, cobrarCriancas)
+                    .SetProperty(r => r.PagantesManual, r => manter ? r.PagantesManual : pagantes));
             return linhas > 0;
         }
 

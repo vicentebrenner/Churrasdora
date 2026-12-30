@@ -31,7 +31,8 @@ O site está no ar e o app está na Google Play. Dá para fazer um cálculo sem 
 - **Cálculo:** carnes, bebidas, petiscos e carvão por homem, mulher e criança, contando quem não bebe, quem não come carne, a duração e o calor.
 - **Lista de compras:** preços atualizados todo dia e marcação que funciona sem internet.
 - **Convidados:** um link para confirmar presença e dizer o que vai levar, sem precisar de conta.
-- **Divisão da conta:** quem não bebe não paga a cerveja, com Pix e controle de quem pagou.
+- **Repetir:** refaz um churrasco antigo com as mesmas pessoas, itens e convidados.
+- **Divisão da conta:** quem não bebe não paga a cerveja, com Pix, controle de quem pagou e escolha de quantas pessoas vão pagar.
 - **Colaboração:** outras contas ajudam a organizar, com papéis diferentes.
 - **Aprende com o uso:** o que sobrou ou faltou ajusta o próximo cálculo.
 - **Android:** app com login do Google e lembretes.

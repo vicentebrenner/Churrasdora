@@ -31,7 +31,8 @@ The website is live and the app is on Google Play, both in Portuguese. The calcu
 - **Calculator:** meat, drinks, snacks and charcoal per man, woman and child, counting who doesn't drink, who doesn't eat meat, duration and heat.
 - **Shopping list:** prices updated daily and items that can be checked off offline.
 - **Guests:** one link to confirm attendance and say what they will bring, no account needed.
-- **Bill split:** people who don't drink don't pay for the beer, with Pix (Brazilian instant payment) and payment tracking.
+- **Repeat:** plans a past barbecue again with the same people, items and guests.
+- **Bill split:** people who don't drink don't pay for the beer, with Pix (Brazilian instant payment) payment tracking and a choice of how many people will pay.
 - **Shared planning:** other accounts can help, with different roles.
 - **Learns from use:** what was left over or ran out adjusts the next calculation.
 - **Android:** app with Google sign-in and reminders.
